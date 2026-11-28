@@ -129,7 +129,7 @@ The Floating IP section keeps its place right after the Status card. Inside it, 
 |   [ ] I checked: this address is outside my router's DHCP range  (?)     |
 |                                                [Save and make scripts]   |
 +--------------------------------------------------------------------------+
-| 3  Run one script on each server                                         |
+| 3  Run each server's script once, on that server                         |
 |   The password the two servers use to recognise each other is already    |
 |   inside each script. You never type it.                                 |
 |   +--------------------------------+ +--------------------------------+  |
@@ -274,7 +274,7 @@ Behind the scenes the choice is stored as `main` (9.1) and the priorities are se
 
 ---
 
-## 7. Step 3: run one script on each server
+## 7. Step 3: run each server's script once, on that server
 
 ### 7.1 The cards
 
@@ -644,7 +644,7 @@ Computed server side (`nodes[].state`), so the smoke can feed fixtures. First ma
 |---|---|---|
 | `unknown` | Peer health JSON not reachable and no heartbeat in 2 sync intervals | Grey: "Can't see proxy2 from here. Its script checks itself when you run it." |
 | `old-version` | Peer version below minimum | Amber: "Update Dunree on proxy2 first." |
-| `waiting` | keepalived not installed, or no marker file | Grey spinner icon: "Waiting for this server. Copy the script and run it on proxy2." |
+| `waiting` | keepalived not installed, or no marker file | Grey hourglass icon: "Not set up yet: run this script on proxy2. Copying the script does not run it. It runs when you paste it into a terminal on proxy2." |
 | `outdated` | Marker fingerprint differs from the current settings | Amber: "proxy2 runs older settings. Copy the script again and run it on proxy2." |
 | `stopped` | Installed, keepalived not running | Red: "keepalived is not running on proxy2." Fix: the exact start command `sudo systemctl start keepalived` (copy) |
 | `holding` | Running, holds the floating IP | Green: "Answers on the floating IP" |
@@ -755,7 +755,35 @@ the page. A test enumerates every field the validators can return and fails on a
 
 ---
 
+## 13a. Set up once (added after the first release)
+
+The owner asked: "On proxy A I run the scripts. On proxy B step 3 says run one script on each server again. Do I run them
+again?" The answer is no: step 3 is done once in total. The page now says so and never shows finished work as a to-do.
+
+- One sentence under the banner: "Set this up once. The settings are shared by your two servers; each server runs its own
+  script one time." Step 3 is headed "Run each server's script once, on that server" and starts "You do this once in total,
+  not once per page".
+- Done-ness comes from `status.nodes[]` only (states `holding` / `standby`, no split), so every server's page agrees. A card of
+  a server that is set up is titled "Already set up on this server: proxy1" (or "Already set up on proxy2"), has a green mark,
+  and its button is the small "Copy script again". "Why would I run it again?" is explained once under the cards.
+- One server set up: the banner reads "proxy1 is set up. proxy2 is not set up yet: copy its script and run it on proxy2." and
+  the other card says "Not set up yet: run this script on proxy2". A copied script is never described as running.
+- Every server set up, exactly one holds the address, no failure: steps 1 to 3 (and "Before you start" when all set) fold into
+  one green row, "Both servers are set up: proxy1 is the main server and holds 192.0.2.10, proxy2 is standing by", with "Show
+  the setup steps". "Test it" is the next step. The fold does not change while the guided test runs.
+- Settings mismatch (`outdated`): the existing warning is now the first banner rule, ahead of blocked checks and of "both
+  answer", because servers with different settings often cannot hear each other.
+- A server with no saved settings whose installer marker exists (servers not linked, settings made on the other one): the
+  header says "This server already ran its floating IP script. There is nothing to set up here." and the setup button becomes
+  the secondary "Start a new setup here".
+- No backend change. Tests: `tools/ui-smoke/cluster_vip_smoke.py` (waiting, one, one-other, both, both-other, both-steps,
+  mismatch, elsewhere; light, dark, 390 px).
+
 ## 14. Known limits
+
+- Set up once: a server the page cannot see is never counted as set up, so the fold needs every server visible. The
+  "already ran its script" note relies on the marker file and stays if keepalived was removed by hand without it. The open
+  state of "Show the setup steps" is not kept across a reload.
 
 - Floating IP suggestions and the "address in use" check are best effort. No answer does not prove an address is
   free. Dunree cannot read the router's DHCP range; the user's tick is the only check.

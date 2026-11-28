@@ -78,7 +78,25 @@ The pre-flight list checks that the VIP differs from the node addresses, that al
 a member and the interface is up, that the health probe answers, and (best effort) that nothing else already answers on the VIP.
 A blocked check stops generation, never saving.
 
-## 4. Run one script on each server
+## 4. Run each server's script once, on that server
+
+### Do I run it on both servers?
+
+Yes, but only **once in total**: each server runs **its own** script **one time**. With two servers that is two pastes, and
+then you are finished.
+
+- It does not matter on which server's page you copy a script. Both pages show the same two cards, because the settings are
+  the same for both servers. Step 3 on the second server's page is the same step, not a second round.
+- A script only runs when you paste it into a terminal on its server. Copying it does not run it anywhere.
+- When a server is set up, its card says "Already set up" with a green mark and only offers "Copy script again" as a small
+  button. When both are set up, steps 1 to 3 fold into one green line ("Both servers are set up: ...") on both pages, and
+  "Test it" is the one step left.
+- Run a script again only after you change the settings on the page (another floating IP, another main server, a new
+  password). The page then says which server still runs the older settings. Running it again without a change is safe: the
+  script finds everything in place and changes nothing.
+- If the servers are not linked, the settings live on the server where you made the scripts. The other server's page then
+  says "This server already ran its floating IP script. There is nothing to set up here." Do not start a second setup there.
+
 
 Each server has its own **installer script** (`GET /api/cluster/vip/script?member=self|<index>`, or `download=1` for a `.sh`
 file when your console cannot paste). The script already holds that server's name, address, network card name, health check and
@@ -132,6 +150,14 @@ most predictable probe: it answers 503 when the proxy is stopped and does not de
 The old path `/.zoraxy/health` keeps working for existing scripts; generated files use `/.dunree/health`.
 
 ## Known limits
+
+- "Already set up" and the folded "Both servers are set up" line are what the servers report (keepalived running with the
+  current settings, exactly one server holding the address). A server the page cannot see is never counted as set up: the
+  steps then stay open and the page says to look at that server's own page.
+- "This server already ran its floating IP script" (a server without saved settings) is read from the file the installer
+  leaves (`/etc/keepalived/dunree-installed`). If keepalived was removed by hand and that file was left behind, the note still
+  shows; delete the file to get the normal first-visit page back.
+- Whether the steps are shown again ("Show the setup steps") is remembered only until the page is reloaded.
 
 - **The VRRP password is public on the VLAN.** keepalived PASS authentication sends it unencrypted in every advert. With
   `auth=cluster` it is random and independent of the cluster secret, so capturing it reveals nothing about the secret.

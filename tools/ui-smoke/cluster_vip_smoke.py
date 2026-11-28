@@ -11,7 +11,10 @@ hold placeholder addresses only and the smoke never probes the real network.
 Part 2, with every floating IP route answered by a fixture (a host that really holds a floating IP cannot be had in a smoke run):
 waiting, one server running, both running (this page runs on the server the test would stop: the callout is all that step 4 shows),
 the guided test run from the other server (it never ends early because the user is slow, it times out when nobody stops Dunree, it
-says so when this page loses its server), failover happened, split brain, nobody answers (with the port forward already changed:
+says so when this page loses its server), failover happened,
+"set up once" (the sentence above the steps; a server that is set up says "Already set up" and only offers its script quietly; when
+both are set up, steps 1 to 3 fold into one green row that reads the same on the other server's page; a server whose settings
+differ is said first; a server that ran a script made elsewhere is not asked to set up again), split brain, nobody answers (with the port forward already changed:
 "your site is down"), keeps moving, each card state, a blocked health check, a status that goes stale, a server with its own
 priority and a follower. Step 5 stays closed until the test passed.
 
@@ -177,6 +180,20 @@ def cluster_vip_ui(pg, ctx):
     pg.route("**/api/stats/listnic", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(nics)))
     pg.route("**/api/cluster/vip/suggest", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(VIP_SUGGEST)))
 
+    def real_status(route):
+        """Part 1 is about a server that never ran a floating IP script. The machine that runs the smoke may have run one (the
+        installer leaves /etc/keepalived/dunree-installed, which the real status reads), so that one fact is taken out of the answer."""
+        try:
+            resp = route.fetch()
+            body = resp.json()
+            if isinstance(body.get("status"), dict):
+                body["status"].update(installed=False, markerFingerprint="", installedAt="")
+            route.fulfill(status=resp.status, content_type="application/json", body=json.dumps(body))
+        except Exception:
+            route.continue_()
+
+    pg.route("**/api/cluster/vip/status*", real_status)
+
     def reload():
         pg.evaluate("ClusterPage.reload()")
         settle(pg, 700)
@@ -194,7 +211,7 @@ def cluster_vip_ui(pg, ctx):
     except Exception as ex:   # a step that timed out is a failure of that step, not a crashed run
         fail("cluster-vip", f"scenario aborted: {' '.join(str(ex).split()[:40])}")
         pg.screenshot(path=out("cluster-vip-failure.png"), full_page=True)
-    for pat in ("**/api/stats/listnic", "**/api/cluster/vip/suggest", "**/api/cluster/vip/**"):
+    for pat in ("**/api/stats/listnic", "**/api/cluster/vip/suggest", "**/api/cluster/vip/status*", "**/api/cluster/vip/**"):
         pg.unroute(pat)
     # leave the instance quiet: saved settings may stay (a throw-away instance), but switched off
     cfg = api("config", method="GET")
@@ -255,6 +272,10 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     pg.click("#vipSetupBtn")
     pg.wait_for_selector("#vipIpForm", state="visible", timeout=4000)
     pg.wait_for_selector("#vipSugChips [data-vip-sug]", state="visible", timeout=6000)
+    if text("#vipOnce") != "Set this up once. The settings are shared by your two servers; each server runs its own script one time.":
+        fail("cluster-vip", f"the guided setup must start with the one sentence that says it is done once: {text('#vipOnce')!r}")
+    if text("#vipStep3Title") != "Run each server's script once, on that server" or visible("#vipSetDone") or visible("#vipElsewhere"):
+        fail("cluster-vip", f"step 3 must be named for what is done once: {text('#vipStep3Title')!r}")
     rows = before()
     if not any(r[0] == "self" and r[1] == "ok" and f"This server: {own} (192.0.2.11)" in r[2] for r in rows):
         fail("cluster-vip", f"Before you start must name this server by its host name and address: {rows}")
@@ -430,7 +451,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", f"a server that is not in the list must say that the scripts are fine and still offer both: {text('#vipStep3Note')!r}")
     pg.click("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]")
     pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-copied]", state="visible", timeout=4000)
-    if f"Paste it into a terminal on {other}" not in text("#vipNodes .vipNode[data-i='1'] [data-vip-copied]"):
+    if f"Copied. Nothing runs yet: paste it into a terminal on {other}." not in text("#vipNodes .vipNode[data-i='1'] [data-vip-copied]"):
         fail("cluster-vip", "after copying, the card must say where to paste")
     try:
         if pg.evaluate("navigator.clipboard.readText()") != scripts[1].get("script"):
@@ -568,6 +589,16 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     def card(i):
         return text(f"#vipNodes .vipNode[data-i='{i}']")
 
+    def ready():
+        """the cards are built; when both servers are set up steps 1 to 3 are folded, and the checks of the cards open them"""
+        pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="attached", timeout=6000)
+        if visible("#vipSetDone") and pg.get_attribute("#vipStepsShow", "aria-expanded") != "true":
+            pg.click("#vipStepsShow")
+        pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
+
+    copy_btn = lambda i: pg.locator(f"#vipNodes .vipNode[data-i='{i}'] [data-vip-act^=copy]")
+    BOTH = "Both servers are set up: proxy1 is the main server and holds 192.0.2.10, proxy2 is standing by."
+
     # ---- waiting: the scripts are ready, no server ran one yet ----
     current["page"] = "cluster-vip/waiting"
     reload()
@@ -578,8 +609,19 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", f"one card per server, 'You are here' first, each with its name, address and role: {order}")
     if pg.locator("#vipNodes .vipNode .zx-btn--primary").count() != 2 or any(pg.locator(f"#vipNodes .vipNode[data-i='{i}'] .zx-btn--primary").count() != 1 for i in (0, 1)):
         fail("cluster-vip", "every server card must have exactly ONE primary button")
-    if "Waiting for this server" not in card(0) or "Copy the script and run it on proxy2" not in card(1) or pg.get_attribute("#vipNodes .vipNode[data-i='1']", "data-state") != "waiting":
-        fail("cluster-vip", f"waiting: each card must say that it waits for its server: {card(1)!r}")
+    if "Not set up yet: run this script on proxy1" not in card(0) or "Not set up yet: run this script on proxy2" not in card(1) or pg.get_attribute("#vipNodes .vipNode[data-i='1']", "data-state") != "waiting":
+        fail("cluster-vip", f"waiting: each card must say plainly that its server is not set up yet: {card(1)!r}")
+    if "Copying the script does not run it. It runs when you paste it into a terminal on proxy2." not in card(1) or re.search(r"is running|runs on proxy", card(1)):
+        fail("cluster-vip", f"a script that was only copied must never be described as running: {card(1)!r}")
+    # the first visit: the one sentence, the heading and the intro of step 3 say that this is done once in total
+    if text("#vipOnce") != "Set this up once. The settings are shared by your two servers; each server runs its own script one time.":
+        fail("cluster-vip", f"the sentence above the steps is wrong: {text('#vipOnce')!r}")
+    if text("#vipStep3Title") != "Run each server's script once, on that server" or not text("#vipStep3Desc").startswith("You do this once in total, not once per page"):
+        fail("cluster-vip", f"step 3 must say that it is done once in total: {text('#vipStep3Title')!r} / {text('#vipStep3Desc')!r}")
+    if visible("#vipSetDone") or not visible("#vipStep1") or visible("#vipAgain") or "Already set up" in text("#vipNodes") or pg.locator("#vipNodes .vipNode[data-done='1']").count():
+        fail("cluster-vip", "nothing is set up yet: no green summary, no 'Already set up', no 'Why would I run it again?'")
+    if pg.evaluate("document.getElementById('vipNext').compareDocumentPosition(document.getElementById('vipOnce')) & Node.DOCUMENT_POSITION_FOLLOWING") == 0:
+        fail("cluster-vip", "the Next step banner comes first, the sentence right after it")
     if "Dunree guessed the network card of proxy2 (ens18)." not in card(1) or "the script stops and prints the right name" not in card(1) or "Show details > Network card" not in card(1) or "guessed" in card(0):
         fail("cluster-vip", f"a card made with guessed values must name the value and say what to do when the script stops: {card(1)!r}")
     if "Then open a terminal on proxy2 and paste it. It may ask for your login password for that server." not in card(1) or re.search(r"sudo", card(1)):
@@ -589,7 +631,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", "the banner's button must focus the Copy button of that server's card")
     pg.click("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]")
     pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-copied]", state="visible", timeout=4000)
-    if "Copied. Paste it into a terminal on proxy2." not in card(1) or "Copied" in card(0):
+    if "Copied. Nothing runs yet: paste it into a terminal on proxy2." not in card(1) or "Copied" in card(0):
         fail("cluster-vip", "copying must be confirmed on that card only")
     try:
         clip = pg.evaluate("navigator.clipboard.readText()")
@@ -643,29 +685,99 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     current["page"] = "cluster-vip/one"
     nodes("holding", "waiting")
     poll()
-    wait_banner("^Copy the script for proxy2 and run it on proxy2\\.$")
+    wait_banner("^proxy1 is set up\\. proxy2 is not set up yet: copy its script and run it on proxy2\\.$")
+    if "You do not need to run anything on proxy1 again." not in text("#vipNextFix") or text("#vipNextBtn") != "Go to the card of proxy2":
+        fail("cluster-vip", f"one running: the banner must name the server that is left and say that the other one is finished: {text('#vipNext')!r}")
+    # the server that is set up: said on its card with a green mark, its script only offered quietly
+    t0 = text("#vipN0Title")
+    if t0 != "Already set up on this server: proxy1 (192.0.2.11)" or pg.locator("#vipN0Title i.check.circle.icon").count() != 1 or pg.get_attribute("#vipNodes .vipNode[data-i='0']", "data-done") != "1":
+        fail("cluster-vip", f"one running: the card of the server that is set up must say so, with a green mark: {t0!r}")
+    if " ".join(copy_btn(0).inner_text().split()) != "Copy script again" or "zx-btn--primary" in copy_btn(0).get_attribute("class") or pg.locator("#vipNodes .vipNode[data-i='0'] .zx-btn--primary").count():
+        fail("cluster-vip", "one running: the script of a server that is set up is offered quietly as 'Copy script again', never as the main button")
+    if "Nothing to do on proxy1." not in card(0) or "Then open a terminal on proxy1" in card(0) or "Run this on" in t0:
+        fail("cluster-vip", f"one running: finished work must not read like a to-do: {card(0)!r}")
+    if text("#vipN1Title") != "Run this on proxy2 (192.0.2.12)" or "Not set up yet: run this script on proxy2" not in card(1) or " ".join(copy_btn(1).inner_text().split()) != "Copy script" or "zx-btn--primary" not in copy_btn(1).get_attribute("class"):
+        fail("cluster-vip", f"one running: the other card must say plainly that its server is not set up yet: {card(1)!r}")
+    if visible("#vipSetDone") or not visible("#vipStep1"):
+        fail("cluster-vip", "one running: the steps must not fold before both servers are set up")
+    # re-running is explained once, not on every card
+    if not visible("#vipAgain") or pg.locator("#vipWrap details:has(> summary:text-is('Why would I run it again?'))").count() != 1:
+        fail("cluster-vip", "'Why would I run it again?' must be there exactly once")
+    pg.click("#vipAgain > summary")
+    if "Only after you change the settings on this page" not in text("#vipAgain") or "is safe" not in text("#vipAgain") or "changes nothing" not in text("#vipAgain"):
+        fail("cluster-vip", f"'Why would I run it again?' must say when, and that it is safe: {text('#vipAgain')!r}")
+    pg.click("#vipAgain > summary")
+    copy_btn(0).click()
+    pg.wait_for_selector("#vipNodes .vipNode[data-i='0'] [data-vip-copied]", state="visible", timeout=4000)
+    if "Copied. Nothing runs yet: paste it into a terminal on proxy1." not in card(0):
+        fail("cluster-vip", "copying again must be confirmed without saying that anything runs")
+    pg.wait_for_selector("#vipNodes .vipNode[data-i='0'] [data-vip-copied]", state="hidden", timeout=8000)
+    if " ".join(copy_btn(0).inner_text().split()) != "Copy script again":
+        fail("cluster-vip", "after the confirmation the quiet button must read 'Copy script again' again")
     if "Answers on the floating IP" not in card(0) or pg.get_attribute("#vipNodes .vipNode[data-i='0']", "data-tone") != "ok" or pg.locator("#vipNodes [data-vip-done]").count() or re.search(r"\bDone\b", card(0)):
         fail("cluster-vip", f"one running: the card of proxy1 must turn green by itself, in words and colour, with no separate 'Done': {card(0)!r}")
     if "Not finished yet" not in text("#vipBadge") or "is-dim" not in pg.get_attribute("#vipStep4", "class") or "is-dim" not in pg.get_attribute("#vipStep5", "class"):
         fail("cluster-vip", "one running: the header must say that it is not finished, and the test and the port forward stay closed")
     if pg.locator("#vipTopo .vipTopo__member.is-holder").count() != 1 or "Answers now" not in text("#vipTopo .vipTopo__member.is-holder"):
         fail("cluster-vip", "the picture must mark the server that answers")
-    shots("one", (("light", False, 1366), ("390", False, 390)))
-    want += ["cluster-vip-one-light.png", "cluster-vip-one-390.png"]
+    shots("one")
+    want += ["cluster-vip-one-light.png", "cluster-vip-one-dark.png", "cluster-vip-one-390.png"]
+    # the same from the page of the server that is NOT set up yet: its own card is the to-do, the other one is finished
+    page_on(1)
+    reload()
+    ready()
+    wait_banner("^proxy1 is set up\\. proxy2 is not set up yet: copy its script and run it on proxy2\\.$")
+    if text("#vipN1Title") != "Run this on proxy2 (192.0.2.12)" or "You are here" not in card(1) or text("#vipN0Title") != "Already set up on proxy1 (192.0.2.11)" or " ".join(copy_btn(0).inner_text().split()) != "Copy script again":
+        fail("cluster-vip", f"one running, seen from the other server: {text('#vipN0Title')!r} / {text('#vipN1Title')!r}")
+    shots("one-other", (("light", False, 1366), ("390", False, 390)))
+    want += ["cluster-vip-one-other-light.png", "cluster-vip-one-other-390.png"]
+    page_on(0)
+    reload()
+    ready()
 
     # ---- both running, no test yet: "ready", not "working". This page runs on the server the test would stop. ----
     current["page"] = "cluster-vip/both"
     nodes("holding", "standby")
     poll()
-    wait_banner("^Both servers are ready\\. To test that proxy2 really takes over, open this page on proxy2\\.$")
+    wait_banner("^Both servers are set up\\. There is no script left to run\\. The one thing left is the test: open this page on proxy2 to run it\\.$")
+    # finished work is not a to-do: steps 1 to 3 fold into one green row, and the test is the one step that is open
+    if not visible("#vipSetDone") or text("#vipSetDoneText") != BOTH or visible("#vipSetupSteps") or visible("#vipStep1") or visible("#vipStep3") or visible("#vipNodes") or visible("#vipBefore"):
+        fail("cluster-vip", f"both set up: steps 1 to 3 must fold into one summary row: {text('#vipSetDone')!r}")
+    if not visible("#vipStep4") or "is-dim" in pg.get_attribute("#vipStep4", "class") or text("#vipStepsShow") != "Show the setup steps" or pg.get_attribute("#vipStepsShow", "aria-expanded") != "false" or pg.get_attribute("#vipNext", "data-kind") != "todo":
+        fail("cluster-vip", "both set up: the test is the one next step, and the steps can be shown again")
+    if re.search(r"Copy script|Run this on|Run each server", text("#vipFlow")):
+        fail("cluster-vip", f"both set up: nothing on the page may ask to run a script: {text('#vipFlow')[:300]!r}")
+    shots("both", (("light", False, 1366), ("dark", True, 1366), ("390", False, 390), ("1920", False, 1920)))
+    want += ["cluster-vip-both-light.png", "cluster-vip-both-dark.png", "cluster-vip-both-390.png", "cluster-vip-both-1920.png"]
+    # the SAME summary on the page of the other server (the state comes from the servers, not from the page that is open)
+    page_on(1)
+    reload()
+    pg.wait_for_selector("#vipSetDone", state="visible", timeout=6000)
+    wait_banner("^Both servers are set up\\. There is no script left to run\\. The one thing left: test that proxy2 really takes over\\.$")
+    if text("#vipSetDoneText") != BOTH or visible("#vipSetupSteps") or visible("#vipBefore") or text("#vipNextBtn") != "Start the test":
+        fail("cluster-vip", f"the page of the second server must show the same summary: {text('#vipSetDone')!r}")
+    shots("both-other", (("light", False, 1366), ("dark", True, 1366), ("390", False, 390)))
+    want += ["cluster-vip-both-other-light.png", "cluster-vip-both-other-dark.png", "cluster-vip-both-other-390.png"]
+    page_on(0)
+    reload()
+    pg.wait_for_selector("#vipSetDone", state="visible", timeout=6000)
+    # "Show the setup steps": everything is still there, each card says that its server is set up
+    pg.click("#vipStepsShow")
+    if not visible("#vipStep1") or not visible("#vipNodes") or not visible("#vipBefore") or text("#vipStepsShow") != "Hide the setup steps" or pg.get_attribute("#vipStepsShow", "aria-expanded") != "true":
+        fail("cluster-vip", "'Show the setup steps' must open steps 1 to 3 again")
+    if text("#vipN0Title") != "Already set up on this server: proxy1 (192.0.2.11)" or text("#vipN1Title") != "Already set up on proxy2 (192.0.2.12)" or pg.locator("#vipNodes .zx-btn--primary").count() or pg.locator("#vipNodes .vipNode[data-done='1']").count() != 2:
+        fail("cluster-vip", f"both set up: both cards say so and neither has a main button: {text('#vipN0Title')!r} / {text('#vipN1Title')!r}")
+    poll()
+    if not visible("#vipStep1") or not visible("#vipSetDone"):
+        fail("cluster-vip", "the steps the user opened must stay open while the page refreshes")
+    shots("both-steps", (("light", False, 1366), ("390", False, 390)))
+    want += ["cluster-vip-both-steps-light.png", "cluster-vip-both-steps-390.png"]
     if "Standing by, ready to take over" not in card(1) or text("#vipBadge") != "Ready to test" or "Working" in text("#vipBadge") or pg.get_attribute("#vipCard", "data-state") != "info":
         fail("cluster-vip", f"both running, not tested: the header must say Ready to test, not Working: {card(1)!r} / {text('#vipBadge')!r}")
     if "is-dim" not in pg.get_attribute("#vipStep5", "class") or visible("#vipFwTick") or "Finish step 4 first" not in text("#vipStep5"):
         fail("cluster-vip", "before the test passed, step 5 must stay closed (a changed port forward could take the site offline)")
     if "this server answers on it" not in text("#clFacts"):
         fail("cluster-vip", "the status card of the page must say who answers on the floating IP")
-    shots("both", (("light", False, 1366), ("dark", True, 1366), ("390", False, 390), ("1920", False, 1920)))
-    want += ["cluster-vip-both-light.png", "cluster-vip-both-dark.png", "cluster-vip-both-390.png", "cluster-vip-both-1920.png"]
 
     # ---- step 4 when the page runs on the server that answers: the callout is ALL of step 4 ----
     current["page"] = "cluster-vip/testself"
@@ -684,7 +796,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", "the guard must not depend on how the page was opened: this server answers, so it is the one to be stopped")
     page_on(1)
     reload()
-    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
+    ready()
     if visible("#vipTestSelf") or not visible("#vipTestBtn"):
         fail("cluster-vip", "on proxy2 (which stands by) the test may start: no callout")
     pg.evaluate("ClusterPage.pageHost = '192.0.2.10'")
@@ -700,7 +812,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     page_on(1)
     pg.evaluate("ClusterPage.pageHost = '[2001:db8::11]'")
     reload()
-    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
+    ready()
     if not visible("#vipTestSelf"):
         fail("cluster-vip", "an IPv6 host name has brackets: the guard must still see that the page was opened by the address of the server that answers")
     href = pg.get_attribute("#vipTestOther", "href")
@@ -717,8 +829,8 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     page_on(1)
     nodes("holding", "standby")
     reload()
-    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
-    wait_banner("^Both servers are ready\\. Now test that proxy2 really takes over\\.$")
+    ready()
+    wait_banner("^Both servers are set up\\. There is no script left to run\\. The one thing left: test that proxy2 really takes over\\.$")
     if visible("#vipTestSelf") or text("#vipNextBtn") != "Start the test" or not visible("#vipTestBtn") or "about 9 seconds" not in text("#vipStep4Desc") or "shows that proxy2 takes over the address" not in text("#vipStep4Desc") or "proves" in text("#vipStep4Desc"):
         fail("cluster-vip", f"on proxy2 the test is offered, and says what it shows (not that it proves the floating IP works): {text('#vipStep4Desc')!r} / {banner()!r}")
     tolerated = re.compile(r"cluster-vip/[a-z-]+\] (requestfailed|console\.error): .*api/cluster/vip/status")
@@ -821,7 +933,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     shots("done", (("light", False, 1366), ("390", False, 390)))
     want += ["cluster-vip-done-light.png", "cluster-vip-done-390.png"]
     reload()
-    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
+    ready()
     if pg.get_attribute("#vipNext", "data-kind") != "done" or not pg.is_checked("#vipFwTick"):
         fail("cluster-vip", "the ticks of steps 4 and 5 must be remembered in this browser")
     pg.evaluate("ClusterPage.pageHost = ''")
@@ -831,7 +943,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     current["page"] = "cluster-vip/failedover"
     nodes("standby", "holding")
     reload()
-    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
+    ready()
     wait_banner("^All steps done\\. The floating IP moves between proxy1 and proxy2\\.")
     if "proxy2 answers right now. The main server takes over again about 1 minute after it is healthy." not in text("#vipNextFix") or "Answers on the floating IP" not in card(1) or "Standing by" not in card(0):
         fail("cluster-vip", f"failover happened: the page must say who answers now and that the main server comes back: {text('#vipNextFix')!r}")
@@ -881,6 +993,30 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     wait_banner("^The settings changed\\. Copy the script for proxy2 again and run it on proxy2\\.$")
     if "proxy2 runs older settings" not in card(1):
         fail("cluster-vip", f"outdated: the card must say so: {card(1)!r}")
+    # ---- the two servers do not run the same settings: the warning stays, and it is the first thing the page says ----
+    current["page"] = "cluster-vip/mismatch"
+    if "Your servers do not run the same settings yet: proxy2 still runs the older ones." not in text("#vipNextFix") or text("#vipNextBtn") != "Go to the card of proxy2":
+        fail("cluster-vip", f"settings mismatch: the banner must say which server runs the older settings: {text('#vipNext')!r}")
+    if visible("#vipSetDone") or not visible("#vipStep3") or text("#vipN1Title") != "Run this on proxy2 (192.0.2.12)" or "zx-btn--primary" not in copy_btn(1).get_attribute("class") or text("#vipN0Title") != "Already set up on this server: proxy1 (192.0.2.11)":
+        fail("cluster-vip", f"settings mismatch: the steps are open, the server with the older settings gets the main button, the other one is finished: {text('#vipN1Title')!r}")
+    first = pg.evaluate("(() => { const f = [...document.querySelectorAll('#vipFlow > *')].filter(e => e.offsetParent !== null)[0]; return f ? f.id : ''; })()")
+    if first != "vipNext":
+        fail("cluster-vip", f"settings mismatch: the warning must be the first thing of the guided setup, found {first!r}")
+    # servers with different settings often cannot hear each other, so both answer: the mismatch is still said first (it is the cause)
+    mock["status"]["nodes"] = [node(0, "holding"), node(1, "outdated", held=True, keepalived="yes")]
+    mock["preflight_keep"] = mock["preflight"]
+    mock["preflight"] = {"blocked": True, "checks": [{"id": "health-config", "level": "block", "message": "the health allow-list does not admit the probe source 127.0.0.1 (add it to the health allow-list)"}]}
+    pg.evaluate("document.getElementById('vipCheckBtn').click()")
+    pg.wait_for_function("document.querySelector('#vipBeforeList [data-id=health]') && document.querySelector('#vipBeforeList [data-id=health]').dataset.level === 'block'", timeout=6000)
+    poll()
+    if not re.fullmatch(r"The settings changed\. Copy the script for proxy2 again and run it on proxy2\.", banner()):
+        fail("cluster-vip", f"settings mismatch must be said before a blocked check and before 'both answer': {banner()!r}")
+    shots("mismatch")
+    want += ["cluster-vip-mismatch-light.png", "cluster-vip-mismatch-dark.png", "cluster-vip-mismatch-390.png"]
+    mock["preflight"] = mock.pop("preflight_keep")
+    pg.evaluate("document.getElementById('vipCheckBtn').click()")
+    pg.wait_for_function("document.querySelector('#vipBeforeList [data-id=health]') && document.querySelector('#vipBeforeList [data-id=health]').dataset.level === 'ok'", timeout=6000)
+    current["page"] = "cluster-vip/states"
     nodes("holding", "old-version")
     poll()
     wait_banner("^Update Dunree on proxy2 first\\.$")
@@ -957,7 +1093,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     old.pop("main")
     mock["config"]["shared"] = old
     reload()
-    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
+    ready()
     p = picks()
     if p[1][0] != "true" or "set by hand" not in text("#vipMainSay"):
         fail("cluster-vip", f"old settings: the server with the highest number is shown as main, and the page says the order was set by hand: {p} / {text('#vipMainSay')!r}")
@@ -973,7 +1109,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     mock["preflight"] = {"blocked": False, "checks": [{"id": "health", "level": "ok", "message": "The health probe answers 200."}]}
     nodes("holding", "standby")
     reload()
-    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
+    ready()
     if visible("#vipStale") or "Answers on the floating IP" not in card(0):
         fail("cluster-vip", "a page that is in contact must not show the stale notice")
     stale_ok = re.compile(r"cluster-vip/stale\] (requestfailed|console\.error): .*api/cluster/vip/status")
@@ -1002,7 +1138,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     nodes("holding", "standby")
     mock["status"]["nodes"][1]["prio"] = 180
     reload()
-    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
+    ready()
     pg.click("#vipBeforeShow") if visible("#vipBeforeShow") else None
     rows = before()
     own = [r for r in rows if r[0] == "prio"]
@@ -1014,13 +1150,36 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     mock["config"]["effective"].update(prioritySource="shared", priority=150)
     mock["status"]["nodes"][1].pop("prio", None)
 
+    # ---- the servers are not linked and the settings were made on the other server: this server ran its script, nothing to do here ----
+    current["page"] = "cluster-vip/elsewhere"
+    keep = mock["config"], mock["status"]
+    mock["config"] = dict(keep[0], exists=False, shared=dict(shared, enabled=False, vip="", members=[], main="", dhcpChecked=False), fingerprint="", effective={})
+    mock["status"] = {"exists": False, "enabled": False, "status": {"configured": False, "held": False, "isMember": False, "keepalivedInstalled": "yes", "keepalivedEnabled": "yes", "keepalivedRunning": "yes",
+                                                                    "installedConfigMatches": "unknown", "installed": True, "markerFingerprint": "3f9a1c2e", "installedAt": "2026-11-20T10:00:00Z", "ufwEnabled": False}}
+    reload()
+    pg.wait_for_selector("#vipElsewhere", state="visible", timeout=6000)
+    if "This server already ran its floating IP script. There is nothing to set up here." not in text("#vipElsewhere") or "The floating IP service is running on this server." not in text("#vipElsewhere") or "open Cluster / HA on that server" not in text("#vipElsewhere"):
+        fail("cluster-vip", f"a server that ran a script made on the other server must be told that nothing is left to do here: {text('#vipElsewhere')!r}")
+    if text("#vipBadge") != "Set up from your other server" or "Not set up" in text("#vipBadge") or text("#vipSetupBtn") != "Start a new setup here" or "zx-btn--primary" in pg.get_attribute("#vipSetupBtn", "class") or visible("#vipFlow"):
+        fail("cluster-vip", f"such a server must not be offered the setup as its main button: {text('#vipBadge')!r} / {text('#vipSetupBtn')!r}")
+    if "Set up from your other server" not in text("#clFacts"):
+        fail("cluster-vip", "the status card of the page must not say 'Not set up' on a server that ran its script")
+    shots("elsewhere")
+    want += ["cluster-vip-elsewhere-light.png", "cluster-vip-elsewhere-dark.png", "cluster-vip-elsewhere-390.png"]
+    mock["status"]["status"]["installed"] = False
+    reload()
+    pg.wait_for_selector("#vipSetupBtn", state="visible", timeout=6000)
+    if visible("#vipElsewhere") or "Not set up" not in text("#vipBadge") or "Set up a floating IP" not in text("#vipSetupBtn") or "zx-btn--primary" not in pg.get_attribute("#vipSetupBtn", "class"):
+        fail("cluster-vip", "a server that never ran a script keeps the normal first-visit state")
+    mock["config"], mock["status"] = keep
+
     # ---- a follower: the settings come from the other server, the scripts are still here ----
     current["page"] = "cluster-vip/follower"
     mock["config"].update(sharedEditable=False, source="primary", role="follower")
     mock["config"]["effective"].update(member="proxy2", sourceAddress="192.0.2.12", priority=100)
     mock["status"]["nodes"] = [dict(node(0, "holding"), self=False), dict(node(1, "waiting"), self=True)]
     reload()
-    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
+    ready()
     if not visible("#vipLock") or "These settings are managed on proxy1 (192.0.2.11)." not in text("#vipLock") or text("#vipLockLink") != "Open Dunree on proxy1" or not (pg.get_attribute("#vipLockLink", "href") or "").startswith("http://192.0.2.11") or pg.locator("#vipLock i.lock.icon").count() or not pg.locator("#vipLock i.info.circle.icon").count():
         fail("cluster-vip", f"a follower must be told which server the settings come from, with a link to it, and no padlock: {text('#vipLock')!r}")
     if not visible("#vipLock") or pg.locator("#vipWrap .vipEditBtn:visible").count() or visible("#vipOffBtn") or visible("#vipOnBtn") or visible("#vipSetupBtn") or visible("#vipIpForm"):
@@ -1028,7 +1187,9 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     order = pg.eval_on_selector_all("#vipNodes .vipNode", "els => els.map(e => e.dataset.i)")
     if order != ["1", "0"] or "You are here" not in card(1) or "You are here" in card(0):
         fail("cluster-vip", f"on proxy2 the card of proxy2 comes first and is marked 'You are here': {order}")
-    wait_banner("^Copy the script for proxy2 and run it on proxy2\\.$")
+    wait_banner("^proxy1 is set up\\. proxy2 is not set up yet: copy its script and run it on proxy2\\.$")
+    if text("#vipN0Title") != "Already set up on proxy1 (192.0.2.11)" or text("#vipN1Title") != "Run this on proxy2 (192.0.2.12)":
+        fail("cluster-vip", f"a follower sees the same card states as the server the settings come from: {text('#vipN0Title')!r}")
     shots("follower", (("light", False, 1366), ("390", False, 390)))
     want += ["cluster-vip-follower-light.png", "cluster-vip-follower-390.png"]
     if mock["posts"]:

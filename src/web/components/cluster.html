@@ -50,7 +50,17 @@
     #clusterPage .vipTopo__member.is-holder .vipTopo__sub, #clusterPage .vipTopo__member.is-split .vipTopo__sub { color: var(--zx-text); }
     #clusterPage .vipTitleRow { display: inline-flex; align-items: center; gap: var(--zx-space-2); white-space: nowrap; }
     #clusterPage #vipCard .cx-status__action .zx-btn { white-space: nowrap; }
-    #clusterPage #vipWrap > .zx-card, #clusterPage #vipFlow > .zx-card, #clusterPage #vipFlow > .vipNext, #clusterPage #vipFlow > details.zx-card { margin-bottom: var(--zx-space-4); }
+    #clusterPage #vipWrap > .zx-card, #clusterPage #vipFlow > .zx-card, #clusterPage #vipSetupSteps > .zx-card, #clusterPage #vipFlow > .vipNext, #clusterPage #vipFlow > .vipSetDone, #clusterPage #vipFlow > details.zx-card { margin-bottom: var(--zx-space-4); }
+    /* "Set this up once": one plain sentence above the steps */
+    #clusterPage .vipOnce { display: flex; align-items: flex-start; gap: var(--zx-space-2); margin: 0 0 var(--zx-space-4); padding: 0 var(--zx-space-1); max-width: 54rem; color: var(--zx-text); font-size: 1.071rem; line-height: 1.5; }
+    #clusterPage .vipOnce i.icon { flex: 0 0 auto; margin: 2px 0 0; height: auto; color: var(--zx-text-muted); }
+    #clusterPage .vipOnce b { font-weight: 700; }
+    /* both servers are set up: steps 1 to 3 fold into one green row */
+    #clusterPage .vipSetDone { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-4); padding: var(--zx-space-4) var(--zx-card-pad); border: 1px solid var(--zx-ok-line); border-radius: var(--zx-radius-lg); background: var(--zx-ok-bg); color: var(--zx-text); }
+    #clusterPage .vipSetDone__icon { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--zx-surface); border: 1px solid var(--zx-ok-line); color: var(--zx-ok-text); }
+    #clusterPage .vipSetDone__icon i.icon { margin: 0; height: auto; font-size: 0.95rem; }
+    #clusterPage .vipSetDone__text { flex: 1 1 18rem; min-width: 0; margin: 0; font-size: 1.143rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+    #clusterPage .vipSetDone .vipLinkBtn { flex: 0 0 auto; min-height: 28px; color: var(--zx-text); }
 
     /* the one thing to do now */
     #clusterPage .vipNext { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-3) var(--zx-space-4); padding: var(--zx-space-4) var(--zx-card-pad); border: 1px solid var(--zx-primary); border-left-width: 6px; border-radius: var(--zx-radius-lg); background: var(--zx-primary-soft); color: var(--zx-text); }
@@ -157,6 +167,7 @@
     #clusterPage .vipNode[data-tone=ok] { border-color: var(--zx-ok-line); }
     #clusterPage .vipNode[data-tone=danger] { border-color: var(--zx-danger-line); }
     #clusterPage .vipNode__title { margin: 0; font-size: 1.214rem; font-weight: 700; line-height: 1.35; color: var(--zx-text); overflow-wrap: anywhere; }
+    #clusterPage .vipNode__title i.icon { margin: 0 4px 0 0; height: auto; color: var(--zx-ok-text); }
     #clusterPage .vipNode__title span { font-weight: 400; color: var(--zx-text-muted); font-variant-numeric: tabular-nums; }
     #clusterPage .vipNode__tags { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); margin-top: var(--zx-space-2); }
     #clusterPage .vipNode__state { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--zx-space-3); align-items: center; margin: var(--zx-space-4) 0 0; padding: var(--zx-space-3); border-radius: var(--zx-radius-md); background: var(--zx-surface-2); color: var(--zx-text); line-height: 1.45; }
@@ -178,6 +189,8 @@
     #clusterPage .vipNode__blocked { margin: var(--zx-space-4) 0 0; padding: var(--zx-space-3); border: 1px solid var(--zx-danger-line); border-radius: var(--zx-radius-md); background: var(--zx-danger-bg); color: var(--zx-text); line-height: 1.5; overflow-wrap: anywhere; }
     #clusterPage .vipNode__blocked ul { margin: 0; padding-left: 1.2em; }
     #clusterPage .vipNode .zx-disclosure { margin: var(--zx-space-4) 0 0; }
+    #clusterPage .vipAgain { margin: var(--zx-space-4) 0 0; }
+    #clusterPage .vipAgain .zx-disclosure__body { max-width: 54rem; color: var(--zx-text); font-size: var(--zx-fs-md); line-height: 1.5; }
     #clusterPage .vipNode .zx-disclosure__body, #clusterPage .vipDetails .zx-disclosure__body { color: var(--zx-text); font-size: var(--zx-fs-md); padding-top: var(--zx-space-3); }
     #clusterPage .vipCodeHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-3); min-height: 28px; margin: 0 0 var(--zx-space-2); }
     #clusterPage .vipCodeHead > span:first-child { flex: 1 1 10rem; min-width: 0; font-weight: 700; line-height: 28px; color: var(--zx-text); overflow-wrap: anywhere; }
@@ -252,6 +265,7 @@
         #clusterPage .vipCheck > .zx-btn, #clusterPage .vipCheck > .zx-badge { grid-column: 2; justify-self: start; }
         #clusterPage .vipCheck__msg, #clusterPage .vipCheck > .vipWhy { grid-column: 2; }
         #clusterPage .vipNext .zx-btn { flex: 1 1 100%; }
+        #clusterPage .vipSetDone__text { flex-basis: calc(100% - 28px - var(--zx-space-4)); font-size: 1.071rem; }
         #clusterPage .vipNode__act .zx-btn--primary { flex: 1 1 100%; }
         #clusterPage .vipServer { grid-template-columns: minmax(0, 1fr); }
         #clusterPage .vipServer .zx-btn { margin-top: 0; justify-self: start; }
@@ -335,6 +349,11 @@
             <div class="zx-callout__body"><span class="zx-callout__title">Switched off. Your settings are kept.</span>
             Dunree no longer checks or reports the floating IP. The floating IP itself keeps working until you stop it yourself on each server: <code>sudo systemctl disable --now keepalived</code></div>
         </div>
+        <div id="vipElsewhere" class="zx-callout zx-callout--info vipElsewhere" role="note" hidden>
+            <span class="zx-callout__icon" aria-hidden="true"><i class="check circle icon"></i></span>
+            <div class="zx-callout__body"><span class="zx-callout__title">This server already ran its floating IP script. There is nothing to set up here.</span>
+            <span id="vipElsewhereText"></span></div>
+        </div>
         <div class="vipTopo" id="vipTopo" role="img" aria-label="Your router sends visitors to the floating IP. One of your two servers answers on it."></div>
         <p class="vipTopoNote" id="vipTopoNote" hidden>In step 1 you choose which of your servers is the main one.</p>
     </section>
@@ -355,6 +374,7 @@
         <button type="button" class="zx-btn zx-btn--primary" id="vipNextBtn" hidden></button>
         <details class="zx-disclosure vipWhy" id="vipNextWhy" hidden><summary>Why?</summary><div class="zx-disclosure__body" id="vipNextWhyText"></div></details>
     </section>
+    <p class="vipOnce" id="vipOnce"><i class="info circle icon" aria-hidden="true"></i><span id="vipOnceText"></span></p>
 
     <section class="zx-card" id="vipBefore" aria-labelledby="vipBeforeTitle">
         <div class="zx-card__head"><h3 class="zx-card__title" id="vipBeforeTitle">Before you start</h3><span class="vipCount" id="vipBeforeCount"></span></div>
@@ -364,6 +384,14 @@
         </div>
     </section>
 
+    <!-- both servers are set up: steps 1 to 3 are finished work, folded into one row. The same on every server's page. -->
+    <section class="vipSetDone" id="vipSetDone" aria-live="polite" hidden>
+        <span class="vipSetDone__icon" aria-hidden="true"><i class="check icon"></i></span>
+        <p class="vipSetDone__text" id="vipSetDoneText"></p>
+        <button type="button" class="vipLinkBtn" id="vipStepsShow" aria-expanded="false" aria-controls="vipSetupSteps">Show the setup steps</button>
+    </section>
+
+    <div id="vipSetupSteps">
     <!-- step 1 -->
     <section class="zx-card vipStep" id="vipStep1" aria-labelledby="vipStep1Title">
         <div class="zx-card__head"><span class="vipStepNo" aria-hidden="true">1</span><h3 class="zx-card__title" id="vipStep1Title">Which server should normally answer?</h3>
@@ -428,7 +456,7 @@
 
     <!-- step 3 -->
     <section class="zx-card vipStep" id="vipStep3" aria-labelledby="vipStep3Title">
-        <div class="zx-card__head"><span class="vipStepNo" aria-hidden="true">3</span><h3 class="zx-card__title" id="vipStep3Title">Run one script on each server</h3></div>
+        <div class="zx-card__head"><span class="vipStepNo" aria-hidden="true">3</span><h3 class="zx-card__title" id="vipStep3Title">Run each server's script once, on that server</h3></div>
         <p class="zx-card__desc" id="vipStep3Desc"></p>
         <div class="zx-card__body" id="vipStep3Body">
             <div class="vipPasswords" id="vipPasswords" role="note" aria-labelledby="vipPasswordsTitle">
@@ -441,8 +469,13 @@
             <p class="vipSay vipMuted" id="vipStep3Os">Works on Debian, Ubuntu, Rocky, Alma, RHEL and Fedora servers with systemd. On another system the script stops before it changes anything: see <code>docs/guides/floating-ip-keepalived.md</code>.</p>
             <p class="vipSay" id="vipStep3Note" hidden></p>
             <div class="vipNodes" id="vipNodes"></div>
+            <details class="zx-disclosure vipAgain" id="vipAgain" hidden>
+                <summary>Why would I run it again?</summary>
+                <div class="zx-disclosure__body">Only after you change the settings on this page, for example another floating IP or another main server. Then each server needs its new script once, and the page tells you so. Running a script again without a change is safe: it finds everything in place and changes nothing.</div>
+            </details>
         </div>
     </section>
+    </div>
 
     <!-- step 4 -->
     <section class="zx-card vipStep" id="vipStep4" aria-labelledby="vipStep4Title">
@@ -1137,6 +1170,7 @@
     let vipForm = {members: [], mainIdx: 0, manual: false}, vipSug = null;
     let vipScripts = {}, vipScriptKey = "", vipScriptSeq = 0, vipCardsKey = "";
     let vipTest = null, vipHolderLog = [], vipLastHolder = "", vipNobodySince = 0, vipDownSince = 0, vipBeforeOpen = false, vipStatusBusy = false, vipHtml = {};
+    let vipFolded = false, vipStepsOpen = false;   //both servers are set up: steps 1 to 3 are folded into one row; the user opened them again
     let vsAt = 0, vsFails = 0;   //when the status of THIS server was last read, and how many reads in a row failed since
     function escAttr(s){ return esc(s).split("'").join("&#39;"); }   //esc() for a single-quoted attribute (no regex literal with a quote: the i18n extractor lexes the script)
     function cap(s){ s = String(s == null ? "" : s); return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -1221,6 +1255,25 @@
         return hold.length + rest.length > 0 ? "partial" : "no";
     }
     function vipHolders(nodes){ return nodes.filter(function(n){ return n.held && n.state != "unknown"; }); }
+    //This server ran its script and the floating IP service runs with the current settings: finished work, never shown as a to-do.
+    //The state comes from the server (status.nodes), so every server's page says the same.
+    function vipNodeDone(n, split){ return vipGood(n) && !split; }
+    //Every server is set up, exactly one answers and nothing is wrong: steps 1 to 3 fold into one green row.
+    //While the test runs it moves the address on purpose, so the fold stays as it was and nothing jumps.
+    function vipFold(nodes){
+        if (!vipOn() || vipEditing) return (vipFolded = false);
+        if (vipTest && !vipTest.over) return vipFolded;
+        return (vipFolded = vipWorks(nodes) == "yes" && !vipFailure(nodes));
+    }
+    //the script ran on this server, but the settings were made on another server (the servers are not linked): nothing to do here
+    function vipSetUpElsewhere(){ return !!(vc && !vc.exists && !vipEditing && vs && vs.status && vs.status.installed); }
+    function vipFoldText(nodes){
+        let s = vipShared(), hold = nodes.filter(function(n){ return n.state == "holding"; })[0], rest = nodes.filter(function(n){ return n !== hold; });
+        if (!hold || (vipTest && !vipTest.over)) return nodes.length > 2 ? t("All your servers are set up. The test is moving the floating IP right now: see step 4.") : t("Both servers are set up. The test is moving the floating IP right now: see step 4.");
+        if (nodes.length != 2) return tf("All your servers are set up: {0} holds {1}, {2} are standing by.", hold.name, s.vip, vipNameList(rest));
+        if (hold.main) return tf("Both servers are set up: {0} is the main server and holds {1}, {2} is standing by.", hold.name, s.vip, rest[0].name);
+        return tf("Both servers are set up: {0} holds {1} right now, {2} is the main server and is standing by.", hold.name, s.vip, rest[0].name);
+    }
     //The failures a user cannot see from one card: both answer, nobody answers, it keeps moving. One sentence, one fix, a "Why?".
     function vipFailure(nodes){
         let s = vipShared(), hold = vipHolders(nodes);
@@ -1254,7 +1307,7 @@
     function vipFact(){
         if (!vc) return "";
         let s = vipShared();
-        if (!vc.exists) return fact("Floating IP", t("Not set up"), "muted");
+        if (!vc.exists) return vipSetUpElsewhere() ? fact("Floating IP", t("Set up from your other server"), "", t("nothing to do here")) : fact("Floating IP", t("Not set up"), "muted");
         if (!s.enabled) return fact("Floating IP", t("Off"), "muted", s.vip || "");
         let nodes = vipNodeList(), hold = vipHolders(nodes);
         return fact("Floating IP", s.vip, "", hold.length > 1 ? t("more than one server answers on it") : hold.length == 1 ? (hold[0].self ? t("this server answers on it") : tf("{0} answers on it", hold[0].name)) : t("this server does not answer on it"));
@@ -1300,7 +1353,10 @@
     function vipRenderHead(){
         let s = vipShared(), on = vipOn(), editable = !!vc.sharedEditable, kind = "", word = "";
         let desc = t("Your two servers share one extra address. Your router sends visitors to that address, and whichever server is healthy answers on it.");
-        if (!vc.exists) {
+        let elsewhere = vipSetUpElsewhere();
+        if (elsewhere) {
+            kind = "ok"; word = t("Set up from your other server");
+        } else if (!vc.exists) {
             word = vipEditing ? t("Setting up") : t("Not set up");
             desc += " " + (editable ? t("Off by default.") : t("Nothing is set up yet: do that on your other server."));
         } else if (!s.enabled) {
@@ -1319,13 +1375,22 @@
         $("#vipCard").attr("data-vip-state", !vc.exists ? "new" : on ? "on" : "off").attr("data-state", kind || null);
         $("#vipBadge").attr("class", "zx-badge zx-badge--dot" + (kind ? " zx-badge--" + kind : "")).text(word).prop("hidden", !word);
         $("#vipDesc").text(desc);
-        $("#vipSetupBtn").prop("hidden", !(editable && !vc.exists && !vipEditing));
+        //a server that already ran its script is not asked to set up again: the way to start over stays, as a quiet button
+        $("#vipSetupBtn").prop("hidden", !(editable && !vc.exists && !vipEditing)).attr("class", "zx-btn " + (elsewhere ? "zx-btn--secondary" : "zx-btn--primary"))
+            .html(elsewhere ? esc(t("Start a new setup here")) : "<i class='magic icon' aria-hidden='true'></i> " + esc(t("Set up a floating IP")));
+        $("#vipElsewhere").prop("hidden", !elsewhere);
+        if (elsewhere) {
+            let run = vs.status.keepalivedRunning;
+            $("#vipElsewhereText").text((run == "yes" ? t("The floating IP service is running on this server.") + " " : run == "no" ? t("The floating IP service is not running on this server right now.") + " " : "") +
+                t("The script was made on your other server, and the settings are kept there. To see both servers, test, or change something, open Cluster / HA on that server. Start a new setup here only if you want to replace that one: both servers then need new scripts."));
+        }
         $("#vipOnBtn").prop("hidden", !(editable && vc.exists && !s.enabled));
         $("#vipOffBtn").prop("hidden", !(editable && on));
         $("#vipLock").prop("hidden", editable);
         if (!editable) vipRenderLock();
         $("#vipKept").prop("hidden", !(vc.exists && !s.enabled));
         vipRenderTopo();
+        if (elsewhere) $("#vipTopoNote").prop("hidden", true);
     }
 
     //Which server the settings come from: the primary of a follower, else the other server of the list. Named and linked.
@@ -1405,6 +1470,7 @@
         $("#vipAllSet").prop("hidden", !allSet);
         $("#vipBeforeShow").attr("aria-expanded", vipBeforeOpen ? "true" : "false").text(vipBeforeOpen ? t("Hide") : t("Show"));
         $("#vipBeforeList").prop("hidden", allSet && !vipBeforeOpen);
+        $("#vipBefore").prop("hidden", vipFolded && allSet && !vipStepsOpen);
         setHtml("#vipBeforeList", rows.map(function(r){
             return "<li class='vipCheck' data-level='" + (r.level == "wait" ? "" : r.level) + "' data-id='" + escAttr(r.id) + "'><span class='vipCheck__icon' aria-hidden='true'><i class='" + VIP_ROW_ICON[r.level] + " icon'></i></span>" +
                 "<span class='vipCheck__say'>" + esc(r.text) + (r.small ? "<small>" + esc(r.small) + "</small>" : "") + "</span>" +
@@ -1422,6 +1488,14 @@
         if (vc.exists && !s.enabled && !vipEditing) return null;
         if (!vipEditing && vipStale()) return {kind: "problem", say: t("This page lost contact with Dunree on this server. Reload the page. If it stays like this, Dunree is not running here.")};
         if (vipTest && !vipTest.over) return {kind: "todo", say: tf("The test is running. Run the command on {0} and watch step 4.", vipTest.fromName), btn: t("Go to the test"), act: "goto:vipStep4"};
+        //the servers do not run the same settings: said before anything else, because most other trouble follows from it
+        if (!vipEditing) {
+            let old = vipNodeList().filter(function(n){ return n.state == "outdated" && !(vipScripts[n.index] && vipScripts[n.index].error); });
+            old.sort(function(a, b){ return (b.self ? 1 : 0) - (a.self ? 1 : 0); });
+            if (old.length) return {kind: "todo", say: tf("The settings changed. Copy the script for {0} again and run it on {0}.", old[0].name),
+                fix: old.length > 1 ? tf("Your servers do not run the same settings yet: {0} still run the older ones.", vipNameList(old)) : tf("Your servers do not run the same settings yet: {0} still runs the older ones.", old[0].name),
+                btn: tf("Go to the card of {0}", old[0].name), act: "card:" + old[0].index};
+        }
         let red = rows.filter(function(r){ return r.level == "block"; })[0];
         if (red) return {kind: "problem", say: red.text, fix: red.small || "", btn: red.btn ? red.btn.label : "", act: red.btn ? red.btn.act : "", why: red.why};
         if (vipEditing) {
@@ -1441,7 +1515,11 @@
             if (n.state == "old-version") return {kind: "problem", say: tf("Update Dunree on {0} first.", n.name), btn: tf("Go to the card of {0}", n.name), act: "card:" + n.index};
             if (n.state != "waiting" && n.state != "outdated") continue;
             if (sc && sc.error) return {kind: "problem", say: tf("Dunree cannot make the script for {0} yet.", n.name), btn: tf("Go to the card of {0}", n.name), act: "card:" + n.index};
-            return {kind: "todo", say: n.state == "outdated" ? tf("The settings changed. Copy the script for {0} again and run it on {0}.", n.name) : tf("Copy the script for {0} and run it on {0}.", n.name), btn: tf("Go to the card of {0}", n.name), act: "card:" + n.index};
+            //finished work is named as finished: the banner only asks for the server that still needs its script
+            let ready = nodes.filter(function(x){ return vipNodeDone(x, false); });
+            return {kind: "todo", say: n.state == "outdated" ? tf("The settings changed. Copy the script for {0} again and run it on {0}.", n.name)
+                : ready.length ? tf("{0} is set up. {1} is not set up yet: copy its script and run it on {1}.", vipNameList(ready), n.name) : tf("Copy the script for {0} and run it on {0}.", n.name),
+                fix: n.state != "outdated" && ready.length ? tf("You do not need to run anything on {0} again.", vipNameList(ready)) : "", btn: tf("Go to the card of {0}", n.name), act: "card:" + n.index};
         }
         if (fail) return {kind: "problem", say: fail.say, fix: fail.fix, why: fail.why};
         for (let i = 0; i < order.length; i++) {
@@ -1457,11 +1535,13 @@
         let other = nodes.filter(function(n){ return n !== hold && n.state != "unknown"; })[0] || nodes.filter(function(n){ return n !== hold; })[0] || {name: t("the backup server")};
         if (!hold) hold = unseen || {name: t("the main server")};
         //a server this page cannot see: never claimed to work
-        if (works == "partial") return {kind: "todo", say: tf("This server is ready. Dunree can't see {0} from here: run its script there too, and look at the Dunree page on {0} to see that it worked.", unseen.name), btn: vipTested() ? "" : t("Start the test"), act: "test"};
+        if (works == "partial") return {kind: "todo", say: tf("This server is set up. Dunree can't see {0} from here, so it cannot tell whether its script already ran there.", unseen.name),
+            fix: tf("Open the Dunree page on {0} to check. Run its script there only if that page says it is not set up yet.", unseen.name), btn: vipTested() ? "" : t("Start the test"), act: "test"};
         if (!vipTested()) {
             //the page runs on the server the test would stop: the test has to be started from the other server's page
-            if (vipSelfStops(hold)) return {kind: "todo", say: tf("Both servers are ready. To test that {0} really takes over, open this page on {0}.", other.name), btn: t("Go to the test"), act: "goto:vipStep4"};
-            return {kind: "todo", say: tf("Both servers are ready. Now test that {0} really takes over.", other.name), btn: t("Start the test"), act: "test"};
+            let all = nodes.length > 2 ? t("All your servers are set up. There is no script left to run.") : t("Both servers are set up. There is no script left to run.");
+            if (vipSelfStops(hold)) return {kind: "todo", say: all + " " + tf("The one thing left is the test: open this page on {0} to run it.", other.name), btn: t("Go to the test"), act: "goto:vipStep4"};
+            return {kind: "todo", say: all + " " + tf("The one thing left: test that {0} really takes over.", other.name), btn: t("Start the test"), act: "test"};
         }
         if (!vipFwDone()) return {kind: "todo", say: tf("Send visitors to {0}: change the port forward on your router.", s.vip), btn: t("Go to step 5"), act: "goto:vipStep5"};
         let out = {kind: "done", say: tf("All steps done. The floating IP moves between {0}. To check that visitors get through, open your site on your phone with Wi-Fi off.", vipNameList(nodes))};
@@ -1799,7 +1879,7 @@
         switch (n.state) {
         case "holding": return split ? {tone: "danger", icon: "exclamation", title: t("Answers on the floating IP, and so does another server")} : {tone: "ok", icon: "check", title: t("Answers on the floating IP")};
         case "standby": return {tone: "ok", icon: "check", title: t("Standing by, ready to take over")};
-        case "waiting": return {tone: "", icon: "hourglass half", title: t("Waiting for this server"), text: tf("Copy the script and run it on {0}.", name)};
+        case "waiting": return {tone: "", icon: "hourglass half", title: tf("Not set up yet: run this script on {0}", name), text: tf("Copying the script does not run it. It runs when you paste it into a terminal on {0}.", name)};
         case "outdated": return {tone: "warn", icon: "exclamation", title: tf("{0} runs older settings", name), text: tf("Copy the script again and run it on {0}.", name)};
         case "stopped": return {tone: "danger", icon: "times", title: tf("The floating IP service (keepalived) is not running on {0}", name), text: tf("Start it on {0}:", name), cmd: "sudo systemctl start keepalived"};
         case "fault": return {tone: "danger", icon: "times", title: tf("{0} is set up, but its health check fails, so it does not take the floating IP", name), text: tf("See what the health check says. Run this on {0}:", name), cmd: "probe",
@@ -1822,14 +1902,17 @@
         let nodes = vipNodeList(), fail = vipFailure(nodes), split = !!fail && fail.id == "split";
         //"You are here" first, so it is on top when the cards are stacked
         let order = nodes.slice().sort(function(a, b){ return (b.self ? 1 : 0) - (a.self ? 1 : 0); });
-        let key = vipScriptKey + "|" + nodes.map(function(n){ let sc = vipScripts[n.index]; return n.index + ":" + (!sc ? "-" : sc.error ? "e" : "s") + (n.self ? "h" : ""); }).join(",");
+        let key = vipScriptKey + "|" + nodes.map(function(n){ let sc = vipScripts[n.index]; return n.index + ":" + (!sc ? "-" : sc.error ? "e" : "s") + (n.self ? "h" : "") + (vipNodeDone(n, split) ? "d" : ""); }).join(",");
         if (key != vipCardsKey) {
             vipCardsKey = key;
             $("#vipNodes").html(order.map(function(n){
                 let i = n.index, sc = vipScripts[i], ok = sc && !sc.error, id = "vipN" + i;
                 //the name in the title is the one the script was made for (the same text as the first line of the script)
                 let label = ok && sc.title ? sc.title.label : n.name, addr = ok && sc.title ? sc.title.address : n.address, role = ok && sc.title ? sc.title.role : (n.main ? "Main server" : "Backup server");
-                let html = "<article class='vipNode' data-i='" + i + "' aria-labelledby='" + id + "Title'><h4 class='vipNode__title' id='" + id + "Title'>" + tf(esc(t("Run this on {0}")), "<b>" + esc(label) + "</b>") + " <span>(" + esc(addr) + ")</span></h4>" +
+                //a server that is set up is finished work: its card says so, and the script is only offered quietly
+                let done = vipNodeDone(n, split);
+                let title = !done ? tf(esc(t("Run this on {0}")), "<b>" + esc(label) + "</b>") : "<i class='check circle icon' aria-hidden='true'></i>" + (n.self ? tf(esc(t("Already set up on this server: {0}")), "<b>" + esc(label) + "</b>") : tf(esc(t("Already set up on {0}")), "<b>" + esc(label) + "</b>"));
+                let html = "<article class='vipNode' data-i='" + i + "' data-done='" + (done ? "1" : "0") + "' aria-labelledby='" + id + "Title'><h4 class='vipNode__title' id='" + id + "Title'>" + title + " <span>(" + esc(addr) + ")</span></h4>" +
                     "<div class='vipNode__tags'><span class='zx-badge " + (role == "Main server" ? "zx-badge--info" : "") + "'>" + esc(t(role)) + "</span>" + (n.self ? "<span class='zx-badge zx-badge--info'>" + esc(t("You are here")) + "</span>" : "") + "</div>" +
                     "<div class='vipNode__state' data-vip-line role='status'></div><div data-vip-fix></div>";
                 if (!sc) html += "<p class='vipNode__note'>" + esc(t("Making the script...")) + "</p>";
@@ -1843,9 +1926,9 @@
                         (vc.sharedEditable ? "<div class='vipNode__act'><button type='button' class='zx-btn zx-btn--secondary' data-vip-act='hint:" + i + "'>" + esc(t("Change the settings")) + "</button></div>" : "");
                 } else {
                     let file = "dunree-floating-ip-" + (String(label).replace(/[^A-Za-z0-9_-]/g, "-") || "node") + ".sh";
-                    html += "<div class='vipNode__act'><button type='button' class='zx-btn zx-btn--primary' data-vip-act='copy:" + i + "'><i class='copy icon' aria-hidden='true'></i> " + esc(t("Copy script")) + "</button></div>" +
+                    html += "<div class='vipNode__act'><button type='button' class='zx-btn " + (done ? "zx-btn--secondary zx-btn--sm" : "zx-btn--primary") + "' data-vip-act='copy:" + i + "' data-label='" + escAttr(done ? t("Copy script again") : t("Copy script")) + "'><i class='copy icon' aria-hidden='true'></i> " + esc(done ? t("Copy script again") : t("Copy script")) + "</button></div>" +
                         "<p class='vipNode__note is-live' data-vip-copied role='status' hidden></p>" +
-                        "<p class='vipNode__note'>" + esc(tf("Then open a terminal on {0} and paste it. It may ask for your login password for that server.", label)) + "</p>" +
+                        "<p class='vipNode__note'>" + esc(done ? tf("Nothing to do on {0}. You only need the script again after you change the settings.", label) : tf("Then open a terminal on {0} and paste it. It may ask for your login password for that server.", label)) + "</p>" +
                         "<details class='zx-disclosure vipHow'><summary>" + esc(t("How do I do this?")) + "</summary><div class='zx-disclosure__body'>" +
                         "<p class='vipNote'>" + esc(t("From your PC, open a terminal and type this, with your own user name instead of yourname. Then paste the script.")) + "</p>" +
                         "<div class='vipCmd'><code id='" + id + "Ssh'>ssh yourname@" + esc(addr) + "</code><button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-copy='" + id + "Ssh'><i class='copy icon' aria-hidden='true'></i> " + esc(t("Copy")) + "</button></div>" +
@@ -1870,6 +1953,7 @@
             }).join(""));
             vipHtml["#vipNodes"] = null;
         }
+        $("#vipAgain").prop("hidden", !nodes.some(function(n){ return vipNodeDone(n, split); }));
         nodes.forEach(function(n){
             let card = $("#vipNodes .vipNode[data-i=" + n.index + "]"), sc = vipScripts[n.index], v = vipNodeState(n, split);
             let line = "<span aria-hidden='true'><i class='" + v.icon + " icon'></i></span><span><b>" + esc(v.title) + "</b>" + esc(v.text || "") + "</span>";
@@ -2032,7 +2116,18 @@
         let off = vc.exists && !s.enabled, nodes = on ? vipNodeList() : [], works = on ? vipWorks(nodes) : "no";
         $("#vipStep3").toggleClass("is-dim", !on).attr("aria-disabled", on ? null : "true");
         $("#vipStep3Desc").text(off ? t("Switch the floating IP on first.") : !on ? t("Finish step 2 first.")
-            : t("Dunree changes nothing on your servers itself: you paste each script into a terminal on its server."));
+            : t("You do this once in total, not once per page: every server's page shows the same cards. Dunree changes nothing on your servers itself: you paste each script into a terminal on its server."));
+        let many = (vipEditing ? vipForm.members : (s.members || [])).length > 2;
+        setHtml("#vipOnceText", "<b>" + esc(t("Set this up once.")) + "</b> " + esc(many ? t("The settings are shared by your servers; each server runs its own script one time.") : t("The settings are shared by your two servers; each server runs its own script one time.")));
+        //both servers are set up: steps 1 to 3 are finished work and fold into one green row, the same on every server's page
+        let fold = vipFold(nodes);
+        $("#vipSetDone").prop("hidden", !fold);
+        $("#vipSetupSteps").prop("hidden", fold && !vipStepsOpen);
+        if (fold) {
+            let ft = vipFoldText(nodes);
+            if ($("#vipSetDoneText").text() != ft) $("#vipSetDoneText").text(ft);
+            $("#vipStepsShow").attr("aria-expanded", vipStepsOpen ? "true" : "false").text(vipStepsOpen ? t("Hide the setup steps") : t("Show the setup steps"));
+        }
         $("#vipStep3Body").prop("hidden", !on);
         let selfBlock = !!(vc.exists && vc.effective && vc.effective.error);
         $("#vipStep3Note").prop("hidden", !(on && selfBlock)).text(tf("The scripts for {0} are fine. This server simply is not one of them: copy each script to its own server.", vipNameList(nodes)));
@@ -2139,9 +2234,9 @@
             vipCopyText(sc.script, function(){
                 let btn = card.find("[data-vip-act^=copy]"), note = card.find("[data-vip-copied]");
                 btn.html("<i class='check icon' aria-hidden='true'></i> " + esc(t("Copied")));
-                note.prop("hidden", false).text(tf("Copied. Paste it into a terminal on {0}.", name));
+note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a terminal on {0}.", name));
                 clearTimeout(card.data("t"));
-                card.data("t", setTimeout(function(){ btn.html("<i class='copy icon' aria-hidden='true'></i> " + esc(t("Copy script"))); note.prop("hidden", true); }, 5000));
+                card.data("t", setTimeout(function(){ btn.html("<i class='copy icon' aria-hidden='true'></i> " + esc(btn.attr("data-label") || t("Copy script"))); note.prop("hidden", true); }, 5000));
             }, card.find("pre")[0]);
             break; }
         }
@@ -2224,6 +2319,7 @@
     });
     $("#vipCheckBtn").on("click", vipRunChecks);
     $("#vipBeforeShow").on("click", function(){ vipBeforeOpen = !vipBeforeOpen; vipRenderGuide(); });
+    $("#vipStepsShow").on("click", function(){ vipStepsOpen = !vipStepsOpen; vipRender(); });
     $("#vipFwTick").on("change", function(){ lsSet("dunree.vip.fw." + (vipShared().vip || ""), $(this).is(":checked") ? "1" : null); vipRender(); });
     $("#vipTestBtn").on("click", function(){ vipTestStart(false); });
     $("#vipTestAnyway").on("click", function(){ vipTestStart(true); });
@@ -2236,7 +2332,7 @@
     window.ClusterPage = {pageHost: "", reload: function(){
         if (vipTest) clearInterval(vipTest.timer);
         vipEditing = false; vipChecks = null; vipCheckNote = ""; vipCheckBusy = false; vipAutoChecked = false; vipScripts = {}; vipScriptKey = ""; vipCardsKey = ""; vipLocalDirty = false; vipNics = null; vipSug = null;
-        vipTest = null; vipHolderLog = []; vipLastHolder = ""; vipNobodySince = 0; vipDownSince = 0; vsAt = 0; vsFails = 0; vipBeforeOpen = false; vipFillKey = ""; vipHtml = {};
+        vipTest = null; vipHolderLog = []; vipLastHolder = ""; vipNobodySince = 0; vipDownSince = 0; vsAt = 0; vsFails = 0; vipBeforeOpen = false; vipFillKey = ""; vipHtml = {}; vipFolded = false; vipStepsOpen = false;
         load();
     }, poll: function(){ vipPoll(); },
     //for the UI smoke: make the clocks of the test and of the status older, instead of waiting minutes

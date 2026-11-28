@@ -1365,3 +1365,19 @@ Known limits:
 * **"Site is down" waits about 11 s** (default timing) before it shows, so a normal failover does not flash it.
 * **An unlinked server's marker** holds the floating IP and peers from the script run; it does not follow later setting changes until the
   script runs again (its fingerprint then reads "older settings").
+
+## Floating IP: set up once, and finished work is not a to-do
+
+The second server's page showed step 3 ("Run one script on each server") exactly like the first one, so it read as a second round.
+Now: one sentence under the banner ("Set this up once. ..."), step 3 is "Run each server's script once, on that server" and says "once
+in total, not once per page"; a server that is set up has a card titled "Already set up" with a quiet "Copy script again"; when every
+server is set up, steps 1 to 3 fold into one green row that reads the same on every server's page and "Test it" is the next step; a
+settings mismatch is the first banner rule; a server without saved settings that already ran a script made elsewhere is told that
+nothing is left to do there. Design: `docs/cluster/vip-simple-setup.md` section 13a. No backend or default changed.
+
+Known limits:
+
+* **A server the page cannot see is never counted as set up**, so the steps only fold when every server reports.
+* **"This server already ran its floating IP script"** is read from the installer's marker file; it stays if keepalived was removed by
+  hand and the file was left behind.
+* **"Show the setup steps"** is not remembered across a reload.
