@@ -62,6 +62,7 @@ ap.add_argument("--storage-only", action="store_true", help="run only the blocke
 ap.add_argument("--plugins-only", action="store_true", help="run only the Plugin Manager scenario (plugins_smoke.py: status badges, Details row, escaping of a hostile manifest, Supervision form; the plugin API is mocked, so any instance works)")
 ap.add_argument("--plugins-live", action="store_true", help="with --plugins-only: the instance was prepared by plugins_run.sh (three real chaos plugins); the part against the real plugin API must run")
 ap.add_argument("--headerrules-only", action="store_true", help="run only the Header rules options scenario (headerrules_smoke.py, issue #245: at least one rule, be absent, own status code, remove before forwarding, address exceptions; makes and removes its own proxy rule, run it on a throw-away instance, proxy port must be UI port + 1)")
+ap.add_argument("--export-only", action="store_true", help="run only the HTTP Proxy export scenario (export_smoke.py: toolbar menu with counts, Export selected, every scope x format downloaded and compared, no secret in a file, formula cells, clipboard, keyboard, 390 px, light and dark; the list is served from fixtures, nothing is changed)")
 ap.add_argument("--authaudit-only", action="store_true", help="run only the Auth audit scenario (authaudit_smoke.py: login tag drift, Fix tag, the optional automatic login tag; makes and removes its own rules, run it on a throw-away instance)")
 ap.add_argument("--zrok-fake", default=os.environ.get("SMOKE_ZROK_FAKE", ""), help="path of a fake zrok script; enables the zrok flow (the instance needs -allow_external_tools)")
 ap.add_argument("--allow", action="append", default=[], help="regex of messages whose failure is tolerated")
@@ -3242,6 +3243,7 @@ exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "erro
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "storage_smoke.py")).read(), "storage_smoke.py", "exec"))  # defines storage_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "authaudit_smoke.py")).read(), "authaudit_smoke.py", "exec"))  # defines authaudit_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "headerrules_smoke.py")).read(), "headerrules_smoke.py", "exec"))  # defines headerrules_ui
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "export_smoke.py")).read(), "export_smoke.py", "exec"))  # defines export_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cluster_vip_smoke.py")).read(), "cluster_vip_smoke.py", "exec"))  # defines cluster_vip_ui
 
 def main():
@@ -3264,6 +3266,10 @@ def main():
 
         if args.authaudit_only:
             authaudit_ui(pg, ctx)
+            b.close()
+            return
+        if args.export_only:
+            export_ui(pg, ctx)
             b.close()
             return
         if args.headerrules_only:
@@ -3422,6 +3428,7 @@ def main():
             return
         consistency_ui(pg, ctx)
         sites_ui(pg, ctx)
+        export_ui(pg, ctx)  # HTTP Proxy > Export: the list is served from fixtures for the scenario and the real one is back afterwards
         certs_traffic_ui(pg, ctx)
         central_captcha_ui(pg, ctx)
         enterprise_ui(pg, ctx)

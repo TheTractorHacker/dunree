@@ -2,6 +2,16 @@
 
 Newest first within each area. Each item names the page and what a user notices; design background is in [audit-2026-11.md](audit-2026-11.md), the components in [components.md](components.md).
 
+## HTTP Proxy: export the host names (for DNS cleanup)
+Made so old DNS records (Cloudflare caps them at 200) can be found and deleted. Everything is built in the browser from the loaded list: no server call, no DNS provider API.
+* **Toolbar "Export" menu** next to Reload: all hosts, enabled only, disabled only, the current filter or search (the whole result, not one page), selected hosts. Every item shows its host count; a choice with no host (no filter, nothing selected) is shown greyed and skipped by the arrow keys. The menu is the existing one of the row menus (`openMenu` got `count`, `hint`, `disabled`).
+* **Bulk bar "Export selected"** opens the same dialog on the selected hosts.
+* **Dialog** (a `ZxUI.drawer`: right panel, bottom sheet at 390px, focus trap, Esc, focus returns to the button): which hosts (a select, with counts), what to include (host names only, or full rule details; a checkbox leaves the aliases out), format (plain text, CSV, JSON; two radio groups), the sentence "Use the hostname list to find and delete the matching DNS records at your DNS provider.", a one line summary in a live region ("10 host names from 7 hosts (3 aliases)", plus a note when names are wildcards), a 10 line preview (no scroll box; "... and N more lines in the file"), Download file and Copy to clipboard. The choices are remembered per browser (`zxStore`).
+* **Content:** names are lower case, deduped (a main name wins over an alias, an enabled host over a disabled one) and sorted by code point. Plain text is one name per line. Full details are built from an allow list in `script/proxyexport.js` (never from a copy of the rule), so passwords, hashes, tokens, API keys, captcha secrets and header values cannot reach a file; credentials in an upstream address are cut off.
+* **CSV:** quoted properly, and a cell that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading apostrophe.
+* **File name:** `dunree-proxy-hosts-<all|enabled|disabled|filtered|selected>[-details]-YYYY-MM-DD.<txt|csv|json>`, saved through a Blob.
+* Guide: [guides/export-hosts-for-dns-cleanup.md](../guides/export-hosts-for-dns-cleanup.md). Test: `tools/ui-smoke/export_smoke.py` (`--export-only`): every scope and format downloaded and compared, secrets, formula cells, clipboard, keyboard, 390px, light and dark.
+
 ## Edit site number boxes and the Bot rules chips
 * **Rate limit boxes keep their width.** Semantic UI's `.ui.fluid.input > input { width: 0 !important }` plus a 14em cap on the labelled input squeezed the rate and burst boxes to about 28px, which clipped 1000. The number box is now 8em (`!important`, min 6em) and the unit text takes the rest, wrapping under the box on a narrow screen. Same rule for the other labelled number boxes in the Edit site cards.
 * **One focus ring on a chip.** A keyboard-focused search engine chip (Security Center > Bot rules) shows the chip's ring only; the checkbox inside no longer adds its own. Test: `input_ring_ui` in `tools/ui-smoke/editor_layout_smoke.py` (`--input-ring-only`), light and dark, desktop and 390px.

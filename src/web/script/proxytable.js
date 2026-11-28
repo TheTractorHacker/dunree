@@ -402,6 +402,7 @@
         });
         $("#ptStatSitesHint").text(counts.disabled ? tr("{0} enabled, {1} disabled").replace("{0}", counts.enabled).replace("{1}", counts.disabled) : tr("all enabled"));
         $("#ptStats").prop("hidden", counts.all === 0);
+        $("#ptExport").prop("disabled", counts.all === 0);
         // a tile filter has no button in the segmented control: say which one is on, next to it
         var note = FILTER_NAMES[state.status];
         $("#ptFilterNote").prop("hidden", !note).text(note ? tr(note) : "");
@@ -674,9 +675,10 @@
         var html = head ? '<div class="zxs-menu__head">' + esc(head) + '</div>' : "";
         items.forEach(function (it, i) {
             if (it === "sep") { html += '<div class="zxs-menu__sep" role="separator"></div>'; return; }
-            var inner = '<i class="' + it.icon + ' icon" aria-hidden="true"></i><span>' + esc(it.label) + '</span>';
+            var inner = '<i class="' + it.icon + ' icon" aria-hidden="true"></i><span class="zxs-menu__label">' + esc(it.label) + (it.hint ? '<small>' + esc(it.hint) + '</small>' : '') + '</span>' +
+                (it.count !== undefined ? '<span class="zxs-menu__count">' + esc(it.count) + '</span>' : '');
             html += it.href ? '<a class="zxs-menu__item" role="menuitem" tabindex="-1" data-i="' + i + '" href="' + esc(it.href) + '" target="_blank" rel="noopener">' + inner + '</a>'
-                : '<button type="button" class="zxs-menu__item' + (it.danger ? " zxs-menu__item--danger" : "") + '" role="menuitem" tabindex="-1" data-i="' + i + '"' + (it.act ? ' data-act="' + it.act + '"' : "") + '>' + inner + '</button>';
+                : '<button type="button" class="zxs-menu__item' + (it.danger ? " zxs-menu__item--danger" : "") + '" role="menuitem" tabindex="-1" data-i="' + i + '"' + (it.act ? ' data-act="' + it.act + '"' : "") + (it.disabled ? ' disabled aria-disabled="true"' : "") + '>' + inner + '</button>';
         });
         el.innerHTML = html;
         document.body.appendChild(el);
@@ -687,11 +689,11 @@
         el.style.left = left + "px"; el.style.top = top + "px";
         menu.el = el; menu.btn = btn;
         btn.setAttribute("aria-expanded", "true");
-        var list = Array.prototype.slice.call(el.querySelectorAll(".zxs-menu__item"));
+        var list = Array.prototype.slice.call(el.querySelectorAll(".zxs-menu__item:not([disabled])"));
         if (list[0]) { list[0].focus(); }
         el.addEventListener("click", function (ev) {
             var t = ev.target.closest(".zxs-menu__item");
-            if (!t) { return; }
+            if (!t || t.disabled) { return; }
             var it = items[parseInt(t.getAttribute("data-i"), 10)];
             closeMenu(!it.href);
             if (it.run) { it.run(); }
@@ -736,6 +738,24 @@
             "sep",
             { label: tr("Apply a template"), icon: "clone outline", act: "template", run: go("template") }
         ], fmt("Change {0} hosts", selNames().length));
+    }
+
+    // "Export" in the list toolbar: which hosts, each with how many there are. A choice with no host is shown but cannot be chosen.
+    function exportMenu(btn) {
+        if (!window.ProxyExport) { return; }
+        var t = tr, c = window.ProxyExport.counts();   // t(): the name tools/i18n/extract.py looks for
+        function item(k, icon, hint) {
+            return { label: window.ProxyExport.scopeLabel(k), icon: icon, count: c[k], disabled: k !== "all" && !c[k], hint: k !== "all" && !c[k] ? hint : "",
+                act: "export-" + k, run: function () { window.ProxyExport.open(k, btn); } };
+        }
+        openMenu(btn, [
+            item("all", "list"),
+            item("enabled", "play"),
+            item("disabled", "pause"),
+            "sep",
+            item("filter", "filter", window.ProxyExport.isFiltered() ? "" : t("No search or filter is active")),
+            item("selected", "check square outline", t("Tick hosts in the list, then choose Export selected"))
+        ], t("Export the host names or the rules of"));
     }
 
     /* ------------------------------------------------------------------ events */
@@ -784,6 +804,7 @@
         $page().on("click", "#ptNext", function () { state.page++; render(); window.scrollTo(0, 0); });
         $page().on("change", "#ptPageSize", function () { state.pageSize = parseInt(this.value, 10) || 50; state.page = 1; persist(); render(); });
         $page().on("click", "#ptRefresh", function () { reload(); });
+        $page().on("click", "#ptExport", function () { exportMenu(this); });
 
         $page().on("change", "#bulkSelectAll", function () {
             var on = this.checked, start = (state.page - 1) * state.pageSize;
@@ -811,6 +832,7 @@
             var act = $(this).attr("data-act");
             if (act === "clear") { clearSelection(); return; }
             if (act === "more") { bulkMenu(this); return; }
+            if (act === "export") { if (window.ProxyExport) { window.ProxyExport.open("selected", this); } return; }
             if (window.ProxyBulk) { window.ProxyBulk.run(act, selNames()); }
         });
 

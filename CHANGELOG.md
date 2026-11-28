@@ -6,6 +6,11 @@ This file has two parts. The first part is the Dunree version line, which starts
 
 # Dunree v1.0.0-beta.4 (unreleased)
 
+**HTTP Proxy: export the host names**
+
++ New "Export" menu above the host list and "Export selected" in the selection bar: all hosts, enabled only, disabled only, the current filter or search, or the selected hosts, each with its count. Made for cleaning up old DNS records (Cloudflare allows 200): the dialog says "Use the hostname list to find and delete the matching DNS records at your DNS provider."
++ Choose host names only (aliases can be left out) or full rule details, and plain text (one name per line), CSV or JSON. Preview, Copy to clipboard, Download file (`dunree-proxy-hosts-disabled-2026-11-28.txt`). It works from the list already loaded in the browser: no DNS provider access, no key. Passwords, tokens, API keys, captcha secrets and header values are never in a file, and CSV cells that start with `=`, `+`, `-` or `@` are made safe for spreadsheets. See `docs/guides/export-hosts-for-dns-cleanup.md`.
+
 **Edit site: number boxes and chips**
 
 + Edit site > Rate limit: the "requests per second" and "burst" boxes are a real width again (they had shrunk to a sliver that cut off a value like 1000, also on a phone). Other number boxes with a unit in the window got the same fix.

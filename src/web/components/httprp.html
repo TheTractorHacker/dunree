@@ -194,6 +194,7 @@
             <span class="zx-badge" id="ptFilterNote" hidden></span>
             <button type="button" class="zxs-linkbtn ptLink" id="ptClear" style="display:none;">Clear filters</button>
             <span class="zxs-list__grow"></span>
+            <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="ptExport" aria-haspopup="menu" aria-expanded="false" title="Save the host names or the rules as a list, a spreadsheet or a JSON file"><i class="download icon" aria-hidden="true"></i> Export <i class="angle down icon" aria-hidden="true"></i></button>
             <button type="button" class="zxs-iconbtn" id="ptRefresh" title="Reload the list" aria-label="Reload the list"><i class="refresh icon" aria-hidden="true"></i></button>
         </div>
         <!-- Selection bar: exists only while hosts are selected, in the place of the search row above (zxBulkSwap), so the table does not move.
@@ -205,6 +206,7 @@
                 <button type="button" data-act="enable" title="Enable the selected hosts"><i class="play icon" aria-hidden="true"></i><span>Enable</span></button>
                 <button type="button" data-act="disable" title="Disable the selected hosts"><i class="pause icon" aria-hidden="true"></i><span>Disable</span></button>
                 <button type="button" data-act="tags" title="Add or remove tags on the selected hosts"><i class="tags icon" aria-hidden="true"></i><span>Tags</span></button>
+                <button type="button" data-act="export" title="Export the selected hosts as a list, a spreadsheet or a JSON file"><i class="download icon" aria-hidden="true"></i><span>Export selected</span></button>
                 <span class="zxs-bulk__sep" aria-hidden="true"></span>
                 <button type="button" data-act="more" id="bulkMore" aria-haspopup="menu" aria-expanded="false" title="Change a setting on all selected hosts"><i class="sliders horizontal icon" aria-hidden="true"></i><span>Change</span><i class="angle down icon" aria-hidden="true"></i></button>
                 <span class="zxs-bulk__grow"></span>
@@ -3247,4 +3249,5 @@
         
 </script>
 <script src="script/proxybulk.js"></script>
+<script src="script/proxyexport.js"></script>
 <script src="script/proxytable.js"></script>
