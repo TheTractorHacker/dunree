@@ -234,7 +234,12 @@ func (p *primaryState) handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 	if n.VIP != nil {
 		n.VIPSeen = p.m.opt.Now().Unix()
 	}
+	nodeName := n.Name
+	if nodeName == "" {
+		nodeName = n.ID
+	}
 	p.mu.Unlock()
+	p.m.noteNodeBeat(nodeName)
 	w.WriteHeader(http.StatusNoContent)
 }
 

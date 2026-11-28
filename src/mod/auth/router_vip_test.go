@@ -13,6 +13,7 @@ func TestViewerAndAnonymousCannotUseFloatingIPRoutes(t *testing.T) {
 	routes := []string{
 		"/api/cluster/vip/config", "/api/cluster/vip/shared", "/api/cluster/vip/local",
 		"/api/cluster/vip/preflight", "/api/cluster/vip/generate", "/api/cluster/vip/status",
+		"/api/cluster/vip/reset", "/api/cluster/vip/script", "/api/cluster/dashboard", "/api/cluster/events",
 	}
 	for _, p := range routes {
 		for _, m := range []string{"GET", "HEAD", "POST"} {

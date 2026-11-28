@@ -213,6 +213,8 @@ func (m *Manager) SyncOnce(ctx context.Context, force bool) error {
 	m.mu.Lock()
 	m.status.LastAttemptAt = m.opt.Now().Unix()
 	have := m.status.AppliedVersion
+	prevResult := m.status.LastResult
+	m.lastApplied = 0
 	m.mu.Unlock()
 
 	result, err := m.syncLocked(ctx, cfg, have, force)
@@ -227,8 +229,10 @@ func (m *Manager) SyncOnce(ctx context.Context, force bool) error {
 	}
 	m.saveStatusLocked()
 	st := m.status
+	files := m.lastApplied
 	m.mu.Unlock()
 
+	m.recordSyncEvent(prevResult, result, err, files)
 	m.sendHeartbeat(ctx, cfg, st)
 	return err
 }
@@ -295,6 +299,9 @@ func (m *Manager) applySnapshot(env *Envelope, payload *Payload, force bool) (st
 		return "unchanged", nil
 	}
 
+	m.mu.Lock()
+	m.lastApplied = len(payload.Files)
+	m.mu.Unlock()
 	toApply := neutralizeACME(payload)
 	if m.opt.Validate != nil {
 		if err := m.opt.Validate(toApply); err != nil {
@@ -423,4 +430,30 @@ func (m *Manager) sendHeartbeat(ctx context.Context, cfg Config, st followerStat
 	}
 	io.Copy(io.Discard, io.LimitReader(resp.Body, 1024))
 	resp.Body.Close()
+}
+
+// recordSyncEvent writes the sync result to the event history. Only changes
+// are recorded: "unchanged" is not, and a repeated identical failure only
+// raises the count of the last event. The text is built from fixed templates.
+func (m *Manager) recordSyncEvent(prev, result string, err error, files int) {
+	if err != nil {
+		_, text, _ := syncFailure(err.Error())
+		m.Emit("sync.error", SevWarn, "", "Sync failed: "+text)
+		m.FlushEvents()
+		return
+	}
+	if prev == "error" {
+		m.Emit("sync.ok", SevInfo, "", "Sync works again")
+	}
+	if result == "applied" {
+		m.Emit("sync.applied", SevInfo, "", "Sync applied "+plural(files, "file"))
+		m.FlushEvents() // the process restarts a moment after an apply
+	}
+}
+
+func plural(n int, word string) string {
+	if n == 1 {
+		return "1 " + word
+	}
+	return strconv.Itoa(n) + " " + word + "s"
 }

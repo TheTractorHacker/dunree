@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -90,6 +91,15 @@ type Manager struct {
 
 	vipStatus vip.Reader
 
+	events *eventLog // node-local history, see events.go
+	bg     context.CancelFunc
+	bgDone chan struct{}
+	// peerHeld remembers which VIP member held the address at the last look,
+	// so only changes become events (vip_reset.go).
+	peerObs     sync.Mutex
+	peerHeld    map[string]bool
+	lastApplied int // files of the last snapshot this follower applied (event text)
+
 	mu          sync.RWMutex
 	cfg         Config
 	bootSecret  string //secret in effect when the process started (session keys)
@@ -151,6 +161,7 @@ func NewManager(opt Options) (*Manager, error) {
 		}
 	}
 	m.loadStatus()
+	m.events = newEventLog(m.eventsPath(), opt.Now, opt.Logf)
 	m.bootGuard()
 	return m, nil
 }
@@ -410,10 +421,14 @@ func (m *Manager) SharedSSORestartRequired() bool {
 }
 
 // Start launches the follower loop if the role requires it.
-func (m *Manager) Start() { m.reconcileFollower() }
+func (m *Manager) Start() {
+	m.reconcileFollower()
+	m.startBackground()
+}
 
 // Stop halts background work.
 func (m *Manager) Stop() {
+	m.stopBackground()
 	m.mu.Lock()
 	r := m.followerRun
 	m.followerRun = nil

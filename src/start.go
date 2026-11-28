@@ -579,6 +579,11 @@ func runShutdownSeq(drain, budget time.Duration) {
 			blockLog.Save()
 		}
 	})
+	cp.run("checkpoint cluster events", func() {
+		if clusterMgr != nil {
+			clusterMgr.FlushEvents()
+		}
+	})
 	cp.run("checkpoint visitor list", func() {
 		if visitorTracker != nil {
 			visitorTracker.Save()

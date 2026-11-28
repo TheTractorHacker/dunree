@@ -206,3 +206,47 @@ func (m *Manager) vipBeat() *vip.HeartbeatFact {
 	st := vip.ReadStatus(&s, &l, m.vipLister(), m.vipPaths(), m.vipEnv())
 	return &vip.HeartbeatFact{Held: st.Held, Keepalived: st.KeepalivedUp}
 }
+
+// vipResetFile is the node-local tombstone "Start over" leaves (inside
+// .cluster, never in a snapshot). While it exists the ha root stays in the
+// snapshot of a primary even with no vip.json, so followers delete theirs.
+func vipResetFile(confDir string) string { return filepath.Join(confDir, StateDirName, "vip-reset") }
+
+func vipResetMarked(confDir string) bool {
+	fi, err := os.Lstat(vipResetFile(confDir))
+	return err == nil && fi.Mode().IsRegular()
+}
+
+// DeleteVIPShared removes conf/ha/vip.json. Nothing on any host changes.
+func (m *Manager) DeleteVIPShared() error {
+	if err := os.MkdirAll(filepath.Dir(vipResetFile(m.opt.ConfDir)), 0o700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(vipResetFile(m.opt.ConfDir), []byte("1\n"), 0o600); err != nil {
+		return err
+	}
+	for _, p := range []string{m.vipPath(), m.vipPath() + ".tmp"} {
+		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	os.Remove(filepath.Dir(m.vipPath())) // only when empty
+	m.vipStatus.Invalidate()
+	return nil
+}
+
+// ClearVIPLocal drops this node's own floating IP overrides.
+func (m *Manager) ClearVIPLocal() error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	old := m.cfg.VIPLocal
+	if old == nil {
+		return nil
+	}
+	m.cfg.VIPLocal = nil
+	if err := m.saveLocked(); err != nil {
+		m.cfg.VIPLocal = old
+		return err
+	}
+	return nil
+}

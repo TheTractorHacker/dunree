@@ -26,6 +26,7 @@ const (
 	VIPRouteStatus    = "/api/cluster/vip/status"
 	VIPRouteScript    = "/api/cluster/vip/script"
 	VIPRouteSuggest   = "/api/cluster/vip/suggest"
+	// VIPRouteReset is declared in vip_reset.go.
 )
 
 const vipMaxForm = 64 << 10
@@ -231,6 +232,16 @@ func (m *Manager) HandleVIPShared(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.vipStatus.Invalidate()
+	switch {
+	case !exists:
+		m.Emit("vip.settings", SevInfo, "", "Floating IP settings saved")
+	case old.Enabled != s.Enabled && s.Enabled:
+		m.Emit("vip.settings", SevInfo, "", "Floating IP turned on in Dunree")
+	case old.Enabled != s.Enabled:
+		m.Emit("vip.settings", SevInfo, "", "Floating IP turned off in Dunree")
+	default:
+		m.Emit("vip.settings", SevInfo, "", "Floating IP settings saved")
+	}
 	// No fingerprint here: the audit log may be exported, and the fingerprint
 	// depends on the VRRP password.
 	m.vipAudit(r, "cluster.vip.shared", map[string]string{
@@ -276,6 +287,7 @@ func (m *Manager) HandleVIPLocal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	m.vipStatus.Invalidate()
+	m.Emit("vip.settings", SevInfo, "", "This server's own floating IP values saved")
 	m.vipAudit(r, "cluster.vip.local", map[string]string{
 		"interface": l.Interface, "sourceAddress": l.SourceAddress,
 		"priorityOverride": strconv.Itoa(l.PriorityOverride), "healthTarget": l.HealthTarget,
@@ -434,9 +446,16 @@ func (m *Manager) HandleVIPStatus(w http.ResponseWriter, r *http.Request) {
 		resp.Reach = m.vipReach(&s, cached)
 	}
 	out := map[string]any{"status": resp, "exists": exists, "enabled": s.Enabled}
+	var nodes []vipNode
 	if exists && s.VIP != "" && len(s.Members) > 0 {
 		l := m.VIPLocal()
-		out["nodes"] = m.vipNodes(&s, &l, m.vipEnv(), cached)
+		nodes = m.vipNodes(&s, &l, m.vipEnv(), cached)
+		out["nodes"] = nodes
+	}
+	// The state of the guided flow is decided here (vip.FlowState), the page only renders it.
+	out["flow"] = vip.FlowState(m.vipFlowInput(&s, exists, nodes, cached, false))
+	if !exists {
+		out["flowDraft"] = vip.FlowState(m.vipFlowInput(&s, false, nil, cached, true))
 	}
 	if m.Role() == RolePrimary && exists {
 		peers, split := m.vipPeers(cached)

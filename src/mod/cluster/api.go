@@ -248,7 +248,7 @@ func (m *Manager) isSyncedWrite(r *http.Request, syncCerts bool) bool {
 		return false
 	}
 	p := r.URL.Path
-	if p == VIPRouteShared {
+	if p == VIPRouteShared || p == VIPRouteReset {
 		return true //the shared floating IP settings come from the primary; /local stays editable
 	}
 	m.mu.RLock()

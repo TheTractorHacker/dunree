@@ -133,8 +133,9 @@ var (
 // non-regular files are skipped.
 func CollectFiles(confDir string, includeCerts bool) (*Payload, error) {
 	roots := ManagedRoots(includeCerts)
-	if vipFileExists(confDir) {
-		//the floating IP settings join the snapshot once they exist (and stay, so a disable reaches the followers)
+	if vipFileExists(confDir) || vipResetMarked(confDir) {
+		//the floating IP settings join the snapshot once they exist (and stay, so a disable reaches the followers).
+		//After "Start over" the root stays with no file in it: that is how followers lose their copy.
 		roots = append(roots, haRoot)
 	}
 	p, err := collectRoots(confDir, roots)

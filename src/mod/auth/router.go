@@ -44,6 +44,8 @@ var viewerDeniedPrefixes = []string{
 	"/api/system/dbusage",    //database file path and table sizes
 	"/api/users/",            //account management
 	"/api/cluster/vip/",      //floating IP: internal topology, the generated keepalived.conf holds the VRRP password
+	"/api/cluster/dashboard", //cluster dashboard: node names, addresses, floating IP holder
+	"/api/cluster/events",    //cluster event history: failovers, sync results, node names
 	"/api/history/",          //configuration history (diffs, restore)
 	"/api/security/audit/",   //security audit log (actors, addresses, what changed)
 	"/api/deployrole/get",    //deployment role, trusted proxy count, direct CIDRs, peer gate counters

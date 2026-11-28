@@ -53,6 +53,15 @@ func (m *Manager) HandleVIPScript(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, "GET required")
 		return
 	}
+	switch kind := r.URL.Query().Get("kind"); kind {
+	case "", "install":
+	case vip.ScriptKindOff, vip.ScriptKindRemove:
+		m.handleVIPScriptOff(w, r, kind)
+		return
+	default:
+		writeErrFix(w, http.StatusBadRequest, "Unknown kind of script.", "Reload the page and try again.")
+		return
+	}
 	s, exists, err := m.LoadVIPShared()
 	if err != nil || !exists {
 		writeErr(w, "save the floating IP settings first")
@@ -124,6 +133,48 @@ func (m *Manager) HandleVIPScript(w http.ResponseWriter, r *http.Request) {
 		"guessed":        out.Guessed,
 		"warnings":       out.Warnings,
 		"blockers":       []vipBlocker{},
+	})
+}
+
+// handleVIPScriptOff serves kind=off and kind=remove. It needs no saved
+// settings: after "Start over" the installer's marker is enough. Dunree only
+// makes the text; the user pastes it on this server.
+func (m *Manager) handleVIPScriptOff(w http.ResponseWriter, r *http.Request, kind string) {
+	s, exists, _ := m.LoadVIPShared()
+	var sp *vip.Shared
+	if exists {
+		sp = &s
+	}
+	l := m.VIPLocal()
+	paths := m.vipPaths()
+	mk, hasMk := vip.ReadMarker(paths.MarkerFile)
+	env := m.vipEnv()
+	in, err := vip.OffInputFrom(mk, hasMk, sp, &l, env.Interfaces)
+	if err != nil {
+		writeErrFix(w, http.StatusConflict, "Dunree does not know a floating IP on this server, so there is nothing to turn off.", "If keepalived runs here anyway, stop it by hand: sudo systemctl disable --now keepalived")
+		return
+	}
+	out, err := vip.ScriptOff(kind, in)
+	if err != nil {
+		m.opt.Logf("[cluster] floating IP stop script failed: %v", err)
+		writeErrFix(w, http.StatusInternalServerError, "The script could not be made.", "Reload the page and try again.")
+		return
+	}
+	st := m.vipStatus.Get(func() vip.Status { return vip.ReadStatus(sp, &l, m.vipLister(), paths, env) })
+	m.vipAudit(r, "cluster.vip.generate", map[string]string{"member": out.Label, "kind": kind})
+	m.Emit("vip.script", SevInfo, "", "Script to "+map[string]string{vip.ScriptKindOff: "turn off", vip.ScriptKindRemove: "remove"}[kind]+" the floating IP made for "+out.Label)
+	w.Header().Set("Cache-Control", "no-store")
+	if r.URL.Query().Get("download") == "1" {
+		w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="dunree-floating-ip-`+kind+`-`+sanitizeFileName(out.Label)+`.sh"`)
+		w.Write([]byte(out.Inner))
+		return
+	}
+	writeJSON(w, map[string]any{
+		"kind": kind, "title": map[string]string{"label": out.Label, "address": in.Addr},
+		"script": out.Script, "commands": out.Commands,
+		"vip": in.VIP, "holdsNow": st.Held, "holder": m.peerHolding(),
+		"present": map[string]bool{"marker": hasMk, "keepalivedRunning": st.KeepalivedUp == vip.Yes},
 	})
 }
 
