@@ -79,7 +79,15 @@
     .up-step__dot { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 auto 6px; border-radius: 50%; position: relative; z-index: 1; background: var(--zx-surface); border: 2px solid var(--zx-border-strong); color: var(--zx-text-muted); font-weight: 700; font-size: var(--zx-fs-xs); }
     .up-step__dot i.icon { margin: 0; font-size: 12px; width: auto; height: auto; }
     .up-step.is-done .up-step__dot { background: var(--zx-ok-solid); border-color: var(--zx-ok-solid); color: var(--zx-on-solid); }
-    .up-step.is-current .up-step__dot { border-color: var(--zx-primary); color: var(--zx-primary); box-shadow: 0 0 0 3px var(--zx-primary-soft); }
+    .up-step.is-current .up-step__dot { border-color: var(--zx-primary); color: var(--zx-primary); }
+    /* The step that is running is visibly alive: a ring turns around its circle and the line leading into it flows, so nobody wonders whether Dunree is still working. */
+    .up-step.is-current .up-step__dot::before, .up-step.is-current .up-step__dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid transparent; pointer-events: none; }
+    .up-step.is-current .up-step__dot::before { border-color: var(--zx-primary-soft); }
+    .up-step.is-current .up-step__dot::after { border-top-color: var(--zx-primary); border-right-color: var(--zx-primary); animation: up-spin .9s linear infinite; }
+    .up-step.is-current:not(:first-child)::before { background: repeating-linear-gradient(90deg, var(--zx-primary) 0 8px, var(--zx-primary-soft) 8px 16px); background-size: 32px 2px; animation: up-flow .9s linear infinite; }
+    @keyframes up-spin { to { transform: rotate(360deg); } }
+    @keyframes up-flow { to { background-position-x: 32px; } }
+    @media (prefers-reduced-motion: reduce) { .up-step.is-current .up-step__dot::after { animation: none; border-right-color: transparent; } .up-step.is-current:not(:first-child)::before { animation: none; background: var(--zx-primary); } }
     .up-step.is-current, .up-step.is-done { color: var(--zx-text); }
     .up-step.is-failed .up-step__dot { background: var(--zx-danger-solid); border-color: var(--zx-danger-solid); color: var(--zx-on-solid); }
     .up-step.is-failed { color: var(--zx-danger-text); }
@@ -335,7 +343,7 @@
 
 <script>
 (function(){
-    let state = { info: null, check: null, checkErr: null, checking: false, status: null, pollTimer: null, active: false, sawRunning: false, checkedLocal: 0 };
+    let state = { info: null, check: null, checkErr: null, checking: false, status: null, pollTimer: null, active: false, sawRunning: false, checkedLocal: 0, stepsHtml: "" };
 
     function T(s){ return typeof window.t === "function" ? window.t(s) : s; }
     function TF(s){ let a = Array.prototype.slice.call(arguments, 1); return T(s).replace(/\{(\d+)\}/g, function(m, n){ return a[+n] !== undefined ? a[+n] : m; }); }
@@ -555,7 +563,8 @@
             let sr = cls == "is-done" ? T("done") : cls == "is-failed" ? T("failed") : cls == "is-current" ? T("in progress") : T("waiting");
             html += '<li class="up-step ' + cls + '"' + (cls == "is-current" ? ' aria-current="step"' : '') + '><span class="up-step__dot" aria-hidden="true">' + dot + '</span>' + esc(lb) + '<span class="zx-sr-only"> (' + esc(sr) + ')</span></li>';
         });
-        $("#upSteps").html(html);
+        // Only rebuild when something changed: replacing the list on every status poll would restart the turning ring each second.
+        if (html !== state.stepsHtml){ state.stepsHtml = html; $("#upSteps").html(html); }
     }
 
     function renderStatus(st){
