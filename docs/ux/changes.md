@@ -2,6 +2,10 @@
 
 Newest first within each area. Each item names the page and what a user notices; design background is in [audit-2026-11.md](audit-2026-11.md), the components in [components.md](components.md).
 
+## Edit site number boxes and the Bot rules chips
+* **Rate limit boxes keep their width.** Semantic UI's `.ui.fluid.input > input { width: 0 !important }` plus a 14em cap on the labelled input squeezed the rate and burst boxes to about 28px, which clipped 1000. The number box is now 8em (`!important`, min 6em) and the unit text takes the rest, wrapping under the box on a narrow screen. Same rule for the other labelled number boxes in the Edit site cards.
+* **One focus ring on a chip.** A keyboard-focused search engine chip (Security Center > Bot rules) shows the chip's ring only; the checkbox inside no longer adds its own. Test: `input_ring_ui` in `tools/ui-smoke/editor_layout_smoke.py` (`--input-ring-only`), light and dark, desktop and 390px.
+
 ## Floating IP: set up once
 * **Step 3 is done once in total.** Each server runs its own script one time, whichever server's page you copy it from. The settings are shared, so the other server's page shows the same two cards: you do not run the scripts again there.
 * **Finished work is never a to-do.** A server that runs the current settings says "Already set up" with only a quiet "Copy script again", also while the other server runs older settings (only the older one gets the main button). A server the page cannot see says "Can't see ... from here" and points to that server's own page. A lost status keeps the green summary and says so once, instead of reopening the steps.

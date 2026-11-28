@@ -115,3 +115,90 @@ def editor_layout_ui(pg, ctx):
         js("localStorage.removeItem('theme'); localStorage.removeItem('dunree_site_editor_mode')")
         js("localStorage.removeItem('dunree_site_editor_layout')")
         post("/api/proxy/del", {"ep": EL_HOST})
+
+
+def input_ring_ui(pg, ctx):
+    """Two small control checks, light/dark and desktop/390px: (1) the number inputs in the Edit site window's cards (rate limit, burst,
+    WebSocket timeout, ...) keep a real width (>= 80px; Semantic's '.ui.fluid.input > input { width: 0 !important }' once squeezed them to
+    28px and clipped '1000'), and (2) a keyboard-focused 'Search engines you let through' chip shows exactly one focus ring (the chip's;
+    the checkbox inside adds none). Computed style, not pixels. exec()'d by smoke.py."""
+
+    def js(expr, arg=None):
+        return pg.evaluate(expr, arg) if arg is not None else pg.evaluate(expr)
+
+    def post(url, data):
+        return js("""([u, d]) => new Promise(res => $.cjax({url: u, method: 'POST', data: d, success: r => res(r), error: x => res({error: 'HTTP ' + x.status}), dataType: 'json'}))""", [url, data])
+
+    host = "ringw.demo.test"
+    current["page"] = "input-ring"
+    post("/api/proxy/del", {"ep": host})
+    if post("/api/proxy/add", {"type": "host", "ep": "127.0.0.1:9", "tls": "false", "tlsval": "false", "bypassGlobalTLS": "false", "bpgtls": "false", "cred": "", "ssl": "false", "rootname": host}) != "OK":
+        fail("input-ring", "could not add " + host)
+        return
+    try:
+        for theme in ("light", "dark"):
+            for (w, h) in ((1366, 800), (390, 780)):
+                tag = "%s-%d" % (theme, w)
+                js("setDarkTheme(%s)" % ("true" if theme == "dark" else "false"))
+                pg.set_viewport_size({"width": w, "height": h})
+                # 1. number inputs of the Edit site window
+                js("localStorage.setItem('dunree_site_editor_layout', 'sections'); localStorage.setItem('dunree_site_editor_mode', 'advanced')")
+                js("openTabById('httprp')")
+                pg.wait_for_timeout(700)
+                js("""x => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => { initHttpProxyRuleEditorModal(l.filter(e => e.RootOrMatchingDomain === x)[0]); })""", host)
+                pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=10000)
+                pg.wait_for_timeout(1500)
+                js("() => { const b = [...document.querySelectorAll('#httprpEditModal button')].find(e => e.textContent.trim() === 'Advanced'); if (b) b.click(); }")
+                pg.wait_for_timeout(800)
+                js("() => { const t = [...document.querySelectorAll('#hrpNav button[role=tab]')].find(e => e.textContent.trim() === 'Security'); if (t) t.click(); }")
+                pg.wait_for_timeout(900)
+                js("""() => { const c = document.querySelector("#httprpEditModal [data-hrp-card='ratelimit']"); if (c) c.scrollIntoView({block: 'center'}); }""")
+                pg.wait_for_timeout(500)
+                r = js("""() => [...document.querySelectorAll('#httprpEditModal .ui.input > input:not([type=checkbox]):not([type=radio]):not([type=hidden])')].map(i => {
+                    const b = i.getBoundingClientRect(); return {cls: i.className || i.type, w: b.width, vis: i.offsetParent !== null && b.width > 0 || (i.offsetParent !== null && getComputedStyle(i).display !== 'none'),
+                    clipped: i.type === 'number' && (() => { const st = getComputedStyle(i); const c = document.createElement('canvas').getContext('2d'); c.font = st.font;
+                        return c.measureText('1000').width + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight) > b.width; })()}; })""")
+                seen = {x["cls"] for x in r if x["vis"]}
+                for need in ("RateLimit", "RateLimitBurst"):
+                    if need not in seen:
+                        fail("input-ring", "%s: the %s input is not visible in the Edit site window" % (tag, need))
+                for x in r:
+                    if x["vis"] and x["w"] < 80:
+                        fail("input-ring", "%s: the input %s is only %.0fpx wide (needs >= 80px)" % (tag, x["cls"], x["w"]))
+                    if x["vis"] and x["clipped"]:
+                        fail("input-ring", "%s: a value like 1000 does not fit in %s" % (tag, x["cls"]))
+                print("input-ring %s: %d inputs measured, min %.0fpx" % (tag, len(r), min([x["w"] for x in r if x["vis"]] or [0])))
+                pg.screenshot(path=os.path.join(args.out, "input-ratelimit-%s.png" % tag))
+                js("() => { if (typeof hideHttpProxyRuleEditorModal === 'function') hideHttpProxyRuleEditorModal(); }")
+                pg.wait_for_timeout(500)
+
+                # 2. chip focus ring
+                js("openTabById('seccenter')")
+                pg.wait_for_timeout(700)
+                pg.dispatch_event("#secTabs .item[data-sec='bots']", "click")
+                try:
+                    pg.wait_for_selector("#brGood label.zx-chip input.gb", state="attached", timeout=8000)
+                except Exception:
+                    fail("input-ring", "%s: no search engine chips on the Bot rules tab" % tag)
+                    continue
+                pg.wait_for_timeout(600)
+                js("() => document.querySelector('#brGood label.zx-chip').scrollIntoView({block: 'center'})")
+                pg.focus("#brGood label.zx-chip input.gb")
+                pg.keyboard.press("Shift+Tab")
+                pg.keyboard.press("Tab")  # a keyboard move, so :focus-visible applies
+                info = js("""() => { const inp = document.activeElement; const chip = inp && inp.closest && inp.closest('label.zx-chip');
+                    if (!chip || !inp.matches(':focus-visible')) return {err: 'focus is not on a chip checkbox'};
+                    const ring = (el) => { const s = getComputedStyle(el); let n = 0;
+                        if (s.boxShadow && s.boxShadow !== 'none') n++;
+                        if (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) n++; return n; };
+                    const unfocused = (() => { const c2 = [...document.querySelectorAll('#brGood label.zx-chip')].find(c => c !== chip); return c2 ? ring(c2.querySelector('input')) : 0; })();
+                    return {chip: ring(chip), box: ring(inp) - unfocused}; }""")
+                if info.get("err"):
+                    fail("input-ring", "%s: %s" % (tag, info["err"]))
+                elif info["chip"] + max(info["box"], 0) != 1:
+                    fail("input-ring", "%s: a focused chip must show exactly one focus ring, found chip=%d + checkbox=%d" % (tag, info["chip"], info["box"]))
+                pg.screenshot(path=os.path.join(args.out, "chip-focus-%s.png" % tag))
+    finally:
+        js("setDarkTheme(false); localStorage.removeItem('dunree_site_editor_mode'); localStorage.removeItem('dunree_site_editor_layout')")
+        post("/api/proxy/del", {"ep": host})
+        pg.set_viewport_size({"width": 1366, "height": 800})

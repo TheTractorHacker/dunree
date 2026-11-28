@@ -38,6 +38,7 @@ ap.add_argument("--netsys-only", action="store_true", help="run only the Network
 ap.add_argument("--central-captcha-only", action="store_true", help="run only the central CAPTCHA provider scenario (central_captcha_smoke.py)")
 ap.add_argument("--overview-only", action="store_true", help="run only the Status / Security overview / History / palette / navigation fix scenario")
 ap.add_argument("--visitors-drawer-only", action="store_true", help="run only the Visitors drawer feedback scenario (visitors_drawer_smoke.py)")
+ap.add_argument("--input-ring-only", action="store_true", help="run only the input width / chip focus ring scenario (editor_layout_smoke.py)")
 ap.add_argument("--editor-layout-only", action="store_true", help="run only the Edit site window layout scenario (editor_layout_smoke.py)")
 ap.add_argument("--blocked-only", action="store_true", help="run only the Statistics > Blocked scenario (Reference ID search, row drawer, fix + Undo, palette, Status tile)")
 ap.add_argument("--topnav-only", action="store_true", help="run only the top bar scenario (topnav_smoke.py: sizes, overflow, pills, language / theme / account menus, keyboard, phone More menu)")
@@ -3316,6 +3317,10 @@ def main():
             newrule_cert_ui(pg, ctx)
             b.close()
             return
+        if args.input_ring_only:
+            input_ring_ui(pg, ctx)
+            b.close()
+            return
         if args.editor_layout_only:
             editor_layout_ui(pg, ctx)
             b.close()
@@ -4338,6 +4343,7 @@ def main():
         rules_scenario(pg, ctx)
 
         securityfix_ui(pg, ctx)
+        input_ring_ui(pg, ctx)  # number inputs keep a real width, a focused chip has one ring
         network_system_ui(pg, ctx)
 
         # ---- narrow / mobile layout ----

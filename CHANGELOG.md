@@ -6,6 +6,11 @@ This file has two parts. The first part is the Dunree version line, which starts
 
 # Dunree v1.0.0-beta.4 (unreleased)
 
+**Edit site: number boxes and chips**
+
++ Edit site > Rate limit: the "requests per second" and "burst" boxes are a real width again (they had shrunk to a sliver that cut off a value like 1000, also on a phone). Other number boxes with a unit in the window got the same fix.
++ Security Center > Bot rules: a keyboard-focused "Search engines you let through" chip shows one focus ring instead of two.
+
 **Cluster / HA: floating IP set up once**
 
 + Floating IP step 3 is done once in total: each server runs its own script one time, whichever page you copy it from. A server that is set up says "Already set up" (also while the other one runs older settings), a server the page cannot see never turns into a to-do, and a lost status keeps the green summary. The note on a server whose settings are elsewhere says "probably", and turns yellow when keepalived is stopped.

@@ -184,6 +184,9 @@
 
 /* ---- fix2: one rhythm in the cards ---- */
 #httprpEditModal .hrp-card .ui.checkbox + br { display: none; }            /* the <br> between stacked checkboxes made the gaps uneven */
-#httprpEditModal .hrp-card .ui.labeled.input { display: flex; max-width: 14em !important; }
-#httprpEditModal .hrp-card .ui.labeled.input > input[type=number] { width: 8em; flex: 1 1 auto; min-width: 0; }   /* the three limit fields are the same width */
+#httprpEditModal .hrp-card .ui.labeled.input { display: flex; flex-wrap: wrap; max-width: 100% !important; }
+/* Semantic's ".ui.fluid.input > input { width: 0 !important }" wins over a plain width, and the old 14em cap squeezed the box to ~28px next to a long unit label. The number box keeps a real width (!important), the unit label takes the rest and wraps under it when it must. */
+#httprpEditModal .hrp-card .ui.labeled.input > input[type=number], #httprpEditModal .hrp-card .ui.fluid.labeled.input > input[type=number] { width: 8em !important; min-width: 6em !important; flex: 0 0 8em; }
+#httprpEditModal .hrp-card .ui.labeled.input > .label { flex: 1 1 10em; min-width: 0; white-space: normal; display: flex; align-items: center; }
+#httprpEditModal .hrp-card .ui.fluid.input > input:not([type=checkbox]):not([type=radio]) { min-width: 6em; }
 #httprpEditModal .hrp-card small { font-size: var(--zx-fs-sm); line-height: 1.4; }
