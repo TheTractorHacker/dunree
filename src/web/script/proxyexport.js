@@ -30,7 +30,7 @@
         json: { ext: "json", mime: "application/json;charset=utf-8" }
     };
     var LOGIN = { 1: "basic", 2: "forward", 3: "oauth2", 4: "dunree-auth" };
-    var PREVIEW_LINES = 10;
+    function previewLines() { return (window.matchMedia && window.matchMedia("(max-width: 600px)").matches) ? 4 : 10; }
 
     /* ------------------------------------------------------------------ data */
     function state() { return (window.ProxyTable && window.ProxyTable.state) || { list: [], view: [], sel: {}, q: "", tags: [], status: "all" }; }
@@ -63,10 +63,16 @@
     // "user:pass@host:port/path" must never reach a file
     function noCredentials(u) {
         u = String(u == null ? "" : u);
-        var slash = u.indexOf("/", u.indexOf("://") > -1 ? u.indexOf("://") + 3 : 0);
-        var head = slash < 0 ? u : u.slice(0, slash), rest = slash < 0 ? "" : u.slice(slash);
-        var at = head.lastIndexOf("@");
-        return (at > -1 ? head.slice(at + 1) : head) + rest;
+        // a query or a fragment can carry a token: it never leaves
+        var cut = u.search(/[?#]/);
+        if (cut > -1) { u = u.slice(0, cut); }
+        // the password may hold a "/": everything up to the last "@" is the user info
+        var at = u.lastIndexOf("@");
+        if (at > -1) {
+            var m = /^[a-z][a-z0-9+.-]*:\/\//i.exec(u);
+            u = (m ? m[0] : "") + u.slice(at + 1);
+        }
+        return u;
     }
     function upstream(o) {
         var u = noCredentials(o && o.OriginIpOrDomain);
@@ -98,7 +104,7 @@
             hostname: host(r.RootOrMatchingDomain),
             enabled: !r.Disabled
         };
-        if (withAliases) { d.aliases = Array.from(new Set((r.MatchingDomainAlias || []).map(host).filter(Boolean))).sort(byText); }
+        if (withAliases) { d.aliases = Array.from(new Set((r.MatchingDomainAlias || []).map(host).filter(Boolean))).filter(function (a) { return a !== d.hostname; }).sort(byText); }
         d.upstreams = (r.ActiveOrigins || []).map(upstream).filter(Boolean);
         d.inactiveUpstreams = (r.InactiveOrigins || []).map(upstream).filter(Boolean);
         d.tags = (r.Tags || []).map(String);
@@ -251,16 +257,19 @@
             '<p class="zx-help" id="exScopeNote"></p></div>' +
             '<div class="zx-field"><span class="zx-field__label" id="exIncludeL">' + esc(t("What to include")) + '</span>' +
             seg("exInclude", t("What to include"), [["hostnames", t("Host names only")], ["details", t("Full rule details")]], prefs.include) +
+            '<p class="zx-help" id="exIncludeNote"></p>' +
             '<label class="zx-check zxs-export__alias"><input type="checkbox" id="exAliases"' + (prefs.aliases ? " checked" : "") + '><span>' + esc(t("Include alias host names")) + '</span></label>' +
-            '<p class="zx-help" id="exIncludeNote"></p></div>' +
+            '<p class="zx-help zxs-export__aliashelp">' + esc(t("Aliases are extra names that point to the same host.")) + '</p></div>' +
             '<div class="zx-field"><span class="zx-field__label">' + esc(t("Format")) + '</span>' +
             seg("exFormat", t("Format"), [["text", t("Plain text")], ["csv", "CSV"], ["json", "JSON"]], prefs.format) +
             '<p class="zx-help" id="exFormatNote"></p></div>' +
             '<div class="zxs-export__sum" id="exSummary" role="status" aria-live="polite"></div>' +
-            '<div class="zx-field zxs-export__prev"><span class="zx-field__label" id="exPrevL">' + esc(t("Preview")) + '</span>' +
-            '<div class="zx-codeblock" role="group" aria-labelledby="exPrevL"><pre id="exPreview"></pre></div></div>' +
-            '<p class="zx-help zxs-export__done" id="exDone" role="status" aria-live="polite"></p>';
+            // open on a wide screen; a phone gets it folded, so the choices, the buttons and the answer fit in one screen
+            '<details class="zx-field zxs-export__prev" id="exPrevBox"' + (previewLines() > 4 ? " open" : "") + '><summary class="zx-field__label" id="exPrevL">' + esc(t("Preview")) + '</summary>' +
+            '<div class="zx-codeblock" role="group" aria-labelledby="exPrevL"><pre id="exPreview"></pre></div></details>';
+        // the result is said in the footer, next to the buttons that were tapped: it is always on screen
         dlg.foot.innerHTML =
+            '<p class="zx-help zxs-export__done" id="exDone" role="status" aria-live="polite"></p>' +
             '<button type="button" class="zx-btn zx-btn--primary" id="exDownload"><i class="download icon" aria-hidden="true"></i> ' + esc(t("Download file")) + '</button>' +
             '<button type="button" class="zx-btn zx-btn--secondary" id="exCopy"><i class="copy outline icon" aria-hidden="true"></i> ' + esc(t("Copy to clipboard")) + '</button>';
 
@@ -269,8 +278,7 @@
         ZxUI.segmented($("exFormat"), { onChange: function (v) { prefs.format = v; refresh(); } });
         $("exScope").value = scope;
         var current = null;
-        // the result is said under the preview, not in a toast: a toast would lie over the buttons at the bottom of the panel
-        function done(msg, bad) { var el = $("exDone"); el.textContent = msg; el.classList.toggle("is-bad", !!bad); }
+                function done(msg, bad) { var el = $("exDone"); el.textContent = msg; el.classList.toggle("is-bad", !!bad); }
 
         function refresh() {
             var scopeNow = $("exScope").value;
@@ -297,7 +305,7 @@
             }
             var wild = res.wildcards ? " " + plural(res.wildcards, N_("1 name starts with * (a wildcard). At the DNS provider it is one record named like this."), N_("{0} names start with * (wildcards). At the DNS provider each is one record named like this.")) : "";
             $("exSummary").textContent = res.count ? sum + "." + wild : t("Nothing to export for this choice.");
-            var pre = $("exPreview"), shown = res.lines.slice(0, PREVIEW_LINES).join("\n");
+            var PREVIEW_LINES = previewLines(), pre = $("exPreview"), shown = res.lines.slice(0, PREVIEW_LINES).join("\n");
             if (res.lines.length > PREVIEW_LINES) { shown += "\n" + t("... and {0} more lines in the file").replace("{0}", res.lines.length - PREVIEW_LINES); }
             pre.textContent = shown || t("(empty)");
             $("exCopy").disabled = $("exDownload").disabled = !res.count;

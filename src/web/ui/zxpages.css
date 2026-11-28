@@ -1100,5 +1100,15 @@ html body .contentWindow label.zxs-choice > input[type="radio"]:not(.hidden), ht
 .zxs-export__sum { margin: 0 0 var(--zx-space-3); font-weight: 700; color: var(--zx-text); overflow-wrap: anywhere; }
 .zxs-export .zx-codeblock { overflow: visible; }
 .zxs-export .zx-codeblock pre { font-size: var(--zx-fs-sm); line-height: 1.55; }
-.zxs-export .zxs-export__done { min-height: 1.4em; margin: 0; color: var(--zx-ok-text); font-weight: 700; }
-.zxs-export .zxs-export__done.is-bad { color: var(--zx-danger-text); }
+.zxs-export__aliashelp { margin: 0 0 0 calc(var(--zx-space-5) + var(--zx-space-1)); }
+.zx-drawer__foot .zxs-export__done { flex: 1 1 100%; order: -1; margin: 0; color: var(--zx-ok-text); font-weight: 700; overflow-wrap: anywhere; }
+.zx-drawer__foot .zxs-export__done:empty { display: none; }
+.zx-drawer__foot .zxs-export__done.is-bad { color: var(--zx-danger-text); }
+.zxs-export__prev > summary { cursor: pointer; margin-bottom: 0; }
+.zxs-export__prev[open] > summary { margin-bottom: var(--zx-space-1); }
+@media (max-width: 600px) {
+    /* a phone: keep the choices and the preview on one screen */
+    .zxs-export .zxs-export__lead { display: none; }
+    .zxs-export #exFormatNote, .zxs-export #exScopeNote:empty { display: none; }
+    .zxs-export .zx-field { margin-bottom: var(--zx-space-3); }
+}

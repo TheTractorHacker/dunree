@@ -313,6 +313,28 @@ def export_ui(pg, ctx):
             _ex_json.loads(r["text"])
         ok(r["count"] > 0, f"{tag}: nothing exported")
 
+    # ---------------------------------------------------------------- credentials in odd upstream strings, alias dedupe
+    current["page"] = "export-creds"
+    odd = js("""() => {
+        const mk = (host, ups, extra) => Object.assign({ProxyType: 1, RootOrMatchingDomain: host, MatchingDomainAlias: [], InactiveOrigins: [],
+            ActiveOrigins: ups.map(u => ({OriginIpOrDomain: u, RequireTLS: false, Weight: 1})), Tags: [], VirtualDirectories: [], ListeningPorts: [],
+            AuthenticationProvider: {AuthMethod: 0}}, extra || {});
+        const rules = [
+            mk('a.x.com', ['user:pa/ss@10.0.0.1:80', 'http://u:p/w@h.example:81', 'https://h.com/p?token=SECRETQ', 'h2.com/p#frag-SECRETF', 'a:b@c@d.example:82/x'],
+               {MatchingDomainAlias: [' A.X.com. ', 'b.x.com'], InactiveOrigins: [{OriginIpOrDomain: 'u:pa/ss@in.example:1?k=SECRETI', RequireTLS: true}],
+                VirtualDirectories: [{MatchingPath: '/v', Domain: 'u:pa/ss@h:1', Disabled: false}, {MatchingPath: '/w', Domain: 'https://h.example/p?token=SECRETV', Disabled: false}]})];
+        const r = ProxyExport.build(rules, {include: 'details', format: 'json', aliases: true, scope: 'all'});
+        const t = ProxyExport.build(rules, {include: 'details', format: 'text', aliases: true, scope: 'all'}).text;
+        const c = ProxyExport.build(rules, {include: 'details', format: 'csv', aliases: true, scope: 'all'}).text;
+        return {json: JSON.parse(r.text), all: r.text + t + c}; }""")
+    for bad in ("pa/ss", "u:p", "SECRETQ", "SECRETF", "SECRETI", "SECRETV", "token=", "a:b", "ss@", "w@h"):
+        ok(bad not in odd["all"], f"credentials: '{bad}' reached the export")
+    r0 = odd["json"]["rules"][0]
+    ok(r0["upstreams"] == ["http://10.0.0.1:80", "http://h.example:81", "https://h.com/p", "http://h2.com/p", "http://d.example:82/x"], f"credentials: upstreams {r0['upstreams']}")
+    ok(r0["inactiveUpstreams"] == ["https://in.example:1"], f"credentials: inactive {r0['inactiveUpstreams']}")
+    ok([v["target"] for v in r0["pathRoutes"]] == ["h:1", "https://h.example/p"], f"credentials: path routes {r0['pathRoutes']}")
+    ok(r0["aliases"] == ["b.x.com"], f"aliases: an alias equal to the host name is listed: {r0['aliases']}")
+
     # ---------------------------------------------------------------- Copy to clipboard
     current["page"] = "export-copy"
     open_dialog("enabled")
@@ -391,6 +413,20 @@ def export_ui(pg, ctx):
             no_nested_scroll(f"export dialog {tag} {'dark' if dark else 'light'}")
             # the buttons stay on screen
             ok(js("(() => { const r = document.getElementById('exDownload').getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0 && r.right <= innerWidth; })()"), f"Download is off screen ({tag})")
+            # the note of the segmented choice comes right after it, the alias box after the note
+            ok(js("(() => { const n = document.getElementById('exIncludeNote'), a = document.getElementById('exAliases'), g = document.getElementById('exInclude'); return !!(g.compareDocumentPosition(n) & 4) && !!(n.compareDocumentPosition(a) & 4); })()"), f"the include note is not directly under the choice ({tag})")
+            # the answer of Copy / Download is in the footer and on screen, with the buttons
+            pg.click("#exCopy")
+            pg.wait_for_function("document.getElementById('exDone').textContent.length > 0")
+            ok(js("(() => { const d = document.getElementById('exDone'), r = d.getBoundingClientRect(); return !!d.closest('.zx-drawer__foot') && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; })()"), f"the result message is not on screen ({tag})")
+            if width < 500:
+                body_h = js("(() => { const b = document.querySelector('.zx-drawer__body'); return [b.scrollHeight, b.clientHeight]; })()")
+                print(f"  export dialog {tag} body {body_h[0]}/{body_h[1]}")
+                ok(body_h[0] <= body_h[1] + 1, f"the export dialog scrolls on a phone ({body_h[0]}/{body_h[1]})")
+                ok(not js("document.getElementById('exPrevBox').open"), "the preview is not folded on a phone")
+                js("document.getElementById('exPrevBox').open = true")
+                ok(js("document.getElementById('exPreview').getBoundingClientRect().height") > 0, "the preview does not open")
+                js("document.getElementById('exPrevBox').open = false")
             shot(f"export-dialog-{tag}-{'dark' if dark else 'light'}.png")
             close_dialog()
             cleanup()

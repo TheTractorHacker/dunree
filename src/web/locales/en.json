@@ -860,6 +860,7 @@
   "Alias hostname removed": "Alias hostname removed",
   "Aliases": "Aliases",
   "Aliases ({0})": "Aliases ({0})",
+  "Aliases are extra names that point to the same host.": "Aliases are extra names that point to the same host.",
   "Aliases: {0}.": "Aliases: {0}.",
   "alice": "alice",
   "alice:secret bob": "alice:secret bob",
