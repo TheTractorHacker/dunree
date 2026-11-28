@@ -351,7 +351,7 @@
         </div>
         <div id="vipElsewhere" class="zx-callout zx-callout--info vipElsewhere" role="note" hidden>
             <span class="zx-callout__icon" aria-hidden="true"><i class="check circle icon"></i></span>
-            <div class="zx-callout__body"><span class="zx-callout__title">This server already ran its floating IP script. There is nothing to set up here.</span>
+            <div class="zx-callout__body"><span class="zx-callout__title" id="vipElsewhereTitle">This server already ran its floating IP script.</span>
             <span id="vipElsewhereText"></span></div>
         </div>
         <div class="vipTopo" id="vipTopo" role="img" aria-label="Your router sends visitors to the floating IP. One of your two servers answers on it."></div>
@@ -1257,18 +1257,24 @@
     function vipHolders(nodes){ return nodes.filter(function(n){ return n.held && n.state != "unknown"; }); }
     //This server ran its script and the floating IP service runs with the current settings: finished work, never shown as a to-do.
     //The state comes from the server (status.nodes), so every server's page says the same.
-    function vipNodeDone(n, split){ return vipGood(n) && !split; }
+    //Exception: when the split comes from a server that runs older settings, a server with the current settings is still finished work.
+    function vipNodeDone(n, split, nodes){
+        if (!vipGood(n)) return false;
+        if (!split) return true;
+        return !!n.settingsMatch && (nodes || vipNodeList()).some(function(x){ return x.state == "outdated"; });
+    }
     //Every server is set up, exactly one answers and nothing is wrong: steps 1 to 3 fold into one green row.
     //While the test runs it moves the address on purpose, so the fold stays as it was and nothing jumps.
     function vipFold(nodes){
         if (!vipOn() || vipEditing) return (vipFolded = false);
-        if (vipTest && !vipTest.over) return vipFolded;
+        if ((vipTest && !vipTest.over) || vipStale()) return vipFolded;   //a lost status keeps the last summary: finished work does not turn back into steps
         return (vipFolded = vipWorks(nodes) == "yes" && !vipFailure(nodes));
     }
     //the script ran on this server, but the settings were made on another server (the servers are not linked): nothing to do here
     function vipSetUpElsewhere(){ return !!(vc && !vc.exists && !vipEditing && vs && vs.status && vs.status.installed); }
     function vipFoldText(nodes){
         let s = vipShared(), hold = nodes.filter(function(n){ return n.state == "holding"; })[0], rest = nodes.filter(function(n){ return n !== hold; });
+        if (vipStale()) return nodes.length > 2 ? t("All your servers were set up. This page lost contact with Dunree, so it cannot show who answers right now.") : t("Both servers were set up. This page lost contact with Dunree, so it cannot show who answers right now.");
         if (!hold || (vipTest && !vipTest.over)) return nodes.length > 2 ? t("All your servers are set up. The test is moving the floating IP right now: see step 4.") : t("Both servers are set up. The test is moving the floating IP right now: see step 4.");
         if (nodes.length != 2) return tf("All your servers are set up: {0} holds {1}, {2} are standing by.", hold.name, s.vip, vipNameList(rest));
         if (hold.main) return tf("Both servers are set up: {0} is the main server and holds {1}, {2} is standing by.", hold.name, s.vip, rest[0].name);
@@ -1307,7 +1313,7 @@
     function vipFact(){
         if (!vc) return "";
         let s = vipShared();
-        if (!vc.exists) return vipSetUpElsewhere() ? fact("Floating IP", t("Set up from your other server"), "", t("nothing to do here")) : fact("Floating IP", t("Not set up"), "muted");
+        if (!vc.exists) return vipSetUpElsewhere() ? fact("Floating IP", t("Set up from your other server"), "", vs.status.keepalivedRunning == "no" ? t("its service is stopped") : t("nothing to do here")) : fact("Floating IP", t("Not set up"), "muted");
         if (!s.enabled) return fact("Floating IP", t("Off"), "muted", s.vip || "");
         let nodes = vipNodeList(), hold = vipHolders(nodes);
         return fact("Floating IP", s.vip, "", hold.length > 1 ? t("more than one server answers on it") : hold.length == 1 ? (hold[0].self ? t("this server answers on it") : tf("{0} answers on it", hold[0].name)) : t("this server does not answer on it"));
@@ -1337,7 +1343,8 @@
             let tiles = ms.map(function(m, i){
                 let n = nodes[i] || {}, badge = "", cls = "", isMain = vipEditing ? i == vipForm.mainIdx : trim(m.address) == mainAddr;
                 if (on && !vipEditing) {
-                    if (n.state == "holding") { badge = dot(split ? "danger" : "ok", split ? t("Answers too") : t("Answers now")); cls = split ? " is-split" : " is-holder"; if (!holder) holder = vipNm(m, i); }
+                    if (split && n.held && n.state != "unknown") { badge = dot("danger", t("Answers too")); cls = " is-split"; }
+                    else if (n.state == "holding") { badge = dot(split ? "danger" : "ok", split ? t("Answers too") : t("Answers now")); cls = split ? " is-split" : " is-holder"; if (!holder) holder = vipNm(m, i); }
                     else if (n.state == "standby") badge = dot("", t("Standing by"));
                     else if (n.state == "unknown") badge = dot("", t("Not visible from here"));
                     else badge = dot("warn", t("Not ready"));
@@ -1355,7 +1362,7 @@
         let desc = t("Your two servers share one extra address. Your router sends visitors to that address, and whichever server is healthy answers on it.");
         let elsewhere = vipSetUpElsewhere();
         if (elsewhere) {
-            kind = "ok"; word = t("Set up from your other server");
+            kind = vs.status.keepalivedRunning == "no" ? "warn" : "ok"; word = vs.status.keepalivedRunning == "no" ? t("Floating IP service stopped") : t("Set up from your other server");
         } else if (!vc.exists) {
             word = vipEditing ? t("Setting up") : t("Not set up");
             desc += " " + (editable ? t("Off by default.") : t("Nothing is set up yet: do that on your other server."));
@@ -1380,9 +1387,11 @@
             .html(elsewhere ? esc(t("Start a new setup here")) : "<i class='magic icon' aria-hidden='true'></i> " + esc(t("Set up a floating IP")));
         $("#vipElsewhere").prop("hidden", !elsewhere);
         if (elsewhere) {
-            let run = vs.status.keepalivedRunning;
-            $("#vipElsewhereText").text((run == "yes" ? t("The floating IP service is running on this server.") + " " : run == "no" ? t("The floating IP service is not running on this server right now.") + " " : "") +
-                t("The script was made on your other server, and the settings are kept there. To see both servers, test, or change something, open Cluster / HA on that server. Start a new setup here only if you want to replace that one: both servers then need new scripts."));
+            let run = vs.status.keepalivedRunning, bad = run == "no";
+            $("#vipElsewhere").toggleClass("zx-callout--warn", bad).toggleClass("zx-callout--info", !bad).find(".zx-callout__icon i").attr("class", (bad ? "exclamation" : "check circle") + " icon");
+            $("#vipElsewhereTitle").text(bad ? t("This server ran a floating IP script, but its floating IP service is not running.") : t("This server already ran its floating IP script. There is nothing to set up here."));
+            $("#vipElsewhereText").text((run == "yes" ? t("The floating IP service is running on this server.") + " " : bad ? t("Start it with: sudo systemctl start keepalived") + " " : "") +
+                t("This server ran a floating IP script, but its settings are not saved on this server. They are probably on your other server: open Cluster / HA there to see both servers, test, or change something. Start a new setup here only if you want to replace them: both servers then need new scripts."));
         }
         $("#vipOnBtn").prop("hidden", !(editable && vc.exists && !s.enabled));
         $("#vipOffBtn").prop("hidden", !(editable && on));
@@ -1486,7 +1495,8 @@
         let s = vipShared();
         if (!vc.exists && !vipEditing) return null;
         if (vc.exists && !s.enabled && !vipEditing) return null;
-        if (!vipEditing && vipStale()) return {kind: "problem", say: t("This page lost contact with Dunree on this server. Reload the page. If it stays like this, Dunree is not running here.")};
+        //the yellow notice above the guide already says it: one message, not two
+        if (!vipEditing && vipStale()) return null;
         if (vipTest && !vipTest.over) return {kind: "todo", say: tf("The test is running. Run the command on {0} and watch step 4.", vipTest.fromName), btn: t("Go to the test"), act: "goto:vipStep4"};
         //the servers do not run the same settings: said before anything else, because most other trouble follows from it
         if (!vipEditing) {
@@ -1887,8 +1897,8 @@
         case "old-version": return {tone: "warn", icon: "exclamation", title: tf("Update Dunree on {0} first", name), text: t("It runs another version than this server. See docs/guides/updating.md.")};
         }
         //this very server is never "not visible": the page runs on it
-        if (n.self) return {tone: "", icon: "question", title: tf("Dunree can't tell yet what {0} is doing", name), text: t("Run its script again, or look under Show details.")};
-        return {tone: "", icon: "question", title: tf("Can't see {0} from here", name), text: t("Its script checks itself when you run it, and tells you the result in the terminal.")};
+        if (n.self) return {tone: "", icon: "question", title: tf("Dunree can't tell yet what {0} is doing", name), text: t("Reload the page. This does not mean the script needs to run again.")};
+        return {tone: "", icon: "question", title: tf("Can't see {0} from here", name), text: tf("Open the Dunree page on {0} to see whether it is set up. Its script checks itself when you run it.", name)};
     }
     //which values Dunree had to guess for a server it cannot ask, and what happens when the guess is wrong
     function vipGuessNote(sc, label){
@@ -1902,7 +1912,7 @@
         let nodes = vipNodeList(), fail = vipFailure(nodes), split = !!fail && fail.id == "split";
         //"You are here" first, so it is on top when the cards are stacked
         let order = nodes.slice().sort(function(a, b){ return (b.self ? 1 : 0) - (a.self ? 1 : 0); });
-        let key = vipScriptKey + "|" + nodes.map(function(n){ let sc = vipScripts[n.index]; return n.index + ":" + (!sc ? "-" : sc.error ? "e" : "s") + (n.self ? "h" : "") + (vipNodeDone(n, split) ? "d" : ""); }).join(",");
+        let key = vipScriptKey + "|" + nodes.map(function(n){ let sc = vipScripts[n.index]; return n.index + ":" + (!sc ? "-" : sc.error ? "e" : "s") + (n.self ? "h" : "") + (vipNodeDone(n, split, nodes) ? "d" : (n.state == "unknown" ? "u" : "")); }).join(",");
         if (key != vipCardsKey) {
             vipCardsKey = key;
             $("#vipNodes").html(order.map(function(n){
@@ -1910,8 +1920,8 @@
                 //the name in the title is the one the script was made for (the same text as the first line of the script)
                 let label = ok && sc.title ? sc.title.label : n.name, addr = ok && sc.title ? sc.title.address : n.address, role = ok && sc.title ? sc.title.role : (n.main ? "Main server" : "Backup server");
                 //a server that is set up is finished work: its card says so, and the script is only offered quietly
-                let done = vipNodeDone(n, split);
-                let title = !done ? tf(esc(t("Run this on {0}")), "<b>" + esc(label) + "</b>") : "<i class='check circle icon' aria-hidden='true'></i>" + (n.self ? tf(esc(t("Already set up on this server: {0}")), "<b>" + esc(label) + "</b>") : tf(esc(t("Already set up on {0}")), "<b>" + esc(label) + "</b>"));
+                let done = vipNodeDone(n, split, nodes), unseen = n.state == "unknown";
+                let title = unseen ? tf(esc(n.self ? t("Can't tell what {0} is doing") : t("Can't see {0} from here")), "<b>" + esc(label) + "</b>") : !done ? tf(esc(t("Run this on {0}")), "<b>" + esc(label) + "</b>") : "<i class='check circle icon' aria-hidden='true'></i>" + (n.self ? tf(esc(t("Already set up on this server: {0}")), "<b>" + esc(label) + "</b>") : tf(esc(t("Already set up on {0}")), "<b>" + esc(label) + "</b>"));
                 let html = "<article class='vipNode' data-i='" + i + "' data-done='" + (done ? "1" : "0") + "' aria-labelledby='" + id + "Title'><h4 class='vipNode__title' id='" + id + "Title'>" + title + " <span>(" + esc(addr) + ")</span></h4>" +
                     "<div class='vipNode__tags'><span class='zx-badge " + (role == "Main server" ? "zx-badge--info" : "") + "'>" + esc(t(role)) + "</span>" + (n.self ? "<span class='zx-badge zx-badge--info'>" + esc(t("You are here")) + "</span>" : "") + "</div>" +
                     "<div class='vipNode__state' data-vip-line role='status'></div><div data-vip-fix></div>";
@@ -1926,9 +1936,9 @@
                         (vc.sharedEditable ? "<div class='vipNode__act'><button type='button' class='zx-btn zx-btn--secondary' data-vip-act='hint:" + i + "'>" + esc(t("Change the settings")) + "</button></div>" : "");
                 } else {
                     let file = "dunree-floating-ip-" + (String(label).replace(/[^A-Za-z0-9_-]/g, "-") || "node") + ".sh";
-                    html += "<div class='vipNode__act'><button type='button' class='zx-btn " + (done ? "zx-btn--secondary zx-btn--sm" : "zx-btn--primary") + "' data-vip-act='copy:" + i + "' data-label='" + escAttr(done ? t("Copy script again") : t("Copy script")) + "'><i class='copy icon' aria-hidden='true'></i> " + esc(done ? t("Copy script again") : t("Copy script")) + "</button></div>" +
+                    html += "<div class='vipNode__act'><button type='button' class='zx-btn " + (done || unseen ? "zx-btn--secondary zx-btn--sm" : "zx-btn--primary") + "' data-vip-act='copy:" + i + "' data-label='" + escAttr(done || unseen ? t("Copy script again") : t("Copy script")) + "'><i class='copy icon' aria-hidden='true'></i> " + esc(done || unseen ? t("Copy script again") : t("Copy script")) + "</button></div>" +
                         "<p class='vipNode__note is-live' data-vip-copied role='status' hidden></p>" +
-                        "<p class='vipNode__note'>" + esc(done ? tf("Nothing to do on {0}. You only need the script again after you change the settings.", label) : tf("Then open a terminal on {0} and paste it. It may ask for your login password for that server.", label)) + "</p>" +
+                        "<p class='vipNode__note'>" + esc(unseen ? tf("This page cannot see {0} right now, so it cannot tell whether its script already ran. Run it only if the Dunree page on that server says it is not set up yet.", label) : done ? tf("Nothing to do on {0}. You only need the script again after you change the settings.", label) : tf("Then open a terminal on {0} and paste it. It may ask for your login password for that server.", label)) + "</p>" +
                         "<details class='zx-disclosure vipHow'><summary>" + esc(t("How do I do this?")) + "</summary><div class='zx-disclosure__body'>" +
                         "<p class='vipNote'>" + esc(t("From your PC, open a terminal and type this, with your own user name instead of yourname. Then paste the script.")) + "</p>" +
                         "<div class='vipCmd'><code id='" + id + "Ssh'>ssh yourname@" + esc(addr) + "</code><button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-copy='" + id + "Ssh'><i class='copy icon' aria-hidden='true'></i> " + esc(t("Copy")) + "</button></div>" +
@@ -1953,7 +1963,7 @@
             }).join(""));
             vipHtml["#vipNodes"] = null;
         }
-        $("#vipAgain").prop("hidden", !nodes.some(function(n){ return vipNodeDone(n, split); }));
+        $("#vipAgain").prop("hidden", !nodes.some(function(n){ return vipNodeDone(n, split, nodes); }));
         nodes.forEach(function(n){
             let card = $("#vipNodes .vipNode[data-i=" + n.index + "]"), sc = vipScripts[n.index], v = vipNodeState(n, split);
             let line = "<span aria-hidden='true'><i class='" + v.icon + " icon'></i></span><span><b>" + esc(v.title) + "</b>" + esc(v.text || "") + "</span>";

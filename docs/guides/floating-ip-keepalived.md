@@ -94,8 +94,10 @@ then you are finished.
 - Run a script again only after you change the settings on the page (another floating IP, another main server, a new
   password). The page then says which server still runs the older settings. Running it again without a change is safe: the
   script finds everything in place and changes nothing.
-- If the servers are not linked, the settings live on the server where you made the scripts. The other server's page then
-  says "This server already ran its floating IP script. There is nothing to set up here." Do not start a second setup there.
+- If the servers are not linked, the settings probably live on the server where you made the scripts (this server's page only
+  knows that it ran a script and has no saved settings). The page then says "This server already ran its floating IP script.
+  There is nothing to set up here." Do not start a second setup there. If keepalived is stopped on that server, the header turns
+  yellow and gives the start command instead.
 
 
 Each server has its own **installer script** (`GET /api/cluster/vip/script?member=self|<index>`, or `download=1` for a `.sh`
@@ -152,8 +154,10 @@ The old path `/.zoraxy/health` keeps working for existing scripts; generated fil
 ## Known limits
 
 - "Already set up" and the folded "Both servers are set up" line are what the servers report (keepalived running with the
-  current settings, exactly one server holding the address). A server the page cannot see is never counted as set up: the
-  steps then stay open and the page says to look at that server's own page.
+  current settings, exactly one server holding the address). A server the page cannot see is never counted as set up, and never
+  shown as a to-do either: its card says "Can't see ... from here" with only the quiet "Copy script again", and points to that
+  server's own page. A lost status (Dunree stopped or restarting on this server) keeps the last summary folded and says so once;
+  it never shows "Run this on". Reloading the page does not mean a script must run again.
 - "This server already ran its floating IP script" (a server without saved settings) is read from the file the installer
   leaves (`/etc/keepalived/dunree-installed`). If keepalived was removed by hand and that file was left behind, the note still
   shows; delete the file to get the normal first-visit page back.

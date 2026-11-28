@@ -774,14 +774,20 @@ again?" The answer is no: step 3 is done once in total. The page now says so and
 - Settings mismatch (`outdated`): the existing warning is now the first banner rule, ahead of blocked checks and of "both
   answer", because servers with different settings often cannot hear each other.
 - A server with no saved settings whose installer marker exists (servers not linked, settings made on the other one): the
-  header says "This server already ran its floating IP script. There is nothing to set up here." and the setup button becomes
+  header says "This server already ran its floating IP script. There is nothing to set up here." (yellow with the start
+  command when keepalived is stopped) and the setup button becomes
   the secondary "Start a new setup here".
 - No backend change. Tests: `tools/ui-smoke/cluster_vip_smoke.py` (waiting, one, one-other, both, both-other, both-steps,
   mismatch, elsewhere; light, dark, 390 px).
 
 ## 14. Known limits
 
-- Set up once: a server the page cannot see is never counted as set up, so the fold needs every server visible. The
+- Set up once: a server the page cannot see is never counted as set up, so a fresh page needs every server visible to fold.
+  Once folded, a lost status or an outage keeps the last summary and shows "Can't see ..." cards without a main button, never
+  "Run this on". In a settings mismatch the server with the current settings stays "Already set up" even when both answer, so
+  only one main button shows. On a first setup nothing can be seen yet either, so the cards say "Can't see ..." with the quiet
+  copy button next to the banner's instruction to run the script; the page cannot tell "never set up" from "cannot reach". The "elsewhere" note only knows the marker file, so it says the settings are "probably" on the
+  other server; with keepalived stopped it turns yellow and gives the start command. The
   "already ran its script" note relies on the marker file and stays if keepalived was removed by hand without it. The open
   state of "Show the setup steps" is not kept across a reload.
 

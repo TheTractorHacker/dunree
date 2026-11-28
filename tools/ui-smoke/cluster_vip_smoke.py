@@ -426,7 +426,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         sc = scripts[int(i)]
         first = sc.get("script", "").split("\n")[0]
         t = sc.get("title", {})
-        if title != f"Run this on {t.get('label')} ({t.get('address')})" or t.get("role") not in tags or first != f"# Dunree floating IP installer for {t.get('label')} ({t.get('address')}) - {t.get('role')}":
+        if title not in (f"Run this on {t.get('label')} ({t.get('address')})", f"Can't see {t.get('label')} from here ({t.get('address')})") or t.get("role") not in tags or first != f"# Dunree floating IP installer for {t.get('label')} ({t.get('address')}) - {t.get('role')}":
             fail("cluster-vip", f"the card title must name the server the script was made for: {title!r} / {tags!r} / {first!r}")
     pw = text("#vipPasswords")
     if "Passwords you will need" not in pw or "Your normal login password for each server" not in pw or "not a Dunree password" not in pw or "Nothing else" not in pw or "already inside the script" not in pw:
@@ -908,6 +908,8 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", f"the result must be said plainly, with the command that starts Dunree again: {text('#vipTestResult')!r}")
     if pg.locator(".zx-toast--error, .zx-toast[data-type=error], #vipWrap [role=alert]:visible").count():
         fail("cluster-vip", "a failed status request during the move is not an error")
+    if "Run this on" in text("#vipN0Title") or pg.locator("#vipNodes .zx-btn--primary").count() or "Run its script again" in text("#vipNodes"):
+        fail("cluster-vip", f"the server the page runs on, not visible: no to-do, no 'run its script again': {card(0)!r}")
     if "Can't see" in card(1) or "Can't see proxy1 from here" not in card(0):
         fail("cluster-vip", f"the stopped server is not visible, the one the page runs on never is: {card(0)!r} / {card(1)!r}")
     pg.locator("#vipStep4").scroll_into_view_if_needed()
@@ -1011,6 +1013,11 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     poll()
     if not re.fullmatch(r"The settings changed\. Copy the script for proxy2 again and run it on proxy2\.", banner()):
         fail("cluster-vip", f"settings mismatch must be said before a blocked check and before 'both answer': {banner()!r}")
+    # both answer, the older one holds too: proxy1 runs the current settings, so it is still finished work; only one main button on the page
+    if not text("#vipN0Title").startswith("Already set up") or pg.locator("#vipNodes .zx-btn--primary").count() != 1 or " ".join(copy_btn(0).inner_text().split()) != "Copy script again":
+        fail("cluster-vip", f"mismatch with both answering: only the server with the older settings needs its script: {text('#vipN0Title')!r} / {pg.locator('#vipNodes .zx-btn--primary').count()} main buttons")
+    if pg.locator("#vipTopo .vipTopo__member.is-split").count() != 2 or text("#vipTopo").count("Answers too") != 2:
+        fail("cluster-vip", f"mismatch with both answering: both servers of the picture must say 'Answers too': {text('#vipTopo')!r}")
     shots("mismatch")
     want += ["cluster-vip-mismatch-light.png", "cluster-vip-mismatch-dark.png", "cluster-vip-mismatch-390.png"]
     mock["preflight"] = mock.pop("preflight_keep")
@@ -1027,6 +1034,9 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", f"a server Dunree cannot see must be said plainly, without blocking the rest: {card(1)!r} / {text('#vipBadge')!r}")
     if not any(r[0] == "peer" and r[1] == "info" and "can't see proxy2" in r[2] for r in before()):
         fail("cluster-vip", f"Before you start must say that the other server is not visible, without blocking: {before()}")
+    # a server the page cannot see is not a to-do: no "Run this on", no main button, no "run its script again"
+    if "Run this on" in text("#vipN1Title") or pg.locator("#vipNodes .zx-btn--primary").count() or "Run its script again" in text("#vipNodes") or "Can't see proxy2 from here" not in text("#vipN1Title"):
+        fail("cluster-vip", f"holding + unknown: a server the page cannot see must not be shown as a to-do: {card(1)!r}")
     layout("states")
     # nobody answers: both run, both health checks fail (shown after the time a failover takes)
     nodes("fault", "fault")
@@ -1122,8 +1132,13 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     poll()
     if not visible("#vipStale") or "lost contact with Dunree on this server" not in text("#vipStale") or "may be old" not in text("#vipStale"):
         fail("cluster-vip", f"a status that cannot be read for a while must be said, not shown as if it were current: {text('#vipFlow')[:200]!r}")
-    if "No contact with Dunree" not in text("#vipBadge") or "Answers on the floating IP" in card(0) or "lost contact" not in banner():
-        fail("cluster-vip", f"stale: the header, the cards and the banner must not keep saying that it works: {text('#vipBadge')!r} / {card(0)!r} / {banner()!r}")
+    if "No contact with Dunree" not in text("#vipBadge") or "Answers on the floating IP" in card(0) or visible("#vipNext"):
+        fail("cluster-vip", f"stale: the header and the cards must not keep saying that it works, and the notice is not said twice: {text('#vipBadge')!r} / {card(0)!r} / {visible('#vipNext')}")
+    lost, prim = text("#vipStale").count("lost contact") + (text("#vipNext").count("lost contact") if visible("#vipNext") else 0), pg.locator("#vipNodes .zx-btn--primary").count()
+    if lost != 1 or "Run this on" in text("#vipNodes") or prim or "Run its script again" in text("#vipNodes"):
+        fail("cluster-vip", f"stale: finished work must not turn into a to-do: lost-contact x{lost}, {prim} main buttons, nodes {text('#vipNodes')[:300]!r}")
+    if not visible("#vipSetDone"):
+        fail("cluster-vip", "stale: the green row of finished work must stay folded while the status is lost")
     shots("stale", (("light", False, 1366), ("390", False, 390)))
     want += ["cluster-vip-stale-light.png", "cluster-vip-stale-390.png"]
     mock["drop_status"] = False
@@ -1158,7 +1173,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
                                                                     "installedConfigMatches": "unknown", "installed": True, "markerFingerprint": "3f9a1c2e", "installedAt": "2026-11-20T10:00:00Z", "ufwEnabled": False}}
     reload()
     pg.wait_for_selector("#vipElsewhere", state="visible", timeout=6000)
-    if "This server already ran its floating IP script. There is nothing to set up here." not in text("#vipElsewhere") or "The floating IP service is running on this server." not in text("#vipElsewhere") or "open Cluster / HA on that server" not in text("#vipElsewhere"):
+    if "This server already ran its floating IP script. There is nothing to set up here." not in text("#vipElsewhere") or "The floating IP service is running on this server." not in text("#vipElsewhere") or "open Cluster / HA there" not in text("#vipElsewhere"):
         fail("cluster-vip", f"a server that ran a script made on the other server must be told that nothing is left to do here: {text('#vipElsewhere')!r}")
     if text("#vipBadge") != "Set up from your other server" or "Not set up" in text("#vipBadge") or text("#vipSetupBtn") != "Start a new setup here" or "zx-btn--primary" in pg.get_attribute("#vipSetupBtn", "class") or visible("#vipFlow"):
         fail("cluster-vip", f"such a server must not be offered the setup as its main button: {text('#vipBadge')!r} / {text('#vipSetupBtn')!r}")
@@ -1166,6 +1181,17 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", "the status card of the page must not say 'Not set up' on a server that ran its script")
     shots("elsewhere")
     want += ["cluster-vip-elsewhere-light.png", "cluster-vip-elsewhere-dark.png", "cluster-vip-elsewhere-390.png"]
+    if "probably on your other server" not in text("#vipElsewhere") or "Set up from your other server" not in text("#vipBadge") or "zx-badge--ok" not in pg.get_attribute("#vipBadge", "class"):
+        fail("cluster-vip", f"elsewhere: the page says only what it knows: {text('#vipElsewhere')!r}")
+    # the same, but the floating IP service has stopped: not healthy-looking, with the start command
+    mock["status"]["status"]["keepalivedRunning"] = "no"
+    reload()
+    pg.wait_for_selector("#vipElsewhere", state="visible", timeout=6000)
+    if "zx-badge--ok" in pg.get_attribute("#vipBadge", "class") or "zx-callout--warn" not in pg.get_attribute("#vipElsewhere", "class") or "sudo systemctl start keepalived" not in text("#vipElsewhere") or "nothing to set up here" in text("#vipElsewhere"):
+        fail("cluster-vip", f"elsewhere with a stopped service must not look healthy: {text('#vipBadge')!r} / {text('#vipElsewhere')!r}")
+    shots("elsewhere-stopped", (("light", False, 1366),))
+    want += ["cluster-vip-elsewhere-stopped-light.png"]
+    mock["status"]["status"]["keepalivedRunning"] = "yes"
     mock["status"]["status"]["installed"] = False
     reload()
     pg.wait_for_selector("#vipSetupBtn", state="visible", timeout=6000)

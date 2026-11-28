@@ -2,6 +2,12 @@
 
 Newest first within each area. Each item names the page and what a user notices; design background is in [audit-2026-11.md](audit-2026-11.md), the components in [components.md](components.md).
 
+## Floating IP: set up once
+* **Step 3 is done once in total.** Each server runs its own script one time, whichever server's page you copy it from. The settings are shared, so the other server's page shows the same two cards: you do not run the scripts again there.
+* **Finished work is never a to-do.** A server that runs the current settings says "Already set up" with only a quiet "Copy script again", also while the other server runs older settings (only the older one gets the main button). A server the page cannot see says "Can't see ... from here" and points to that server's own page. A lost status keeps the green summary and says so once, instead of reopening the steps.
+* **Honest "set up from your other server" note.** It only knows that this server ran a script and has no saved settings, so it says they are "probably" on your other server. With keepalived stopped it is yellow and gives the start command. The picture marks every server that answers as "Answers too" when more than one does.
+* Known limits: the page cannot see where the settings live when the servers are not linked; a server it cannot see is never counted as set up. Tests: `tools/ui-smoke/cluster_vip_smoke.py` (mismatch, states, stale, elsewhere and elsewhere-stopped scenarios).
+
 ## Fleet and Cluster / HA are separate pages
 * **No more tab strip.** System > Fleet & HA has two entries, **Fleet** and **Cluster / HA**, and neither page repeats them as tabs. Where one page has to send you to the other (a primary or follower that wants to start a Fleet), it is one link in that message, and it names the role ("This node is a follower in Cluster / HA ..."). The buttons that are off next to it say why.
 * **Cluster / HA says what this node is and what to do.** One sentence in the header (on its own, primary, follower, the Fleet hub with its number of nodes, or managed by a Fleet hub with its address). While the node is a hub or a Fleet node, one box says why primary and follower are off, with exactly one button: **Stop being a hub** or **Leave Fleet** (both ask first). The whole Role card is hidden then, instead of greyed out or repeated.
