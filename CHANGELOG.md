@@ -4,7 +4,15 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
-# Dunree v1.0.0-beta.4 (unreleased)
+# Dunree v1.0.0-beta.4 (2026-11-29)
+
+**What is new in beta.4**
+
++ **Use Dunree from your phone**: a Home page, a bottom bar and an installable app.
++ **Cluster / HA**: a Dashboard that says in plain words whether everything works, a floating IP that is set up once per server, and a way out at every step (Cancel setup, Start over, Turn off).
++ **Uptime Monitor** keeps its history across restarts and upgrades.
++ **HTTP Proxy**: export host names, for example to clean up old DNS records.
++ **Fixes**: number boxes in Edit site are a usable width again, and bot chips show one focus ring.
 
 **Phone mode: Home, a bottom bar, and Dunree as an app**
 
@@ -14,7 +22,6 @@ This file has two parts. The first part is the Dunree version line, which starts
 + **Bottom bar** on phones (Home, Sites, Blocked, Security, More; More opens the whole menu as a bottom sheet, the burger at the top is gone). A phone held sideways gets a left rail and a slim top bar. Phones use cards for every table (the old limit was 480 px, now 748 px, and the older tables get cards too); tab strips wrap instead of scrolling sideways; fields are 16 px and 44 px high, so iOS does not zoom in. The site editor is a full-screen sheet with the Save bar in reach; the phone Back button closes sheets and the editor (and asks before discarding changes).
 + **Notch and gesture bar**: `viewport-fit=cover` with safe-area insets on the top bar, the bar, sheets, the Save bar and toasts. Pinch zoom works again (`user-scalable=no` is gone, which also fixes an accessibility defect). The theme colour of the browser bar follows the light or dark theme.
 + **Install as an app**: `manifest.webmanifest` (standalone, maskable icons built by `brand/src/build.py`, shortcuts to Sites, Blocked traffic and Updates), a service worker and an offline page ("Can't reach Dunree. Check your VPN."). The three files are public without a login (exact paths, nothing else opens). The worker keeps only static program files: never `/api/`, never a page, never anything a session returned; log out empties its cache. A new version waits and asks ("A new version of Dunree is ready. Reload to use it."), never during an update or with unsaved changes. The install card explains in plain words why a plain `http://` address or a self-signed certificate (`-webui_tls auto`) can only be added as a shortcut. `/api/info/x` also tells which `-webui_tls` mode is on, to a logged-in session.
-+ Because it changes the page shell, the navigation, the viewport and the cache behaviour on every device, consider shipping it as its own release rather than inside beta.4.
 + Review fixes for phone mode: the admin interface can no longer be put in a frame by another site or another port of the same host (`X-Frame-Options: SAMEORIGIN` and `frame-ancestors 'self'` on every admin answer). Logging out keeps the offline page in the app cache (it was emptied and never refilled). The app fetches script and style files from the server first, so the first load after an update runs the new code. "Edit all settings" in the site sheet opens the editor again. A preset or step button in the quick rate limit switches the limit on. One Back press closes a sheet that was opened from another sheet. The update banner on Home follows the version that runs now and the result of "Check again". Buttons, fields and switches on the other pages are at least 44px to touch on a phone, the Add-ons categories wrap instead of scrolling sideways, a link to `#status` stays on Status, and the computer layout of the page menu is unchanged. The install card has its steps written out instead of a link to a guide file.
 
 **Uptime Monitor: history is kept across restarts and upgrades**
