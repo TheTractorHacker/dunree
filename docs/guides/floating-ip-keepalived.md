@@ -142,6 +142,34 @@ If the page could not ask the other server for its network card name and health 
 UniFi: Settings, Security (Firewall), Port Forwarding. Set the destination to the floating IP, for example public
 `203.0.113.5:443` to `192.0.2.10:443`. It never changes during a failover.
 
+### Do I add the floating IP as a trusted proxy?
+
+No. Dunree sees the real visitor address either way: your router forwards to the floating IP and keeps the visitor's address,
+and the floating IP is only an address on whichever server answers. If an app behind Dunree only accepts a forwarded-for
+header from Dunree, trust **both servers' own addresses** (for example `192.0.2.11` and `192.0.2.12`), not the floating IP
+(`192.0.2.50`). Dunree connects to the app from its own address, so after a failover the other server's address is the one the
+app sees. The page shows this sentence under the port forward step. If the app also limits which address it accepts
+connections from, only the address of the server that is answering matters.
+
+## Turn off, remove, start over
+
+All three are on the **Floating IP** section of the Cluster / HA page. Dunree only makes text; you paste it on the server.
+
+* **Cancel setup** (before any server ran a script): forgets the saved settings. Nothing was installed, so nothing changes.
+* **Turn off on this server** (More, or the yellow note when Dunree is not watching): a script. **Turn off** runs
+  `systemctl stop keepalived` and `systemctl disable keepalived` and checks that the floating IP left this server; every file
+  stays, and you can turn it on again with the normal script. If this server holds the address now, visitors move to the other
+  server within seconds; if it is the only one running, the floating IP disappears. **Turn off and remove** does that and then
+  removes only what Dunree's script wrote: `/etc/keepalived/keepalived.conf` (only when its first line says it was generated
+  by Dunree), `/etc/keepalived/dunree-installed`, `/etc/sysctl.d/60-dunree-vip.conf` (only when it holds exactly the line
+  Dunree wrote), the `# BEGIN dunree-vip` block in `/etc/ufw/before.rules` and `before6.rules` (a backup next to the file is
+  kept) and the firewalld rule. It never uninstalls keepalived and leaves any other keepalived setup alone. Running it
+  twice prints "Already removed". On a server that Dunree did not set up it removes nothing.
+* **Start over** (More): deletes the floating IP settings (the addresses, the names and the shared password) and this
+  server's own values. It changes no server: keepalived keeps running and the floating IP keeps working until you turn it off
+  on each server, so turn it off first if you want it gone. On the primary, followers drop their copy at their next sync.
+  A follower cannot do it (unless started with `-cluster_allow_local_edits`): use the primary.
+
 ## How failover is detected
 
 keepalived runs a small check every 2 seconds: `curl` against `/.dunree/health` on the local node. It answers 200 only while the
@@ -152,6 +180,9 @@ most predictable probe: it answers 503 when the proxy is stopped and does not de
 The old path `/.zoraxy/health` keeps working for existing scripts; generated files use `/.dunree/health`.
 
 ## Known limits
+
+- The Dashboard's event list records what Dunree on that server saw while it ran: failovers of this server, the other servers'
+  changes it could read, and sync results. A failover that happened while Dunree was stopped on this server is not in it.
 
 - "Already set up" and the folded "Both servers are set up" line are what the servers report (keepalived running with the
   current settings, exactly one server holding the address). A server the page cannot see is never counted as set up, and never

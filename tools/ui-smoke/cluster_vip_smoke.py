@@ -138,7 +138,8 @@ def cluster_vip_ui(pg, ctx):
             if (wrap.querySelector('#vipGenFor, .zx-tabs, .zx-tab')) msgs.push('the "Configuration for" dropdown or the tabs are back');
             if (/Configuration for/.test(wrap.textContent)) msgs.push('the words "Configuration for" are back');
             const fw = [...wrap.querySelectorAll('h3')].filter(e => /port forward/i.test(e.textContent));
-            if (document.getElementById('vipFlow').hidden ? fw.length > 1 : fw.length !== 1 || !shown(fw[0])) msgs.push('step 5 (the port forward) must be there exactly once, found ' + fw.length);
+            // the flow shows step 5 only once both servers run and the test is next (vip.FlowState): never twice, and when it is there it is visible
+            if (fw.length > 1) msgs.push('step 5 (the port forward) must be there at most once, found ' + fw.length);
             if (wrap.querySelector('#vipStep5Title i')) msgs.push('the heading of step 5 has an icon, the other steps have none');
             if (/firewall/i.test((document.getElementById('vipStep5') || {}).textContent || '')) msgs.push('step 5 says firewall where the page says router and port forward');
             wrap.querySelectorAll('.vipNode').forEach(n => { if (shown(n) && /You are here/.test(n.querySelector('.vipNode__tags').textContent) && /Can.t see/.test(n.textContent)) msgs.push('a card says it cannot see the server that is marked You are here'); });
@@ -195,7 +196,7 @@ def cluster_vip_ui(pg, ctx):
     pg.route("**/api/cluster/vip/status*", real_status)
 
     def reload():
-        pg.evaluate("ClusterPage.reload()")
+        pg.evaluate("ClusterPage.reload('floating-ip')")   # the page has sections now: this scenario is about the Floating IP one
         settle(pg, 700)
 
     theme(False)
@@ -222,7 +223,7 @@ def cluster_vip_ui(pg, ctx):
     pg.evaluate("Object.keys(localStorage).filter(k => k.indexOf('dunree.vip.') === 0).forEach(k => localStorage.removeItem(k))")
     theme(False)
     pg.set_viewport_size({"width": 1366, "height": 800})
-    pg.evaluate("window.ClusterPage && (ClusterPage.pageHost = '', ClusterPage.reload())")
+    pg.evaluate("window.ClusterPage && (ClusterPage.pageHost = '', ClusterPage.reload('floating-ip'))")
     settle(pg, 400)
 
 
@@ -504,8 +505,8 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", "switching off must keep the settings and the password")
     if visible("#vipNodes .vipNode") or visible("#vipNext") or not visible("#vipOnBtn") or not visible("#vipIpSummary") or "Off" not in text("#vipBadge") or "Switch the floating IP on first" not in text("#vipStep3"):
         fail("cluster-vip", "switched off: the choices and 'Switch on' stay, the scripts and the banner go")
-    if "systemctl disable --now keepalived" not in text("#vipKept"):
-        fail("cluster-vip", "the 'settings kept' note must name the command that stops keepalived")
+    if "Dunree is not watching. The floating IP keeps working on the servers." not in text("#vipKept") or "systemctl" in text("#vipKept"):
+        fail("cluster-vip", f"the 'settings kept' note must say that Dunree is not watching and the floating IP keeps working, and not ask for a hand-typed command: {text('#vipKept')!r}")
     shots("kept", (("light", False, 1366), ("390", False, 390)))
     want += ["cluster-vip-kept-light.png", "cluster-vip-kept-390.png"]
 
@@ -572,8 +573,36 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
 
     me = {"i": 0}   # which server this page runs on (the status of THIS server is the one of that card)
 
+    def flow_for(a, b, enabled=True, editable=True):
+        """the flow the server would answer (vip.FlowState in Go, tested there): the page only renders it"""
+        ns = [node(0, a), node(1, b)]
+        me_i = me["i"]
+        done = lambda n: n["installed"] and n["settingsMatch"] and n["keepalived"] != "no"
+        outdated = [i for i, n in enumerate(ns) if n["installed"] and not n["settingsMatch"]]
+        others = [n for i, n in enumerate(ns) if i != me_i]
+        self_done, all_others = done(ns[me_i]), all(done(n) for n in others)
+        any_inst = any(n["installed"] for n in ns)
+        f = {"state": "", "headline": "", "steps": [], "secondary": [], "canCancel": False, "canStartOver": False, "canTurnOffHere": ns[me_i]["installed"] or ns[me_i]["keepalived"] == "yes", "outdated": outdated}
+        if not enabled:
+            f.update(state="off", primary={"label": "Switch on", "action": "switch_on"}, canStartOver=True)
+        elif outdated:
+            f.update(state="mismatch", primary={"label": "Update", "action": "update_this" if me_i in outdated else "update_other"}, canStartOver=editable)
+        elif self_done and all_others:
+            f.update(state="both_done", primary={"label": "Test it", "action": "test"}, canStartOver=editable)
+        elif not self_done and all_others:
+            f.update(state="other_done_this_pending", primary={"label": "Copy script", "action": "copy_this"}, canStartOver=editable)
+        elif self_done:
+            f.update(state="this_done_other_pending", primary={"label": "Copy script", "action": "copy_other"}, canStartOver=editable)
+        else:
+            f.update(state="first_server_pending", primary={"label": "Copy script", "action": "copy_this"}, canCancel=not any_inst and editable, canStartOver=any_inst and editable)
+        f["peerUnknown"] = any(not n["reachable"] for n in others) and not all_others
+        return f
+
+    mock["status"]["flow"] = flow_for("waiting", "waiting")
+
     def nodes(a, b, **kw):
         mock["status"]["nodes"] = [node(0, a), node(1, b)]
+        mock["status"]["flow"] = flow_for(a, b)
         mine = (a, b)[me["i"]]
         mock["status"]["status"].update(held=mine == "holding", keepalivedInstalled="no" if mine == "waiting" else "yes", keepalivedRunning="yes" if mine in ("holding", "standby", "fault") else "no", installed=mine != "waiting", **kw)
 
@@ -592,6 +621,8 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     def ready():
         """the cards are built; when both servers are set up steps 1 to 3 are folded, and the checks of the cards open them"""
         pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="attached", timeout=6000)
+        if pg.get_attribute("#vipNodes .vipNode[data-i='1']", "data-later") == "1":   # first_server_pending folds the other server's card
+            pg.click("#vipNodes .vipNode[data-i='1'] [data-vip-act='later:1']")
         if visible("#vipSetDone") and pg.get_attribute("#vipStepsShow", "aria-expanded") != "true":
             pg.click("#vipStepsShow")
         pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
@@ -602,8 +633,17 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     # ---- waiting: the scripts are ready, no server ran one yet ----
     current["page"] = "cluster-vip/waiting"
     reload()
-    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
+    pg.wait_for_selector("#vipNodes .vipNode[data-i='0'] [data-vip-act^=copy]", state="visible", timeout=6000)
     wait_banner("^Copy the script for proxy1 and run it on proxy1\\.$")
+    # first_server_pending: this server's script is the one thing to do; the other server's card waits, folded, under "Do this after"
+    if text("#vipStep3Title") != "Turn on floating IP on this server" or not visible("#vipFlowBar") or not visible("#vipFlowBtns [data-vip-act=cancelsetup]"):
+        fail("cluster-vip", f"first_server_pending: the bar must say what to do and offer Cancel setup: {text('#vipFlowBar')!r}")
+    if pg.get_attribute("#vipNodes .vipNode[data-i='1']", "data-later") != "1" or text("#vipN1Title") != "Do this after, on proxy2 (192.0.2.12)" or visible("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]"):
+        fail("cluster-vip", f"first_server_pending: the other server's card must be folded as 'Do this after, on proxy2': {text('#vipN1Title')!r}")
+    if "Waiting for the script. Paste it into a terminal on proxy1." not in text("#vipNodes .vipNode[data-i='0'] [data-vip-live]") or visible("#vipStep4") or visible("#vipStep5"):
+        fail("cluster-vip", "first_server_pending: live progress on this server's card, and no test or port forward yet")
+    pg.click("#vipNodes .vipNode[data-i='1'] [data-vip-act='later:1']")
+    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]", state="visible", timeout=6000)
     order = pg.eval_on_selector_all("#vipNodes .vipNode", "els => els.map(e => e.querySelector('.vipNode__title').innerText.replace(/\\s+/g, ' ').trim() + ' | ' + e.querySelector('.vipNode__tags').innerText.replace(/\\s+/g, ' ').trim())")
     if order != ["Run this on proxy1 (192.0.2.11) | Main server You are here", "Run this on proxy2 (192.0.2.12) | Backup server"]:
         fail("cluster-vip", f"one card per server, 'You are here' first, each with its name, address and role: {order}")
@@ -616,7 +656,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     # the first visit: the one sentence, the heading and the intro of step 3 say that this is done once in total
     if text("#vipOnce") != "Set this up once. The settings are shared by your two servers; each server runs its own script one time.":
         fail("cluster-vip", f"the sentence above the steps is wrong: {text('#vipOnce')!r}")
-    if text("#vipStep3Title") != "Run each server's script once, on that server" or not text("#vipStep3Desc").startswith("You do this once in total, not once per page"):
+    if text("#vipStep3Title") != "Turn on floating IP on this server" or not text("#vipStep3Desc").startswith("You do this once in total, not once per page"):
         fail("cluster-vip", f"step 3 must say that it is done once in total: {text('#vipStep3Title')!r} / {text('#vipStep3Desc')!r}")
     if visible("#vipSetDone") or not visible("#vipStep1") or visible("#vipAgain") or "Already set up" in text("#vipNodes") or pg.locator("#vipNodes .vipNode[data-done='1']").count():
         fail("cluster-vip", "nothing is set up yet: no green summary, no 'Already set up', no 'Why would I run it again?'")
@@ -763,7 +803,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     pg.wait_for_selector("#vipSetDone", state="visible", timeout=6000)
     # "Show the setup steps": everything is still there, each card says that its server is set up
     pg.click("#vipStepsShow")
-    if not visible("#vipStep1") or not visible("#vipNodes") or not visible("#vipBefore") or text("#vipStepsShow") != "Hide the setup steps" or pg.get_attribute("#vipStepsShow", "aria-expanded") != "true":
+    if not visible("#vipStep1") or not visible("#vipNodes") or visible("#vipBefore") or text("#vipStepsShow") != "Hide the setup steps" or pg.get_attribute("#vipStepsShow", "aria-expanded") != "true":
         fail("cluster-vip", "'Show the setup steps' must open steps 1 to 3 again")
     if text("#vipN0Title") != "Already set up on this server: proxy1 (192.0.2.11)" or text("#vipN1Title") != "Already set up on proxy2 (192.0.2.12)" or pg.locator("#vipNodes .zx-btn--primary").count() or pg.locator("#vipNodes .vipNode[data-done='1']").count() != 2:
         fail("cluster-vip", f"both set up: both cards say so and neither has a main button: {text('#vipN0Title')!r} / {text('#vipN1Title')!r}")

@@ -117,6 +117,9 @@ with sync_playwright() as p:
         """open a page the way a person does: its entry in the menu"""
         pg.evaluate("tab => openTabById(tab)", tab)
         pg.wait_for_selector(f"#{tab}", state="visible", timeout=5000)
+        if tab == "cluster":   # the page has sections now: this scenario reads the cards of all of them
+            pg.wait_for_function("window.ClusterPage && typeof ClusterPage.section === 'function'", timeout=10000)
+            pg.evaluate("ClusterPage.section('all')")
 
     def theme(pg, dark):
         if pg.evaluate("document.body.classList.contains('darkTheme')") != dark:
@@ -157,7 +160,7 @@ with sync_playwright() as p:
 
     def lock(pg):
         return pg.evaluate("""() => { const l = document.getElementById('clFleetLock'); return {shown: !l.hidden && l.offsetParent !== null, kind: l.getAttribute('data-lock'),
-            buttons: [...document.querySelectorAll('#clStatus button')].filter(b => b.offsetParent !== null).map(b => b.innerText.trim()), text: l.innerText,
+            buttons: [...document.querySelectorAll('#clNotices button, #clStatus button')].filter(b => b.offsetParent !== null).map(b => b.innerText.trim()), text: l.innerText,
             radios: [...document.querySelectorAll('input[name=clRole]')].filter(r => r.offsetParent !== null).length,
             checked: [...document.querySelectorAll('input[name=clRole]:checked')].map(r => r.value),
             save: document.getElementById('clSaveBtn').offsetParent !== null, roleCard: document.getElementById('clRoleCard').offsetParent !== null,

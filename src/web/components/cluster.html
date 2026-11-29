@@ -272,6 +272,94 @@
         #clusterPage .vipLog li { grid-template-columns: 3.2rem minmax(0, 1fr); }
         #clusterPage .vipCodeHead > span:first-child { flex-basis: 100%; }
     }
+
+    /* section switch: Dashboard | Floating IP | Settings (one level) */
+    #clusterPage .clSwitch { display: flex; width: 100%; max-width: 32rem; margin: 0 0 var(--zx-space-5); }
+    #clusterPage .clSwitch .zx-segmented__item { flex: 1 1 0; justify-content: center; text-align: center; white-space: nowrap; }
+    #clusterPage .clSec { min-width: 0; }
+    #clusterPage .clNotices:empty { display: none; }
+    #clusterPage .clFleetLink { display: block; margin-top: var(--zx-space-1); }
+
+    /* Dashboard */
+    #clusterPage .cd { display: grid; gap: var(--zx-space-4); margin: 0 0 var(--zx-space-4); min-width: 0; }
+    #clusterPage .cd-loading { margin: 0; color: var(--zx-text-muted); }
+    #clusterPage .cd-verdict { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: var(--zx-space-4); align-items: start; padding: var(--zx-space-5); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-lg); background: var(--zx-surface); }
+    #clusterPage .cd-verdict__icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--zx-surface-2); color: var(--zx-text-muted); border: 1px solid var(--zx-border); font-size: 1.6rem; }
+    #clusterPage .cd-verdict__icon i.icon { margin: 0; height: auto; }
+    #clusterPage .cd-verdict[data-level=ok] { border-color: var(--zx-ok-line); background: var(--zx-ok-bg); }
+    #clusterPage .cd-verdict[data-level=ok] .cd-verdict__icon { background: var(--zx-surface); color: var(--zx-ok-text); border-color: var(--zx-ok-line); }
+    #clusterPage .cd-verdict[data-level=attention] { border-color: var(--zx-warn-line); background: var(--zx-warn-bg); }
+    #clusterPage .cd-verdict[data-level=attention] .cd-verdict__icon { background: var(--zx-surface); color: var(--zx-warn-text); border-color: var(--zx-warn-line); }
+    #clusterPage .cd-verdict[data-level=problem] { border-color: var(--zx-danger-line); background: var(--zx-danger-bg); }
+    #clusterPage .cd-verdict[data-level=problem] .cd-verdict__icon { background: var(--zx-surface); color: var(--zx-danger-text); border-color: var(--zx-danger-line); }
+    #clusterPage .cd-verdict__title { margin: 0; font-size: 1.571rem; font-weight: 700; line-height: 1.25; color: var(--zx-text); overflow-wrap: anywhere; }
+    #clusterPage .cd-verdict__reason { margin: var(--zx-space-2) 0 0; font-size: 1.071rem; line-height: 1.5; color: var(--zx-text); overflow-wrap: anywhere; }
+    #clusterPage .cd-verdict__btns { display: flex; flex-wrap: wrap; gap: var(--zx-space-2) var(--zx-space-3); margin-top: var(--zx-space-4); }
+    #clusterPage .cd-verdict__btns .zx-btn { min-height: 44px; }
+    #clusterPage .cd-verdict .zx-disclosure { margin-top: var(--zx-space-4); }
+    #clusterPage .cd-verdict .zx-disclosure__body { color: var(--zx-text); }
+    #clusterPage .cd-facts { margin: 0; padding-left: 1.2em; line-height: 1.5; overflow-wrap: anywhere; }
+    #clusterPage .cd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--zx-space-4); align-items: start; min-width: 0; }
+    #clusterPage .cd-tile { min-width: 0; padding: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); background: var(--zx-surface); }
+    #clusterPage .cd-tile[data-tone=danger] { border-color: var(--zx-danger-line); }
+    #clusterPage .cd-tile[data-tone=warn] { border-color: var(--zx-warn-line); }
+    #clusterPage .cd-tile__head { margin: 0 0 var(--zx-space-2); font-size: var(--zx-fs-sm); font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--zx-text-muted); }
+    #clusterPage .cd-tile__main { margin: 0; font-size: 1.214rem; font-weight: 700; line-height: 1.35; color: var(--zx-text); overflow-wrap: anywhere; }
+    #clusterPage .cd-tile__sub { margin: var(--zx-space-1) 0 0; color: var(--zx-text-muted); line-height: 1.5; overflow-wrap: anywhere; }
+    #clusterPage .cd-tile__btns { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-3); margin-top: var(--zx-space-3); }
+    #clusterPage .cd-servers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--zx-space-3); }
+    #clusterPage .cd-server { min-width: 0; padding: var(--zx-space-3) var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); background: var(--zx-surface); }
+    #clusterPage .cd-server[data-health=down] { border-color: var(--zx-danger-line); }
+    #clusterPage .cd-server__name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--zx-space-2); margin: 0; font-size: 1.143rem; font-weight: 700; overflow-wrap: anywhere; }
+    #clusterPage .cd-server__addr { display: block; color: var(--zx-text-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    #clusterPage .cd-server__chips { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); margin-top: var(--zx-space-2); }
+    #clusterPage .cd-server__meta { margin: var(--zx-space-2) 0 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); overflow-wrap: anywhere; }
+    #clusterPage .cd-sec { margin: 0 0 var(--zx-space-2); font-size: 1.071rem; font-weight: 700; color: var(--zx-text); }
+    #clusterPage .cd-events { list-style: none; margin: 0; padding: 0; }
+    #clusterPage .cd-event { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: var(--zx-space-3); align-items: baseline; padding: var(--zx-space-2) 0; border-bottom: 1px solid var(--zx-border); }
+    #clusterPage .cd-event:last-child { border-bottom: 0; }
+    #clusterPage .cd-event__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--zx-text-faint); align-self: center; }
+    #clusterPage .cd-event[data-sev=warn] .cd-event__dot { background: var(--zx-warn-text); }
+    #clusterPage .cd-event[data-sev=error] .cd-event__dot { background: var(--zx-danger-text); }
+    #clusterPage .cd-event[data-sev=info] .cd-event__dot { background: var(--zx-ok-text); }
+    #clusterPage .cd-event__text { min-width: 0; overflow-wrap: anywhere; line-height: 1.45; }
+    #clusterPage .cd-event__time { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #clusterPage .cd-events-empty { margin: 0; color: var(--zx-text-muted); }
+    #clusterPage .cd-more { margin-top: var(--zx-space-3); display: flex; flex-wrap: wrap; gap: var(--zx-space-3); }
+    @media (max-width: 640px) {
+        #clusterPage .cd-verdict { grid-template-columns: minmax(0, 1fr); padding: var(--zx-space-4); }
+        #clusterPage .cd-verdict__icon { width: 44px; height: 44px; font-size: 1.3rem; }
+        #clusterPage .cd-verdict__title { font-size: 1.357rem; }
+        #clusterPage .cd-verdict__btns .zx-btn { flex: 1 1 100%; }
+        #clusterPage .cd-event { grid-template-columns: 12px minmax(0, 1fr); }
+        #clusterPage .cd-event__time { grid-column: 2; }
+    }
+
+    /* Floating IP: where you are, and the ways out */
+    #clusterPage .vipFlowBar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-3) var(--zx-space-4); margin: 0 0 var(--zx-space-4); padding: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); background: var(--zx-surface); }
+    #clusterPage .vipFlowBar__text { flex: 1 1 18rem; min-width: 0; }
+    #clusterPage .vipFlowBar__head { margin: 0; font-size: 1.286rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+    #clusterPage .vipFlowBar__sub { margin: var(--zx-space-1) 0 0; color: var(--zx-text-muted); line-height: 1.5; overflow-wrap: anywhere; }
+    #clusterPage .vipFlowBar__btns { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); }
+    #clusterPage .vipMore { flex: 1 0 100%; }
+    #clusterPage .vipMore > summary { display: inline-flex; align-items: center; gap: var(--zx-space-2); min-height: 36px; padding: 0 var(--zx-space-3); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-md); background: var(--zx-surface-2); font-weight: 700; cursor: pointer; list-style: none; }
+    #clusterPage .vipMore > summary::-webkit-details-marker { display: none; }
+    #clusterPage .vipMore > summary::after { content: ""; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); }
+    #clusterPage .vipMore[open] > summary::after { transform: rotate(-135deg); }
+    #clusterPage .vipMore > summary:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+    #clusterPage .vipMore__list { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); margin-top: var(--zx-space-3); }
+    #clusterPage .vipOffPick { display: flex; width: 100%; max-width: 32rem; margin: var(--zx-space-4) 0 var(--zx-space-3); }
+    #clusterPage .vipOffPick .zx-segmented__item { flex: 1 1 0; justify-content: center; white-space: normal; text-align: center; }
+    #clusterPage .vipOffLive { margin: var(--zx-space-3) 0 0; font-weight: 700; color: var(--zx-text); }
+    #clusterPage .vipOffLive[data-kind=ok] { color: var(--zx-ok-text); }
+    #clusterPage .vipNode[data-later="1"] > *:not(.vipNode__title):not(.vipNode__later) { display: none; }
+    #clusterPage .vipNode__later { margin: var(--zx-space-2) 0 0; }
+    #clusterPage .vipLive { margin: var(--zx-space-2) 0 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #clusterPage .vipTrust { margin-top: var(--zx-space-4); }
+    @media (max-width: 640px) {
+        #clusterPage .clSwitch { max-width: none; }
+        #clusterPage .vipFlowBar__btns .zx-btn { flex: 1 1 100%; }
+    }
     @media (max-width: 480px) {
         #clusterPage .zx-card .zx-table tbody tr { border: 0; border-bottom: 1px solid var(--zx-border); border-radius: 0; box-shadow: none; background: transparent; margin: 0; }
         #clusterPage .zx-card .zx-table tbody tr:last-child { border-bottom: 0; }
@@ -283,7 +371,8 @@
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Cluster / HA</h2>
             <p class="zx-page-header__sub">Run two or more Dunree nodes behind a floating IP or a load balancer: they share one secret, and a primary can copy its configuration to followers.
-                <button type="button" class="zx-whatis" aria-expanded="false" aria-controls="clModeWhat" aria-label="More about shared-secret mode">?</button></p>
+                <button type="button" class="zx-whatis" aria-expanded="false" aria-controls="clModeWhat" aria-label="More about shared-secret mode">?</button>
+                <span class="clFleetLink">Managing many servers? <button type="button" class="vipLinkBtn" id="clFleetLinkBtn">Fleet has its own page</button></span></p>
             <div class="zx-popover" id="clModeWhat" role="note" hidden>The shared secret makes visitor sessions (CAPTCHA, load balancer stickiness) valid on every node. Followers pull a signed, encrypted snapshot of the primary's proxy configuration. Standalone nodes (the default) are unaffected. Fleet has its own page in the menu: it adds per-node credentials, groups and staged rollouts. A node uses one of the two, never both.</div>
         </div>
         <div class="zx-page-header__actions">
@@ -291,7 +380,41 @@
         </div>
     </header>
 
-    <!-- status: role, secret, peers, health endpoint -->
+    <!-- notices that matter on every section: Fleet lock, restart needed, read-only follower -->
+    <div id="clNotices" class="clNotices">
+    <div id="clFleetLock" class="zx-callout zx-callout--info clLock" role="note" hidden>
+        <span class="zx-callout__icon" aria-hidden="true"><i class="lock icon"></i></span>
+        <div class="zx-callout__body"><span class="zx-callout__title" id="clFleetLockTitle"></span><span id="clFleetLockText"></span></div>
+        <button type="button" class="zx-btn zx-btn--secondary" id="clFleetLockBtn"></button>
+    </div>
+    <div id="clRestart" class="zx-callout zx-callout--warn" role="note" style="display:none;">
+        <span class="zx-callout__icon" aria-hidden="true"><i class="redo icon"></i></span>
+        <div class="zx-callout__body">Restart Dunree to switch session cookies to the new secret.</div>
+    </div>
+    <div id="clSharedSsoRestart" class="zx-callout zx-callout--warn" role="note" style="display:none;">
+        <span class="zx-callout__icon" aria-hidden="true"><i class="redo icon"></i></span>
+        <div class="zx-callout__body">Restart this node to apply the change to shared SSO portal sign-ins.</div>
+    </div>
+    <div id="clReadOnly" class="zx-callout zx-callout--warn" role="note" style="display:none;">
+        <span class="zx-callout__icon" aria-hidden="true"><i class="lock icon"></i></span>
+        <div class="zx-callout__body">This node is a follower. Proxy rules, redirects, access rules, stream proxies, path rules, trusted proxies and ACME
+        settings are managed by the primary and read-only here. Other changes made here are overwritten by the next primary change
+        (primary wins). Start with <code class="nobreak">-cluster_allow_local_edits</code> to lift the restriction.
+        <span id="clReadOnlySettings" hidden>The primary also syncs its settings: the SSO providers and the SSO portal users are read-only here as well, and users change their password, 2FA and passkeys on the primary.</span></div>
+    </div>
+    </div>
+
+    <!-- one level only: the section switch (not tabs inside tabs) -->
+    <nav class="zx-segmented clSwitch" id="clSwitch" role="tablist" aria-label="Cluster sections">
+        <button type="button" class="zx-segmented__item" role="tab" id="clTabDashboard" data-cl-tab="dashboard" aria-selected="true" aria-controls="clSecDashboard">Dashboard</button>
+        <button type="button" class="zx-segmented__item" role="tab" id="clTabFloating" data-cl-tab="floating-ip" aria-selected="false" aria-controls="clSecFloating" tabindex="-1">Floating IP</button>
+        <button type="button" class="zx-segmented__item" role="tab" id="clTabSettings" data-cl-tab="settings" aria-selected="false" aria-controls="clSecSettings" tabindex="-1">Settings</button>
+    </nav>
+
+    <!-- Dashboard: the answer first, then servers, sync, floating IP, events (script/cluster-dashboard.js) -->
+    <section class="clSec" id="clSecDashboard" role="tabpanel" aria-labelledby="clTabDashboard" data-cl-sec="dashboard">
+        <div id="clDash" class="cd" aria-busy="true"><p class="cd-loading">Looking at your servers...</p></div>
+    <!-- about this server: role in words and the facts -->
     <section class="zx-card cx-status" id="clStatus" aria-labelledby="clStatusTitle">
         <div class="cx-status__top">
             <span class="cx-status__icon" aria-hidden="true"><i class="server icon"></i></span>
@@ -300,29 +423,12 @@
                 <p class="cx-status__desc" id="clStatusDesc"></p>
             </div>
         </div>
-        <div id="clFleetLock" class="zx-callout zx-callout--info clLock" role="note" hidden>
-            <span class="zx-callout__icon" aria-hidden="true"><i class="lock icon"></i></span>
-            <div class="zx-callout__body"><span class="zx-callout__title" id="clFleetLockTitle"></span><span id="clFleetLockText"></span></div>
-            <button type="button" class="zx-btn zx-btn--secondary" id="clFleetLockBtn"></button>
-        </div>
-        <div id="clRestart" class="zx-callout zx-callout--warn" role="note" style="display:none;">
-            <span class="zx-callout__icon" aria-hidden="true"><i class="redo icon"></i></span>
-            <div class="zx-callout__body">Restart Dunree to switch session cookies to the new secret.</div>
-        </div>
-        <div id="clSharedSsoRestart" class="zx-callout zx-callout--warn" role="note" style="display:none;">
-            <span class="zx-callout__icon" aria-hidden="true"><i class="redo icon"></i></span>
-            <div class="zx-callout__body">Restart this node to apply the change to shared SSO portal sign-ins.</div>
-        </div>
-        <div id="clReadOnly" class="zx-callout zx-callout--warn" role="note" style="display:none;">
-            <span class="zx-callout__icon" aria-hidden="true"><i class="lock icon"></i></span>
-            <div class="zx-callout__body">This node is a follower. Proxy rules, redirects, access rules, stream proxies, path rules, trusted proxies and ACME
-            settings are managed by the primary and read-only here. Other changes made here are overwritten by the next primary change
-            (primary wins). Start with <code class="nobreak">-cluster_allow_local_edits</code> to lift the restriction.
-            <span id="clReadOnlySettings" hidden>The primary also syncs its settings: the SSO providers and the SSO portal users are read-only here as well, and users change their password, 2FA and passkeys on the primary.</span></div>
-        </div>
         <dl class="cx-facts" id="clFacts" aria-live="polite"></dl>
     </section>
 
+    </section>
+
+    <section class="clSec" id="clSecFloating" role="tabpanel" aria-labelledby="clTabFloating" data-cl-sec="floating-ip" hidden>
     <!-- Floating IP: the simple guided setup (docs/cluster/vip-simple-setup.md). Dunree makes the scripts and reads the progress; it applies nothing on the host. -->
     <div id="vipWrap">
     <section class="zx-card cx-status" id="vipCard" aria-labelledby="vipTitle" data-vip-state="loading">
@@ -346,8 +452,9 @@
         </div>
         <div id="vipKept" class="zx-callout zx-callout--warn" role="note" hidden>
             <span class="zx-callout__icon" aria-hidden="true"><i class="info circle icon"></i></span>
-            <div class="zx-callout__body"><span class="zx-callout__title">Switched off. Your settings are kept.</span>
-            Dunree no longer checks or reports the floating IP. The floating IP itself keeps working until you stop it yourself on each server: <code>sudo systemctl disable --now keepalived</code></div>
+            <div class="zx-callout__body"><span class="zx-callout__title">Dunree is not watching. The floating IP keeps working on the servers.</span>
+            Your settings are kept. Dunree no longer checks or reports the floating IP, but each server still answers on it until you turn it off there.
+            <div class="zx-btn-row vipKept__btn" id="vipKeptBtnRow" hidden><button type="button" class="zx-btn zx-btn--secondary" data-vip-act="turnoff">Turn off on this server</button></div></div>
         </div>
         <div id="vipElsewhere" class="zx-callout zx-callout--info vipElsewhere" role="note" hidden>
             <span class="zx-callout__icon" aria-hidden="true"><i class="check circle icon"></i></span>
@@ -356,6 +463,46 @@
         </div>
         <div class="vipTopo" id="vipTopo" role="img" aria-label="Your router sends visitors to the floating IP. One of your two servers answers on it."></div>
         <p class="vipTopoNote" id="vipTopoNote" hidden>In step 1 you choose which of your servers is the main one.</p>
+    </section>
+
+    <!-- where you are in the setup, and the ways out. Decided by the server (flow in the status), rendered here. -->
+    <section class="vipFlowBar" id="vipFlowBar" aria-labelledby="vipFlowHead" hidden>
+        <div class="vipFlowBar__text"><h3 class="vipFlowBar__head" id="vipFlowHead"></h3><p class="vipFlowBar__sub" id="vipFlowSub"></p></div>
+        <div class="vipFlowBar__btns" id="vipFlowBtns"></div>
+        <details class="vipMore" id="vipMore" hidden>
+            <summary>More</summary>
+            <div class="vipMore__list" id="vipMoreList"></div>
+        </details>
+    </section>
+
+    <!-- Turn off floating IP on this server: two plain choices and a script. Dunree only makes the text. -->
+    <section class="zx-card" id="vipOffCard" aria-labelledby="vipOffTitle" hidden>
+        <div class="zx-card__head"><h3 class="zx-card__title" id="vipOffTitle">Turn off floating IP on this server</h3>
+            <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="vipOffClose">Close</button></div>
+        <div class="zx-card__body">
+            <div class="zx-callout zx-callout--warn" role="note" id="vipOffWarn">
+                <span class="zx-callout__icon" aria-hidden="true"><i class="exclamation triangle icon"></i></span>
+                <div class="zx-callout__body" id="vipOffWarnText"></div>
+            </div>
+            <div class="zx-segmented vipOffPick" id="vipOffPick" role="radiogroup" aria-label="What to do on this server">
+                <button type="button" class="zx-segmented__item" role="radio" data-value="off" aria-checked="true">Turn off</button>
+                <button type="button" class="zx-segmented__item" role="radio" data-value="remove" aria-checked="false">Turn off and remove</button>
+            </div>
+            <p class="vipSay" id="vipOffSay"></p>
+            <p class="vipSay is-warn" id="vipOffErr" role="alert" hidden></p>
+            <div id="vipOffScript" hidden>
+                <div class="vipNode__act"><button type="button" class="zx-btn zx-btn--primary" id="vipOffCopy"><i class="copy icon" aria-hidden="true"></i> Copy script</button>
+                    <a class="zx-btn zx-btn--secondary zx-btn--sm" id="vipOffDl" href="#" download>Download the script</a></div>
+                <p class="vipNode__note is-live" id="vipOffCopied" role="status" hidden></p>
+                <p class="vipNode__note">Then open a terminal on this server and paste it. It may ask for your login password for this server. Copying does not run anything.</p>
+            </div>
+            <p class="vipOffLive" id="vipOffLive" role="status" aria-live="polite"></p>
+            <details class="zx-disclosure"><summary>Show details</summary><div class="zx-disclosure__body">
+                <p class="vipNote" id="vipOffDetailSay"></p>
+                <ul class="vipNote" id="vipOffCmds"></ul>
+                <div class="zx-codeblock"><pre id="vipOffPre"></pre></div>
+            </div></details>
+        </div>
     </section>
 
     <div id="vipFlow" hidden>
@@ -448,7 +595,7 @@
             </div>
         </div>
         <div class="zx-card__foot">
-            <button type="button" class="zx-btn zx-btn--secondary" id="vipCancelBtn">Cancel</button>
+            <button type="button" class="zx-btn zx-btn--secondary" id="vipCancelBtn">Cancel setup</button>
             <button type="button" class="zx-btn zx-btn--primary" id="vipSaveBtn">Save and make scripts</button>
         </div>
         </div>
@@ -515,6 +662,12 @@
         </div>
         <div class="zx-card__body" id="vipFwBody">
             <div class="vipTick"><label class="zx-check"><input type="checkbox" id="vipFwTick"><span>I've changed the port forward</span></label></div>
+            <div class="zx-callout zx-callout--info vipTrust" id="vipTrust" role="note" hidden>
+                <span class="zx-callout__icon" aria-hidden="true"><i class="info circle icon"></i></span>
+                <div class="zx-callout__body"><span class="zx-callout__title">Trusted proxy: add the two servers, not the floating IP</span>
+                    <span id="vipTrustText"></span>
+                    <details class="zx-disclosure vipTrustMore"><summary>Show details</summary><div class="zx-disclosure__body" id="vipTrustMore"></div></details></div>
+            </div>
         </div>
     </section>
 
@@ -670,6 +823,9 @@
     </div>
     </div>
 
+    </section>
+
+    <section class="clSec" id="clSecSettings" role="tabpanel" aria-labelledby="clTabSettings" data-cl-sec="settings" hidden>
     <!-- Role -->
     <section class="zx-card" id="clRoleCard">
         <div class="zx-card__head"><h3 class="zx-card__title">Role of this node</h3></div>
@@ -828,8 +984,10 @@
         </div>
         <div class="zx-card__foot"><button class="zx-btn zx-btn--secondary" id="clHealthSave">Save health settings</button></div>
     </section>
+    </section>
 </div>
 
+<script src="script/cluster-dashboard.js"></script>
 <script>
 (function(){
     //dirtyRole / dirtyHealth: this card has edits that were not saved yet, so a refresh must not overwrite its fields. One flag per card:
@@ -979,6 +1137,7 @@
         if (shownRole != s.role) dirtyRole = false;   //the role changed on the server: what was being edited for the old role is void
         shownRole = s.role;
         renderStatus(s);
+        clAutoPick();
         if (window.ZxRole) window.ZxRole.show(s);   //the banners above every page (index.html)
         let fleetManaged = s.role == "hub" || s.role == "node";
         //Fleet owns the role: no card at all (the callout in the status header says why and has the one button)
@@ -1398,6 +1557,7 @@
         $("#vipLock").prop("hidden", editable);
         if (!editable) vipRenderLock();
         $("#vipKept").prop("hidden", !(vc.exists && !s.enabled));
+        $("#vipKeptBtnRow").prop("hidden", !(vipFlow() && vipFlow().canTurnOffHere));
         vipRenderTopo();
         if (elsewhere) $("#vipTopoNote").prop("hidden", true);
     }
@@ -1912,7 +2072,10 @@
         let nodes = vipNodeList(), fail = vipFailure(nodes), split = !!fail && fail.id == "split";
         //"You are here" first, so it is on top when the cards are stacked
         let order = nodes.slice().sort(function(a, b){ return (b.self ? 1 : 0) - (a.self ? 1 : 0); });
-        let key = vipScriptKey + "|" + nodes.map(function(n){ let sc = vipScripts[n.index]; return n.index + ":" + (!sc ? "-" : sc.error ? "e" : "s") + (n.self ? "h" : "") + (vipNodeDone(n, split, nodes) ? "d" : (n.state == "unknown" ? "u" : "")); }).join(",");
+        //the flow decides what is shown: when the other server is finished, only this server's card is left; before anything runs, the other card waits
+        let hasSelf = nodes.some(function(n){ return n.self; }), fs = hasSelf ? vipFlowState() : "";
+        if (fs == "other_done_this_pending") order = order.filter(function(n){ return n.self; });
+        let key = fs + "|" + JSON.stringify(vipLaterOpen) + "|" + vipScriptKey + "|" + nodes.map(function(n){ let sc = vipScripts[n.index]; return n.index + ":" + (!sc ? "-" : sc.error ? "e" : "s") + (n.self ? "h" : "") + (vipNodeDone(n, split, nodes) ? "d" : (n.state == "unknown" ? "u" : "")); }).join(",");
         if (key != vipCardsKey) {
             vipCardsKey = key;
             $("#vipNodes").html(order.map(function(n){
@@ -1922,9 +2085,12 @@
                 //a server that is set up is finished work: its card says so, and the script is only offered quietly
                 let done = vipNodeDone(n, split, nodes), unseen = n.state == "unknown";
                 let title = unseen ? tf(esc(n.self ? t("Can't tell what {0} is doing") : t("Can't see {0} from here")), "<b>" + esc(label) + "</b>") : !done ? tf(esc(t("Run this on {0}")), "<b>" + esc(label) + "</b>") : "<i class='check circle icon' aria-hidden='true'></i>" + (n.self ? tf(esc(t("Already set up on this server: {0}")), "<b>" + esc(label) + "</b>") : tf(esc(t("Already set up on {0}")), "<b>" + esc(label) + "</b>"));
-                let html = "<article class='vipNode' data-i='" + i + "' data-done='" + (done ? "1" : "0") + "' aria-labelledby='" + id + "Title'><h4 class='vipNode__title' id='" + id + "Title'>" + title + " <span>(" + esc(addr) + ")</span></h4>" +
+                let later = fs == "first_server_pending" && !n.self && !vipLaterOpen[i];
+                if (later) title = tf(esc(t("Do this after, on {0}")), "<b>" + esc(label) + "</b>");
+                let html = "<article class='vipNode' data-i='" + i + "' data-done='" + (done ? "1" : "0") + "'" + (later ? " data-later='1'" : "") + " aria-labelledby='" + id + "Title'><h4 class='vipNode__title' id='" + id + "Title'>" + title + " <span>(" + esc(addr) + ")</span></h4>" +
+                    (later ? "<p class='vipNode__later'><button type='button' class='vipLinkBtn' data-vip-act='later:" + i + "'>" + esc(t("Show this script now")) + "</button></p>" : "") +
                     "<div class='vipNode__tags'><span class='zx-badge " + (role == "Main server" ? "zx-badge--info" : "") + "'>" + esc(t(role)) + "</span>" + (n.self ? "<span class='zx-badge zx-badge--info'>" + esc(t("You are here")) + "</span>" : "") + "</div>" +
-                    "<div class='vipNode__state' data-vip-line role='status'></div><div data-vip-fix></div>";
+                    "<div class='vipNode__state' data-vip-line role='status'></div><p class='vipLive' data-vip-live aria-live='polite'></p><div data-vip-fix></div>";
                 if (!sc) html += "<p class='vipNode__note'>" + esc(t("Making the script...")) + "</p>";
                 else if (!ok) {
                     let bl = (sc.blockers && sc.blockers.length ? sc.blockers.map(function(b){
@@ -1963,7 +2129,7 @@
             }).join(""));
             vipHtml["#vipNodes"] = null;
         }
-        $("#vipAgain").prop("hidden", !nodes.some(function(n){ return vipNodeDone(n, split, nodes); }));
+        $("#vipAgain").prop("hidden", !nodes.some(function(n){ return vipNodeDone(n, split, nodes); }) || fs == "other_done_this_pending");
         nodes.forEach(function(n){
             let card = $("#vipNodes .vipNode[data-i=" + n.index + "]"), sc = vipScripts[n.index], v = vipNodeState(n, split);
             let line = "<span aria-hidden='true'><i class='" + v.icon + " icon'></i></span><span><b>" + esc(v.title) + "</b>" + esc(v.text || "") + "</span>";
@@ -1974,6 +2140,8 @@
             if (el.data("h") !== line) el.data("h", line).attr("data-tone", v.tone || null).html(line);
             let fx = card.find("[data-vip-fix]");
             if (fx.data("h") !== fix) fx.data("h", fix).html(fix);
+            let lv = vipLivePhase(n), lel = card.find("[data-vip-live]");
+            if (lel.text() != lv) lel.text(lv);
         });
     }
 
@@ -2107,6 +2275,8 @@
         if (!vc) return;
         let on = vipOn(), editable = !!vc.sharedEditable, s = vipShared(), show = vc.exists || vipEditing;
         vipRenderHead();
+        vipApplyFlowBar();
+        clAutoPick();
         $("#vipFlow").prop("hidden", !show);
         if (!show) { if (st) renderStatus(st); return; }
         //the saved values go into the (read-only) fields once per change, never while the form is being edited
@@ -2164,7 +2334,9 @@
             $("#vipFwDownTitle").text(tf("Your router sends visitors to {0} but no server answers there.", s.vip));
             $("#vipFwDownText").text(tf("Your site is down. Set the port forward back to {0} until this is fixed.", mainAddr));
         }
+        vipRenderTrust(on, s);
         vipRenderLocal(); vipRenderChecks(); vipRenderFacts(); vipRenderGuide();
+        vipApplyFlowSteps();
         //the checks run by themselves once when the section opens (they count towards the limit of 6 a minute)
         if (on && !vipEditing && !vipChecks && !vipCheckBusy && !vipAutoChecked) vipRunChecks();
         if (st) renderStatus(st);
@@ -2178,14 +2350,14 @@
     }
     //live progress: only the status, every 3 s while the section is on and visible (1 s during the test, by its own timer)
     function vipPoll(){
-        if (vipStatusBusy || !vipOn() || (vipTest && !vipTest.over)) return;
+        if (vipStatusBusy || !(vipOn() || vipOff.open) || (vipTest && !vipTest.over)) return;
         vipStatusBusy = true;
         $.ajax({url: VIP + "status", method: "GET", cache: false, global: false, success: function(d){ if (d && !d.error && !(vipTest && !vipTest.over)) { vipSetStatus(d); vipRender(); } },
             error: function(){ vsFails++; if (vipStale()) vipRender(); }, complete: function(){ vipStatusBusy = false; }});
     }
     function vipOpenForm(focus, keepPlace){
         if (!vc || !vc.sharedEditable) return;
-        if (!vipEditing) { vipEditing = true; vipFillForm(); vipAskSuggest(); }
+        if (!vipEditing) { vipEditing = true; vipFormDirty = false; vipFillForm(); vipAskSuggest(); }
         vipRender();
         vipHints();
         if (keepPlace) return;
@@ -2228,7 +2400,12 @@
         case "card": el = $("#vipNodes .vipNode[data-i=" + parseInt(p[1], 10) + "]")[0]; if (el) { el.scrollIntoView({block: "center"}); $(el).find("[data-vip-act^=copy], .zx-btn").first().trigger("focus"); } break;
         case "save": vipSave(); break;
         case "test": document.getElementById("vipStep4").scrollIntoView({block: "start", behavior: "smooth"}); vipTestStart(false); break;
-        case "link": el = $("#clRoleChoice").closest(".zx-card")[0]; if (el) { el.scrollIntoView({block: "start", behavior: "smooth"}); $("#clRoleChoice input:checked").trigger("focus"); } break;
+        case "turnoff": vipOffOpen(); break;
+        case "startover": vipStartOver(); break;
+        case "cancelsetup": vipCancelSetup(); break;
+        case "later": vipLaterOpen[parseInt(p[1], 10)] = true; vipCardsKey = ""; vipRender(); break;
+        case "settings": $("#vipDetails").prop("open", true); el = document.getElementById("vipDetails"); if (el) el.scrollIntoView({block: "start", behavior: "smooth"}); break;
+        case "link": clSetSection("settings"); el = $("#clRoleChoice").closest(".zx-card")[0]; if (el) { el.scrollIntoView({block: "start", behavior: "smooth"}); $("#clRoleChoice input:checked").trigger("focus"); } break;
         case "allow": case "health": vipFixHealth(p[0]); break;
         case "dropprio": {
             let l = vc.local || {};
@@ -2254,7 +2431,12 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
     $("#vipWrap").on("click", "[data-vip-act]", function(){ vipAct($(this).attr("data-vip-act"), this); });
     $("#vipSetupBtn").on("click", function(){ vipOpenForm(); });
     $("#vipAdvEdit").on("click", function(){ vipOpenForm(null, true); });
-    $("#vipCancelBtn").on("click", function(){ vipEditing = false; vipFillKey = ""; vipSug = null; vipRender(); document.getElementById("vipCard").scrollIntoView({block: "start"}); });
+    //Cancel setup: nothing was saved, so nothing is lost. A form with typing in it asks first, in one line.
+    function vipDiscardForm(){ vipEditing = false; vipFormDirty = false; vipFillKey = ""; vipSug = null; vipRender(); document.getElementById("vipCard").scrollIntoView({block: "start"}); }
+    $("#vipCancelBtn").on("click", function(){
+        if (!vipFormDirty) { vipDiscardForm(); return; }
+        ZxUI.confirm({title: t("Discard what you entered?"), message: t("Nothing is saved yet. The floating IP, the servers and your choices are forgotten."), confirmLabel: t("Discard"), cancelLabel: t("Keep editing"), danger: true}).then(function(ok){ if (ok) vipDiscardForm(); });
+    });
     $("#vipSaveBtn, #vipAdvSave").on("click", vipSave);
     //step 1: click a card, or use the arrow keys, Space or Enter
     function vipPickSet(i){
@@ -2273,6 +2455,7 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
     });
     $("#vipStep1, #vipIpForm, #vipAdvForm").on("input change", "input, select", function(e){
         if (!vipEditing) return;
+        vipFormDirty = true;
         //the server's reason may be about two fields (the floating IP and a server's address): any correction takes the marks away
         vipClearErrors("#vipFlow");
         if (this.id == "vipAddrIn" && e.type == "input") $("#vipDhcpTick").prop("checked", false);
@@ -2339,15 +2522,295 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         if (pre) vipCopyText(pre.textContent, function(){ msg(t("Copied")); }, pre);
     });
     //for the UI smoke: read everything again, with the page-local state of the floating IP section reset
-    window.ClusterPage = {pageHost: "", reload: function(){
+    window.ClusterPage = {pageHost: "", section: function(name){ clSetSection(name); }, reload: function(sec){
+        if (sec) clSetSection(sec);
         if (vipTest) clearInterval(vipTest.timer);
         vipEditing = false; vipChecks = null; vipCheckNote = ""; vipCheckBusy = false; vipAutoChecked = false; vipScripts = {}; vipScriptKey = ""; vipCardsKey = ""; vipLocalDirty = false; vipNics = null; vipSug = null;
-        vipTest = null; vipHolderLog = []; vipLastHolder = ""; vipNobodySince = 0; vipDownSince = 0; vsAt = 0; vsFails = 0; vipBeforeOpen = false; vipFillKey = ""; vipHtml = {}; vipFolded = false; vipStepsOpen = false;
+        vipTest = null; vipHolderLog = []; vipLastHolder = ""; vipNobodySince = 0; vipDownSince = 0; vsAt = 0; vsFails = 0; vipBeforeOpen = false; vipFillKey = ""; vipHtml = {}; vipFolded = false; vipStepsOpen = false; vipLaterOpen = {}; vipFormDirty = false; vipOffClose();
         load();
     }, poll: function(){ vipPoll(); },
     //for the UI smoke: make the clocks of the test and of the status older, instead of waiting minutes
     skew: function(ms){ if (vipTest) { vipTest.start -= ms; if (vipTest.stoppedAt) vipTest.stoppedAt -= ms; if (vipTest.tookAt) vipTest.tookAt -= ms; if (vipTest.failSince) vipTest.failSince -= ms; } },
     ageStatus: function(ms){ vsAt -= ms; }};
+
+    // ================= Sections: Dashboard | Floating IP | Settings (one level, not tabs inside tabs) =================
+    // The choice lives in the address (#cluster/floating-ip) and, as a convenience for this viewer, in localStorage.
+    const CL_SECS = ["dashboard", "floating-ip", "settings"], CL_KEY = "dunree.cluster.section";
+    let clSec = "dashboard", clPicked = false;
+    function clSetSection(name, quiet){
+        //"all" is for the UI smoke of the older scenarios only: every section at once, like the page before the switch
+        if (name == "all") { clPicked = true; $("#clusterPage .clSec").prop("hidden", false); if (window.ClusterDash) window.ClusterDash.show(); return; }
+        if (CL_SECS.indexOf(name) < 0) return;
+        clSec = name;
+        if (!quiet) clPicked = true;
+        $("#clSwitch [data-cl-tab]").each(function(){
+            let on = $(this).attr("data-cl-tab") == name;
+            $(this).attr("aria-selected", on ? "true" : "false").attr("tabindex", on ? "0" : "-1");
+        });
+        $("#clusterPage .clSec").each(function(){ $(this).prop("hidden", $(this).attr("data-cl-sec") != name); });
+        if (!quiet) {
+            lsSet(CL_KEY, name);
+            try { if ($("#cluster").is(":visible") && location.hash.split("/")[0] == "#cluster") history.replaceState(null, "", "#cluster/" + name); } catch (e) {}
+        }
+        if (window.ClusterDash) { if (name == "dashboard") window.ClusterDash.show(); else window.ClusterDash.hide(); }
+        if (name == "floating-ip" && vc) { vipRender(); vipPoll(); }
+    }
+    //Open a section from a button of the Dashboard. "start": a floating IP that is not set up opens its form.
+    function clOpenSection(name, start){
+        clSetSection(name);
+        if (name == "floating-ip") {
+            if (start && vc && !vc.exists && vc.sharedEditable && !vipSetUpElsewhere()) vipOpenForm();
+            else { let el = document.getElementById("vipCard"); if (el) el.scrollIntoView({block: "start", behavior: "smooth"}); }
+        }
+        let tab = document.querySelector("#clSwitch [data-cl-tab='" + name + "']");
+        if (tab && document.activeElement && document.activeElement.closest("#clDash")) tab.focus({preventScroll: true});
+    }
+    //Which section opens first: the address, then this viewer's last one, else by what this node is
+    function clWantedSection(){
+        let r = window.__zxSubRoute;
+        if (r && r.tab == "cluster" && CL_SECS.indexOf(r.sub) >= 0) { window.__zxSubRoute = null; return r.sub; }
+        let h = String(location.hash || "").split("/");
+        if (h[0] == "#cluster" && CL_SECS.indexOf(h[1]) >= 0) return h[1];
+        let v = lsGet(CL_KEY);
+        return CL_SECS.indexOf(v) >= 0 ? v : "";
+    }
+    //Once the status of this node and of the floating IP are known: a node that is in a cluster or has a floating IP opens on the Dashboard,
+    //a node on its own with nothing set up opens on Settings (the Dashboard empty state links there too)
+    function clAutoPick(){
+        if (clPicked || !st || !vc) return;
+        let want = clWantedSection();
+        let inUse = st.role != "standalone" || vc.exists || vipSetUpElsewhere();
+        clSetSection(want || (inUse ? "dashboard" : "settings"), !want);
+        clPicked = true;
+    }
+    $("#clSwitch").on("click", "[data-cl-tab]", function(){ clSetSection($(this).attr("data-cl-tab")); });
+    $("#clSwitch").on("keydown", "[data-cl-tab]", function(e){
+        let i = CL_SECS.indexOf($(this).attr("data-cl-tab")), k = e.key, n = CL_SECS.length;
+        if (k != "ArrowRight" && k != "ArrowLeft" && k != "Home" && k != "End") return;
+        e.preventDefault();
+        let j = k == "Home" ? 0 : k == "End" ? n - 1 : (i + (k == "ArrowRight" ? 1 : n - 1)) % n;
+        clSetSection(CL_SECS[j]);
+        $("#clSwitch [data-cl-tab]").eq(j).trigger("focus");
+    });
+    $("#clFleetLinkBtn").on("click", function(){ if (typeof openTabById == "function") openTabById("fleet"); });
+    $(document).off("zx:subroute.clusterPage").on("zx:subroute.clusterPage", function(e, tab, sub){ if (tab == "cluster" && document.getElementById("clSwitch")) clSetSection(sub); });
+    if (window.ClusterDash) window.ClusterDash.init({
+        openSection: clOpenSection,
+        openFleet: function(){ if (typeof openTabById == "function") openTabById("fleet"); },
+        syncNow: function(done){
+            $.cjax({method: "POST", url: "./api/cluster/syncNow", data: {force: "false"}, success: function(d){
+                if (d && d.error) msg(d.error, true); else msg(tf("Sync finished: {0}", resultWord(d.lastResult || "applied").word));
+            }, error: fail, complete: function(){ load(); done && done(); }});
+        }
+    });
+
+    // ================= Floating IP: the state of the flow comes from the server (vs.flow), the page renders it =================
+    let vipLaterOpen = {}, vipFormDirty = false;
+    let vipOff = {open: false, kind: "off", sc: null, err: null, copied: false, init: null, seq: 0};
+    function vipFlow(){
+        if (!vs) return null;
+        return vipEditing && vc && !vc.exists && vs.flowDraft ? vs.flowDraft : (vs.flow || null);
+    }
+    function vipFlowState(){ let f = vipEditing && vc && vc.exists ? null : vipFlow(); return f ? f.state : ""; }
+    function vipOtherNodes(){ return vipNodeList().filter(function(n){ return !n.self; }); }
+    //the headline and the one sentence under it, per state
+    function vipFlowWords(f){
+        let others = vipOtherNodes(), on = others.length ? vipNameList(others) : t("the other server"), self = vipNodeList().filter(function(n){ return n.self; })[0] || {};
+        switch (f.state) {
+        case "first_server_pending": return [t("Turn on floating IP on this server"), t("Your settings are saved. Nothing runs on any server yet.")];
+        case "other_done_this_pending": return [t("Turn on floating IP on this server"), tf("{0} is already set up. This server is the last one.", on)];
+        case "this_done_other_pending": return [tf("Now turn it on on {0}", on), t("This server is done. Do the same on the other one.")];
+        case "both_done": return [t("Floating IP is on"), others.length > 1 ? t("All your servers are set up.") : t("Both servers are set up.")];
+        case "mismatch": {
+            let old = (f.outdated || []).map(function(i){ return (vipNodeList()[i] || {}).name; }).filter(Boolean);
+            return [t("A server runs older settings"), old.length ? tf("{0} still runs the settings from before. Copy its script again and run it there.", old.join(", ")) : t("Copy the script again and run it on that server.")];
+        }
+        case "elsewhere": return [t("This server already runs a floating IP"), t("Its settings are not saved on this server. They are probably on your other server: open Cluster / HA there to see both servers.")];
+        case "off": return [t("Dunree is not watching the floating IP"), t("Your settings are kept. Switch it on again when you want Dunree to watch.")];
+        }
+        return ["", ""];
+    }
+    function vipApplyFlowBar(){
+        let f = vc ? vipFlow() : null, bar = $("#vipFlowBar");
+        let show = !!f && f.state != "not_set_up" && f.state != "drafting" && !vipEditing;
+        bar.prop("hidden", !show);
+        if (!show) { vipOffRender(); return; }
+        let w = vipFlowWords(f), btns = "", more = "";
+        //while a server still has to run its script, the heading of step 3 and the banner already say what to do: the bar is only the way out
+        let compact = /pending/.test(f.state);
+        $("#vipFlowHead").text(w[0]);
+        $("#vipFlowSub").text(w[1]);
+        $("#vipFlowBar .vipFlowBar__text").prop("hidden", compact);
+        bar.attr("data-state", f.state);
+        if (f.primary && f.primary.action == "link_cluster") btns += "<button type='button' class='zx-btn zx-btn--primary' data-vip-act='link'>" + esc(t("Link this server to the cluster")) + "</button>";
+        if (f.canCancel) btns += "<button type='button' class='zx-btn zx-btn--secondary' data-vip-act='cancelsetup'>" + esc(t("Cancel setup")) + "</button>";
+        if (vc.exists) more += "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-act='settings'>" + esc(t("Settings")) + "</button>";
+        if (f.canTurnOffHere) more += "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-act='turnoff'>" + esc(t("Turn off on this server")) + "</button>";
+        if (f.canStartOver) more += "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-act='startover'>" + esc(t("Start over")) + "</button>";
+        if (f.startOverHidden) more += "<span class='vipNote'>" + esc(t("Start over on the primary server.")) + "</span>";
+        setHtml("#vipFlowBtns", btns);
+        setHtml("#vipMoreList", more);
+        $("#vipMore").prop("hidden", !more);
+        if (compact && !btns && !more) bar.prop("hidden", true);
+        vipOffRender();
+    }
+    //what the live progress line of a server card says: waiting, installed, running, answering
+    function vipLivePhase(n){
+        let f = vipFlow();
+        if (!f || !/pending|mismatch/.test(f.state)) return "";
+        if (n.state == "unknown" || n.state == "old-version") return "";
+        if (!n.installed) return n.self ? tf("Waiting for the script. Paste it into a terminal on {0}.", n.name) : tf("Waiting for the script to run on {0}.", n.name);
+        if (n.state == "outdated") return tf("{0} runs the older settings.", n.name);
+        if (n.keepalived == "no" || n.state == "stopped") return tf("Installed on {0}. Its floating IP service is not running.", n.name);
+        if (n.keepalived != "yes") return tf("Installed on {0}. Starting...", n.name);
+        return n.held ? tf("Running on {0}, and it answers on the floating IP.", n.name) : tf("Running on {0}. It stands by.", n.name);
+    }
+    //steps follow the flow: what is not needed now is not there
+    function vipApplyFlowSteps(){
+        let f = vipFlow(), fs = vipFlowState();
+        let draft = vipEditing && vc && !vc.exists;
+        //an older answer without a flow: everything as before
+        if (!f) { $("#vipStep1, #vipStep2, #vipStep3, #vipStep4, #vipStep5, #vipBefore, #vipOnce").prop("hidden", false); $("#vipStep3Title").text(t("Run each server's script once, on that server")); return; }
+        let setup = fs == "drafting" || fs == "first_server_pending" || draft;
+        $("#vipBefore, #vipOnce").prop("hidden", !setup && !vipEditing);
+        if (vipEditing || draft) { $("#vipStep3, #vipStep4, #vipStep5").prop("hidden", draft); return $("#vipStep1, #vipStep2").prop("hidden", false); }
+        let sd = $("#vipSetDone");
+        if (fs == "other_done_this_pending") {
+            let self = vipNodeList().filter(function(n){ return n.self; })[0] || {}, o = vipOtherNodes()[0] || {name: t("The other server")}, s = vipShared();
+            $("#vipStep1, #vipStep2").prop("hidden", !vipStepsOpen);
+            sd.prop("hidden", false);
+            let txt = tf("{0} is already set up. The floating IP is {1}, and this server is the {2}.", o.name, s.vip || "", self.main ? t("main server") : t("backup server"));
+            if ($("#vipSetDoneText").text() != txt) $("#vipSetDoneText").text(txt);
+            $("#vipStepsShow").attr("aria-expanded", vipStepsOpen ? "true" : "false").text(vipStepsOpen ? t("Hide the settings") : t("Show the settings"));
+        } else $("#vipStep1, #vipStep2").prop("hidden", false);
+        $("#vipStep4, #vipStep5").prop("hidden", fs != "both_done" && !vipTest);   //a test that runs or ended keeps its place
+        $("#vipStep3").prop("hidden", false);
+        let t3 = fs == "other_done_this_pending" || fs == "first_server_pending" ? t("Turn on floating IP on this server")
+            : fs == "this_done_other_pending" ? tf("Now turn it on on {0}", vipNameList(vipOtherNodes())) : t("Run each server's script once, on that server");
+        if ($("#vipStep3Title").text() != t3) $("#vipStep3Title").text(t3);
+    }
+    //Apps that trust Dunree's forwarded-for header must trust the servers' own addresses, not the floating IP
+    function vipRenderTrust(on, s){
+        let addrs = (s.members || []).map(function(m){ return m.address; }).filter(Boolean);
+        $("#vipTrust").prop("hidden", !(on && addrs.length));
+        if (!(on && addrs.length)) return;
+        let list = addrs.length < 2 ? addrs.join("") : addrs.slice(0, -1).join(", ") + " " + t("and") + " " + addrs[addrs.length - 1];
+        let txt = tf("Apps that only accept forwarded visitor addresses from Dunree: trust {0}. You do not need to add the floating IP {1}.", list, s.vip || "");
+        if ($("#vipTrustText").text() != txt) $("#vipTrustText").text(txt);
+        let more = t("Dunree sees the real visitor address either way: your router forwards to the floating IP and keeps the visitor's address. The floating IP is only an address on whichever server answers. Dunree connects to your apps from its own server address, not from the floating IP, so those addresses are the ones an app sees. If an app also limits which address it accepts connections from, only the address of the server that is answering matters.");
+        if ($("#vipTrustMore").text() != more) $("#vipTrustMore").text(more);
+    }
+
+    // ---- Cancel setup (nothing runs anywhere) and Start over (settings only; no server is changed) ----
+    function vipAfterReset(text){
+        vipEditing = false; vipFormDirty = false; vipFillKey = ""; vipScriptKey = ""; vipCardsKey = ""; vipLaterOpen = {}; vipSug = null; vipChecks = null; vipAutoChecked = false;
+        if (vipTest) { clearInterval(vipTest.timer); vipTest = null; }
+        msg(text);
+        vipLoad(function(){ if (window.ClusterDash) window.ClusterDash.refresh(); });
+    }
+    function vipResetCall(mode, ok){
+        $.cjax({method: "POST", url: VIP + "reset", data: mode == "startover" ? {mode: mode, confirm: "1"} : {mode: mode}, global: false, success: function(d){
+            if (d && d.error) { msg(d.error + (d.fix ? " " + d.fix : ""), true); return; }
+            ok();
+        }, error: function(xhr){
+            let j = (xhr && xhr.responseJSON) || {};
+            msg((j.error || errText(xhr)) + (j.fix ? " " + j.fix : ""), true);
+        }});
+    }
+    function vipCancelSetup(){
+        let s = vipShared();
+        ZxUI.confirm({title: t("Cancel the setup?"), message: tf("No server runs the floating IP yet. Dunree only forgets the settings you saved ({0}). You can set up again whenever you like.", s.vip || "-"), confirmLabel: t("Cancel setup"), cancelLabel: t("Keep going")}).then(function(ok){
+            if (ok) vipResetCall("cancel", function(){ vipAfterReset(t("Setup cancelled. Nothing was changed on your servers.")); });
+        });
+    }
+    function vipStartOver(){
+        let s = vipShared(), names = (s.members || []).map(function(m){ return m.label; }).filter(Boolean), nodes = vc && vc.exists ? vipNodeList() : [];
+        let running = nodes.filter(function(n){ return n.installed; }).map(function(n){ return n.name; });
+        let what = [s.vip].concat(names).filter(Boolean).join(", ");
+        let msgText = (what ? tf("This removes the floating IP settings ({0}, the shared password).", what) : t("This removes the floating IP settings and the shared password.")) + " " +
+            t("Your servers are not changed: the floating IP service keeps running on them and the floating IP keeps working until you turn it off on each server. Visitors are not affected right now. A new setup makes a new password.");
+        let body = document.createElement("div");
+        body.className = "vipStartOverBody";
+        body.style.margin = "var(--zx-space-3) 0 var(--zx-space-4)";
+        if (running.length) {
+            let p = document.createElement("p");
+            p.textContent = tf("Still running on: {0}.", running.join(", "));
+            body.appendChild(p);
+        }
+        let a = document.createElement("button");
+        a.type = "button"; a.className = "zx-btn zx-btn--secondary zx-btn--sm"; a.setAttribute("data-vip-startover-first", "1");   //the dialog lives outside the page: kit classes only
+        a.textContent = t("Turn off on this server first (recommended)");
+        a.addEventListener("click", function(){ let c = document.querySelector(".zx-dialog [data-zx-cancel]"); if (c) c.click(); setTimeout(vipOffOpen, 60); });
+        body.appendChild(a);
+        ZxUI.confirm({title: t("Start over?"), message: msgText, body: body, confirmLabel: t("Delete floating IP settings"), cancelLabel: t("Cancel"), danger: true}).then(function(ok){
+            if (ok) vipResetCall("startover", function(){ vipAfterReset(t("Floating IP settings deleted. Your servers were not changed.")); });
+        });
+    }
+
+    // ---- Turn off floating IP on this server: Dunree makes the script, the user pastes it, the page watches ----
+    function vipOffOpen(){
+        vipOff.open = true; vipOff.copied = false; vipOff.sc = null; vipOff.err = null;
+        let sv = (vs && vs.status) || {};
+        vipOff.init = {running: sv.keepalivedRunning, installed: !!sv.installed};
+        clSetSection("floating-ip");
+        $("#vipOffCard").prop("hidden", false);
+        vipOffLoad();
+        let el = document.getElementById("vipOffCard"); if (el) { el.scrollIntoView({block: "start", behavior: "smooth"}); $("#vipOffClose").trigger("focus"); }
+    }
+    function vipOffClose(){ vipOff.open = false; $("#vipOffCard").prop("hidden", true); }
+    function vipOffLoad(){
+        let seq = ++vipOff.seq;
+        vipOff.sc = null; vipOff.err = null;
+        $.ajax({url: VIP + "script", method: "GET", data: {kind: vipOff.kind}, cache: false, global: false,
+            success: function(d){ if (seq == vipOff.seq) { if (d && d.error) vipOff.err = d; else vipOff.sc = d; vipOffRender(); } },
+            error: function(xhr){ if (seq == vipOff.seq) { vipOff.err = (xhr && xhr.responseJSON) || {error: t("The script could not be made."), fix: t("Reload the page and try again.")}; vipOffRender(); } }});
+        vipOffRender();
+    }
+    function vipOffDone(){
+        let sv = (vs && vs.status) || {};
+        if (vipOff.kind == "remove") return sv.keepalivedRunning == "no" && !sv.installed;
+        return sv.keepalivedRunning == "no";
+    }
+    function vipOffRender(){
+        if (!vipOff.open) return;
+        let sc = vipOff.sc, sv = (vs && vs.status) || {}, others = vipOtherNodes(), name = sc && sc.title ? sc.title.label : t("this server");
+        let holds = !!sv.held, otherHolds = others.some(function(n){ return n.held && n.state != "unknown"; }), on = others.length ? vipNameList(others) : t("the other server");
+        let warn = holds ? tf("This server answers on the floating IP right now. If you turn it off, visitors switch to {0} within seconds. If {0} is not running, the floating IP disappears.", on)
+            : otherHolds ? tf("{0} answers on the floating IP right now. Turning this server off changes nothing for your visitors.", on)
+            : t("Dunree cannot tell which server answers on the floating IP right now. If this is the only one that runs it, the floating IP disappears when you turn it off.");
+        if ($("#vipOffWarnText").text() != warn) $("#vipOffWarnText").text(warn);
+        $("#vipOffPick [data-value]").each(function(){ $(this).attr("aria-checked", $(this).attr("data-value") == vipOff.kind ? "true" : "false"); });
+        let say = vipOff.kind == "remove"
+            ? t("Stops the floating IP service on this server and removes only the files Dunree's script made: its settings file, the marker, the firewall rule and the network setting. The keepalived program stays installed, and anything you made yourself is left alone.")
+            : t("Stops the floating IP service on this server and keeps it from starting at boot. Every file stays, so you can turn it on again later with the same script as before.");
+        $("#vipOffSay").text(say);
+        $("#vipOffErr").prop("hidden", !vipOff.err).text(vipOff.err ? vipOff.err.error + (vipOff.err.fix ? " " + vipOff.err.fix : "") : "");
+        $("#vipOffScript").prop("hidden", !sc);
+        $("#vipOffDl").attr("href", VIP + "script?kind=" + vipOff.kind + "&download=1");
+        let live = "", kind = "";
+        let done = vipOffDone(), was = vipOff.init || {};
+        if (sc && done && (vipOff.copied || was.running == "yes" || was.installed)) { live = vipOff.kind == "remove" ? t("Removed from this server. The floating IP service is stopped.") : t("Turned off on this server."); kind = "ok"; }
+        else if (sc && done && !vipOff.copied) live = vipOff.kind == "remove" ? t("The floating IP service is already stopped here. The script also removes the files.") : t("The floating IP service is already stopped on this server.");
+        else if (sc && vipOff.copied) live = tf("Waiting for the script. Paste it into a terminal on {0}.", name);
+        if ($("#vipOffLive").text() != live) $("#vipOffLive").text(live);
+        $("#vipOffLive").attr("data-kind", kind || null);
+        if (sc) {
+            $("#vipOffDetailSay").text(t("The script runs these steps, in this order:"));
+            let cmds = (sc.commands || []).map(function(c){ return "<li><code>" + esc(c) + "</code></li>"; }).join("");
+            setHtml("#vipOffCmds", cmds);
+            if ($("#vipOffPre").text() != sc.script) $("#vipOffPre").text(sc.script);
+        }
+    }
+    $("#vipOffPick").on("click", "[data-value]", function(){ let k = $(this).attr("data-value"); if (k == vipOff.kind) return; vipOff.kind = k; vipOff.copied = false; vipOffLoad(); });
+    $("#vipOffClose").on("click", function(){ vipOffClose(); let el = document.getElementById("vipCard"); if (el) el.scrollIntoView({block: "start"}); });
+    $("#vipOffCopy").on("click", function(){
+        if (!vipOff.sc) return;
+        vipCopyText(vipOff.sc.script, function(){
+            vipOff.copied = true;
+            $("#vipOffCopied").prop("hidden", false).text(t("Copied. Nothing runs yet: paste it into a terminal on this server."));
+            vipOffRender();
+        }, document.getElementById("vipOffPre"));
+    });
 
     load();
     timer = setInterval(function(){
@@ -2363,13 +2826,22 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         lastFresh = Date.now();
         loadStatus();
     }
-    if (typeof tabSwitchEventBind !== "undefined") tabSwitchEventBind["cluster"] = function(){ lastFresh = 0; freshen(); };
+    if (typeof tabSwitchEventBind !== "undefined") tabSwitchEventBind["cluster"] = function(){
+        lastFresh = 0; freshen();
+        let want = clWantedSection();
+        if (want && want != clSec) clSetSection(want, true);
+        if (clSec == "dashboard" && window.ClusterDash) window.ClusterDash.show();
+    };
     $(document).off("visibilitychange.clusterPage").on("visibilitychange.clusterPage", freshen);
     $(window).off("focus.clusterPage").on("focus.clusterPage", freshen);
     $(document).off("zx:rolechange.clusterPage").on("zx:rolechange.clusterPage", function(){ if (document.getElementById("clSaveBtn")) load(); });
     let vipTimer = setInterval(function(){
         if (!document.getElementById("vipWrap")) { clearInterval(vipTimer); return; }
-        if ($("#cluster").is(":visible") && document.visibilityState != "hidden") vipPoll();
-    }, 3000);
+        if (!$("#cluster").is(":visible") || document.visibilityState == "hidden" || (clSec == "settings" && !vipOff.open)) return;
+        //live progress: every 2 s while a server still has to run its script, else every 3 s
+        let f = vipFlow(), every = (f && /pending/.test(f.state)) || vipOff.open ? 2000 : 3000;
+        if (Date.now() - vipLastPoll >= every - 150) { vipLastPoll = Date.now(); vipPoll(); }
+    }, 1000);
+    let vipLastPoll = 0;
 })();
 </script>

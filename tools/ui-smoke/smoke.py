@@ -49,6 +49,7 @@ ap.add_argument("--live-map-only", action="store_true", help="run only the Statu
 ap.add_argument("--live-sites-only", action="store_true", help="run only the Sites table Live column scenario (live_sites_smoke.py; proxy port must be UI port + 1, UI port + 2 free)")
 ap.add_argument("--newrule-cert-only", action="store_true", help="run only the New proxy rule certificate choice scenario (newrule_cert_smoke.py)")
 ap.add_argument("--cluster-vip-only", action="store_true", help="run only the Floating IP section of Cluster / HA (cluster_vip_smoke.py: off state, guided setup, field errors, pre-flight list, generated keepalived.conf and commands, standby, split brain, follower; saves placeholder settings and switches them off again, run it on a throw-away standalone instance)")
+ap.add_argument("--cluster-dash-only", action="store_true", help="run only the Cluster / HA section switch, Dashboard and state driven Floating IP flow (cluster_dash_smoke.py: every state answered by fixtures, cancel, start over, turn off, trusted proxy note, 390px, light and dark)")
 ap.add_argument("--db-usage-only", action="store_true", help="run only the System > Settings Database card scenario (dbusage_smoke.py)")
 ap.add_argument("--ca-profiles-only", action="store_true", help="run only the saved CA scenario (ca_profiles_smoke.py, issue #233: registration email, default CA, saving the ACME page settings as a saved CA, CA of existing certificates; makes and removes its own saved CAs and one certificate, run it on a throw-away instance; needs openssl)")
 ap.add_argument("--renew-notice-only", action="store_true", help="run only the certificate.renewing scenario (renew_notice_smoke.py: Event Hooks lead time and opt-in event, Notifications channel editor; makes and removes its own webhook, run it on a throw-away instance)")
@@ -3045,6 +3046,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     # Cluster page while this node is a hub: the roles look and are locked
     current["page"] = "netsys/cluster"
     go("cluster", 1200)
+    pg.evaluate("ClusterPage.section('all')")   # every section at once: this check reads the cards of all of them
     # (the full flow with a hub and two nodes is fleet_cluster_run.sh)
     pg.wait_for_function("document.getElementById('clStatusTitle').innerText == 'This node is the Fleet hub'", timeout=4000)  # opened from the menu: never the old role
     if pg.locator("input[name=clRole]").first.is_visible() or pg.is_visible("#clSaveBtn") or not pg.is_visible("#clFleetLock") or pg.is_visible("#clRoleCard"):
@@ -3245,6 +3247,7 @@ exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "auth
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "headerrules_smoke.py")).read(), "headerrules_smoke.py", "exec"))  # defines headerrules_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "export_smoke.py")).read(), "export_smoke.py", "exec"))  # defines export_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cluster_vip_smoke.py")).read(), "cluster_vip_smoke.py", "exec"))  # defines cluster_vip_ui
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cluster_dash_smoke.py")).read(), "cluster_dash_smoke.py", "exec"))  # defines cluster_dash_ui
 
 def main():
     with sync_playwright() as p:
@@ -3278,6 +3281,10 @@ def main():
             return
         if args.cluster_vip_only:
             cluster_vip_ui(pg, ctx)
+            b.close()
+            return
+        if args.cluster_dash_only:
+            cluster_dash_ui(pg, ctx)
             b.close()
             return
         if args.db_usage_only:
@@ -3435,6 +3442,7 @@ def main():
         plugins_ui(pg, ctx)  # mocked plugin API (works without plugins); the part with real plugins runs in plugins_run.sh
         errorpages_ui(pg, ctx)  # Sites > Error pages: saves a customisation and resets it at the end
         cluster_vip_ui(pg, ctx)  # Cluster / HA > Floating IP: saves placeholder settings on this standalone instance and switches them off again
+        cluster_dash_ui(pg, ctx)  # Cluster / HA: the section switch, the Dashboard and the state driven Floating IP flow, all answered by fixtures
         storage_ui(pg, ctx)  # blocked localStorage / sessionStorage in fresh contexts, then the dark theme keeps kit colours; reads only
         current["page"] = "storage-migration"
         __import__("storage_migration_smoke").run(ctx.browser, args.url, fail)  # storage keys of the earlier product name are copied once (safestorage.js); own browser contexts

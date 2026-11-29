@@ -347,7 +347,10 @@
                             console.error("Invalid JSON data:", e);
                         }
                     }else{
-                        openTabById(tabID);
+                        //page/section (for example cluster/floating-ip): the page opens, and reads the section itself
+                        let sub = tabID.split("/");
+                        if (sub.length > 1) { window.__zxSubRoute = {tab: sub[0], sub: sub[1]}; }
+                        openTabById(sub[0]);
                     }
                 }else{
                     //Fresh (not yet set up) instances land on Quick Start, everyone else on Status
@@ -455,6 +458,13 @@
                 if (h === _lastOpenedHash || h.length <= 1) { return; }
                 let tabID = decodeURIComponent(h.substr(1));
                 if (tabID.startsWith("{")) { return; } //plugin windows carry their own state
+                let sub = tabID.split("/");
+                if (sub.length > 1) {
+                    //page/section: when that page is already open it only changes its section
+                    if (_lastOpenedHash.substr(1).split("/")[0] === sub[0]) { _lastOpenedHash = h; $(document).trigger("zx:subroute", [sub[0], sub[1]]); return; }
+                    window.__zxSubRoute = {tab: sub[0], sub: sub[1]};
+                    tabID = sub[0];
+                }
                 openTabById(tabID);
             });
 

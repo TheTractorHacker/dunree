@@ -168,8 +168,9 @@ func TestVIPResetRefusedOnFollowerWithoutLocalEdits(t *testing.T) {
 	if !m.VIPExists() {
 		t.Fatal("a follower deleted the primary's settings")
 	}
-	if m.isSyncedWrite(httptest.NewRequest("POST", VIPRouteReset, nil), false) != true {
-		t.Error("the follower guard does not know the reset route")
+	// the handler itself refuses with the plain {error, fix} (the generic follower guard would answer without a fix)
+	if m.isSyncedWrite(httptest.NewRequest("POST", VIPRouteReset, nil), false) {
+		t.Error("the reset route must reach its own handler, which says where to start over")
 	}
 	// with -cluster_allow_local_edits it is allowed
 	m2, _, _ := resetMgr(t, RoleFollower, true, nil)
@@ -410,7 +411,9 @@ func TestVIPStatusCarriesFlow(t *testing.T) {
 	saveVIP(t, m)
 	st, _ = getJSON(t, m.HandleVIPStatus, VIPRouteStatus)
 	fp := st["status"].(map[string]any)["fingerprint"].(string)
-	m.opt.VIP.HTTPBody = func(string) ([]byte, error) { return []byte(`{"version":"1.0","vip":{"held":false,"keepalived":"yes","installed":"` + fp + `"}}`), nil }
+	m.opt.VIP.HTTPBody = func(string) ([]byte, error) {
+		return []byte(`{"version":"1.0","vip":{"held":false,"keepalived":"yes","installed":"` + fp + `"}}`), nil
+	}
 	resetPeers()
 	st, _ = getJSON(t, m.HandleVIPStatus, VIPRouteStatus)
 	fl := st["flow"].(map[string]any)

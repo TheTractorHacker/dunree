@@ -197,6 +197,10 @@ func ClusterVerdict(in VerdictInput) Verdict {
 		}
 	}
 
+	if in.VIP.State == vip.FlowElsewhere {
+		add(LevelUnknown, "This server runs a floating IP, but its settings are not saved here, so Dunree cannot tell how the other server is doing. Link the servers to see both.", FixOpenVIP, "Open Floating IP")
+	}
+
 	// ---- servers ----
 	for _, n := range in.Nodes {
 		if n.Self || (in.Sync.Mode == "follower" && n.Role == RolePrimary) {

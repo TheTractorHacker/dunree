@@ -826,3 +826,25 @@ again?" The answer is no: step 3 is done once in total. The page now says so and
 5. Docs: rewrite `docs/guides/floating-ip-keepalived.md` around the new steps (placeholders only); pointer in
    `vip-plan.md` section 8; `docs/ux/changes.md` entry; known limits into DEVELOPMENT.md.
 6. Phase 2: port-forward detection (12.2).
+
+---
+
+## 14. Beta 4 changes: flow states, leaving, trusted proxy
+
+The page now follows a state decided in Go (`vip.FlowState`, `docs/cluster/vip-plan.md` section 12): a server whose other
+member already runs the current settings sees one card, "Turn on floating IP on this server", instead of steps 1 to 3 again;
+the other server's card is folded until the first one ran; the test and the router step appear once both run.
+
+**Leaving without a command to type.** *Cancel setup* (before any server ran its script) forgets the saved settings.
+*Start over* (under **More**) deletes the settings and this server's own values after a confirmation that lists what is
+still running; it changes no server. *Turn off on this server* makes a script: **Turn off** stops keepalived and keeps the
+files, **Turn off and remove** also removes the files Dunree's installer wrote and nothing else. The page watches the
+server and says "Turned off on this server" by itself once the script ran. The old note "run `sudo systemctl disable --now
+keepalived` yourself" is gone.
+
+**Trusted proxy.** Apps that only accept forwarded visitor addresses from Dunree: trust both servers' own addresses
+(for example proxy1 192.0.2.11 and proxy2 192.0.2.12). You do not need to add the floating IP 192.0.2.50: Dunree connects to
+your apps from its own server address, not from the floating IP, so a failover would otherwise break on the other server.
+Dunree sees the real visitor address either way, because the router keeps the visitor's source address when it forwards to
+the floating IP. If an app also limits which address it accepts connections from, only the address of the server that is
+answering matters.

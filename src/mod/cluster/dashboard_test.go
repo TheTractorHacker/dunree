@@ -59,6 +59,7 @@ func TestClusterVerdictTable(t *testing.T) {
 		{"mismatch", VerdictInput{Role: RoleStandalone, Now: tNow, Nodes: []DashNode{self}, VIP: DashVIP{State: vip.FlowMismatch, VIP: "192.0.2.50", Holder: "proxy1", Holders: 1, NodesInstalled: 2, NodesTotal: 2, Enabled: true, Known: true}}, LevelAttention, FixOpenVIP, "older floating IP settings"},
 		{"vip status unreadable", VerdictInput{Role: RoleStandalone, Now: tNow, Nodes: []DashNode{self}, VIP: DashVIP{State: vip.FlowBothDone, VIP: "192.0.2.50", Enabled: true}}, LevelUnknown, FixOpenVIP, "could not be read"},
 		{"floating ip switched off in dunree stays quiet", VerdictInput{Role: RoleStandalone, Now: tNow, Nodes: []DashNode{self}, VIP: DashVIP{State: vip.FlowOff, VIP: "192.0.2.50"}}, LevelOK, FixNone, ""},
+		{"floating ip script ran here, settings elsewhere", VerdictInput{Role: RoleStandalone, Now: tNow, Nodes: []DashNode{self}, VIP: DashVIP{State: vip.FlowElsewhere, VIP: "192.0.2.50"}}, LevelUnknown, FixOpenVIP, "settings are not saved here"},
 		{"fleet node without vip", VerdictInput{Role: RoleNode, Now: tNow, Nodes: []DashNode{self}, VIP: DashVIP{State: vip.FlowNotSetUp}}, LevelOff, FixOpenFleet, "managed by Fleet"},
 		{"fleet hub with vip problem", VerdictInput{Role: RoleHub, Now: tNow, Nodes: []DashNode{self}, VIP: DashVIP{State: vip.FlowBothDone, VIP: "192.0.2.50", NodesInstalled: 2, NodesTotal: 2, Enabled: true, Known: true}}, LevelProblem, FixOpenVIP, "Nobody holds"},
 		{"two things", VerdictInput{Role: RolePrimary, Now: tNow, Interval: 60, Nodes: []DashNode{self, down, skew}, Sync: DashSync{Mode: "primary", FollowersTotal: 2}}, LevelAttention, FixNone, "1 more thing to check"},
@@ -123,6 +124,9 @@ func TestDashboardStandaloneHandler(t *testing.T) {
 
 func TestDashboardPrimaryWithFollowersAndVIP(t *testing.T) {
 	p := newPair(t, false)
+	// a host that ran the installer itself (the marker file) must not change what these tests expect
+	noHost := vip.Paths{}
+	p.primary.opt.VIP.Paths, p.follower.opt.VIP.Paths = &noHost, &noHost
 	if err := p.follower.SyncOnce(t.Context(), false); err != nil {
 		t.Fatal(err)
 	}

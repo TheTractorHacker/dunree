@@ -156,6 +156,8 @@ with sync_playwright() as p:
         pg.goto(base + "/")
         pg.wait_for_function("typeof openTabById === 'function'", timeout=15000)
         pg.evaluate("openTabById('cluster')")
+        pg.wait_for_function("window.ClusterPage && typeof ClusterPage.section === 'function'", timeout=10000)
+        pg.evaluate("ClusterPage.section('all')")   # this scenario is about the cards of every section: show them all, like the page before the section switch
         pg.wait_for_selector("#clFacts .cx-fact", timeout=10000)
         pg.wait_for_timeout(500)
         return pg
@@ -269,7 +271,7 @@ with sync_playwright() as p:
     # ---------- primary: switch sync settings on (confirmation) ----------
     pa.reload()
     pa.wait_for_function("typeof openTabById === 'function'", timeout=15000)
-    pa.evaluate("openTabById('cluster')")
+    pa.evaluate("openTabById('cluster'); ClusterPage.section('all')")
     pa.wait_for_selector("#clPrimaryFields", state="visible", timeout=10000)
     pa.wait_for_timeout(500)
     pa.click("#clSyncSettings + label")
@@ -326,7 +328,7 @@ with sync_playwright() as p:
 
     pb.reload()
     pb.wait_for_function("typeof openTabById === 'function'", timeout=15000)
-    pb.evaluate("openTabById('cluster')")
+    pb.evaluate("openTabById('cluster'); ClusterPage.section('all')")
     pb.wait_for_selector("#clReadOnly", state="visible", timeout=10000)
     pb.wait_for_function("/From the primary/.test(document.querySelector('#clFacts').innerText)", timeout=8000)
     check(pb.is_visible("#clReadOnlySettings") and "SSO portal users" in pb.inner_text("#clReadOnly"), "follower page says that the SSO settings are read-only too")

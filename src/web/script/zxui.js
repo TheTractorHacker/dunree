@@ -149,6 +149,7 @@
         ZxUI.confirm({title, message, confirmLabel, cancelLabel, danger: true, typed: "example.com"}) -> Promise<boolean>
         danger: red confirm button and the focus starts on Cancel.
         typed: the confirm button stays disabled until the user typed exactly this text (use for irreversible actions).
+        body: an element shown between the text and the buttons (a list, a link). It may hold buttons: they are part of the focus loop.
     */
     ZxUI.confirm = function (o) {
         o = o || {};
@@ -171,6 +172,7 @@
             var dlg = back.firstChild;
             back.querySelector("#" + id + "-t").textContent = o.title || tr(N_("Are you sure?"));
             back.querySelector("#" + id + "-d").textContent = o.message || "";
+            if (o.body && o.body.nodeType === 1) { back.querySelector("#" + id + "-d").parentNode.insertBefore(o.body, back.querySelector(".zx-dialog__foot")); }
             var cancelBtn = back.querySelector("[data-zx-cancel]"), okBtn = back.querySelector("[data-zx-ok]");
             cancelBtn.textContent = o.cancelLabel || tr(N_("Cancel"));
             okBtn.textContent = o.confirmLabel || (o.danger ? tr(N_("Delete")) : tr(N_("Confirm")));

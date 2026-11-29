@@ -408,7 +408,11 @@ security audit log (`cluster.vip.shared`, `cluster.vip.local`) and the change hi
 | `POST /api/cluster/vip/local` | `config` = JSON of `vipLocal` | `"ok"` | admin, CSRF. Allowed in every role (node-local by definition). |
 | `POST /api/cluster/vip/preflight` | none | `{checks:[...]}` | admin, CSRF, 6/min |
 | `GET /api/cluster/vip/generate` | `member=self\|<index>`, `download=1` (attachment `keepalived-<label>.conf`) | `{keepalivedConf, installCommands, verifyCommands, sysctl, firewallNote, warnings}` or `{error, blockers}` | admin, `Cache-Control: no-store` |
-| `GET /api/cluster/vip/status` | | section 4 facts + `peers:[{id,name,held,keepalived,lastSeen}]` on the primary or hub | admin |
+| `GET /api/cluster/vip/status` | | section 4 facts + `peers:[{id,name,held,keepalived,lastSeen}]` on the primary or hub, and `flow` (section 12.2; `flowDraft` while nothing is saved) | admin |
+| `GET /api/cluster/vip/script` | `kind=off\|remove` (default: the installer), `download=1` | `{kind, title, script, commands, vip, holdsNow, holder, present}` or `{error, fix}` | admin. Needs no saved settings: after "Start over" the installer's marker is enough. Audit `cluster.vip.generate` with `kind`. |
+| `POST /api/cluster/vip/reset` | `mode=cancel\|startover`, `confirm=1` for startover | `{ok, mode, removed}` or `{error, fix}` (400 no confirm or unknown mode, 403 follower without local edits, 409 cancel while a server is installed) | admin, CSRF. Audit `cluster.vip.reset`. Changes no host. |
+| `GET /api/cluster/dashboard` | | section 12.1 | admin, viewer deny list |
+| `GET /api/cluster/events` | `limit` (max 100), `before` (unix seconds) | `{events:[...], more}` | admin, viewer deny list |
 
 Validation errors return `{error}` with HTTP 200, like the existing cluster handlers (`writeErr`), so the page's
 error handling stays the same. The guard refusal stays 403 JSON as today.
@@ -489,3 +493,87 @@ Status, Floating IP, Role, Secret, Health.
 | API | Viewer denied (GET and POST), CSRF required on POST, `writeErr` shapes. |
 | UI | New `tools/ui-smoke/cluster_vip_smoke.py` (wired into `cluster_ha_run.sh`): off state; setup with placeholder addresses; field error; pre-flight list; generated config visible and copyable; follower read-only; light/dark layout; no nested scroll (assert no element in `#clusterPage` with `overflow-y: auto|scroll` and a scrollHeight above clientHeight). |
 | Failover | Extend the "Failover test checklist" in DEVELOPMENT.md with the VIP steps (manual, owner run). |
+
+---
+
+## 12. Dashboard, flow states, leaving the setup (v1.0.0-beta.4)
+
+Design notes for the page restructure. The page has three sections behind one switch, **Dashboard | Floating IP |
+Settings** (`#cluster/dashboard`, `/floating-ip`, `/settings`; the last choice is also kept in `localStorage`, only as a
+convenience). Settings holds the Role, Secret, Sync, Followers and Health cards unchanged. Fleet roles see only the
+Floating IP tile on the Dashboard, with "Managed by Fleet" and the button **Open Fleet**.
+
+### 12.1 Dashboard (`mod/cluster/dashboard.go`)
+
+`GET /api/cluster/dashboard` returns `{verdict, role, self, nodes, sync, vip, flow, events (latest 10), moreEvents, now,
+details, fleet}`. The verdict is computed in Go by the pure `ClusterVerdict`, so it is table tested; the page renders it.
+
+| Level | Headline | When (first match of the most serious) |
+|---|---|---|
+| `problem` | Visitors may not be reaching your site | floating IP: nobody holds it, or more than one server holds it |
+| `attention` | Working, but one thing needs you | a server does not answer, runs another version, a follower failed or stopped syncing, a server runs older floating IP settings, a server still needs the script |
+| `unknown` | Cannot tell yet | floating IP status unreadable, never synced, or the script ran here with no saved settings |
+| `off` | Not set up (or Managed by Fleet) | standalone with no floating IP |
+| `ok` | Everything is working | none of the above |
+
+`fixAction` is one of `sync_now`, `open_vip`, `open_settings`, `open_fleet`, `none`. Sync failures are turned into a plain
+reason plus one fix by `syncFailure`; the raw error text only appears under "Show details". The `now` field is the server's
+clock: every "x ago" uses it, so a wrong clock on the browser's computer changes nothing. The page asks every 5 seconds
+while the Dashboard is on screen and the browser tab is visible.
+
+### 12.2 Flow states (`mod/cluster/vip/flow.go`)
+
+`vip.FlowState` decides the guided flow. It is pure and table tested; `GET /api/cluster/vip/status` returns it as `flow`.
+
+| State | When | What the page shows |
+|---|---|---|
+| `not_set_up` | no saved settings, no marker here | one card "Set up a floating IP" |
+| `drafting` | the form is open, nothing saved (`flowDraft`) | steps 1 and 2, **Cancel setup** (asks only when something was typed) |
+| `first_server_pending` | settings saved, no server ran its script | this server's script, live progress, the other server's card folded ("Do this after, on proxy2"), **Cancel setup** |
+| `other_done_this_pending` | the other server runs the current settings, this one does not | headline "Turn on floating IP on this server"; steps 1 and 2 and the other server's card are replaced by one line |
+| `this_done_other_pending` | this server done, the other not | "Now turn it on on proxy2" with that server's card |
+| `both_done` | every server runs the current settings | Test, then the router port forward (with the trusted proxy note), then a compact summary |
+| `mismatch` | a server runs older settings (fingerprint differs) | that server's card says so and offers the new script |
+| `elsewhere` | a marker here, no saved settings (servers not linked) | "This server already runs a floating IP": link it, turn it off, start over |
+| `off` | settings kept, `enabled=false` | "Dunree is not watching. The floating IP keeps working on the servers." and **Turn off on this server** |
+
+`canCancel` is true only in `first_server_pending` when no server reports installed files (and the settings are editable
+here). `canStartOver` needs editable settings (a follower without `-cluster_allow_local_edits` sees "Start over on the
+primary server"). `canTurnOffHere` is true when this server has the marker or keepalived runs.
+
+### 12.3 Leaving: cancel, start over, turn off
+
+* **Cancel setup** (`reset mode=cancel`): deletes `conf/ha/vip.json`. Refused with 409 when this server or any member
+  reports the installer's files.
+* **Start over** (`reset mode=startover`, `confirm=1`): deletes `conf/ha/vip.json` and clears this node's `vipLocal`.
+  It changes no host: keepalived keeps running and the floating IP keeps working until it is turned off on each server.
+  On a primary the next snapshot keeps an empty `ha` root (a tombstone `.cluster/vip-reset` makes `CollectFiles` declare
+  it), so followers delete their copy at their next apply. The shared password is gone; a new setup makes a new one.
+* **Turn off on this server** (`GET .../script?kind=off|remove`): Dunree only makes text.
+  `off` stops and disables keepalived and checks that the floating IP is gone; every file stays.
+  `remove` first requires the marker with `fingerprint=` (else "This server was not set up by Dunree, nothing removed",
+  exit 0), then does `off` and removes only what the installer wrote, each guarded: `keepalived.conf` only when its first
+  line is `# Generated by Dunree`, the marker, `/etc/sysctl.d/60-dunree-vip.conf` only when it holds exactly the generated
+  line, the `# BEGIN dunree-vip` ... `# END dunree-vip` block of `/etc/ufw/before.rules` and `before6.rules` (a
+  `.dunree-backup-<stamp>` copy is kept, `ufw reload`, the backup is put back when the reload fails), and the firewalld
+  rich rule when present. It never uninstalls the keepalived package and prints "Already removed" when run twice. Both
+  scripts are POSIX `sh`, use the installer's envelope (`dunree_main </dev/null`, `D_ROOT`, whitelisted values in single
+  quotes, `fail "what" "one fix"`) and are tested with stub commands under `sh`, `dash` and `busybox sh` where present
+  (`mod/cluster/vip/script_off_test.go`).
+
+### 12.4 Event history (`mod/cluster/events.go`)
+
+A ring of 200 events in `conf/.cluster/events.json` (node-local, never in a snapshot, 0600, atomic, flushed every 10 s
+when changed and at shutdown, a damaged file starts empty). `Manager.Emit` collapses an identical consecutive event into a
+count. Text is fixed templates passed through the audit redaction, at most 200 characters. Recorded: sync applied (with the
+file count), failed (once per distinct failure) and works again; a node joined, stopped answering, came back (primary);
+floating IP settings saved, turned on or off in Dunree, started over, cancelled, a stop script made; and the edges seen by
+the 5 second watcher: this server took over or gave up the address, keepalived stopped or runs again, and the same for the
+other members (read from their health answers). The first look after start is only a baseline. Events are recorded only
+while Dunree runs on that server; the audit log (`mod/secaudit`) stays the record of admin actions.
+
+### 12.5 Trusted proxy
+
+You do not add the floating IP as a trusted proxy. Dunree sees the real visitor address either way. Apps behind Dunree
+that only accept forwarded visitor addresses from Dunree trust the addresses Dunree connects from: both servers' own
+addresses, not the floating IP. The page shows this under the port forward step, built from the saved servers.

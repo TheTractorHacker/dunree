@@ -6,6 +6,15 @@ This file has two parts. The first part is the Dunree version line, which starts
 
 # Dunree v1.0.0-beta.4 (unreleased)
 
+**Cluster / HA: Dashboard, a guided floating IP flow, Start over and Turn off**
+
++ Cluster / HA has three sections behind one switch: **Dashboard**, **Floating IP** and **Settings** (the Role, Secret, Sync, Followers and Health cards, unchanged). The Dashboard opens with one answer in plain words ("Everything is working", "Working, but one thing needs you" with one button such as Sync now, "Visitors may not be reaching your site", "Not set up"), then the servers (healthy, last seen, version, who holds the floating IP), the sync state ("3 of 3 followers up to date", "Failed: could not reach the primary" with one fix), the floating IP ("192.0.2.50 is on proxy1 since 14:02") and the latest events. It refreshes every 5 seconds while you look at it. `GET /api/cluster/dashboard` and `GET /api/cluster/events` are admin only.
++ New event history on every node: failovers (this server and, as far as it can read them, the other servers), sync results, a follower that stopped answering or came back, and what an admin did to the floating IP. 200 events in `conf/.cluster/events.json`, node-local and never synced.
++ The floating IP page follows a state decided by the server. A server whose other member is already set up shows one card, "Turn on floating IP on this server", instead of steps 1 to 3 again. Before the first server ran its script the other server's card is folded, and the test and router steps wait until both run.
++ A way out at every point: **Cancel setup** (before any server ran a script), **Start over** (deletes the floating IP settings and the shared password, changes no server, followers drop their copy at their next sync) and **Turn off on this server** (a script: stop keepalived, or stop it and remove only the files Dunree's script wrote). The hand-typed `systemctl disable --now keepalived` note is gone.
++ The port forward step says which addresses an app should trust: both servers' own addresses, not the floating IP.
++ API: `POST /api/cluster/vip/reset`, `GET /api/cluster/vip/script?kind=off|remove`, and `flow` in `GET /api/cluster/vip/status`. Guides: `docs/guides/floating-ip-keepalived.md`, `docs/cluster/vip-plan.md` section 12.
+
 **HTTP Proxy: export the host names**
 
 + New "Export" menu above the host list and "Export selected" in the selection bar: all hosts, enabled only, disabled only, the current filter or search, or the selected hosts, each with its count. Made for cleaning up old DNS records (Cloudflare allows 200): the dialog says "Use the hostname list to find and delete the matching DNS records at your DNS provider."
