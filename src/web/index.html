@@ -1,10 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
     <head>
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1, maximum-scale=1"/>
         <meta charset="UTF-8">
-        <meta name="theme-color" content="#1a56c4">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="#1a1a1e" media="(prefers-color-scheme: dark)">
+        <meta name="color-scheme" content="light dark">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="Dunree">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="zoraxy.csrf.Token" content="{{.csrfToken}}">
         <!-- Dunree icons (brand/README.md). The files are in img/public/brand, readable without a login. -->
         <link rel="icon" type="image/svg+xml" href="img/public/brand/favicon.svg">
@@ -12,7 +17,7 @@
         <link rel="icon" type="image/png" sizes="16x16" href="img/public/brand/favicon-16.png">
         <link rel="shortcut icon" href="img/public/brand/favicon.ico">
         <link rel="apple-touch-icon" sizes="180x180" href="img/public/brand/apple-touch-icon.png">
-        <link rel="manifest" href="img/public/brand/manifest.json">
+        <link rel="manifest" href="/manifest.webmanifest">
         <title>Control Panel | Dunree</title>
         <link rel="stylesheet" href="script/semantic/semantic.min.css">
         <script src="script/safestorage.js"></script> <!-- first: every script that stores something goes through zxStore -->
@@ -25,6 +30,10 @@
         <script src="script/chart.js"></script>
         <script src="script/utils.js"></script>
         <script src="script/zxui.js"></script>
+        <script src="script/updatesteps.js"></script>
+        <script src="script/phonehome.js"></script>
+        <script src="script/tablecards.js"></script>
+        <script src="script/pwa.js"></script> <!-- service worker, install help, theme colour (phone mode) -->
         <link rel="stylesheet" href="script/jsvectormap/jsvectormap.min.css">
         <script src="script/jsvectormap/jsvectormap.min.js"></script>
         <script src="script/jsvectormap/world.js"></script>
@@ -36,6 +45,10 @@
         <link rel="stylesheet" href="ui/siteeditor.css"> <!-- site editor + app presets -->
 
         <link rel="stylesheet" href="ui/zxpages.css"> <!-- ux-consistency: Related box, page tabs, stat row -->
+        <link rel="stylesheet" href="ui/updatesteps.css"> <!-- update step circles, shared by the Update page and the phone home -->
+        <link rel="stylesheet" href="ui/pwa.css"> <!-- phone mode: safe areas, install card, "new version" banner -->
+        <link rel="stylesheet" href="ui/phonehome.css"> <!-- phone home page -->
+        <link rel="stylesheet" href="ui/phonenav.css"> <!-- bottom bar, More sheet, landscape rail (last: it adjusts the shell for phones) -->
     </head>
     <body>
         <script src="script/darktheme.js"></script>
@@ -95,6 +108,9 @@
                 <div id="clusterFollowerBanner" class="ui warning message" style="display:none; margin:0.5em 1em 0;"><i class="lock icon"></i> This node is a cluster follower: proxy rules, redirects, access rules, stream proxies and ACME settings are managed by the primary and read-only here. <a href="#" onclick="$('[tag=cluster]').first().click(); return false;">Cluster / HA</a></div>
                 <!-- Quick Start -->
                 <div id="qstart" class="functiontab" target="quickstart.html"></div>
+
+                <!-- Phone home (the first page on a phone; also reachable from the menu on a computer) -->
+                <div id="home" class="functiontab" target="phonehome.html"></div>
 
                 <!-- Status Tab -->
                 <div id="status" class="functiontab" target="status.html" style="display: block ;">
@@ -228,6 +244,8 @@
                 <span class="zx-footer-sep" aria-hidden="true">·</span> <a href="#utils" class="zx-brand-about">About</a></p>
         </div>
         
+        <!-- Phone navigation: five places, rendered by script/nav.js, styled by ui/phonenav.css (hidden on a computer) -->
+        <nav id="zxBottomNav" class="zx-bottomnav" aria-label="Main"></nav>
         <div id="messageBox" class="ui green floating big compact message">
             <p><i class="green check circle icon"></i> There are no messages</p>
         </div>
@@ -318,6 +336,29 @@
                 initMenuGroupStates();
                 renderRecentItems();
 
+                //#home?focus=sites (the app shortcuts of the installed phone app): the page is "home", the part after ? is a hint for it
+                let _hashQuery = "";
+                (function(){
+                    let h = window.location.hash;
+                    let q = h.indexOf("?");
+                    if (q > 0 && !h.substr(1).startsWith("{") && !h.substr(1).startsWith("%7B")) {
+                        _hashQuery = h.substr(q + 1);
+                        history.replaceState(history.state, "", window.location.pathname + window.location.search + h.substr(0, q));
+                        try { window.__zxHomeFocus = new URLSearchParams(_hashQuery).get("focus") || null; } catch (e) {}
+                    }
+                })();
+                //A phone opens Home. The person can choose "Status" as the start page (Settings > Interface); a reload stays where it is.
+                function zxLandingTab(){
+                    let chosen = null;
+                    try { chosen = zxStore.get("startPage"); } catch (e) {}
+                    if (chosen === "home" || chosen === "status") { return chosen; }
+                    return (typeof zxIsPhone === "function" && zxIsPhone()) ? "home" : "status";
+                }
+                let _isReload = false;
+                try { let nav = performance.getEntriesByType("navigation")[0]; _isReload = !!nav && nav.type === "reload"; } catch (e) {}
+                if (window.location.hash === "#status" && !_isReload && !_hashQuery && zxLandingTab() === "home" && !(function(){ try { return zxStore.get("startPage"); } catch (e) { return null; } })()) {
+                    history.replaceState(history.state, "", window.location.pathname + window.location.search + "#home");
+                }
                 if (window.location.hash.length > 1){
                     let tabID = window.location.hash.substr(1);
                     if (tabID.startsWith("{")) {
@@ -354,7 +395,7 @@
                     }
                 }else{
                     //Fresh (not yet set up) instances land on Quick Start, everyone else on Status
-                    initQuickStartState(function(show){ openTabById(show ? "qstart" : "status"); });
+                    initQuickStartState(function(show){ openTabById(show ? "qstart" : zxLandingTab()); });
                 }
                 if (window.location.hash.length > 1) { initQuickStartState(); }
                 $(".ui.dropdown").dropdown();
@@ -458,6 +499,11 @@
                 if (h === _lastOpenedHash || h.length <= 1) { return; }
                 let tabID = decodeURIComponent(h.substr(1));
                 if (tabID.startsWith("{")) { return; } //plugin windows carry their own state
+                if (tabID.indexOf("?") > 0) {
+                    //#home?focus=sites typed or tapped while the app is open
+                    try { window.__zxHomeFocus = new URLSearchParams(tabID.substr(tabID.indexOf("?") + 1)).get("focus") || null; } catch (e) {}
+                    tabID = tabID.substr(0, tabID.indexOf("?"));
+                }
                 let sub = tabID.split("/");
                 if (sub.length > 1) {
                     //page/section: when that page is already open it only changes its section
@@ -482,8 +528,9 @@
                     if (tabID !== "status") { openTabById("status"); }
                     return;
                 }
-                if (window.innerWidth < 750){
-                    //RWD mode, hide toolbar
+                if (typeof zxIsPhone === "function" ? zxIsPhone() : window.innerWidth < 750){
+                    //Phone: the page menu (a bottom sheet there) closes when a page was picked
+                    if (window.ZxNav) { ZxNav.closeMore(); }
                     $(".toolbar").fadeOut('fast');
                 }
 
@@ -525,7 +572,7 @@
             }
 
             $(window).on("resize", function(){
-                if (window.innerWidth >= 750 && $(".toolbar").is(":visible") == false){
+                if (!(typeof zxIsPhone === "function" ? zxIsPhone() : window.innerWidth < 750) && $(".toolbar").is(":visible") == false){
                     $(".toolbar").show();
                 }
             });

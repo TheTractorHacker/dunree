@@ -173,20 +173,27 @@ func TestWebBrandSVGRules(t *testing.T) {
 			}
 		}
 	}
-	manifest := brandRead(t, "web", "img", "public", "brand", "manifest.json")
-	var m struct {
-		Name  string `json:"name"`
-		Icons []struct {
-			Src string `json:"src"`
-		} `json:"icons"`
-	}
-	if err := json.Unmarshal([]byte(manifest), &m); err != nil || m.Name != "Dunree" || len(m.Icons) == 0 {
-		t.Fatalf("manifest.json: %v %+v", err, m)
-	}
-	for _, i := range m.Icons {
-		if _, err := os.Stat(filepath.Join("web", "img", "public", "brand", i.Src)); err != nil {
-			t.Errorf("manifest.json names an icon that is not there: %s", i.Src)
+	// the web app manifest (phone mode) is at /manifest.webmanifest; img/public/brand/manifest.json is a copy so old links keep working
+	for _, mf := range [][]string{{"web", "manifest.webmanifest"}, {"web", "img", "public", "brand", "manifest.json"}} {
+		manifest := brandRead(t, mf...)
+		var m struct {
+			Name  string `json:"name"`
+			Icons []struct {
+				Src string `json:"src"`
+			} `json:"icons"`
 		}
+		if err := json.Unmarshal([]byte(manifest), &m); err != nil || m.Name != "Dunree" || len(m.Icons) == 0 {
+			t.Fatalf("%v: %v %+v", mf, err, m)
+		}
+		for _, i := range m.Icons {
+			// icon paths are absolute (/img/public/brand/...) so the manifest works from any URL
+			if _, err := os.Stat(filepath.Join("web", filepath.FromSlash(strings.TrimPrefix(i.Src, "/")))); err != nil {
+				t.Errorf("%v names an icon that is not there: %s", mf, i.Src)
+			}
+		}
+	}
+	if brandRead(t, "web", "manifest.webmanifest") != brandRead(t, "web", "img", "public", "brand", "manifest.json") {
+		t.Errorf("img/public/brand/manifest.json must stay a copy of manifest.webmanifest")
 	}
 }
 
@@ -205,6 +212,10 @@ func TestAdminPagesUseDunreeIcons(t *testing.T) {
 		seen := map[string]bool{}
 		for _, m := range brandLinkRe.FindAllStringSubmatch(s, -1) {
 			href := m[2]
+			if m[1] == "manifest" && href == "/manifest.webmanifest" {
+				seen["manifest manifest.json"] = true // the page uses the new manifest path (pwa.go serves it without a login)
+				continue
+			}
 			if !strings.Contains(href, "img/public/brand/") {
 				t.Errorf("%s: %s icon %q is not in img/public/brand", page, m[1], href)
 				continue

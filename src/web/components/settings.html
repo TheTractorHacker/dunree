@@ -38,6 +38,30 @@
                     </div>
                 </li>
                 <li class="sy-row">
+                    <span class="sy-row__icon" aria-hidden="true"><i class="home icon"></i></span>
+                    <div class="sy-row__main">
+                        <label class="sy-row__title" for="startPageSetting">Start page</label>
+                        <span class="sy-row__sub">The page Dunree opens first on this device. Automatic means Home on a phone and Status on a computer.</span>
+                    </div>
+                    <div class="sy-row__end">
+                        <select class="zx-select" id="startPageSetting" aria-label="Start page">
+                            <option value="auto">Automatic</option>
+                            <option value="home">Home (phone view)</option>
+                            <option value="status">Status</option>
+                        </select>
+                    </div>
+                </li>
+                <li class="sy-row" id="installPhoneRow">
+                    <span class="sy-row__icon" aria-hidden="true"><i class="mobile alternate icon"></i></span>
+                    <div class="sy-row__main">
+                        <span class="sy-row__title">Install on this phone</span>
+                        <span class="sy-row__sub">Open Dunree from your home screen like an app. Shows what works on this address.</span>
+                    </div>
+                    <div class="sy-row__end">
+                        <button type="button" class="zx-btn zx-btn--secondary" id="installPhoneBtn">Show how</button>
+                    </div>
+                </li>
+                <li class="sy-row">
                     <span class="sy-row__icon" aria-hidden="true"><i class="exclamation triangle icon"></i></span>
                     <div class="sy-row__main">
                         <span class="sy-row__title">Default error pages</span>
@@ -88,7 +112,7 @@
             #dbUsageCard .db-meta { margin: var(--zx-space-3) 0 0; }
             #dbUsageCard [hidden] { display: none !important; } /* zx-btn / table display rules would otherwise win over the attribute */
             #dbUsageCard .db-more { margin-top: var(--zx-space-3); }
-            @media (max-width: 480px) {
+            @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
                 #dbUsageCard td.db-first { display: block; text-align: left; }
                 #dbUsageCard td.db-size { white-space: normal; flex-wrap: wrap; }
                 #dbUsageCard td.db-size .db-bar { flex: 1 0 100%; order: 3; width: auto; margin: 0; }
@@ -140,6 +164,10 @@
 <script>
     (function () {
         var sel = document.getElementById("uiLanguageSetting");
+        var startSel = document.getElementById("startPageSetting");
+        try { startSel.value = zxStore.get("startPage") || "auto"; } catch (e) {}
+        document.getElementById("installPhoneBtn").addEventListener("click", function () { if (window.ZxPwa) { ZxPwa.openInstallSheet(); } });
+        if (window.ZxPwa && ZxPwa.isStandalone()) { document.getElementById("installPhoneRow").hidden = true; }
         if (window.i18n) {
             i18n.languages.forEach(function (l) {
                 var o = document.createElement("option");
@@ -153,6 +181,7 @@
             form: "#settingsGenForm",
             id: "settings",
             onSave: function () {
+                try { if (startSel.value === "auto") { zxStore.remove("startPage"); } else { zxStore.set("startPage", startSel.value); } } catch (e) {}
                 var want = sel.value;
                 return new Promise(function (ok, fail) {
                     if (!window.i18n || i18n.lang === want) { ok(); return; }

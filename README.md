@@ -79,6 +79,7 @@ Dunree is based on Zoraxy v3.3.6 by tobychui and imuslab. It is an independent p
 - High availability: followers copy the configuration of a primary; central management of many nodes ("Fleet") with staged roll-out
 - REST API (`/api/v1`) with an OpenAPI description
 - Works offline (`-offline`); a `-doctor` check for a start that fails
+- Phone mode: a Home page, a bottom bar, and Dunree as an app on your home screen (Android and iPhone) to change a limit, turn a site on or off or apply an update from your phone, see [Use Dunree on your phone](docs/guides/use-on-your-phone.md)
 - Admin interface in English with machine-assisted translations (Chinese, German, Spanish, French, Japanese, Portuguese, Russian), light and dark theme
 
 ### Extending

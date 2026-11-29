@@ -559,6 +559,7 @@ func initAPIs(targetMux *http.ServeMux) {
 	targetMux.HandleFunc("/api/info/x", HandleDunreeInfo)
 	authRouter.HandleFunc("/api/info/geoip", HandleGeoIpLookup)
 	authRouter.HandleFunc("/api/info/ipcheck", HandleIpAccessCheck)
+	authRouter.HandleFunc("/api/info/myaddress", HandleMyAddress) //phone home: "this is your own address" (phonehome_api.go)
 	authRouter.HandleFunc("/api/geodb/updateStatus", HandleGeoDBUpdateStatus)
 	authRouter.HandleFunc("/api/geodb/updateNow", HandleGeoDBUpdateNow)
 	authRouter.HandleFunc("/api/geodb/autoUpdate", HandleGeoDBAutoUpdate)

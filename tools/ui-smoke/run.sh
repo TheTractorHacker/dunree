@@ -45,4 +45,15 @@ cat >"$tmp/conf/proxy/\"><img src=x onerror=window.__xss=1>.smoke-xss.example.co
 {"ProxyType":1,"RootOrMatchingDomain":"\"><img src=x onerror=window.__xss=1>.smoke-xss.example.com","MatchingDomainAlias":[],"ActiveOrigins":[{"OriginIpOrDomain":"127.0.0.1:9","Weight":1}],"InactiveOrigins":[],"AccessFilterUUID":"default"}
 EOF2
 start_dunree
-"$PY" "$here/smoke.py" --zrok-fake "$tmp/fakebin/zrok" --url "http://127.0.0.1:$PORT" "$@"
+# Two more throw-away instances for the app install scenario (pwa_smoke.py): one WITH authentication and the embedded files (not -dev), one with -webui_tls auto.
+extra_pids=""
+for spec in "auth:$((PORT+10)):" "tls:$((PORT+20)):-noauth -webui_tls auto"; do
+  name="${spec%%:*}"; rest="${spec#*:}"; port="${rest%%:*}"; flags="${rest#*:}"
+  mkdir -p "$tmp/$name/conf"; echo "seeded by run.sh" >"$tmp/$name/conf/existing-install.txt"
+  # shellcheck disable=SC2086
+  (cd "$tmp/$name" && exec "$tmp/dunree" $flags -default_inbound_port "$((port+1))" -port ":$port" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+  extra_pids="$extra_pids $!"
+done
+trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null || true; for p in $extra_pids; do kill "$p" 2>/dev/null || true; done; rm -rf "$tmp"' EXIT
+for _ in $(seq 60); do curl -fs "http://127.0.0.1:$((PORT+10))/login.html" >/dev/null && curl -fsk "https://127.0.0.1:$((PORT+20))/" >/dev/null && break; sleep 0.5; done
+"$PY" "$here/smoke.py" --pwa-auth-url "http://127.0.0.1:$((PORT+10))" --pwa-tls-url "https://127.0.0.1:$((PORT+20))" --zrok-fake "$tmp/fakebin/zrok" --url "http://127.0.0.1:$PORT" "$@"

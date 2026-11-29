@@ -18,6 +18,8 @@ paths. The binary itself holds no data, so updating = replacing the binary.
 
 ## A. In-app update (Linux, not in Docker, not from a .deb / .rpm)
 
+You can also apply an update from your phone: **Home** shows an "Update now" banner when a new version is ready (see [Use Dunree on your phone](use-on-your-phone.md)).
+
 ***System > Update***. It reads the signed releases of its release source, which is shown on the page: today
 `TheTractorHacker/zoraxy`, the repository of the fork that became Dunree, until a Dunree repository has releases
 (`-update_repo owner/name` changes it). Only Dunree releases count (program files named `dunree_<os>_<arch>` and a

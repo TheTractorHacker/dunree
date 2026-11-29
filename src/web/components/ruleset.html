@@ -126,7 +126,7 @@
     #rbPage .zx-tabpanel { min-width: 0; }
     #rbPage .rb-name { overflow-wrap: anywhere; }
     /* stacked (phone) layout: the rule cell is a full-width block, not a label/value row, so the name keeps its width */
-    @media (max-width: 480px) {
+    @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
         #rbPage td.rb-namecell { display: block; text-align: left; }
         #rbPage td.rb-namecell::before { display: block; margin-bottom: 2px; }
     }

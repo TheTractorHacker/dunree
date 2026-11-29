@@ -43,8 +43,8 @@ body.darkTheme #mainmenu .menugroup-header:hover { background-color: var(--zx-su
 #mainmenu .menugroup-items a.item.active:hover { background: var(--zx-primary-soft); }
 #mainmenu .menugroup-header:focus-visible,
 #mainmenu a.item:focus-visible { outline: 2px solid var(--zx-focus) !important; outline-offset: -2px; border-radius: var(--zx-radius-sm); }
-@media (max-width: 748px) {
-    #mainmenu .menugroup-header { min-height: 44px; }
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
+    #mainmenu .menugroup-header, #mainmenu .recent-section-header { min-height: 44px; }
     #mainmenu .menugroup-items a.item, #mainmenu > a.item { min-height: 44px; display: flex; align-items: center; }
 }
 

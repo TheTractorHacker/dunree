@@ -98,8 +98,10 @@ def topnav_ui(pg, ctx):
             vis = {r["id"] for r in m["rects"]}
             if w > 748 and not {"zxSearchBtn", "zxThemeBtn", "zxLangBtn"} <= vis:
                 fail("topnav", f"{w}px {theme}: search / theme / language not all visible: {sorted(vis)}")
-            if w <= 748 and not {"zxSearchBtn", "zxMoreBtn", "sidemenuBtn"} <= vis:
-                fail("topnav", f"{w}px {theme}: search / More / hamburger not all visible: {sorted(vis)}")
+            if w <= 748 and not {"zxSearchBtn", "zxMoreBtn"} <= vis:
+                fail("topnav", f"{w}px {theme}: search / More not all visible: {sorted(vis)}")
+            if w <= 748 and "sidemenuBtn" in vis:
+                fail("topnav", f"{w}px {theme}: the burger at the top is replaced by the bottom bar on a phone")
             if w <= 748 and ({"zxThemeBtn", "zxLangBtn"} & vis or any(r["pill"] for r in m["rects"])):
                 fail("topnav", f"{w}px {theme}: theme / language / pills must fold into the More menu on a phone")
             if "zxUserBtn" in vis:
@@ -385,16 +387,16 @@ def topnav_ui(pg, ctx):
     pg.wait_for_timeout(600)
     if ev("location.hash") != "#cert" or ev("document.querySelectorAll('.zx-menu').length") != 0:
         fail("topnav", f"a status entry in the More menu must open its page and close the menu (hash {ev('location.hash')})")
-    # the page menu (hamburger) keeps working and sits below the bar
-    pg.click("#sidemenuBtn")
+    # the page menu is the More sheet of the bottom bar on a phone: it opens from the bottom and stays inside the screen
+    pg.click("#zxBottomNav [data-key=more]")
     pg.wait_for_timeout(600)
-    t = ev("(() => { const n = document.querySelector('.toolbar').getBoundingClientRect(); return {top: n.top, shown: n.width > 0}; })()")
-    if not t["shown"] or t["top"] < 51:
-        fail("topnav", f"the hamburger menu is not shown below the bar: {t}")
-    if ev("document.getElementById('sidemenuBtn').getAttribute('aria-expanded')") != "true":
-        fail("topnav", "the hamburger button must report aria-expanded=true while the menu is open")
-    pg.screenshot(path=out("topnav-burger-390.png"), clip={"x": 0, "y": 0, "width": 390, "height": 400})
-    pg.click("#sidemenuBtn")
+    t = ev("(() => { const n = document.querySelector('.toolbar').getBoundingClientRect(); return {bottom: n.bottom, vh: innerHeight, shown: n.width > 0 && n.height > 0}; })()")
+    if not t["shown"] or t["bottom"] > t["vh"] + 1:
+        fail("topnav", f"the More sheet is not shown inside the screen: {t}")
+    if ev("document.querySelector('#zxBottomNav [data-key=more]').getAttribute('aria-expanded')") != "true":
+        fail("topnav", "the More button must report aria-expanded=true while the sheet is open")
+    pg.screenshot(path=out("topnav-more-sheet-390.png"), clip={"x": 0, "y": 0, "width": 390, "height": 400})
+    pg.click(".zx-more-head__close")
     pg.wait_for_timeout(500)
     pg.unroute_all()
 

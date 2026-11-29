@@ -3,8 +3,8 @@
   "language": "French",
   "reviewed": false,
   "author": "machine-assisted (Claude)",
-  "coverage": 8.7,
-  "coreCoverage": 15.8
+  "coverage": 8.4,
+  "coreCoverage": 15.7
  },
  "strings": {
   "\"Add Redirection Rule\"": "« Ajouter une règle de redirection »",

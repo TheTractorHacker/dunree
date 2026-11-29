@@ -3,8 +3,8 @@
   "language": "Russian",
   "reviewed": false,
   "author": "machine-assisted (Claude)",
-  "coverage": 9.0,
-  "coreCoverage": 16.7
+  "coverage": 8.8,
+  "coreCoverage": 16.6
  },
  "strings": {
   "\"Add Redirection Rule\"": "«Добавить правило перенаправления»",

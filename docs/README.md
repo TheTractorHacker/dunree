@@ -10,7 +10,8 @@ Dunree is a reverse proxy and web gateway, published by Foley IT under AGPL-3.0 
 | [Running under systemd](deploy/README.md) | The reference service unit ([dunree.service](deploy/dunree.service)) and what each line is for |
 | [Windows](deploy/windows.md), [macOS](deploy/macos.md) | The Windows service and the launchd job; the files are in [packaging/](../packaging/README.md) |
 | [Uptime Monitor history](guides/uptime-history.md) | History kept across restarts, retention, size, sites that are gone |
-| [Updating](guides/updating.md) | The updater in the admin interface, manual update, rollback |
+| [Updating](guides/updating.md) | The updater in the admin interface, manual update, rollback (also from your phone) |
+| [Use Dunree on your phone](guides/use-on-your-phone.md) | Phone home, the bottom bar, adding Dunree to your home screen (Android and iPhone), why a shortcut is all you get on some addresses, what is stored on the phone |
 | [Docker](../docker/README.md) | Building and running the container image |
 | [What is in sys.db](db-growth.md) | What the database holds, what makes it grow, how to compact it |
 
@@ -57,6 +58,7 @@ Dunree is a reverse proxy and web gateway, published by Foley IT under AGPL-3.0 
 
 | Document | What it covers |
 |---|---|
+| [Phone mode design notes](ux/phone.md) | The phone layout, the bottom bar, the service worker rules, decisions |
 | [Screenshots](img/screenshots/README.md) | Pictures of the admin interface with captions: first start, Status, sites and the site editor, certificates, the security pages, statistics, uptime, add-ons, Fleet, error pages, About. Made from demo data by `tools/screenshots/run.sh` |
 | [User-visible changes](ux/changes.md) | Every change of the interface and of behaviour, with known limits. The section "Dunree rebrand" lists what was renamed and what was kept. |
 | [Design v2](ux/design-v2.md) | The design rules of the interface |

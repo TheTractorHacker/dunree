@@ -88,11 +88,24 @@
         ] }
     ];
 
+    // Home (the phone page) sits above the groups: it is not part of a group, but it breadcrumbs and searches as "Overview > Home"
+    var TOP = [{ tag: "home", label: N_("Home"), icon: "home", kw: "phone start summary sites blocked update install" }];
+
+    // The five places of the bottom bar (phones). "More" opens the whole menu as a sheet.
+    var BOTTOM = [
+        { key: "home", tag: "home", label: N_("Home"), icon: "home" },
+        { key: "sites", tag: "httprp", label: N_("Sites"), icon: "sitemap" },
+        { key: "blocked", tag: "stats", label: N_("Blocked"), icon: "ban", action: "blocked" },
+        { key: "security", tag: "secoverview", label: N_("Security"), icon: "shield alternate" },
+        { key: "more", label: N_("More"), icon: "bars", action: "more" }
+    ];
+
     var devMode = false;      // set by the /api/info/x answer
     var byTag = {};
 
     function index() {
         byTag = {};
+        TOP.forEach(function (it) { byTag[it.tag] = { group: NAV[0], item: it }; });
         NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.tag) { byTag[it.tag] = { group: g, item: it }; } }); });
     }
     index();
@@ -111,7 +124,7 @@
     function render() {
         var host = document.getElementById("navTree");
         if (!host) { return; }
-        var html = "";
+        var html = TOP.map(function (it) { return itemHtml(NAV[0], it); }).join("");
         NAV.forEach(function (g) {
             var items = g.items.map(function (it) { return itemHtml(g, it); }).join("");
             if (!items) { return; }
@@ -166,6 +179,7 @@
         }
         var html = crumbsHtml(list);
         var s = ensureStrip();
+        if (tag === "home") { s.hidden = true; return; }   // the phone page has its own big headings
         var slot = document.querySelector("#" + tag + " [data-zx-crumbs]");   // a page that renders its own page header
         if (slot) {
             slot.classList.add("zx-crumbs");
@@ -185,6 +199,8 @@
             $("#mainmenu a.item[aria-current]").removeAttr("aria-current");
             $(btn).attr("aria-current", "page");
             updateCrumbs(tag, $(btn));
+            markBottom(tag);
+            setTimeout(function () { markBottom(tag); }, 150);
             document.dispatchEvent(new CustomEvent("zx:tabopen", { detail: { tag: tag } }));
         } catch (e) { console.error("ZxNav.onOpen", e); }
     }
@@ -250,17 +266,134 @@
         document.querySelectorAll("#navTree .nav-dev").forEach(function (a) { a.style.display = devMode ? "" : "none"; });
     }
 
+
+    /* ---------------------------------------------------------------- phone: bottom bar and the More sheet */
+    var PHONE_MQ = "(max-width: 748px), (max-height: 500px) and (pointer: coarse)";
+    function isPhone() { try { return window.matchMedia(PHONE_MQ).matches; } catch (e) { return window.innerWidth < 750; } }
+    window.zxIsPhone = isPhone;
+
+    function tr(s) { return typeof window.t === "function" ? window.t(s) : s; }
+    function renderBottom() {
+        var host = document.getElementById("zxBottomNav");
+        if (!host) { return; }
+        host.innerHTML = BOTTOM.map(function (b) {
+            return "<button type=\"button\" class=\"zx-bottomnav__item\" data-key=\"" + esc(b.key) + "\"" + (b.tag ? " data-tag=\"" + esc(b.tag) + "\"" : "") + (b.action === "more" ? " aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"mainmenu\"" : "") + ">" +
+                "<i class=\"" + esc(b.icon) + " icon\" aria-hidden=\"true\"></i><span class=\"zx-bottomnav__label\">" + esc(b.label) + "</span>" +
+                (b.key === "home" || b.key === "blocked" ? "<span class=\"zx-bottomnav__badge\" hidden></span>" : "") + "</button>";
+        }).join("");
+        host.addEventListener("click", function (e) {
+            var b = e.target.closest && e.target.closest(".zx-bottomnav__item");
+            if (!b) { return; }
+            var key = b.getAttribute("data-key");
+            if (key === "more") { toggleMore(); return; }
+            closeMore();
+            if (key === "blocked") {
+                if (typeof window.statsOpenBlocked === "function") { window.statsOpenBlocked({}); } else if (typeof window.openTabById === "function") { window.openTabById("stats"); }
+                setTimeout(function () { markBottom("stats"); }, 120);
+                return;
+            }
+            if (typeof window.openTabById === "function") { window.openTabById(b.getAttribute("data-tag")); }
+        });
+        markBottom(currentTab);
+    }
+    var currentTab = "";
+    // Which bottom item is "here": the page's own item, Blocked while the Statistics page shows its Blocked tab, otherwise More.
+    function markBottom(tag) {
+        currentTab = tag || currentTab;
+        var host = document.getElementById("zxBottomNav");
+        if (!host) { return; }
+        var key = "more";
+        if (currentTab === "home") { key = "home"; }
+        else if (currentTab === "httprp") { key = "sites"; }
+        else if (currentTab === "secoverview") { key = "security"; }
+        else if (currentTab === "stats") { key = document.getElementById("sBlocked") && window.getComputedStyle(document.getElementById("sBlocked")).display !== "none" ? "blocked" : "more"; }
+        Array.prototype.forEach.call(host.querySelectorAll(".zx-bottomnav__item"), function (n) {
+            if (n.getAttribute("data-key") === key) { n.setAttribute("aria-current", "page"); } else { n.removeAttribute("aria-current"); }
+        });
+    }
+    // the update dot on Home (set by the phone home) and the new-blocked dot are plain attributes of the bar
+    function setBadge(key, on) {
+        var n = document.querySelector("#zxBottomNav [data-key=\"" + key + "\"] .zx-bottomnav__badge");
+        if (n) { n.hidden = !on; }
+    }
+
+    var moreReturn = null;
+    function openMore() {
+        if (!isPhone()) { return; }
+        ensureMoreChrome();
+        moreReturn = document.activeElement;
+        document.body.classList.add("zx-more-open");
+        var b = document.querySelector("#zxBottomNav [data-key=\"more\"]");
+        if (b) { b.setAttribute("aria-expanded", "true"); }
+        var tb = document.querySelector(".toolbar");
+        if (tb) { tb.setAttribute("role", "dialog"); tb.setAttribute("aria-modal", "true"); tb.setAttribute("aria-label", tr("More")); tb.scrollTop = 0; }
+        if (window.ZxUI && ZxUI.sheetBack && !openMore.tok) { openMore.tok = ZxUI.sheetBack.push(function () { closeMore(true); }); }
+        var f = document.querySelector(".zx-more-head__close"); if (f) { f.focus({ preventScroll: true }); }
+    }
+    function closeMore(fromBack) {
+        if (!document.body.classList.contains("zx-more-open")) { return; }
+        document.body.classList.remove("zx-more-open");
+        var b = document.querySelector("#zxBottomNav [data-key=\"more\"]");
+        if (b) { b.setAttribute("aria-expanded", "false"); }
+        if (openMore.tok) { var tk = openMore.tok; openMore.tok = null; if (!fromBack) { ZxUI.sheetBack.release(tk); } }
+        if (moreReturn && moreReturn.focus && document.contains(moreReturn)) { try { moreReturn.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    }
+    function toggleMore() { if (document.body.classList.contains("zx-more-open")) { closeMore(); } else { openMore(); } }
+    // grab handle, title, close button and the scrim: made once, shown by ui/phonenav.css on a phone only
+    function ensureMoreChrome() {
+        var tb = document.querySelector(".toolbar");
+        if (!tb || document.querySelector(".zx-more-head")) { return; }
+        var head = document.createElement("div");
+        head.className = "zx-more-head";
+        head.innerHTML = "<span class=\"zx-more-head__title\">" + esc(tr("More")) + "</span><button type=\"button\" class=\"zx-more-head__close\" aria-label=\"" + esc(tr("Close")) + "\"><i class=\"times icon\" aria-hidden=\"true\"></i></button>";
+        tb.insertBefore(head, tb.firstChild);
+        head.querySelector("button").addEventListener("click", function () { closeMore(); });
+        var scrim = document.createElement("div");
+        scrim.className = "zx-more-scrim";
+        scrim.addEventListener("click", function () { closeMore(); });
+        document.body.appendChild(scrim);
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.body.classList.contains("zx-more-open") && !document.querySelector(".zx-drawer-backdrop, .zx-dialog-backdrop")) { e.preventDefault(); closeMore(); } });
+    }
+    // bar steps aside while the on-screen keyboard is open (the visible height shrinks by more than 150px while a field has focus) and while the site editor covers the screen
+    function initBarVisibility() {
+        function field() { var a = document.activeElement; return !!a && /^(input|textarea|select)$/i.test(a.tagName) && a.type !== "checkbox" && a.type !== "radio" && a.type !== "button"; }
+        function update() {
+            var vv = window.visualViewport, kb = !!vv && field() && (window.innerHeight - vv.height) > 150;
+            var editor = document.getElementById("httprpEditModalWrapper");
+            var editing = !!editor && editor.offsetParent !== null && isPhone();
+            document.body.classList.toggle("zx-nav-hidden", kb || editing);
+        }
+        if (window.visualViewport) { window.visualViewport.addEventListener("resize", update); }
+        document.addEventListener("focusin", update); document.addEventListener("focusout", function () { setTimeout(update, 50); });
+        document.addEventListener("zx:tabopen", update);
+        window.addEventListener("resize", function () { if (!isPhone()) { closeMore(); } update(); });
+        new MutationObserver(update).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["style", "class"] });
+        update();
+    }
+    if (window.jQuery) {
+        jQuery(function () {
+            renderBottom();
+            ensureMoreChrome();
+            initBarVisibility();
+            // a page picked in the sheet closes it (openTabById also hides the old drawer)
+            document.addEventListener("click", function (e) { if (document.body.classList.contains("zx-more-open") && e.target.closest && e.target.closest(".toolbar a.item[tag]")) { closeMore(); } });
+            document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".sTabs button")) { setTimeout(function () { markBottom("stats"); }, 60); } });
+        });
+    }
+
     window.ZxNav = {
         NAV: NAV,
         find: function (tag) { return byTag[tag] || null; },
         crumbsFor: crumbsFor,
         pages: function () {
             var out = [];
+            TOP.forEach(function (it) { out.push({ tag: it.tag, label: it.label, group: NAV[0].label, groupId: NAV[0].id, icon: it.icon, kw: it.kw || "" }); });
             NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.tag && !it.href && !(it.dev && !devMode)) { out.push({ tag: it.tag, label: it.label, group: g.label, groupId: g.id, icon: it.icon, kw: it.kw || "" }); } }); });
             return out;
         },
         groupIds: function () { return NAV.map(function (g) { return g.id; }); },
         onOpen: onOpen,
+        openMore: openMore, closeMore: closeMore, markBottom: markBottom, setBadge: setBadge, isPhone: isPhone,
         syncAria: syncAria,
         isDev: function () { return devMode; }
     };

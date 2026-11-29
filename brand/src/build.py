@@ -155,6 +155,15 @@ def app_icon(rx=14, k=0.66, lift=1.0, tile=BLUE, fg=WHITE):
                + path(MARK, fg, f' transform="translate({n(t)} {n(t - lift)}) scale({k})"'))
 
 
+def maskable(k=0.56):
+    """Full-bleed blue square for Android maskable icons: no rounded corners, no transparency.
+    The white mark is 56% of the width, centred (its box is 64 wide, the body 56), inside the 80% safe circle."""
+    t = 32 - 32 * k
+    return svg("0 0 64 64",
+               f'<rect width="64" height="64" fill="{BLUE}"/>'
+               + path(MARK, WHITE, f' transform="translate({n(t)} {n(t)}) scale({k})"'))
+
+
 def favicon():
     return svg("0 0 16 16", f'<rect width="16" height="16" rx="3" fill="{BLUE}"/>' + path(TILE16_MARK, WHITE))
 
@@ -187,6 +196,7 @@ SVGS = {
     "dunree-lockup-stacked.svg": lambda: stacked(BLUE, INK),
     "dunree-lockup-stacked-dark.svg": lambda: stacked(BLUE_DARK, PAPER),
     "dunree-app-icon.svg": lambda: app_icon(),
+    "dunree-maskable-512.svg": lambda: maskable(),
     "favicon.svg": favicon,
     "social-card.svg": social_card,
 }
@@ -198,6 +208,8 @@ PNGS = {
     "dunree-mark-64.png": ("dunree-mark.svg", 64, 64),
     "dunree-app-icon-512.png": ("dunree-app-icon.svg", 512, 512),
     "dunree-app-icon-192.png": ("dunree-app-icon.svg", 192, 192),
+    "dunree-maskable-512.png": ("dunree-maskable-512.svg", 512, 512),
+    "dunree-maskable-192.png": ("dunree-maskable-512.svg", 192, 192),
     "favicon-48.png": ("favicon.svg", 48, 48),
     "favicon-32.png": ("favicon.svg", 32, 32),
     "favicon-16.png": ("favicon.svg", 16, 16),
@@ -223,7 +235,7 @@ def render_pngs():
             page.screenshot(path=str(dest), omit_background=not opaque, clip={"x": 0, "y": 0, "width": w, "height": h})
 
         for name, (src, w, h) in PNGS.items():
-            shot((OUT / src).read_text(), w, h, OUT / name, opaque=name.startswith("social"))
+            shot((OUT / src).read_text(), w, h, OUT / name, opaque=name.startswith(("social", "dunree-maskable")))
         # iOS masks the corners itself and does not want transparency: full-bleed square.
         shot(app_icon(rx=0, k=0.62, lift=1.0), 180, 180, OUT / "apple-touch-icon-180.png", opaque=True)
         b.close()

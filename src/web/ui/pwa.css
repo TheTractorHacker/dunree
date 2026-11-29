@@ -1,0 +1,41 @@
+/*
+    Phone mode: safe areas, the install card, the "new version" banner.
+    Safe-area variables are always on and harmless on a desktop (they are 0 there). Test hook: set --zx-safe-* on :root.
+*/
+:root {
+    --zx-safe-top: env(safe-area-inset-top, 0px);
+    --zx-safe-right: env(safe-area-inset-right, 0px);
+    --zx-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --zx-safe-left: env(safe-area-inset-left, 0px);
+    --zx-bottomnav-h: 0px;   /* phonenav.css sets 56px on a phone */
+}
+/* text size follows the system font scale */
+html { -webkit-text-size-adjust: auto; text-size-adjust: auto; }
+
+/* ---------------------------------------------------------------- install card */
+.zx-pwa-card { background: var(--zx-surface); color: var(--zx-text); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); padding: var(--zx-space-4); margin: 0 0 var(--zx-space-4); }
+.zx-pwa-card__title { margin: 0 0 var(--zx-space-2); font-size: var(--zx-fs-lg); line-height: 1.25; }
+.zx-pwa-card__text { margin: 0 0 var(--zx-space-3); color: var(--zx-text); overflow-wrap: anywhere; }
+.zx-pwa-card__link { display: inline-flex; align-items: center; min-height: 44px; color: var(--zx-link); text-decoration: underline; text-underline-offset: 2px; }
+.zx-pwa-card__actions { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); }
+.zx-pwa-card__actions .zx-btn { min-height: 44px; }
+.zx-pwa-steps { list-style: none; margin: 0 0 var(--zx-space-3); padding: 0; display: grid; gap: var(--zx-space-2); }
+.zx-pwa-steps__item { display: flex; gap: var(--zx-space-3); align-items: flex-start; }
+.zx-pwa-steps__n { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); font-weight: 700; }
+.zx-pwa-steps__t { padding-top: 3px; overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------- "a new version is ready" */
+.zx-pwa-update {
+    position: fixed; z-index: var(--zx-z-toast, 1000); left: calc(var(--zx-safe-left) + 12px); right: calc(var(--zx-safe-right) + 12px);
+    bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom) + 12px);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--zx-space-2) var(--zx-space-3);
+    max-width: 36rem; margin: 0 auto; padding: var(--zx-space-3) var(--zx-space-4);
+    background: var(--zx-surface); color: var(--zx-text); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-3);
+}
+.zx-pwa-update__text { flex: 1 1 14rem; min-width: 0; font-weight: 600; }
+.zx-pwa-update__actions { display: flex; gap: var(--zx-space-2); }
+.zx-pwa-update .zx-btn { min-height: 44px; }
+
+/* standalone window: there is no browser bar, so nothing here hints at "open in the browser" */
+@media (display-mode: standalone) { .zx-only-browser { display: none !important; } }
+html:not(.zx-standalone) .zx-only-standalone { display: none !important; }

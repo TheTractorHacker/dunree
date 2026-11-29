@@ -472,7 +472,7 @@ input.zx-check::before, .zx-check > input[type="checkbox"]::before { content: ""
 .zx-table .zx-num { text-align: right; font-variant-numeric: tabular-nums; }
 .zx-row-actions { display: inline-flex; gap: var(--zx-space-1); justify-content: flex-end; }
 .zx-table td.zx-actions, .zx-table th.zx-actions { text-align: right; white-space: nowrap; width: 1%; }
-@media (max-width: 480px) {
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
     .zx-table-wrap { border: 0; background: transparent; max-height: none; }
     .zx-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .zx-table, .zx-table tbody, .zx-table tr, .zx-table td { display: block; width: 100%; }
@@ -495,6 +495,18 @@ input.zx-check::before, .zx-check > input[type="checkbox"]::before { content: ""
     .zx-table thead:has(th.zx-selcol) th:not(.zx-selcol) { display: none; }
     .zx-table thead th.zx-selcol { position: static; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 13px; border: 0; background: transparent; text-transform: none; letter-spacing: 0; }
     .zx-selcol__label { display: inline-flex; align-items: center; align-self: stretch; margin: 0; font-size: var(--zx-fs-sm); font-weight: 700; color: var(--zx-text-muted); cursor: pointer; }
+}
+/* older Fomantic tables, marked by script/tablecards.js: the same cards, from the column headings */
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
+    table.zx-cards, table.zx-cards tbody, table.zx-cards tr, table.zx-cards td { display: block; width: 100% !important; max-width: 100%; box-sizing: border-box; }
+    table.zx-cards { overflow: visible; border: 0; background: transparent; }
+    table.zx-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    table.zx-cards tr { margin: 0 0 var(--zx-space-3); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); background: var(--zx-surface); overflow: hidden; }
+    table.zx-cards td { display: flex; justify-content: space-between; align-items: center; gap: var(--zx-space-3); text-align: right; padding: 8px 12px; border: 0; overflow-wrap: anywhere; min-width: 0; }
+    table.zx-cards td[data-label]::before { content: attr(data-label); flex: 0 0 38%; text-align: left; font-size: var(--zx-fs-xs); color: var(--zx-text-muted); }
+    table.zx-cards td:empty { display: none; }
+    table.zx-cards td > * { min-width: 0; max-width: 100%; }
+    table.zx-cards td .ui.button, table.zx-cards td button, table.zx-cards td a.button { min-height: 44px; }
 }
 
 /* ===================================================================================== tabs / segmented control */
@@ -764,7 +776,7 @@ body.darkTheme .zx-field select, body.darkTheme .zx-field .ui.selection.dropdown
 .zx-card__body > .zx-table-wrap { width: 100%; }
 /* tabs: the active tab is scrolled into view by ZxUI.tabs; keep room at the edges */
 .zx-tabs { scroll-padding: 0 var(--zx-space-6, 32px); }
-@media (max-width: 480px) {
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
     .zx-table tr:has(> td.zx-empty-cell) { border: 0; background: transparent; margin: 0; box-shadow: none; }
     .zx-card .zx-table tbody tr { border-left: 0; border-right: 0; border-radius: 0; box-shadow: none; }
     .zx-page-header__actions { max-width: 100%; margin-left: auto; }
@@ -775,7 +787,7 @@ body.darkTheme .zx-field select, body.darkTheme .zx-field .ui.selection.dropdown
     .zx-btn--icon { min-width: var(--zx-touch); }
 }
 /* a cell with several mono lines (addresses): one per line on phones, never wrapped mid-address */
-@media (max-width: 480px) {
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
     .zx-table td:has(> div.zx-mono) { flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
     .zx-table td > div.zx-mono { display: block; max-width: 100%; overflow-wrap: anywhere; }
 }

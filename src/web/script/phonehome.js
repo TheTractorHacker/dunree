@@ -1,0 +1,619 @@
+/*
+    Phone home (window.ZxPhoneHome): the page for a phone. Markup: components/phonehome.html. Styles: ui/phonehome.css.
+
+    What it does, in order on the screen: how things are (sites up / down, blocked today, certificates), an update banner,
+    the sites with an on/off switch and a quick rate limit, the last blocked visitors with Block / Allow, and the install card.
+    Everything uses endpoints that already exist; nothing is stored on the phone. Data is kept in memory only (when the
+    connection drops the last data stays on screen, greyed, with "Can't reach Dunree. Check your VPN.").
+
+      GET  /api/stats/glance, /api/proxy/list?type=host|root, /api/blocked/list, /api/blocked/summary (labels),
+           /api/updater/badge, /api/updater/info, /api/auth/role, /api/info/myaddress
+      POST /api/proxy/toggle {ep, enable}, /api/proxy/edit {rootname, rate, ratenum, rateburst, ratedry} (a partial update),
+           /api/blocked/fix + /api/blocked/undo, /api/blacklist/ip/add + remove, /api/updater/start
+
+    Refresh every 30 s while the page is visible (paused when hidden). Viewer (read-only) accounts see the same page with
+    every control switched off and the text "Your account is read-only."
+*/
+(function () {
+    "use strict";
+    if (window.ZxPhoneHome) { return; }
+    function t(s) { return typeof window.t === "function" ? window.t(s) : s; }
+    function tf(s) { var a = Array.prototype.slice.call(arguments, 1); return t(s).replace(/\{(\d+)\}/g, function (m, n) { return a[+n] !== undefined ? a[+n] : m; }); }
+    function N_(s) { return s; }
+    var $ = window.jQuery;
+    var POLL_MS = 30000;
+    var MAX_RATE = 1000000;
+
+    var S = {
+        root: null, sites: [], rootSite: null, glance: null, blocked: [], reasons: {}, role: "admin", me: { ip: "", direct: "" },
+        update: null, updateInfo: null, loaded: false, offline: false, filter: "", problemsOnly: false, busyToggle: {}, explain: {}, timer: null, loading: false, wake: null
+    };
+
+    /* ---------------------------------------------------------------- small helpers */
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (text !== undefined) { n.textContent = text; } return n; }
+    function btn(label, cls, onClick) { var b = el("button", cls || "zx-btn zx-btn--secondary", label); b.type = "button"; if (onClick) { b.addEventListener("click", onClick); } return b; }
+    function isViewer() { return S.role === "viewer"; }
+    function toast(msg, type, opts) { if (window.ZxUI && ZxUI.toast) { return ZxUI.toast(msg, $.extend({ type: type || "info" }, opts || {})); } return null; }
+    function errText(xhr) {
+        var j = xhr && xhr.responseJSON;
+        if (j && j.error) { return j.error; }
+        if (xhr && xhr.status === 403) { return t("Your account is read-only."); }
+        return tf("Request failed (HTTP {0})", xhr && xhr.status ? xhr.status : 0);
+    }
+    function ago(sec) {
+        var d = Math.max(0, Math.floor(Date.now() / 1000) - sec);
+        if (d < 60) { return t("just now"); }
+        if (d < 3600) { return tf("{0} min ago", Math.floor(d / 60)); }
+        if (d < 86400) { return tf("{0} h ago", Math.floor(d / 3600)); }
+        return tf("{0} d ago", Math.floor(d / 86400));
+    }
+    function hexOf(s) { return Array.prototype.map.call(new TextEncoder().encode(s), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+    function isPrivateIP(ip) {
+        if (!ip) { return false; }
+        if (ip.indexOf(":") >= 0) { var l = ip.toLowerCase(); return l === "::1" || l.indexOf("fc") === 0 || l.indexOf("fd") === 0 || l.indexOf("fe80") === 0; }
+        var p = ip.split(".").map(Number);
+        if (p.length !== 4) { return false; }
+        return p[0] === 10 || p[0] === 127 || (p[0] === 192 && p[1] === 168) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 100 && p[1] >= 64 && p[1] <= 127) || (p[0] === 169 && p[1] === 254);
+    }
+    var root, refs = {};
+
+    /* ---------------------------------------------------------------- sheets (the kit drawer is a bottom sheet on a phone) */
+    function sheet(title, build) {
+        var drw = ZxUI.drawer({ title: title });
+        drw.el.classList.add("ph-sheet");
+        build(drw);
+        return drw;
+    }
+    // A question in a bottom sheet. Resolves true only for the confirm button.
+    function confirmSheet(o) {
+        return new Promise(function (resolve) {
+            var done = false;
+            var drw = ZxUI.drawer({ title: o.title, onClose: function () { if (!done) { done = true; resolve(false); } } });
+            drw.el.classList.add("ph-sheet", "ph-sheet--confirm");
+            drw.body.appendChild(el("p", "ph-sheet__text", o.message));
+            if (o.extra) { drw.body.appendChild(o.extra); }
+            var cancel = btn(o.cancelLabel || t("Cancel"), "zx-btn zx-btn--secondary ph-big", function () { done = true; drw.close(); resolve(false); });
+            var ok = btn(o.confirmLabel, "zx-btn " + (o.danger ? "zx-btn--danger" : "zx-btn--primary") + " ph-big", function () { done = true; drw.close(); resolve(true); });
+            drw.foot.appendChild(cancel); drw.foot.appendChild(ok);
+            (o.danger ? cancel : ok).focus();
+        });
+    }
+
+    /* ---------------------------------------------------------------- data */
+    function getJSON(url) { return $.ajax({ url: url, dataType: "json", cache: false, timeout: 15000 }); }
+    function matchUp(name, host) { return name === host || name.indexOf(host + " (upstream") === 0; }
+    function siteState(s) {
+        if (s.Disabled) { return "off"; }
+        var ups = (S.glance && S.glance.Upstreams) || [];
+        var mine = ups.filter(function (u) { return matchUp(u.Name || "", s.RootOrMatchingDomain); });
+        if (mine.length && mine.every(function (u) { return !u.Online; })) { return "down"; }
+        if (mine.length && mine.some(function (u) { return !u.Online; })) { return "partial"; }
+        return mine.length ? "up" : "on";
+    }
+    var STATE_TEXT = { up: N_("Up"), down: N_("Down"), off: N_("Off"), on: N_("On"), partial: N_("Partly down") };
+
+    function loadAll() {
+        if (S.loading) { return; }
+        S.loading = true;
+        var calls = {
+            glance: getJSON("/api/stats/glance"),
+            sites: getJSON("/api/proxy/list?type=host"),
+            blocked: getJSON("/api/blocked/list?since=24&limit=5")
+        };
+        var rootCall = getJSON("/api/proxy/list?type=root").then(function (r) { return r; }, function () { return null; });
+        $.when(calls.glance, calls.sites, calls.blocked).done(function (g, s, b) {
+            S.glance = g[0]; S.sites = Array.isArray(s[0]) ? s[0] : []; S.blocked = (b[0] && b[0].items) || [];
+            S.offline = false; S.loaded = true;
+            rootCall.then(function (r) { S.rootSite = r && r.RootOrMatchingDomain !== undefined ? r : null; render(); });
+            render();
+            loadReasons();
+            resolveAllowOffers();
+        }).fail(function () {
+            S.offline = true; render();
+        }).always(function () { S.loading = false; });
+        loadUpdate();
+    }
+    function loadReasons() {
+        if (Object.keys(S.reasons).length) { return; }
+        getJSON("/api/blocked/summary?since=24").done(function (s) {
+            ((s && s.reasonInfo) || []).forEach(function (r) { S.reasons[r.key] = r.label; });
+            renderBlocked();
+        });
+    }
+    function loadUpdate() {
+        getJSON("/api/updater/badge").done(function (b) {
+            var stored = null;
+            try { stored = JSON.parse(zxStore.get("dunree.topbar.update") || "null"); } catch (e) { stored = null; }
+            if (b && b.update_available) { S.update = { latest: b.latest || "", current: b.current || "" }; }
+            else if (stored && stored.available && stored.latest && (!b || !b.current || stored.latest !== b.current)) { S.update = { latest: stored.latest, current: (b && b.current) || stored.host || "" }; }
+            else { S.update = null; }
+            renderUpdate();
+        });
+    }
+
+    /* ---------------------------------------------------------------- health strip */
+    function renderHealth() {
+        var box = refs.health; box.innerHTML = "";
+        if (!S.loaded) { var sk = el("div", "ph-skel"); sk.appendChild(el("span", "zx-skeleton zx-skeleton--title")); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); box.appendChild(sk); return; }
+        var on = S.sites.filter(function (s) { return !s.Disabled; });
+        var down = on.filter(function (s) { return siteState(s) === "down" || siteState(s) === "partial"; });
+        var up = on.length - down.length;
+        function tile(num, label, tone, onClick, id) {
+            var b = el("button", "ph-tile ph-tile--" + tone); b.type = "button"; if (id) { b.id = id; }
+            b.appendChild(el("span", "ph-tile__num", String(num))); b.appendChild(el("span", "ph-tile__label", label));
+            b.addEventListener("click", onClick); return b;
+        }
+        var row = el("div", "ph-tiles");
+        row.appendChild(tile(up, up === 1 ? t("site up") : t("sites up"), "ok", function () { S.problemsOnly = false; renderSites(); scrollTo(refs.sitesHead); }, "phTileUp"));
+        row.appendChild(tile(down.length, t("down"), down.length ? "bad" : "mute", function () { S.problemsOnly = true; renderSites(); scrollTo(refs.sitesHead); }, "phTileDown"));
+        row.appendChild(tile((S.glance && S.glance.BlockedToday) || 0, t("blocked today"), "info", function () { scrollTo(refs.blockedHead); }, "phTileBlocked"));
+        box.appendChild(row);
+        var sum = el("p", "ph-health__sum");
+        sum.id = "phSummary";
+        sum.textContent = down.length ? tf("{0} sites up, {1} down", up, down.length) : (on.length ? tf("All {0} sites are up", on.length) : t("No sites are turned on"));
+        box.appendChild(sum);
+        var chips = el("div", "ph-chips");
+        var certs = (S.glance && S.glance.CertsExpiring) || [];
+        if (certs.length) { chips.appendChild(chip("warn", certs.length === 1 ? tf("1 certificate expires soon: {0}", certs[0].Name) : tf("{0} certificates expire soon", certs.length))); }
+        if (chips.children.length) { box.appendChild(chips); }
+        getJSON("/api/proxy/status").done(function (p) {
+            if (p && p.Running === false) { chips.appendChild(chip("bad", t("The proxy is not running"))); if (!chips.parentNode) { box.appendChild(chips); } }
+        });
+    }
+    function chip(tone, text) { var c = el("span", "ph-chip ph-chip--" + tone, text); return c; }
+    function scrollTo(node) { if (node && node.scrollIntoView) { node.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); } }
+
+    /* ---------------------------------------------------------------- update banner and sheet */
+    function renderUpdate() {
+        var box = refs.update; box.innerHTML = "";
+        if (isViewer() || !S.update) { box.hidden = true; return; }
+        box.hidden = false;
+        var main = el("div", "ph-update__main");
+        main.appendChild(el("b", "ph-update__title", tf("Dunree {0} is available", S.update.latest.replace(/^v/, ""))));
+        main.appendChild(el("span", "ph-update__sub", t("A new version is ready to install.")));
+        box.appendChild(main);
+        var act = el("div", "ph-update__act");
+        var go = btn(t("Update now"), "zx-btn zx-btn--primary ph-big", openUpdateSheet); go.id = "phUpdateNow";
+        var chk = btn(t("Check again"), "zx-btn zx-btn--ghost", function () {
+            chk.disabled = true;
+            getJSON("/api/updater/check?force=true").always(function () { chk.disabled = false; loadUpdate(); });
+        });
+        act.appendChild(go); act.appendChild(chk); box.appendChild(act);
+    }
+
+    function openUpdateSheet() {
+        var drw = ZxUI.drawer({ title: t("Update Dunree") });
+        drw.el.classList.add("ph-sheet", "ph-sheet--full");
+        var body = drw.body, foot = drw.foot;
+        var stopSk = ZxUI.skeleton(body, { lines: 4, title: true });
+        getJSON("/api/updater/info").done(function (info) {
+            stopSk();
+            if (!drw.isOpen()) { return; }
+            var pre = info.preflight || {}, cur = (info.current && (info.current.version || info.current.tag)) || S.update.current || "";
+            var facts = el("dl", "ph-facts");
+            function fact(k, v) { facts.appendChild(el("dt", "", k)); facts.appendChild(el("dd", "", v)); }
+            fact(t("Running now"), String(cur || "-"));
+            fact(t("New version"), (S.update && S.update.latest) || "-");
+            body.appendChild(facts);
+            var link = el("a", "ph-link", t("Read the release notes")); link.href = "#updater"; link.addEventListener("click", function () { drw.close(); openTabById("updater"); });
+            body.appendChild(link);
+            var blocked = pre.app_blocked || pre.AppBlocked || "";
+            if (blocked) {
+                var c = el("div", "zx-callout zx-callout--warn"); var cb = el("div", "zx-callout__body", String(blocked)); c.appendChild(cb); body.appendChild(c);
+            }
+            var bk = el("label", "ph-switchrow");
+            var cb2 = el("input", "zx-switch"); cb2.type = "checkbox"; cb2.id = "phBackup"; cb2.checked = !info.settings || info.settings.backup_first !== false;
+            var tx = el("span", "ph-switchrow__t"); tx.appendChild(el("b", "", t("Back up first"))); tx.appendChild(el("span", "", t("Saves your settings before the update, so you can go back.")));
+            bk.appendChild(tx); bk.appendChild(cb2); body.appendChild(bk);
+            var go = btn(t("Update now"), "zx-btn zx-btn--primary ph-big ph-full", null); go.id = "phUpdateGo";
+            if (blocked) { go.disabled = true; }
+            go.addEventListener("click", function () {
+                var backup = cb2.checked;
+                // the question is a second sheet (one sheet at a time), so the progress then gets a sheet of its own
+                confirmSheet({ title: t("Update Dunree?"), message: t("Dunree will restart for a few seconds. You can keep this screen open."), confirmLabel: t("Update"), cancelLabel: t("Cancel") }).then(function (yes) {
+                    if (yes) { openProgressSheet(backup); } else { openUpdateSheet(); }
+                });
+            });
+            foot.appendChild(go);
+        }).fail(function (x) { stopSk(); body.appendChild(el("p", "ph-sheet__text", errText(x))); });
+    }
+
+    function openProgressSheet(backup) {
+        var drw = ZxUI.drawer({ title: t("Updating Dunree") });
+        drw.el.classList.add("ph-sheet", "ph-sheet--full");
+        var prog = el("div", "ph-progress");
+        var steps = el("ol", "up-steps up-steps--vertical"); steps.id = "phSteps";
+        var msg = el("p", "ph-progress__msg"); msg.id = "phProgressMsg"; msg.setAttribute("role", "status");
+        prog.appendChild(steps); prog.appendChild(msg); drw.body.appendChild(prog);
+        runUpdate(drw, { backup: backup, steps: steps, msg: msg, prog: prog, go: null, foot: drw.foot });
+    }
+
+    function runUpdate(drw, ui) {
+        ui.prog.hidden = false;
+        var wake = null;
+        try { if (navigator.wakeLock && window.isSecureContext) { navigator.wakeLock.request("screen").then(function (w) { wake = w; S.wake = w; }, function () {}); } } catch (e) { /* optional */ }
+        function release() { try { if (wake) { wake.release(); } } catch (e) { /* ignore */ } wake = null; S.wake = null; }
+        var st0 = { op: "app", state: "running", stage: "Preflight checks" };
+        ZxUpdateSteps.render(ui.steps, st0, ui.backup);
+        ui.msg.textContent = t("Starting...");
+        $.cjax({ method: "POST", url: "/api/updater/start", data: { action: "app", backup: ui.backup ? "true" : "false", confirm: "true" }, success: function () { poll(0, false); },
+            error: function (x) { release(); ui.msg.textContent = errText(x); finishButtons(ui); } });
+        var restartedFrom = null;
+        function poll(failures, sawRunning) {
+            $.ajax({ url: "/api/updater/status", method: "GET", timeout: 4000, cache: false, dataType: "json", success: function (st) {
+                if (st.state === "running" || st.state === "restarting") {
+                    ZxUpdateSteps.render(ui.steps, st, ui.backup);
+                    ui.msg.textContent = st.state === "restarting" ? t("Restarting... this takes a few seconds") : (st.stage || t("Working..."));
+                    setTimeout(function () { poll(0, true); }, 1500); return;
+                }
+                if (st.state === "failed") {
+                    release();
+                    ZxUpdateSteps.render(ui.steps, st, ui.backup);
+                    ui.msg.textContent = st.error || t("The update failed. Dunree is still running the old version.");
+                    if (!restartedFrom) { offerRollback(ui); }
+                    finishButtons(ui); return;
+                }
+                // idle (or done) after it ran: Dunree restarted into the new version
+                if (sawRunning || failures > 0 || st.state === "done") {
+                    release();
+                    ZxUpdateSteps.render(ui.steps, { op: "app", state: "done", stage: "Done" }, ui.backup);
+                    getJSON("/api/updater/info").always(function (info) {
+                        var v = info && info.current && (info.current.version || info.current.tag);
+                        ui.msg.textContent = v ? tf("Updated to {0}", String(v).replace(/^v/, "")) : t("Updated");
+                        setTimeout(function () { location.reload(); }, 2000);
+                    });
+                    return;
+                }
+                setTimeout(function () { poll(failures, sawRunning); }, 1500);
+            }, error: function () {
+                // the server is restarting: not an error, keep asking
+                ZxUpdateSteps.render(ui.steps, { op: "app", state: "restarting", stage: "Restarting" }, ui.backup);
+                ui.msg.textContent = t("Restarting... this takes a few seconds");
+                setTimeout(function () { poll(failures + 1, true); }, 1500);
+            } });
+        }
+    }
+    function finishButtons(ui) {
+        if (!ui.foot.querySelector(".ph-close")) { ui.foot.appendChild(btn(t("Close"), "zx-btn zx-btn--secondary ph-big ph-full ph-close", function () { ui.foot.closest(".zx-drawer").querySelector(".zx-drawer__close").click(); })); }
+    }
+    function offerRollback(ui) {
+        getJSON("/api/updater/info").done(function (info) {
+            var p = info.preflight || {};
+            if (!(p.rollback_available || p.RollbackAvailable)) { return; }
+            var rb = btn(t("Roll back"), "zx-btn zx-btn--secondary ph-big ph-full", function () {
+                $.cjax({ method: "POST", url: "/api/updater/rollback", data: { confirm: "true" }, success: function () { ui.msg.textContent = t("Restarting... this takes a few seconds"); setTimeout(function () { location.reload(); }, 6000); }, error: function (x) { ui.msg.textContent = errText(x); } });
+            });
+            ui.foot.appendChild(rb);
+        });
+    }
+
+    /* ---------------------------------------------------------------- sites */
+    function visibleSites() {
+        var q = S.filter.trim().toLowerCase();
+        return S.sites.filter(function (s) {
+            if (q && s.RootOrMatchingDomain.toLowerCase().indexOf(q) < 0) { return false; }
+            if (S.problemsOnly) { var st = siteState(s); return st === "down" || st === "partial"; }
+            return true;
+        });
+    }
+    function limitLabel(s) { return s.RequireRateLimit ? tf("{0}/s", s.RateLimit) : t("No limit"); }
+
+    function renderSites() {
+        var list = refs.siteList; list.innerHTML = "";
+        refs.sitesFilterNote.hidden = !S.problemsOnly;
+        if (!S.loaded) { for (var i = 0; i < 3; i++) { var sk = el("div", "ph-card ph-card--skel"); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); list.appendChild(sk); } return; }
+        var items = visibleSites();
+        var withRoot = !S.filter.trim() && !S.problemsOnly && S.rootSite;
+        if (!items.length && !withRoot) {
+            list.appendChild(el("p", "ph-empty", S.sites.length ? t("No site matches.") : t("No sites yet. Add one on a computer.")));
+            return;
+        }
+        items.forEach(function (s) { list.appendChild(siteCard(s)); });
+        if (withRoot) { list.appendChild(rootCard(S.rootSite)); }
+    }
+    function dot(state) { var d = el("span", "ph-dot ph-dot--" + state); d.setAttribute("aria-hidden", "true"); return d; }
+    function siteCard(s) {
+        var host = s.RootOrMatchingDomain, st = siteState(s);
+        var card = el("article", "ph-card ph-site" + (s.Disabled ? " is-off" : ""));
+        card.setAttribute("data-host", host);
+        var main = el("button", "ph-site__main"); main.type = "button";
+        main.setAttribute("aria-label", tf("{0}: open details", host));
+        main.appendChild(el("span", "ph-site__name", host));
+        var meta = el("span", "ph-site__meta");
+        meta.appendChild(dot(st)); meta.appendChild(el("span", "ph-site__state", t(STATE_TEXT[st])));
+        main.appendChild(meta);
+        main.addEventListener("click", function () { openSiteSheet(s); });
+        card.appendChild(main);
+        var lim = btn(limitLabel(s), "ph-limit", function () { openLimitSheet(s); });
+        lim.setAttribute("aria-label", tf("{0}: limit requests, now {1}", host, limitLabel(s)));
+        lim.classList.add("ph-limit--" + (s.RequireRateLimit ? "on" : "off"));
+        if (isViewer()) { lim.disabled = true; }
+        card.appendChild(lim);
+        var sw = el("label", "ph-switch");
+        var cb = el("input", "zx-switch"); cb.type = "checkbox"; cb.checked = !s.Disabled; cb.disabled = isViewer() || !!S.busyToggle[host];
+        cb.setAttribute("aria-label", tf("{0}: turn on or off", host));
+        cb.addEventListener("change", function () { toggleSite(s, cb); });
+        sw.appendChild(cb);
+        card.appendChild(sw);
+        if (isViewer()) { card.title = t("Your account is read-only."); }
+        return card;
+    }
+    function rootCard(r) {
+        var card = el("article", "ph-card ph-site ph-site--root");
+        var main = el("button", "ph-site__main"); main.type = "button";
+        main.appendChild(el("span", "ph-site__name", t("Default site")));
+        var meta = el("span", "ph-site__meta"); meta.appendChild(el("span", "ph-site__state", t("Answers requests for unknown names. It cannot be turned off.")));
+        main.appendChild(meta);
+        main.addEventListener("click", function () { openTabById("setroot"); });
+        card.appendChild(main);
+        return card;
+    }
+    function toggleSite(s, cb) {
+        var host = s.RootOrMatchingDomain, want = cb.checked;
+        function revert(msg) { cb.checked = !want; s.Disabled = want ? true : false; S.busyToggle[host] = false; cb.disabled = isViewer(); renderSites(); renderHealth(); if (msg) { toast(msg, "error"); } }
+        function send() {
+            S.busyToggle[host] = true; cb.disabled = true;
+            s.Disabled = !want; renderHealth();   // optimistic
+            $.cjax({ method: "POST", url: "/api/proxy/toggle", data: { ep: host, enable: want ? "true" : "false" }, dataType: "json", success: function (d) {
+                if (d && d.error) { revert(d.error); return; }
+                S.busyToggle[host] = false; renderSites(); renderHealth();
+                toast(want ? tf("{0} is on", host) : tf("{0} is off", host), "success");
+            }, error: function (x) { revert(errText(x)); } });
+        }
+        if (!want) {
+            cb.checked = true;   // stays on until the person confirms
+            confirmSheet({ title: tf("Turn off {0}?", host), message: tf("Turn off {0}? Visitors will see an error until you turn it back on.", host), confirmLabel: t("Turn off"), danger: true }).then(function (yes) {
+                if (!yes) { cb.checked = true; return; }
+                cb.checked = false; send();
+            });
+        } else { send(); }
+    }
+
+    function openSiteSheet(s) {
+        var host = s.RootOrMatchingDomain, st = siteState(s);
+        sheet(host, function (drw) {
+            var meta = el("p", "ph-sheet__text"); meta.appendChild(dot(st)); meta.appendChild(document.createTextNode(" " + t(STATE_TEXT[st])));
+            drw.body.appendChild(meta);
+            var list = el("dl", "ph-facts");
+            list.appendChild(el("dt", "", t("Limit per second"))); list.appendChild(el("dd", "", limitLabel(s) + (s.RequireRateLimit && s.RateLimitDryRun ? " (" + t("test run") + ")" : "")));
+            var o = (s.ActiveOrigins || []).map(function (x) { return x.OriginIpOrDomain; }).filter(Boolean);
+            if (o.length) { list.appendChild(el("dt", "", t("Sends visitors to"))); list.appendChild(el("dd", "ph-wrap", o.join(", "))); }
+            drw.body.appendChild(list);
+            var lim = btn(t("Change the limit"), "zx-btn zx-btn--primary ph-big ph-full", function () { drw.close(); openLimitSheet(s); }); lim.disabled = isViewer();
+            drw.foot.appendChild(lim);
+            drw.foot.appendChild(btn(t("Edit all settings"), "zx-btn zx-btn--secondary ph-big ph-full", function () {
+                drw.close(); openTabById("httprp");
+                var t0 = Date.now();
+                (function p() { if (typeof window.editEndpoint === "function") { try { window.editEndpoint(hexOf(host)); } catch (e) { /* ignore */ } } else if (Date.now() - t0 < 6000) { setTimeout(p, 200); } })();
+            }));
+            if (isViewer()) { drw.body.appendChild(el("p", "ph-note", t("Your account is read-only."))); }
+        });
+    }
+
+    /* ---------------------------------------------------------------- quick rate limit */
+    function openLimitSheet(s) {
+        var host = s.RootOrMatchingDomain;
+        var orig = { on: !!s.RequireRateLimit, n: s.RateLimit > 0 ? s.RateLimit : 100, burst: s.RateLimitBurst || 0, dry: !!s.RateLimitDryRun };
+        var drw = ZxUI.drawer({ title: host });
+        drw.el.classList.add("ph-sheet", "ph-sheet--limit");
+        var body = drw.body;
+        var swRow = el("label", "ph-switchrow");
+        var swT = el("span", "ph-switchrow__t"); swT.appendChild(el("b", "", t("Limit requests"))); swT.appendChild(el("span", "", t("Slows down anyone who asks for too much, so one visitor cannot overload this site.")));
+        var swIn = el("input", "zx-switch"); swIn.type = "checkbox"; swIn.checked = orig.on; swIn.id = "phLimitOn";
+        swRow.appendChild(swT); swRow.appendChild(swIn); body.appendChild(swRow);
+
+        var fld = el("div", "ph-field");
+        var lab = el("label", "ph-field__label", t("Limit per second")); lab.setAttribute("for", "phLimitNum");
+        var hint = el("p", "ph-field__hint", t("How many requests one visitor can make per second"));
+        var row = el("div", "ph-stepper");
+        var inp = el("input", "zx-input ph-stepper__in"); inp.type = "text"; inp.id = "phLimitNum"; inp.inputMode = "numeric"; inp.setAttribute("pattern", "[0-9]*"); inp.autocomplete = "off"; inp.value = String(orig.n);
+        inp.setAttribute("aria-describedby", "phLimitErr");
+        function step(d) { return btn((d > 0 ? "+" : "−") + Math.abs(d), "zx-btn zx-btn--secondary ph-step", function () { var v = parseInt(inp.value, 10); v = isNaN(v) ? 0 : v; inp.value = String(Math.max(1, Math.min(MAX_RATE, v + d))); validate(); }); }
+        [-10, -1].forEach(function (d) { row.appendChild(step(d)); });
+        row.appendChild(inp);
+        [1, 10].forEach(function (d) { row.appendChild(step(d)); });
+        var err = el("p", "ph-field__err"); err.id = "phLimitErr"; err.setAttribute("role", "alert");
+        var chips = el("div", "ph-quick");
+        [10, 50, 100, 500].forEach(function (n) { chips.appendChild(btn(String(n), "zx-btn zx-btn--secondary ph-quick__chip", function () { inp.value = String(n); validate(); })); });
+        fld.appendChild(lab); fld.appendChild(hint); fld.appendChild(row); fld.appendChild(chips); fld.appendChild(err);
+        body.appendChild(fld);
+
+        var more = el("details", "zx-disclosure ph-more"); more.appendChild(el("summary", "", t("More")));
+        var mb = el("div", "zx-disclosure__body");
+        var bl = el("label", "ph-field__label", t("Burst (extra requests allowed at once)")); bl.setAttribute("for", "phBurst");
+        var burst = el("input", "zx-input"); burst.type = "text"; burst.id = "phBurst"; burst.inputMode = "numeric"; burst.setAttribute("pattern", "[0-9]*"); burst.value = String(orig.burst);
+        var dryRow = el("label", "ph-switchrow");
+        var dryT = el("span", "ph-switchrow__t"); dryT.appendChild(el("b", "", t("Test run (count but do not block)"))); dryT.appendChild(el("span", "", t("Dunree only counts how often the limit would apply. Nobody is blocked.")));
+        var dry = el("input", "zx-switch"); dry.type = "checkbox"; dry.checked = orig.dry; dry.id = "phLimitDry";
+        dryRow.appendChild(dryT); dryRow.appendChild(dry);
+        mb.appendChild(bl); mb.appendChild(burst); mb.appendChild(dryRow); more.appendChild(mb); body.appendChild(more);
+        if (isViewer()) { body.appendChild(el("p", "ph-note", t("Your account is read-only."))); }
+
+        var save = btn(t("Save"), "zx-btn zx-btn--primary ph-big ph-full", null); save.id = "phLimitSave";
+        var cancel = btn(t("Cancel"), "zx-btn zx-btn--secondary ph-big ph-full", function () { drw.close(); });
+        drw.foot.appendChild(cancel); drw.foot.appendChild(save);
+        drw.foot.classList.add("ph-foot--limit");
+
+        function parse(v) { return /^\d+$/.test(String(v).trim()) ? parseInt(v, 10) : NaN; }
+        function validate() {
+            var msg = "";
+            if (swIn.checked) {
+                var n = parse(inp.value);
+                if (isNaN(n)) { msg = t("Enter a whole number, for example 100."); }
+                else if (n < 1) { msg = t("The limit must be at least 1 request per second."); }
+                else if (n > MAX_RATE) { msg = t("The limit can be 1000000 requests per second at most."); }
+            }
+            var b = parse(burst.value || "0");
+            if (!msg && isNaN(b)) { msg = t("Burst must be a whole number, or 0."); }
+            err.textContent = msg; inp.setAttribute("aria-invalid", msg ? "true" : "false");
+            save.disabled = !!msg || isViewer();
+            return !msg;
+        }
+        [inp, burst].forEach(function (i) { i.addEventListener("input", validate); });
+        swIn.addEventListener("change", function () { inp.disabled = !swIn.checked; validate(); });
+        inp.disabled = !swIn.checked;
+        validate();
+        // the keyboard must not cover the Save button: the sheet follows the visible part of the screen
+        keepAboveKeyboard(drw.el);
+        save.addEventListener("click", function () {
+            if (!validate()) { return; }
+            var data = { rootname: host, rate: swIn.checked ? "true" : "false" };
+            if (swIn.checked) { data.ratenum = String(parse(inp.value)); }
+            var b = parse(burst.value || "0");
+            if (b !== orig.burst) { data.rateburst = String(b); }
+            if (dry.checked !== orig.dry) { data.ratedry = dry.checked ? "true" : "false"; }
+            ZxUI.setLoading(save, true);
+            $.cjax({ method: "POST", url: "/api/proxy/edit", data: data, dataType: "json", success: function (d) {
+                ZxUI.setLoading(save, false);
+                if (d && d.error) { err.textContent = d.error; return; }
+                s.RequireRateLimit = swIn.checked; if (swIn.checked) { s.RateLimit = parse(inp.value); } s.RateLimitBurst = b; s.RateLimitDryRun = dry.checked;
+                drw.close(); renderSites();
+                toast(tf("Limit saved for {0}", host), "success");
+            }, error: function (x) { ZxUI.setLoading(save, false); err.textContent = errText(x); } });
+        });
+    }
+    function keepAboveKeyboard(panel) {
+        var vv = window.visualViewport;
+        if (!vv) { return; }
+        function fit() { var off = Math.max(0, window.innerHeight - vv.height - vv.offsetTop); panel.style.marginBottom = off > 120 ? off + "px" : ""; panel.style.maxHeight = off > 120 ? Math.round(vv.height * 0.96) + "px" : ""; }
+        vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit);
+        var obs = new MutationObserver(function () { if (!panel.isConnected) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); obs.disconnect(); } });
+        obs.observe(document.body, { childList: true, subtree: true });
+    }
+
+    /* ---------------------------------------------------------------- blocked */
+    function reasonLabel(k) { return S.reasons[k] || ({ ratelimit: t("Too many requests"), blacklist: t("On the block list"), "auto-ban": t("Blocked automatically"), waf: t("Looked like an attack"), bot: t("Looked like a bot") })[k] || k; }
+    function renderBlocked() {
+        var list = refs.blockedList; list.innerHTML = "";
+        if (!S.loaded) { var sk = el("div", "ph-card ph-card--skel"); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); list.appendChild(sk); return; }
+        if (!S.blocked.length) { list.appendChild(el("p", "ph-empty", t("Nothing was blocked in the last 24 hours."))); return; }
+        S.blocked.forEach(function (e) { list.appendChild(blockedCard(e)); });
+    }
+    function blockedCard(e) {
+        var card = el("article", "ph-card ph-blk"); card.setAttribute("data-seq", String(e.seq));
+        var top = el("div", "ph-blk__top");
+        top.appendChild(el("code", "ph-blk__ip", e.ip));
+        top.appendChild(el("span", "ph-blk__when", ago(e.t)));
+        card.appendChild(top);
+        var bits = [];
+        if (e.country) { bits.push(e.country); }
+        if (e.host) { bits.push(e.host); }
+        card.appendChild(el("p", "ph-blk__where", bits.join(" · ")));
+        card.appendChild(el("p", "ph-blk__why", reasonLabel(e.reason)));
+        var acts = el("div", "ph-blk__acts");
+        var block = btn(t("Block"), "zx-btn zx-btn--secondary ph-big", function () { blockIP(e); }); block.disabled = isViewer(); block.classList.add("ph-blk__block");
+        acts.appendChild(block);
+        var off = S.explain[e.seq];
+        if (off === undefined) { acts.appendChild(el("span", "ph-blk__pending", "")); }
+        else if (off) { var allow = btn(t("Allow"), "zx-btn zx-btn--secondary ph-big ph-blk__allow", function () { allowIP(e, off); }); allow.disabled = isViewer(); acts.appendChild(allow); }
+        else { acts.appendChild(btn(t("Open details"), "zx-btn zx-btn--ghost ph-big", function () { openBlockedPage(e); })); }
+        card.appendChild(acts);
+        return card;
+    }
+    function openBlockedPage(e) { if (typeof window.statsOpenBlocked === "function") { window.statsOpenBlocked({ ip: e.ip }); } else { openTabById("stats"); } }
+    function resolveAllowOffers() {
+        var pending = S.blocked.filter(function (e) { return S.explain[e.seq] === undefined; });
+        if (!pending.length) { return; }
+        var left = pending.length;
+        pending.forEach(function (e) {
+            getJSON("/api/blocked/explain?seq=" + encodeURIComponent(e.seq)).done(function (ex) {
+                var f = ((ex && ex.fixes) || []).filter(function (x) { return x.id === "access-ip-allow"; })[0];
+                S.explain[e.seq] = (ex && ex.canFix && f) ? f : null;
+            }).fail(function () { S.explain[e.seq] = null; }).always(function () { if (--left === 0) { renderBlocked(); } });
+        });
+    }
+    function undoToast(msg, fn) { toast(msg, "success", { undo: fn, undoLabel: t("Undo"), duration: 30000 }); }
+    function allowIP(e, fix) {
+        var extra = el("p", "ph-sheet__text ph-sheet__preview", fix.preview || "");
+        confirmSheet({ title: tf("Allow {0}?", e.ip), message: t("This address was blocked. Allowing it lets it through again."), extra: extra, confirmLabel: t("Allow this address") }).then(function (yes) {
+            if (!yes) { return; }
+            $.cjax({ method: "POST", url: "/api/blocked/fix", contentType: "application/json", dataType: "json", data: JSON.stringify({ seq: e.seq, fixId: fix.id, previewId: fix.previewId }), success: function (d) {
+                if (!d || d.error) { toast((d && d.error) || t("The fix could not be applied"), "error"); S.explain[e.seq] = undefined; resolveAllowOffers(); return; }
+                undoToast(tf("{0} is allowed", e.ip), function () {
+                    $.cjax({ method: "POST", url: "/api/blocked/undo", contentType: "application/json", dataType: "json", data: JSON.stringify({ undoToken: d.undoToken }), success: function (u) { toast(u && u.error ? u.error : t("Undone"), u && u.error ? "error" : "success"); }, error: function (x) { toast(errText(x), "error"); } });
+                });
+            }, error: function (x) { toast(errText(x), "error"); } });
+        });
+    }
+    function blockIP(e) {
+        var mine = (S.me.ip && e.ip === S.me.ip) || (S.me.direct && e.ip === S.me.direct);
+        if (mine) {
+            confirmSheet({ title: t("This is you"), message: t("This is the address of the phone you are using. Blocking it would lock you out."), confirmLabel: t("OK"), cancelLabel: t("Cancel") });
+            return;
+        }
+        var priv = isPrivateIP(e.ip);
+        var msg = priv ? t("This looks like an address inside your own network. Blocking it may lock out your own devices.") : tf("{0} will not be able to reach any of your sites. You can undo this.", e.ip);
+        confirmSheet({ title: tf("Block {0}?", e.ip), message: msg, confirmLabel: priv ? t("Block anyway") : t("Block"), danger: true }).then(function (yes) {
+            if (!yes) { return; }
+            $.cjax({ method: "POST", url: "/api/blacklist/ip/add", data: { ip: e.ip, id: "default", comment: "Blocked from phone" }, dataType: "json", success: function (d) {
+                if (d && d.error) { toast(d.error, "error"); return; }
+                undoToast(tf("{0} is blocked", e.ip), function () {
+                    $.cjax({ method: "POST", url: "/api/blacklist/ip/remove", data: { ip: e.ip, id: "default" }, dataType: "json", success: function (u) { toast(u && u.error ? u.error : t("Undone"), u && u.error ? "error" : "success"); }, error: function (x) { toast(errText(x), "error"); } });
+                });
+            }, error: function (x) { toast(errText(x), "error"); } });
+        });
+    }
+
+    /* ---------------------------------------------------------------- install card, offline banner */
+    function renderInstall() {
+        var box = refs.install; box.innerHTML = "";
+        if (!window.ZxPwa || ZxPwa.dismissedRecently()) { return; }
+        var c = ZxPwa.buildInstallCard({ dismissable: true, onDone: renderInstall });
+        if (c) { box.appendChild(c); }
+    }
+    function renderOffline() {
+        refs.offline.hidden = !S.offline;
+        root.classList.toggle("is-stale", S.offline);
+    }
+    function render() {
+        renderOffline(); renderHealth(); renderUpdate(); renderSites(); renderBlocked(); renderReadonly();
+        applyFocus();
+    }
+    function renderReadonly() { refs.readonly.hidden = !isViewer(); }
+    var focusWanted = null;
+    function applyFocus() {
+        if (!focusWanted || !S.loaded) { return; }
+        var f = focusWanted; focusWanted = null;
+        setTimeout(function () { scrollTo(f === "blocked" ? refs.blockedHead : f === "updates" ? refs.update : refs.sitesHead); }, 50);
+    }
+
+    /* ---------------------------------------------------------------- polling */
+    function onScreen() { return !document.hidden && root && root.isConnected && $(root).closest(".functiontab").is(":visible"); }
+    function startPolling() {
+        clearInterval(S.timer);
+        S.timer = setInterval(function () { if (onScreen()) { loadAll(); } }, POLL_MS);
+        document.addEventListener("visibilitychange", function () { if (onScreen()) { loadAll(); } });
+    }
+
+    /* ---------------------------------------------------------------- mount */
+    function mount(node) {
+        root = node;
+        refs = {
+            offline: root.querySelector("#phOffline"), readonly: root.querySelector("#phReadonly"), health: root.querySelector("#phHealth"), update: root.querySelector("#phUpdate"),
+            sitesHead: root.querySelector("#phSitesHead"), search: root.querySelector("#phSearch"), siteList: root.querySelector("#phSiteList"), sitesFilterNote: root.querySelector("#phProblemNote"),
+            blockedHead: root.querySelector("#phBlockedHead"), blockedList: root.querySelector("#phBlockedList"), install: root.querySelector("#phInstall")
+        };
+        root.querySelector("#phRetry").addEventListener("click", function () { loadAll(); });
+        root.querySelector("#phRefresh").addEventListener("click", function () { loadAll(); });
+        root.querySelector("#phSeeAll").addEventListener("click", function (ev) { ev.preventDefault(); if (typeof window.statsOpenBlocked === "function") { window.statsOpenBlocked({}); } else { openTabById("stats"); } });
+        root.querySelector("#phClearProblems").addEventListener("click", function () { S.problemsOnly = false; renderSites(); });
+        var timer = null;
+        refs.search.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { S.filter = refs.search.value; renderSites(); }, 100); });
+        refs.search.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); refs.search.blur(); } });
+        $.getJSON("/api/auth/role").done(function (r) { S.role = r === "viewer" ? "viewer" : "admin"; render(); });
+        $.getJSON("/api/info/myaddress").done(function (m) { if (m) { S.me = { ip: m.ip || "", direct: m.direct || "" }; } });
+        if (window.ZxPwa) { ZxPwa.onChange(renderInstall); }
+        render(); renderInstall();
+        startPolling();
+        loadAll();
+        window.addEventListener("online", function () { loadAll(); });
+        window.addEventListener("offline", function () { S.offline = true; renderOffline(); });
+        tabSwitchEventBind["home"] = function () {
+            var sr = window.__zxHomeFocus; if (sr) { focusWanted = sr; window.__zxHomeFocus = null; }
+            loadAll();
+        };
+        if (window.__zxHomeFocus) { focusWanted = window.__zxHomeFocus; window.__zxHomeFocus = null; }
+    }
+
+    window.ZxPhoneHome = { mount: mount, state: S, reload: function () { loadAll(); } };
+})();

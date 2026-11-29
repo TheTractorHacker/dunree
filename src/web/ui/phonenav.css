@@ -1,0 +1,137 @@
+/*
+    Phone navigation: the bottom bar, the "More" sheet (the page menu as a bottom sheet), safe areas.
+    Markup: <nav id="zxBottomNav"> in index.html, rendered by script/nav.js. Tokens only (--zx-*).
+
+    "Phone layout" = (max-width: 748px), (max-height: 500px) and (pointer: coarse)   [a phone held sideways is phone layout too]
+    Phone, upright:   bar at the bottom, 56px + the home-gesture inset.
+    Phone, sideways:  the bar is a 64px rail on the left, so the little height there is left for the page.
+    Desktop:          none of this shows.
+*/
+.zx-bottomnav, .zx-more-scrim, .zx-more-head { display: none; }
+
+/* ---------------------------------------------------------------- safe areas (every width; the insets are 0 on a desktop) */
+.menubar.zx-topbar {
+    height: calc(var(--zx-topbar-h) + var(--zx-safe-top));
+    padding-top: var(--zx-safe-top);
+    padding-left: calc(var(--zx-space-4) + var(--zx-safe-left));
+    padding-right: calc(var(--zx-space-4) + var(--zx-safe-right));
+}
+.wrapper { padding-top: calc(4.6em + var(--zx-safe-top)); }
+.sideWrapper { top: calc(52px + var(--zx-safe-top)); }
+.sideWrapper .fadingBackground { top: calc(52px + var(--zx-safe-top)); }
+
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
+    :root, .zx-scheme-light, body.darkTheme, .zx-scheme-dark { --zx-bottomnav-h: 56px; --zx-rail-w: 0px; }
+    .menubar.zx-topbar { padding-left: calc(var(--zx-space-3) + var(--zx-safe-left)); padding-right: calc(var(--zx-space-3) + var(--zx-safe-right)); }
+    /* one menu on a phone: the bottom bar. The burger at the top is out of thumb reach and is gone. */
+    .zx-top-burger, #sidemenuBtn { display: none !important; }
+    .zx-top-status, #zxThemeBtn, #zxLangBtn, #zxUserBtn { display: none !important; }
+    .zx-top-more { display: inline-flex; }
+    .zx-top-logo .zx-brand--lockup { display: none !important; }
+    body:not(.darkTheme) .zx-top-logo .zx-brand--mark.zx-brand--light, body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !important; }
+    .zx-topbtn { min-height: 44px; min-width: 44px; height: 44px; }
+    .zx-top-actions .zx-searchbtn { width: 44px; min-width: 44px; height: 44px; padding: 0; }
+    .zx-top-actions .zx-searchbtn .zx-searchbtn__text, .zx-top-actions .zx-searchbtn kbd { display: none; }
+
+    body { padding-bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom)); }
+    .wrapper { padding-left: var(--zx-safe-left); padding-right: var(--zx-safe-right); }
+    .contentWindow { display: inline-block; width: calc(100% - 0.8em); min-width: 0; margin-left: 0.4em; margin-right: 0.4em; }
+    .ui.container.zx-footer-text { margin-left: 0 !important; margin-right: 0 !important; width: auto !important; padding-left: 1.2em; padding-right: 1.2em; }
+
+    .zx-bottomnav {
+        display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+        box-sizing: border-box; height: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom));
+        padding: 0 var(--zx-safe-right) var(--zx-safe-bottom) var(--zx-safe-left);
+        background: var(--zx-surface); border-top: 1px solid var(--zx-border); box-shadow: 0 -2px 8px rgba(16, 24, 40, 0.06);
+        transition: transform 0.18s ease-out;
+    }
+    .zx-bottomnav__item {
+        position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        min-height: 44px; margin: 0; padding: 4px 2px 2px; background: none; border: 0; border-radius: 0; color: var(--zx-text-muted);
+        font: inherit; font-size: 12px; line-height: 1.15; font-weight: 600; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .zx-bottomnav__item i.icon { margin: 0; width: auto; height: auto; font-size: 20px; line-height: 1; }
+    .zx-bottomnav__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .zx-bottomnav__item[aria-current="page"] { color: var(--zx-primary-soft-text); background: var(--zx-primary-soft); }
+    .zx-bottomnav__item[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 18%; right: 18%; height: 3px; border-radius: 0 0 3px 3px; background: var(--zx-primary); }
+    .zx-bottomnav__item:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--zx-focus); }
+    .zx-bottomnav__badge { position: absolute; top: 6px; left: calc(50% + 6px); width: 10px; height: 10px; border-radius: 50%; background: var(--zx-danger-solid); border: 2px solid var(--zx-surface); box-sizing: content-box; }
+    .zx-bottomnav__badge[hidden] { display: none; }
+    /* the bar steps aside for the keyboard and the full-screen site editor */
+    body.zx-nav-hidden .zx-bottomnav { transform: translateY(110%); pointer-events: none; visibility: hidden; }
+    body.zx-nav-hidden { padding-bottom: var(--zx-safe-bottom); }
+
+    /* things that sat at the bottom of the screen now sit above the bar */
+    .zx-savebar-slot { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom)); padding-bottom: var(--zx-space-3); }
+    body.zx-nav-hidden .zx-savebar-slot { bottom: 0; padding-bottom: calc(var(--zx-safe-bottom) + var(--zx-space-3)); }
+    .zx-toasts { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom) + var(--zx-space-3)); left: calc(var(--zx-space-3) + var(--zx-safe-left)); right: calc(var(--zx-space-3) + var(--zx-safe-right)); }
+    body.zx-has-savebar .zx-toasts { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom) + 6rem); }
+    #messageBox { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom) + 1em); }
+    body.zx-has-savebar #messageBox { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom) + 6rem); }
+    .zx-session-banner { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom) + var(--zx-space-3)); }
+    body.zx-has-savebar .zx-session-banner { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom) + 6rem); }
+    #confirmBox { left: calc(var(--zx-space-3) + var(--zx-safe-left)); right: calc(var(--zx-space-3) + var(--zx-safe-right)); bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom) + var(--zx-space-3)); min-width: 0; z-index: 1350; }
+    #confirmBox .ui.mini.circular.icon.button { min-width: 44px; min-height: 44px; }
+    body.zx-nav-hidden #confirmBox { bottom: calc(var(--zx-safe-bottom) + var(--zx-space-3)); }
+    body.zx-nav-hidden .zx-toasts, body.zx-nav-hidden #messageBox { bottom: calc(var(--zx-safe-bottom) + var(--zx-space-3)); }
+    body.zx-nav-hidden .zx-pwa-update { bottom: calc(var(--zx-safe-bottom) + 12px); }
+
+
+    /* ---- no sideways scrolling inside the page: tab strips and segmented controls wrap into rows ---- */
+    .zx-tabs { flex-wrap: wrap; overflow: visible; border-bottom: 0; gap: 6px; }
+    .zx-tab { flex: 1 1 auto; justify-content: center; white-space: normal; min-height: 44px; margin-bottom: 0; border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); background: var(--zx-surface); }
+    .zx-tab[aria-selected="true"] { background: var(--zx-primary-soft); border-color: var(--zx-primary); }
+    .zx-segmented { flex-wrap: wrap; overflow: visible; }
+    .zx-segmented__item { min-height: 44px; white-space: normal; }
+    /* every field is a comfortable target and 16px, so iOS does not zoom in when it gets the focus */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea, .ui.form input, .ui.form select, .ui.form textarea { font-size: 16px; }
+    .ui.form input:not([type="checkbox"]):not([type="radio"]), .ui.form select, .zx-select { min-height: 44px; }
+    .ui.button, .ui.buttons .button { min-height: 44px; }
+    .ui.checkbox, .ui.toggle.checkbox { min-height: 44px; display: inline-flex; align-items: center; }
+    .ui.toggle.checkbox label, .ui.checkbox label { padding-top: 0.2em; min-height: 44px; display: inline-flex; align-items: center; }
+
+    /* ---- the page menu as a bottom sheet (was the right-hand drawer under the burger) ---- */
+    .toolbar {
+        position: fixed !important; top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+        width: auto !important; height: auto !important; max-height: 85vh; max-height: 85dvh; z-index: 1000;
+        box-sizing: border-box; flex-direction: column; display: none !important;
+        padding: 0 calc(1em + var(--zx-safe-right)) calc(1em + var(--zx-safe-bottom)) calc(1em + var(--zx-safe-left));
+        background: var(--zx-surface); color: var(--zx-text); border: 0; border-top: 1px solid var(--zx-border-strong);
+        border-radius: var(--zx-radius-lg) var(--zx-radius-lg) 0 0; box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25);
+        overflow-y: auto; overscroll-behavior: contain; animation: zx-sheet-in 0.18s ease-out;
+    }
+    body.zx-more-open .toolbar { display: flex !important; }
+    .toolbar #mainmenu { width: 100%; flex: 0 0 auto; }
+    .zx-more-head { display: flex; position: sticky; top: 0; z-index: 3; align-items: center; justify-content: space-between; margin: 0 -1em; padding: 14px 1em 0; background: var(--zx-surface); }
+    .zx-more-head::before { content: ""; position: absolute; top: 6px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: var(--zx-border-strong); }
+    .zx-more-head__title { font-weight: 700; font-size: var(--zx-fs-lg); }
+    .zx-more-head__close { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; background: none; border: 0; color: var(--zx-text); font-size: 18px; cursor: pointer; border-radius: var(--zx-radius-md); }
+    .zx-more-head__close:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+    .zx-more-scrim { display: block; position: fixed; inset: 0; z-index: 999; background: var(--zx-overlay); opacity: 0; pointer-events: none; transition: opacity 0.18s; }
+    body.zx-more-open .zx-more-scrim { opacity: 1; pointer-events: auto; }
+    body.zx-more-open { overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .zx-bottomnav { transition: none; }
+    .toolbar { animation: none !important; }
+    .zx-more-scrim { transition: none; }
+}
+
+/* ---------------------------------------------------------------- sideways phone: a rail on the left, a slim top bar */
+@media (min-width: 749px) and (max-height: 500px) and (pointer: coarse) {
+    :root, .zx-scheme-light, body.darkTheme, .zx-scheme-dark { --zx-rail-w: 64px; --zx-topbar-h: 44px; }
+    body { padding-bottom: var(--zx-safe-bottom); padding-left: calc(var(--zx-rail-w) + var(--zx-safe-left)); }
+    .wrapper { padding-top: calc(var(--zx-topbar-h) + var(--zx-safe-top) + 4px); padding-left: 0; }
+    .menubar.zx-topbar { left: 0; right: 0; width: auto; padding-left: calc(var(--zx-space-3) + var(--zx-rail-w) + var(--zx-safe-left)); }
+    .zx-bottomnav {
+        top: 0; right: auto; width: calc(var(--zx-rail-w) + var(--zx-safe-left)); height: auto; flex-direction: column; justify-content: center;
+        padding: var(--zx-safe-top) 0 var(--zx-safe-bottom) var(--zx-safe-left); border-top: 0; border-right: 1px solid var(--zx-border); box-shadow: 2px 0 8px rgba(16, 24, 40, 0.06);
+    }
+    .zx-bottomnav__item { flex: 1 1 0; min-height: 44px; font-size: 11px; }
+    .zx-bottomnav__item[aria-current="page"]::before { top: 18%; bottom: 18%; left: 0; right: auto; width: 3px; height: auto; border-radius: 0 3px 3px 0; }
+    body.zx-nav-hidden .zx-bottomnav { transform: translateX(-110%); }
+    body.zx-nav-hidden { padding-left: var(--zx-safe-left); }
+    .zx-savebar-slot, .zx-toasts, #messageBox { bottom: var(--zx-space-3); }
+    .zx-toasts { left: calc(var(--zx-rail-w) + var(--zx-space-3)); }
+    .toolbar { max-height: 92vh; max-height: 92dvh; left: var(--zx-rail-w) !important; }
+}

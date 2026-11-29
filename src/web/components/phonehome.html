@@ -1,0 +1,36 @@
+<!--
+    Phone home: the first page on a phone. Logic: script/phonehome.js. Styles: ui/phonehome.css.
+    One column, one scroll (the page itself). On a computer it is a centred column with a note.
+-->
+<div id="phPage" class="ph" aria-label="Home">
+    <p class="ph-desktopnote">This is the phone view. On a computer, Status shows more.</p>
+    <div id="phOffline" class="ph-offline" role="alert" hidden>
+        <span class="ph-offline__text">Can't reach Dunree. Check your VPN.</span>
+        <button type="button" id="phRetry" class="zx-btn zx-btn--secondary">Retry</button>
+    </div>
+    <p id="phReadonly" class="ph-readonly" hidden>Your account is read-only.</p>
+
+    <section class="ph-section ph-section--health" aria-label="How things are">
+        <div class="ph-head"><h2 class="ph-h">How things are</h2><button type="button" id="phRefresh" class="zx-btn zx-btn--ghost ph-refresh" aria-label="Refresh"><i class="sync alternate icon" aria-hidden="true"></i><span>Refresh</span></button></div>
+        <div id="phHealth" class="ph-health" aria-live="polite"></div>
+    </section>
+
+    <section id="phUpdate" class="ph-update" aria-label="Update available" hidden></section>
+
+    <section class="ph-section" aria-labelledby="phSitesHead">
+        <div class="ph-head"><h2 class="ph-h" id="phSitesHead">Sites</h2></div>
+        <div class="ph-search">
+            <input id="phSearch" class="zx-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Find a site" aria-label="Find a site">
+        </div>
+        <p id="phProblemNote" class="ph-note ph-note--filter" hidden>Showing only sites that are down. <button type="button" id="phClearProblems" class="ph-linkbtn">Show all</button></p>
+        <div id="phSiteList" class="ph-list"></div>
+    </section>
+
+    <section class="ph-section" aria-labelledby="phBlockedHead">
+        <div class="ph-head"><h2 class="ph-h" id="phBlockedHead">Blocked</h2><a id="phSeeAll" class="ph-linkbtn" href="#stats">See all blocked traffic</a></div>
+        <div id="phBlockedList" class="ph-list"></div>
+    </section>
+
+    <div id="phInstall"></div>
+</div>
+<script>ZxPhoneHome.mount(document.getElementById("phPage"));</script>

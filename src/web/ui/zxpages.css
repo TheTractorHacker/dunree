@@ -504,7 +504,7 @@ button.cx-host:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); 
     .cx-either__or { flex-direction: row; }
     .cx-either__or::before, .cx-either__or::after { width: auto; height: 1px; }
 }
-@media (max-width: 480px) {
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
     .zx-table td[data-label] > .cx-cell { align-items: flex-end; text-align: right; }
     .zx-table td[data-label] .cx-hosts { justify-content: flex-end; }
 }
@@ -817,7 +817,7 @@ html body .contentWindow label.zxs-choice > input[type="radio"]:not(.hidden), ht
     .zxs-seg > button, .zxs-seg > label { min-height: 36px; }
     .zxs-chip { min-height: 32px; }
 }
-@media (max-width: 480px) {
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
     .zxs-list > .zx-table-wrap { padding: var(--zx-space-3); }
     .zxs-list > .zx-table-wrap .zx-table th:first-child, .zxs-list > .zx-table-wrap .zx-table td:first-child { padding-left: 12px; }
     .zxs-list > .zx-table-wrap .zx-table th:last-child, .zxs-list > .zx-table-wrap .zx-table td:last-child { padding-right: 12px; }
@@ -867,7 +867,7 @@ html body .contentWindow label.zxs-choice > input[type="radio"]:not(.hidden), ht
     .zxs-form__pair { grid-template-columns: minmax(0, 1fr); }
     .zxs-list__tools { flex: 1 1 100%; }
 }
-@media (max-width: 480px) {
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
     .zxs-list .zx-table td.zx-actions { display: flex; justify-content: flex-end; text-align: right; }
 }
 /* area: sites end */

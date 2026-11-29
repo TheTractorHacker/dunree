@@ -527,7 +527,20 @@
         }
     }
 
+    // Phone Back button: closes the editor like the Close button does (which asks "Discard changes?" when something changed)
+    var backTok = null;
+    function armBack() {
+        if (backTok || !window.ZxUI || !ZxUI.sheetBack) { return; }
+        backTok = ZxUI.sheetBack.push(function () {
+            backTok = null;
+            var btn = $m().find(".httpProxyEditClosePC:visible, .httpProxyEditCloseMobile:visible")[0];
+            if (btn) { btn.click(); }
+            // the person may have chosen to keep editing: the editor is still there, so Back must work again
+            setTimeout(function () { if (visible()) { armBack(); } }, 500);
+        });
+    }
     function opened() {
+        armBack();
         init();
         var h = document.getElementById("hrpTitle");
         if (h) { h.focus({ preventScroll: true }); }
@@ -536,6 +549,7 @@
     function closing() { $(".ui.modal.visible.active#hrpPresetModal").modal("hide"); }
 
     function closed() {
+        if (backTok) { var tk = backTok; backTok = null; ZxUI.sheetBack.release(tk); }
         rebase();
         st.touched = false;
         st.pending = null;

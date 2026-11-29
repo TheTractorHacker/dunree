@@ -70,7 +70,7 @@
         #visitorsPage .vToolbar .zx-select { flex: 1 1 calc(50% - var(--zx-space-3)); max-width: none; }
         #visitorsPage .vToolbar .zx-btn-row { margin-left: 0; flex: 1 1 100%; }
     }
-    @media (max-width: 480px) {
+    @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
         /* phones: one visitor is a three line card. Line 1: address, "new", blocked count. Line 2: country, last seen, hits.
            Line 3: its hosts, cut to one line. First seen, route and user agent are in the details (tap the card). */
         #visitorsPage table.vTable tr[data-ip] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 0; padding: 12px 14px; margin-bottom: var(--zx-space-2); }

@@ -70,27 +70,7 @@
     #upNotes code { font-family: var(--zx-font-mono); font-size: .9em; background: var(--zx-surface-3); color: var(--zx-text); padding: 1px 5px; border-radius: var(--zx-radius-sm); overflow-wrap: anywhere; }
     #upNotes:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
 
-    /* ---- progress ---- */
-    .up-steps { list-style: none; margin: 0 0 var(--zx-space-4); padding: 0; display: flex; gap: var(--zx-space-1); }
-    .up-step { flex: 1 1 0; min-width: 0; text-align: center; position: relative; font-size: var(--zx-fs-xs); color: var(--zx-text-muted); font-weight: 700; line-height: 1.25; padding: 0 2px; }
-    .up-step::before { content: ""; position: absolute; top: 13px; left: calc(-50% + 16px); right: calc(50% + 16px); height: 2px; background: var(--zx-border-strong); opacity: .5; }
-    .up-step:first-child::before { display: none; }
-    .up-step.is-done::before, .up-step.is-current::before, .up-step.is-failed::before { background: var(--zx-primary); opacity: 1; }
-    .up-step__dot { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 auto 6px; border-radius: 50%; position: relative; z-index: 1; background: var(--zx-surface); border: 2px solid var(--zx-border-strong); color: var(--zx-text-muted); font-weight: 700; font-size: var(--zx-fs-xs); }
-    .up-step__dot i.icon { margin: 0; font-size: 12px; width: auto; height: auto; }
-    .up-step.is-done .up-step__dot { background: var(--zx-ok-solid); border-color: var(--zx-ok-solid); color: var(--zx-on-solid); }
-    .up-step.is-current .up-step__dot { border-color: var(--zx-primary); color: var(--zx-primary); }
-    /* The step that is running is visibly alive: a ring turns around its circle and the line leading into it flows, so nobody wonders whether Dunree is still working. */
-    .up-step.is-current .up-step__dot::before, .up-step.is-current .up-step__dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid transparent; pointer-events: none; }
-    .up-step.is-current .up-step__dot::before { border-color: var(--zx-primary-soft); }
-    .up-step.is-current .up-step__dot::after { border-top-color: var(--zx-primary); border-right-color: var(--zx-primary); animation: up-spin .9s linear infinite; }
-    .up-step.is-current:not(:first-child)::before { background: repeating-linear-gradient(90deg, var(--zx-primary) 0 8px, var(--zx-primary-soft) 8px 16px); background-size: 32px 2px; animation: up-flow .9s linear infinite; }
-    @keyframes up-spin { to { transform: rotate(360deg); } }
-    @keyframes up-flow { to { background-position-x: 32px; } }
-    @media (prefers-reduced-motion: reduce) { .up-step.is-current .up-step__dot::after { animation: none; border-right-color: transparent; } .up-step.is-current:not(:first-child)::before { animation: none; background: var(--zx-primary); } }
-    .up-step.is-current, .up-step.is-done { color: var(--zx-text); }
-    .up-step.is-failed .up-step__dot { background: var(--zx-danger-solid); border-color: var(--zx-danger-solid); color: var(--zx-on-solid); }
-    .up-step.is-failed { color: var(--zx-danger-text); }
+    /* ---- progress: the step circles live in ui/updatesteps.css (shared with the phone home update sheet) ---- */
     #upProgress.ui.progress { margin: 0 0 var(--zx-space-2); background: var(--zx-surface-3); border-radius: var(--zx-radius-pill); border: 0; }
     #upProgress.ui.progress .bar { background: var(--zx-primary) !important; min-width: 0; border-radius: var(--zx-radius-pill); height: 8px; }
     #upProgress.ui.progress .bar::after { display: none; }
@@ -542,30 +522,9 @@
         updateButtons();
     }
 
-    // Plain steps for the stages the backend already reports (Preflight / Backing up, Downloading signature files, Downloading <asset>, Smoke test / Installing, Restarting).
-    function stepsFor(st){
-        let op = st.op || "app", s = (st.stage || "").toLowerCase(), rs = st.state == "restarting";
-        if (op == "db") return {labels: [T("Back up"), T("Migrate")], idx: s.indexOf("running migrations") == 0 ? 1 : 0};
-        if (op == "rollback") return {labels: [T("Roll back"), T("Restart")], idx: rs || s.indexOf("restart") == 0 ? 1 : 0};
-        let idx = 0;
-        if (rs || s.indexOf("restart") == 0) idx = 4;
-        else if (s == "installing" || s == "smoke test") idx = 3;
-        else if (s.indexOf("downloading signature") == 0) idx = 1;
-        else if (s.indexOf("downloading ") == 0) idx = 2;
-        let backup = !state.info || !state.info.settings || state.info.settings.backup_first;
-        return {labels: [backup ? T("Back up") : T("Prepare"), T("Verify signature"), T("Download"), T("Install"), T("Restart")], idx: idx};
-    }
-    function renderSteps(st){
-        let sf = stepsFor(st), failed = st.state == "failed", done = st.state == "done", html = "";
-        sf.labels.forEach(function(lb, i){
-            let cls = done || i < sf.idx ? "is-done" : i == sf.idx ? (failed ? "is-failed" : "is-current") : "";
-            let dot = cls == "is-done" ? '<i class="check icon"></i>' : cls == "is-failed" ? '<i class="times icon"></i>' : String(i + 1);
-            let sr = cls == "is-done" ? T("done") : cls == "is-failed" ? T("failed") : cls == "is-current" ? T("in progress") : T("waiting");
-            html += '<li class="up-step ' + cls + '"' + (cls == "is-current" ? ' aria-current="step"' : '') + '><span class="up-step__dot" aria-hidden="true">' + dot + '</span>' + esc(lb) + '<span class="zx-sr-only"> (' + esc(sr) + ')</span></li>';
-        });
-        // Only rebuild when something changed: replacing the list on every status poll would restart the turning ring each second.
-        if (html !== state.stepsHtml){ state.stepsHtml = html; $("#upSteps").html(html); }
-    }
+    // The step circles are shared with the phone home update sheet (script/updatesteps.js)
+    function backupFirst(){ return !state.info || !state.info.settings || state.info.settings.backup_first; }
+    function renderSteps(st){ ZxUpdateSteps.render(document.getElementById("upSteps"), st, backupFirst()); }
 
     function renderStatus(st){
         if (!st || st.state == "idle" && !state.active) return;

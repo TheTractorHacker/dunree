@@ -452,6 +452,7 @@ func HandleDunreeInfo(w http.ResponseWriter, r *http.Request) {
 		BootTime          int64
 		EnableSshLoopback bool
 		ZerotierConnected bool
+		WebUITLS          string //"off", "auto" (self-signed) or "custom": phone mode explains why an install is not possible
 	}
 
 	displayUUID := nodeUUID
@@ -472,6 +473,10 @@ func HandleDunreeInfo(w http.ResponseWriter, r *http.Request) {
 		Development:       *development_build,
 		BootTime:          displayBootTime,
 		EnableSshLoopback: displayAllowSSHLB,
+	}
+
+	if !requireAuth || authAgent.CheckAuth(r) {
+		info.WebUITLS = *webUITLSMode
 	}
 
 	js, _ := json.MarshalIndent(info, "", " ")

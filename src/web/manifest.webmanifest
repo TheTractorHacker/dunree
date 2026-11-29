@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Dunree",
+  "short_name": "Dunree",
+  "description": "Manage your sites, blocked traffic and updates from your phone",
+  "lang": "en",
+  "start_url": "/#home?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#fafafa",
+  "theme_color": "#ffffff",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {"src": "/img/public/brand/dunree-app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/img/public/brand/dunree-app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/img/public/brand/dunree-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "/img/public/brand/dunree-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "/img/public/brand/dunree-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ],
+  "shortcuts": [
+    {"name": "Sites", "url": "/#home?focus=sites", "icons": [{"src": "/img/public/brand/dunree-app-icon-192.png", "sizes": "192x192"}]},
+    {"name": "Blocked traffic", "url": "/#home?focus=blocked", "icons": [{"src": "/img/public/brand/dunree-app-icon-192.png", "sizes": "192x192"}]},
+    {"name": "Updates", "url": "/#updater", "icons": [{"src": "/img/public/brand/dunree-app-icon-192.png", "sizes": "192x192"}]}
+  ]
+}

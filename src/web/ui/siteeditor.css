@@ -129,20 +129,24 @@
 
 /* close buttons: text on wide screens, icon on narrow ones */
 #httprpEditModal .httpProxyEditCloseMobile { display: none !important; }
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 500px) and (pointer: coarse) {
     #httprpEditDarkenLayer { z-index: 11; }
     #httprpEditModal { z-index: 12; top: 0; left: 0; transform: none; width: 100vw; height: 100vh; height: 100dvh; max-width: none; border-radius: 0; border: 0; }
     #httprpEditModal .httpProxyEditClosePC { display: none !important; }
     #httprpEditModal .httpProxyEditCloseMobile { display: inline-flex !important; position: static; }
-    #httprpEditModal .hrp-head { padding: var(--zx-space-2) var(--zx-space-4); padding-top: calc(var(--zx-space-2) + env(safe-area-inset-top, 0px)); }
+    #httprpEditModal .hrp-head { padding: var(--zx-space-2) var(--zx-space-4); padding-top: calc(var(--zx-space-2) + var(--zx-safe-top)); padding-left: calc(var(--zx-space-4) + var(--zx-safe-left)); padding-right: calc(var(--zx-space-4) + var(--zx-safe-right)); }
     #httprpEditModal .hrp-body { flex-direction: column; }
-    #httprpEditModal .hrp-nav { flex: 0 0 auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--zx-border); padding: var(--zx-space-2) var(--zx-space-4); }
+    #httprpEditModal .hrp-nav { flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; overflow: visible; border-right: 0; border-bottom: 1px solid var(--zx-border); padding: var(--zx-space-2) var(--zx-space-4); }
     #httprpEditModal .hrp-nav { gap: 0; padding-left: var(--zx-space-2); padding-right: var(--zx-space-2); }
-    #httprpEditModal .hrp-nav__item { width: auto; flex: 1 0 auto; justify-content: center; min-height: var(--zx-touch); white-space: nowrap; padding-left: var(--zx-space-2); padding-right: var(--zx-space-2); }
+    #httprpEditModal .hrp-nav__item { width: auto; flex: 1 1 auto; justify-content: center; min-height: var(--zx-touch); white-space: normal; padding-left: var(--zx-space-2); padding-right: var(--zx-space-2); }
     #httprpEditModal .hrp-nav__item i.icon { display: none; }   /* all five sections fit without sideways scrolling */
-    #httprpEditModal .hrp-main { padding: var(--zx-space-3) var(--zx-space-4); }
+    #httprpEditModal .hrp-main { padding: var(--zx-space-3) calc(var(--zx-space-4) + var(--zx-safe-right)) var(--zx-space-3) calc(var(--zx-space-4) + var(--zx-safe-left)); }
     #httprpEditModal .hrp-main .ui.two.fields, #httprpEditModal .hrp-main .ui.three.fields { flex-direction: column; }
     #httprpEditModal .hrp-main .ui.form .fields > .field { width: 100% !important; }
+    /* the editor is the one scroller; its Save bar sits at the bottom edge above the home-gesture area, 48px buttons, Cancel left, Save right */
+    #httprpEditModal .zx-savebar-slot { bottom: 0; padding-bottom: calc(var(--zx-safe-bottom) + var(--zx-space-3)); }
+    #httprpEditModal .zx-savebar .zx-btn { min-height: 48px; }
+    #httprpEditModal input:not([type=checkbox]):not([type=radio]), #httprpEditModal select, #httprpEditModal textarea { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { #httprpEditModal * { transition: none !important; animation: none !important; } }
 

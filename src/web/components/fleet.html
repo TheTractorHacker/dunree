@@ -28,7 +28,7 @@
         #fleetPage .flNodesTable td:first-child .cx-cell__main { white-space: nowrap; }
         #fleetPage .flNodesTable .flLine i.icon { margin: 0 2px 0 0; height: auto; }
         #fleetPage .flNodesTable td:nth-child(3) .cx-cell { min-width: 9.5rem; }
-        @media (max-width: 480px) { #fleetPage .flNodesTable .flLine { white-space: normal; } #fleetPage .flNodesTable td:nth-child(3) .cx-cell { min-width: 0; } }
+        @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) { #fleetPage .flNodesTable .flLine { white-space: normal; } #fleetPage .flNodesTable td:nth-child(3) .cx-cell { min-width: 0; } }
         #fleetPage .flNodesTable .flReason { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 16rem; }
         #fleetPage #flDrawer .zx-field { margin-bottom: var(--zx-space-3); }
         #fleetPage #flDrawer .zx-toggle-row { border-bottom: 0; padding: 0; }
@@ -67,7 +67,7 @@
         #fleetPage #flProbeBox code { display: block; margin: var(--zx-space-1) 0; word-break: break-all; }
         #fleetPage #flNodeConflicts { margin-top: var(--zx-space-4); }
         #fleetPage #flDrawer { scroll-margin-top: calc(var(--zx-topbar-h, 56px) + var(--zx-space-4)); }
-        @media (max-width: 480px) {
+        @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
             #fleetPage .zx-card .zx-table tbody tr { border: 0; border-bottom: 1px solid var(--zx-border); border-radius: 0; box-shadow: none; background: transparent; margin: 0; }
             #fleetPage .zx-card .zx-table tbody tr:last-child { border-bottom: 0; }
             #fleetPage .flActions > li { grid-template-columns: minmax(0, 1fr); }

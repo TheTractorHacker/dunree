@@ -119,7 +119,7 @@ func TestNoUndecidedVersionConstant(t *testing.T) {
 	}
 	// where each one is expected, so that a swap of the two is caught
 	want := map[string][]string{
-		"PRODUCT_VERSION":  {"main.go", "apiv1.go", "wrappers.go", "metrics.go", "cluster.go", "start.go", "secdashboard.go", "configschema.go", "dunreecompat.go", "wirecompatapi.go"},
+		"PRODUCT_VERSION":  {"main.go", "apiv1.go", "wrappers.go", "metrics.go", "cluster.go", "start.go", "secdashboard.go", "configschema.go", "dunreecompat.go", "wirecompatapi.go", "pwa.go"},
 		"COMPAT_VERSION":   {"confbackup.go", "reverseproxy.go", "wirecompatapi.go", "apiv1.go", "wrappers.go", "metrics.go", "dunreecompat.go"},
 		"configVersionInt": {"main.go"},
 	}

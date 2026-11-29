@@ -158,7 +158,7 @@
     #wafPage .wafHit__sev { color: var(--zx-text-muted); font-size: var(--zx-fs-xs); white-space: nowrap; }
     #wafPage .wafEvReq__when { display: none; }
     /* phones: an event is two or three plain lines (request and result, the rule, then where and when), not a labelled card */
-    @media (max-width: 480px) {
+    @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
         #wafPage .wafEvTable tr.wafEvRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px var(--zx-space-3); align-items: start; margin: 0; padding: var(--zx-space-3) var(--zx-card-pad, 16px); border: 0; border-top: 1px solid var(--zx-border); border-radius: 0; background: transparent; }
         #wafPage .wafEvTable tbody > tr.wafEvRow:first-child { border-top: 0; }
         #wafPage .wafEvTable tr.wafEvRow > td { display: block; width: auto; padding: 0; border: 0; text-align: left; background: transparent; }

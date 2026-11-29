@@ -65,6 +65,10 @@ ap.add_argument("--plugins-live", action="store_true", help="with --plugins-only
 ap.add_argument("--headerrules-only", action="store_true", help="run only the Header rules options scenario (headerrules_smoke.py, issue #245: at least one rule, be absent, own status code, remove before forwarding, address exceptions; makes and removes its own proxy rule, run it on a throw-away instance, proxy port must be UI port + 1)")
 ap.add_argument("--export-only", action="store_true", help="run only the HTTP Proxy export scenario (export_smoke.py: toolbar menu with counts, Export selected, every scope x format downloaded and compared, no secret in a file, formula cells, clipboard, keyboard, 390 px, light and dark; the list is served from fixtures, nothing is changed)")
 ap.add_argument("--authaudit-only", action="store_true", help="run only the Auth audit scenario (authaudit_smoke.py: login tag drift, Fix tag, the optional automatic login tag; makes and removes its own rules, run it on a throw-away instance)")
+ap.add_argument("--phone-only", action="store_true", help="run only the phone mode scenario (phone_smoke.py: Phone home, bottom bar, More sheet, cards, site editor sheet, safe areas on emulated phones, light and dark; makes and removes its own sites; see phone_run.sh)")
+ap.add_argument("--pwa-only", action="store_true", help="run only the app install / service worker / offline scenario (pwa_smoke.py)")
+ap.add_argument("--pwa-auth-url", default="", help="with --pwa-only or the full run: URL of a throw-away instance WITH authentication that is NOT started with -dev (embedded files); adds the log out checks (see pwa_run.sh)")
+ap.add_argument("--pwa-tls-url", default="", help="with --pwa-only or the full run: URL (https) of a throw-away instance started with -webui_tls auto; adds the self-signed message check")
 ap.add_argument("--zrok-fake", default=os.environ.get("SMOKE_ZROK_FAKE", ""), help="path of a fake zrok script; enables the zrok flow (the instance needs -allow_external_tools)")
 ap.add_argument("--allow", action="append", default=[], help="regex of messages whose failure is tolerated")
 args = ap.parse_args()
@@ -3248,6 +3252,8 @@ exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "head
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "export_smoke.py")).read(), "export_smoke.py", "exec"))  # defines export_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cluster_vip_smoke.py")).read(), "cluster_vip_smoke.py", "exec"))  # defines cluster_vip_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "cluster_dash_smoke.py")).read(), "cluster_dash_smoke.py", "exec"))  # defines cluster_dash_ui
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "phone_smoke.py")).read(), "phone_smoke.py", "exec"))  # defines phone_ui
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pwa_smoke.py")).read(), "pwa_smoke.py", "exec"))  # defines pwa_ui
 
 def main():
     with sync_playwright() as p:
@@ -3267,6 +3273,14 @@ def main():
         if pg.evaluate("location.hash") != want:
             fail("quickstart", f"landed on {pg.evaluate('location.hash')}, expected {want} (quickstart state {qs})")
 
+        if args.phone_only:
+            phone_ui(pg, ctx)
+            b.close()
+            return
+        if args.pwa_only:
+            pwa_ui(pg, ctx)
+            b.close()
+            return
         if args.authaudit_only:
             authaudit_ui(pg, ctx)
             b.close()
@@ -3447,6 +3461,8 @@ def main():
         current["page"] = "storage-migration"
         __import__("storage_migration_smoke").run(ctx.browser, args.url, fail)  # storage keys of the earlier product name are copied once (safestorage.js); own browser contexts
         brand_ui(pg, ctx)  # Dunree logo, icons, attribution footer, About and login page; reads only
+        phone_ui(pg, ctx)  # phone mode on emulated phones: Home, bottom bar, More sheet, cards, site editor sheet, safe areas; makes and removes its own sites
+        pwa_ui(pg, ctx)  # app install, service worker, offline page; the instance is -dev, so the test switches the worker on; --pwa-auth-url / --pwa-tls-url add the log out and self-signed checks
         tabs = pg.eval_on_selector_all("#mainmenu .item[tag]", "els => els.map(e => e.getAttribute('tag'))")
         tabs = list(dict.fromkeys(tabs))
         if args.no_page_sweep:
@@ -4367,14 +4383,15 @@ def main():
         pg.reload(wait_until="networkidle")
         pg.wait_for_timeout(600)
         pg.screenshot(path=os.path.join(args.out, "mobile-closed.png"))
-        pg.click("#sidemenuBtn")
+        # phones have no burger: the menu is the More sheet of the bottom bar
+        pg.click("#zxBottomNav [data-key=more]")
         pg.wait_for_timeout(600)
         pg.evaluate("document.querySelectorAll('#mainmenu .menugroup-items').forEach(e => e.style.display='block')")
         m = pg.evaluate("""() => { const n = document.querySelector('.toolbar'); const r = n.getBoundingClientRect();
             return {sh: n.scrollHeight, ch: n.clientHeight, bottom: r.bottom, ih: innerHeight, shown: r.width > 0} }""")
         print("mobile nav metrics", m)
         if not m["shown"]:
-            fail("mobile-nav", "drawer did not open")
+            fail("mobile-nav", "More sheet did not open")
         if m["bottom"] > m["ih"] + 1:
             fail("mobile-nav", f"drawer extends below viewport ({m['bottom']} > {m['ih']})")
         pt = hoverpoint(pg, ".toolbar")

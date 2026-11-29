@@ -150,7 +150,7 @@
     #abBansCard .ab-ip { font-family: var(--zx-font-mono); font-size: var(--zx-fs-sm); overflow-wrap: anywhere; }
     #abBansCard .ab-sub { display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
     #secPane #abTokenState { margin: 0 0 var(--zx-space-3); }
-    @media (max-width: 480px) {   /* phone: one block per event (switch + name, then the two numbers), one block per ban; no label column */
+    @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {   /* phone: one block per event (switch + name, then the two numbers), one block per ban; no label column */
         #abDetectors tr { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: var(--zx-space-2) var(--zx-space-3); align-items: center; margin: 0; padding: var(--zx-space-3) 0; border: 0; border-top: 1px solid var(--zx-border); border-radius: 0; overflow: visible; }
         #abDetectors tr:first-child { border-top: 0; padding-top: 0; }
         #abDetectors td { display: block; width: auto; padding: 0; border: 0; text-align: left; }

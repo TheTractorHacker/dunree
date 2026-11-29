@@ -78,8 +78,8 @@
             var tag = (t && t.tagName || "").toLowerCase();
             if (tag === "input" || tag === "textarea" || tag === "select" || (t && t.isContentEditable)) { return; }
             e.preventDefault();
-            if (window.innerWidth < 750 && !$(".toolbar").is(":visible")) {
-                $(".toolbar").fadeIn("fast");
+            if (typeof window.zxIsPhone === "function" ? window.zxIsPhone() : window.innerWidth < 750) {
+                if (window.ZxNav && ZxNav.openMore) { ZxNav.openMore(); }   //the menu filter is inside the More sheet
             }
             $input.trigger("focus").select();
         });

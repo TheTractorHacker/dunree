@@ -22,6 +22,11 @@ import (
 
 func FSHandler(handler http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Phone mode: manifest, service worker and offline page are public, exact paths only (pwa.go)
+		if isPWAPath(r.URL.Path) {
+			servePWAFile(w, r, r.URL.Path)
+			return
+		}
 		// Allow access to /script/*, /img/pubic/* and /login.html without authentication
 		if strings.HasPrefix(r.URL.Path, "/script/") ||
 			strings.HasPrefix(r.URL.Path, "/locales/") || //UI translations, needed by the login page

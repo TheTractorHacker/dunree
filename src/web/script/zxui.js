@@ -824,6 +824,42 @@
         c.appendChild(wrap);
         return function remove() { c.removeAttribute("aria-busy"); if (wrap.parentNode) { wrap.parentNode.removeChild(wrap); } };
     };
+    /* ------------------------------------------------------------------ sheet back (phone Back button)
+        ZxUI.sheetBack.push(closeFn) -> token | null;  ZxUI.sheetBack.release(token)
+        On a phone (and in an installed window) the Back button must close the sheet that is open, not leave the page or the app.
+        push() adds one history entry (same URL, no hashchange); Back closes the top sheet. release() is called when a sheet is
+        closed by other means and removes that entry again, unless the person already moved on to another page. */
+    var sheetStack = [], sheetSeq = 0, sheetIgnore = 0;
+    function sheetWanted() {
+        try { return window.matchMedia("(max-width: 748px), (max-height: 500px) and (pointer: coarse), (display-mode: standalone)").matches; } catch (e) { return false; }
+    }
+    ZxUI.sheetBack = {
+        push: function (closeFn) {
+            if (!sheetWanted() || !window.history || !history.pushState) { return null; }
+            var tok = { id: ++sheetSeq, close: closeFn };
+            try { history.pushState({ zxSheet: tok.id }, "", location.href); } catch (e) { return null; }
+            sheetStack.push(tok);
+            return tok;
+        },
+        release: function (tok) {
+            var i = sheetStack.indexOf(tok);
+            if (i < 0) { return; }
+            sheetStack.splice(i, 1);
+            // later, not now: a page switch that follows the closing in the same moment (a page picked in the More sheet) must not be undone by it.
+            // Only the entry this sheet added is taken away again; when the person already moved on it stays, and Back skips it (below).
+            setTimeout(function () {
+                if (history.state && history.state.zxSheet === tok.id) { sheetIgnore++; try { history.back(); } catch (e) { sheetIgnore--; } }
+            }, 0);
+        },
+        depth: function () { return sheetStack.length; }
+    };
+    window.addEventListener("popstate", function (e) {
+        if (sheetIgnore > 0) { sheetIgnore--; return; }
+        var tok = sheetStack.pop();
+        if (tok) { try { tok.close(); } catch (err) { console.error("sheet close failed", err); } return; }
+        if (e.state && e.state.zxSheet) { sheetIgnore++; try { history.back(); } catch (err) { sheetIgnore--; } }   // an entry of a sheet that is long closed: skip it
+    });
+
     /* ------------------------------------------------------------------ drawer */
     /*
         ZxUI.drawer({title, label, onClose, returnFocus}) -> {el, body, foot, setTitle(text), close(), isOpen()}
@@ -857,6 +893,7 @@
             document.removeEventListener("keydown", onKey, true);
             window.removeEventListener("hashchange", onNav);
             if (openDrawer === api) { openDrawer = null; }
+            if (sheetTok) { var tk = sheetTok; sheetTok = null; ZxUI.sheetBack.release(tk); }
             if (back.parentNode) { back.parentNode.removeChild(back); }
             if (previous && previous.focus && previous.isConnected !== false) { try { previous.focus({ preventScroll: true }); } catch (e) { /* element gone */ } }
             if (typeof o.onClose === "function") { try { o.onClose(); } catch (e) { console.error("drawer onClose failed", e); } }
@@ -880,6 +917,7 @@
         window.addEventListener("hashchange", onNav);
         document.body.appendChild(back);
         panel.focus({ preventScroll: true });
+        var sheetTok = ZxUI.sheetBack.push(function () { sheetTok = null; close(); });
         var api = {
             el: panel, body: body, foot: foot,
             setTitle: function (t) { titleEl.textContent = t; },

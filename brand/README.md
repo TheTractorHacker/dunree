@@ -64,6 +64,7 @@ There is one brand colour, blue, in two variants. Do not put `#1a56c4` on a dark
 | `favicon-16.png`, `favicon-32.png` | Favicon PNGs |
 | `apple-touch-icon-180.png` | Full-bleed square for iOS, no transparency |
 | `dunree-app-icon-192.png`, `dunree-app-icon-512.png` | App icon PNGs (web manifest) |
+| `dunree-maskable-512.svg`, `dunree-maskable-192.png`, `dunree-maskable-512.png` | Android maskable icon: full-bleed blue square, white mark at 56% of the width (inside the 80% safe circle), no transparency. Used by the web manifest with `purpose: maskable` |
 | `dunree-mark-64.png`, `dunree-mark-256.png`, `dunree-mark-512.png` | Mark on a transparent background |
 | `social-card-1280x640.png`, `social-card.svg` | Social preview card |
 | `src/` | Build script, preview script and the outlined tagline |

@@ -1,0 +1,32 @@
+/*
+    Update steps: the numbered circles of an update (download, verify, back up, install, restart).
+    Shared by the Update page (components/updater.html) and the phone home update sheet (script/phonehome.js),
+    so the two look and behave the same. Rendered by script/updatesteps.js. Uses only --zx-* tokens (light and dark).
+    .up-steps--vertical is the phone layout: one step per row, circle on the left.
+*/
+    .up-steps { list-style: none; margin: 0 0 var(--zx-space-4); padding: 0; display: flex; gap: var(--zx-space-1); }
+    .up-step { flex: 1 1 0; min-width: 0; text-align: center; position: relative; font-size: var(--zx-fs-xs); color: var(--zx-text-muted); font-weight: 700; line-height: 1.25; padding: 0 2px; }
+    .up-step::before { content: ""; position: absolute; top: 13px; left: calc(-50% + 16px); right: calc(50% + 16px); height: 2px; background: var(--zx-border-strong); opacity: .5; }
+    .up-step:first-child::before { display: none; }
+    .up-step.is-done::before, .up-step.is-current::before, .up-step.is-failed::before { background: var(--zx-primary); opacity: 1; }
+    .up-step__dot { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 auto 6px; border-radius: 50%; position: relative; z-index: 1; background: var(--zx-surface); border: 2px solid var(--zx-border-strong); color: var(--zx-text-muted); font-weight: 700; font-size: var(--zx-fs-xs); }
+    .up-step__dot i.icon { margin: 0; font-size: 12px; width: auto; height: auto; }
+    .up-step.is-done .up-step__dot { background: var(--zx-ok-solid); border-color: var(--zx-ok-solid); color: var(--zx-on-solid); }
+    .up-step.is-current .up-step__dot { border-color: var(--zx-primary); color: var(--zx-primary); }
+    /* The step that is running is visibly alive: a ring turns around its circle and the line leading into it flows, so nobody wonders whether Dunree is still working. */
+    .up-step.is-current .up-step__dot::before, .up-step.is-current .up-step__dot::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid transparent; pointer-events: none; }
+    .up-step.is-current .up-step__dot::before { border-color: var(--zx-primary-soft); }
+    .up-step.is-current .up-step__dot::after { border-top-color: var(--zx-primary); border-right-color: var(--zx-primary); animation: up-spin .9s linear infinite; }
+    .up-step.is-current:not(:first-child)::before { background: repeating-linear-gradient(90deg, var(--zx-primary) 0 8px, var(--zx-primary-soft) 8px 16px); background-size: 32px 2px; animation: up-flow .9s linear infinite; }
+    @keyframes up-spin { to { transform: rotate(360deg); } }
+    @keyframes up-flow { to { background-position-x: 32px; } }
+    @media (prefers-reduced-motion: reduce) { .up-step.is-current .up-step__dot::after { animation: none; border-right-color: transparent; } .up-step.is-current:not(:first-child)::before { animation: none; background: var(--zx-primary); } }
+    .up-step.is-current, .up-step.is-done { color: var(--zx-text); }
+    .up-step.is-failed .up-step__dot { background: var(--zx-danger-solid); border-color: var(--zx-danger-solid); color: var(--zx-on-solid); }
+    .up-step.is-failed { color: var(--zx-danger-text); }
+
+.up-steps--vertical { flex-direction: column; gap: 0; }
+.up-steps--vertical .up-step { display: flex; align-items: center; gap: var(--zx-space-3); text-align: left; font-size: var(--zx-fs-md); min-height: 48px; padding: 0; }
+.up-steps--vertical .up-step__dot { margin: 0; flex: 0 0 auto; }
+.up-steps--vertical .up-step::before { top: auto; bottom: 50%; left: 13px; right: auto; width: 2px; height: 100%; transform: translateY(-50%); margin-top: -24px; }
+.up-steps--vertical .up-step.is-current:not(:first-child)::before { background-size: 2px 32px; background: repeating-linear-gradient(180deg, var(--zx-primary) 0 8px, var(--zx-primary-soft) 8px 16px); animation: none; }

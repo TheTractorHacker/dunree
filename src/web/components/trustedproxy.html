@@ -12,7 +12,7 @@
     #trustedProxyCard .tpTextBar { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); margin-top: var(--zx-space-3); }
     #trustedProxyCard .tpTextBar .tpReset { margin-left: auto; }
     /* phone: the page scrolls (no nested scroll box); row actions share the first line of each entry card */
-    @media (max-width: 480px) {
+    @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
         #trustedProxyCard .zx-table-wrap { max-height: none; overflow: visible; }
         #trustedProxyCard .zx-table td { padding-top: 4px; padding-bottom: 4px; }
         #trustedProxyCard .zx-table tr.trustedProxyItem { position: relative; }

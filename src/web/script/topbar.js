@@ -48,7 +48,9 @@
         ban: svg("<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M5.6 5.6l12.8 12.8\"/>"),
         server: svg("<rect x=\"3\" y=\"4\" width=\"18\" height=\"7\" rx=\"2\"/><rect x=\"3\" y=\"13\" width=\"18\" height=\"7\" rx=\"2\"/><path d=\"M7 7.5h.01M7 16.5h.01\"/>"),
         dots: svg("<circle cx=\"5\" cy=\"12\" r=\"1.2\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\"/><circle cx=\"19\" cy=\"12\" r=\"1.2\"/>"),
-        burger: svg("<path d=\"M4 6h16M4 12h16M4 18h16\"/>")
+        burger: svg("<path d=\"M4 6h16M4 12h16M4 18h16\"/>"),
+        reload: svg("<path d=\"M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7\"/>"),
+        phone: svg("<rect x=\"7\" y=\"2.5\" width=\"10\" height=\"19\" rx=\"2\"/><path d=\"M11 18.5h2\"/>")
     };
 
     /* ---------------------------------------------------------------- state */
@@ -320,6 +322,11 @@
             var html = "";
             if (l.length) { html += sec(N_("Status")) + l.map(function (d) { return pillHtml(d, true); }).join("") + "<div class=\"zx-menu__sep\" role=\"separator\"></div>"; }
             html += sec(N_("Theme")) + themeItems(true) + sec(N_("Language")) + langItems(true);
+            // phone mode: an installed window has no browser reload; a browser tab offers the install help
+            if (window.ZxPwa) {
+                if (ZxPwa.isStandalone()) { html += "<div class=\"zx-menu__sep\" role=\"separator\"></div><button type=\"button\" class=\"zx-mi\" role=\"menuitem\" data-act=\"reload\">" + ICON.reload + "<span class=\"zx-mi__t\">" + esc(tr(N_("Reload"))) + "</span></button>"; }
+                else if (window.zxIsPhone && window.zxIsPhone()) { html += "<div class=\"zx-menu__sep\" role=\"separator\"></div><button type=\"button\" class=\"zx-mi\" role=\"menuitem\" data-act=\"pwa-install\">" + ICON.phone + "<span class=\"zx-mi__t\">" + esc(tr(N_("Install on this phone"))) + "</span></button>"; }
+            }
             if (S.auth) { html += "<div class=\"zx-menu__sep\" role=\"separator\"></div>" + accountItems(); }
             return html;
         }
@@ -359,6 +366,8 @@
         var th = t.getAttribute("data-theme"), lg = t.getAttribute("data-lang"), act = t.getAttribute("data-act"), tag = t.getAttribute("data-tag");
         if (th) { setThemeMode(th); }
         else if (lg) { if (window.i18n) { window.i18n.setLanguage(lg); } }
+        else if (act === "reload") { closeMenu(); location.reload(); return; }
+        else if (act === "pwa-install") { closeMenu(); if (window.ZxPwa) { ZxPwa.openInstallSheet(); } return; }
         else if (act === "logout") { closeMenu(); if (typeof window.logout === "function") { window.logout(); } return; }
         else if (tag) { e.preventDefault(); closeMenu(); go(tag, t.getAttribute("data-kind")); return; }
         closeMenu(true);   // a choice closes the menu and returns focus to its button (the button shows the new value)
@@ -415,6 +424,17 @@
         window.addEventListener("resize", function () { closeMenu(); });
         window.addEventListener("scroll", function (e) { if (open && !open.el.contains(e.target)) { closeMenu(); } }, true);
         window.addEventListener("hashchange", function () { closeMenu(); });
+        // on a phone the logo leads to Home (the phone page), on a computer to Status
+        (function () {
+            var logo = document.querySelector(".zx-top-logo");
+            function sync() {
+                if (!logo) { return; }
+                var ph = window.zxIsPhone && window.zxIsPhone();
+                logo.setAttribute("href", ph ? "#home" : "#status");
+                logo.setAttribute("aria-label", ph ? tr(N_("Dunree, go to Home")) : tr(N_("Dunree, go to Status")));
+            }
+            sync(); window.addEventListener("resize", sync); document.addEventListener("zoraxy:i18n", sync);
+        })();
         renderTheme(); renderLang(); renderAccount();
         initAccount();
         startPolling();

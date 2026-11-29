@@ -4,7 +4,7 @@
   "reviewed": false,
   "author": "machine-assisted (Claude)",
   "coverage": 8.9,
-  "coreCoverage": 16.4
+  "coreCoverage": 16.6
  },
  "strings": {
   "\"Add Redirection Rule\"": "„Weiterleitungsregel hinzufügen“",
@@ -883,7 +883,37 @@
   "🔑 Enable TLS Serving": "🔑 TLS-Auslieferung aktivieren",
   "🔖 Status Code": "🔖 Statuscode",
   "🔬 Proxy Protocol (Advanced)": "🔬 Proxy Protocol (erweitert)",
-  "😭 Tour not found": "😭 Tour nicht gefunden"
+  "😭 Tour not found": "😭 Tour nicht gefunden",
+  "Home": "Start",
+  "More": "Mehr",
+  "Allow": "Erlauben",
+  "Reload": "Neu laden",
+  "Later": "Später",
+  "Retry": "Erneut versuchen",
+  "Can't reach Dunree. Check your VPN.": "Dunree ist nicht erreichbar. Prüfen Sie Ihr VPN.",
+  "Your account is read-only.": "Ihr Konto ist schreibgeschützt.",
+  "How things are": "So steht es",
+  "Update now": "Jetzt aktualisieren",
+  "Check again": "Erneut prüfen",
+  "Find a site": "Website suchen",
+  "No limit": "Kein Limit",
+  "Limit per second": "Limit pro Sekunde",
+  "How many requests one visitor can make per second": "Wie viele Anfragen ein Besucher pro Sekunde stellen darf",
+  "Limit requests": "Anfragen begrenzen",
+  "Back up first": "Zuerst sichern",
+  "Install app": "App installieren",
+  "Not now": "Jetzt nicht",
+  "Read the guide": "Anleitung lesen",
+  "Install Dunree on this phone": "Dunree auf diesem Telefon installieren",
+  "A new version of Dunree is ready. Reload to use it.": "Eine neue Version von Dunree ist bereit. Neu laden, um sie zu verwenden.",
+  "Turn off": "Ausschalten",
+  "Open details": "Details öffnen",
+  "Default site": "Standardseite",
+  "Start page": "Startseite",
+  "Updated": "Aktualisiert",
+  "Restarting... this takes a few seconds": "Neustart ... das dauert einige Sekunden",
+  "See all blocked traffic": "Gesamten blockierten Verkehr anzeigen",
+  "Nothing was blocked in the last 24 hours.": "In den letzten 24 Stunden wurde nichts blockiert."
  },
  "rules": []
 }

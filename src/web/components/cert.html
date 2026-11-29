@@ -55,7 +55,7 @@
     #certPage .zx-card__desc #certFallbackLine { color: var(--zx-text-muted); }
     #certPage #renewLogBox { margin-top: var(--zx-space-4); }
     @media (max-width: 700px) { #certPage .certPasteGrid { grid-template-columns: minmax(0, 1fr); } }
-    @media (max-width: 480px) {
+    @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
         /* rows of a list inside a card: dividers, not a box in a box */
         #certPage .zx-card .zx-table tbody tr { border: 0; border-bottom: 1px solid var(--zx-border); border-radius: 0; box-shadow: none; background: transparent; margin: 0; }
         #certPage .zx-card .zx-table tbody tr:last-child { border-bottom: 0; }
