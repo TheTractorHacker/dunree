@@ -106,15 +106,20 @@ func newIncrFn(maxEntries int) incrFn {
 	}
 }
 
-// unboundedIncr reproduces the maintainer's original Load → check → Store
-// pattern verbatim. The bounded-counter sidecar parameter is ignored.
+// unboundedIncr counts one more request for key. The increment is a
+// compare-and-swap loop so concurrent requests never overwrite each other's
+// count. The bounded-counter sidecar parameter is ignored.
 // Selected when CollectorOption.MaxEntriesPerStatMap == 0 (the default).
 func unboundedIncr(m *sync.Map, _ *boundedCounter, key string) {
-	v, ok := m.Load(key)
-	if !ok {
-		m.Store(key, 1)
-	} else {
-		m.Store(key, v.(int)+1)
+	for {
+		actual, loaded := m.LoadOrStore(key, 1)
+		if !loaded {
+			return
+		}
+		n, _ := actual.(int)
+		if m.CompareAndSwap(key, actual, n+1) {
+			return
+		}
 	}
 }
 

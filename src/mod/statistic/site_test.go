@@ -54,7 +54,14 @@ func TestPerSiteStatsAndSparkline(t *testing.T) {
 	if sum != 5 {
 		t.Fatalf("hourly sum = %d", sum)
 	}
-	ex := c.GetSiteExport("a.example.com")
+	// the record goroutine fills the per-site maps after the total moves: wait for the real condition, not a fixed sleep
+	var ex *SiteSummaryExport
+	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		ex = c.GetSiteExport("a.example.com")
+		if ex != nil && ex.StatusCodes["200"] == 5 && ex.RequestClientIp["1.1.1.1"] == 5 && ex.RequestURL["a.example.com/index.html"] == 5 {
+			break
+		}
+	}
 	if ex.StatusCodes["200"] != 5 || ex.RequestClientIp["1.1.1.1"] != 5 || ex.RequestURL["a.example.com/index.html"] != 5 {
 		t.Fatalf("bad export %+v", ex)
 	}

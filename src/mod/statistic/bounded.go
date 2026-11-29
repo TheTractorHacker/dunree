@@ -66,14 +66,19 @@ func newBoundedCounters() boundedCounters {
 // capN entries. New keys past the cap trigger a trim that drops the entries
 // with the lowest request counts down to ~90% of capN. Safe for concurrent use.
 func boundedIncr(m *sync.Map, b *boundedCounter, key string, capN int) {
-	// LoadOrStore atomically inserts {key: 1} if absent; otherwise returns
-	// the existing value. The new-key branch is race-free; the increment
-	// branch matches the pre-existing non-atomic Load+Store pattern in
-	// RecordRequest (fixing that read-modify-write race is out of scope).
-	actual, loaded := m.LoadOrStore(key, 1)
-	if loaded {
-		m.Store(key, actual.(int)+1)
-		return
+	// LoadOrStore atomically inserts {key: 1} if absent. For an existing key
+	// the increment is a compare-and-swap loop, so concurrent requests never
+	// overwrite each other's count (a plain Load+Store loses increments).
+	for {
+		actual, loaded := m.LoadOrStore(key, 1)
+		if !loaded {
+			break
+		}
+		n, _ := actual.(int)
+		if m.CompareAndSwap(key, actual, n+1) {
+			return
+		}
+		// the value changed or the key was evicted in between: try again
 	}
 
 	newSize := b.size.Add(1)
