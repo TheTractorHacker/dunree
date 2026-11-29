@@ -11,7 +11,7 @@ PORT="${PORT:-24941}"
 UP="$((PORT+2))"
 tmp="$(mktemp -d)"
 pid=""; upid=""
-trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null || true; [ -n "$upid" ] && kill "$upid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+trap '[ -n "$pid" ] && { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; } || true; [ -n "$upid" ] && { kill "$upid" 2>/dev/null; wait "$upid" 2>/dev/null; } || true; rm -rf "$tmp"' EXIT
 (cd "$root/src" && go build -o "$tmp/dunree" .)
 ln -s "$root/src/web" "$tmp/web"
 mkdir -p "$tmp/conf" "$tmp/up"
@@ -26,7 +26,7 @@ start() {
   for _ in $(seq 60); do curl -fs "http://127.0.0.1:$PORT/" >/dev/null && return 0; sleep 0.5; done
   echo "FAIL: instance did not start"; tail -20 "$tmp/dunree.log"; exit 1
 }
-stop() { kill -TERM "$pid"; for _ in $(seq 40); do kill -0 "$pid" 2>/dev/null || { pid=""; return 0; }; sleep 0.5; done; echo "FAIL: no graceful stop"; exit 1; }
+stop() { kill -TERM "$pid"; local p="$pid"; for _ in $(seq 40); do kill -0 "$p" 2>/dev/null || { wait "$p" 2>/dev/null || true; pid=""; return 0; }; sleep 0.5; done; echo "FAIL: no graceful stop"; exit 1; }
 records() { curl -fs "http://127.0.0.1:$PORT/api/utm/list" | python3 -c '
 import json,sys
 d=json.load(sys.stdin)
@@ -72,6 +72,7 @@ curl -fs "http://127.0.0.1:$PORT/api/utm/retention" | python3 -c 'import json,sy
 if post "http://127.0.0.1:$PORT/api/utm/retention" -d "days=0" | grep -q error; then echo "invalid retention refused"; else echo "FAIL: days=0 accepted"; exit 1; fi
 stop
 start
-curl -fs "http://127.0.0.1:$PORT/api/utm/retention" | python3 -c 'import json,sys; assert json.load(sys.stdin)["days"]==30, "retention not kept"'
+# the saved settings are loaded before the UI is served, so the very first answer must already be the saved value
+curl -fs "http://127.0.0.1:$PORT/api/utm/retention" | python3 -c 'import json,sys; assert json.load(sys.stdin)["days"]==30, "retention not kept (first answer after the start)"'
 stop
 echo "OK: uptime history survives a restart"

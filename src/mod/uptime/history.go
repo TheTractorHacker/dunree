@@ -34,12 +34,14 @@ const (
 	MinRetentionDays     = 1
 	MaxRetentionDays     = 3650
 
-	fullResDays       = 7                //days kept check by check, older ones become hourly buckets
-	defaultFlushEvery = 30 * time.Second //batch window of the writes
-	maintenanceEvery  = 6 * time.Hour    //downsampling + retention
-	futureSlack       = 24 * time.Hour   //a stored check this far ahead of the clock is a clock error, not data
-	clockSlack        = 5 * time.Minute  //the clock is "behind the data" when newer data than this exists
-	maxCachedChunks   = 512              //bound of the in-memory chunks if the database keeps failing
+	fullResDays       = 7                  //days kept check by check, older ones become hourly buckets
+	defaultFlushEvery = 30 * time.Second   //batch window of the writes
+	maintenanceEvery  = 6 * time.Hour      //downsampling + retention
+	futureSlack       = 24 * time.Hour     //a stored check this far ahead of the clock is a clock error, not data
+	clockSlack        = 5 * time.Minute    //the clock is "behind the data" when newer data than this exists
+	maxCachedChunks   = 512                //minimum bound of the in-memory chunks, grows with the number of targets
+	maxForwardStep    = 2 * 24 * time.Hour //how far one maintenance run may move ahead of the previous run / the newest data
+	statsCacheTTL     = 30 * time.Second
 	historyFormat     = 1
 )
 
@@ -99,10 +101,33 @@ type history struct {
 	failing   bool //last flush failed (log once per streak)
 
 	flushMu sync.Mutex //one flush or maintenance run at a time
+
+	//clock-jump guard of Maintain (flushMu held): the maintenance time may only advance by the real time
+	//that passed plus maxForwardStep, so a clock that jumped ahead costs at most that much history per run
+	refSet  bool
+	refWall time.Time //maintenance time of the previous run
+	refReal time.Time //real (monotonic) time of the previous run
+
+	//key index per target, so one target can be read without listing the whole table (built on first use)
+	idxMu sync.Mutex
+	idx   map[string]map[string]bool
+
+	//cached result of the stats scan
+	statsMu  sync.Mutex
+	statsAt  time.Time
+	statsTTL time.Duration
+	stats    *statsScan
+}
+
+type statsScan struct {
+	entries int
+	bytes   int64
+	oldest  int64
+	ids     map[string]bool
 }
 
 func newHistory(store Store, retention int, now func() time.Time, logf func(string, error)) *history {
-	h := &history{store: store, logf: logf, now: now, chunks: map[string]*dayChunk{}, meta: map[string]*metaRec{}, metaDirty: map[string]bool{}}
+	h := &history{store: store, logf: logf, now: now, statsTTL: statsCacheTTL, chunks: map[string]*dayChunk{}, meta: map[string]*metaRec{}, metaDirty: map[string]bool{}}
 	h.retention = clampRetention(retention)
 	if err := store.NewTable(HistoryTable); err != nil {
 		h.logf("Cannot create the uptime history table, history will not be saved", err)
@@ -252,10 +277,15 @@ func (h *history) chunk(key string) *dayChunk {
 	return c
 }
 
-// evictLocked bounds the cache: clean chunks of old days go first, and when the database keeps failing
-// the oldest dirty chunks are given up (logged) so memory never grows without bound
+// cacheLimit is the chunk count above which the cache is trimmed: a few days per target plus a base
+func (h *history) cacheLimit() int { return maxCachedChunks + 3*len(h.meta) }
+
+// evictLocked trims the cache: clean chunks of old days go first. Unsaved (dirty) chunks are only given
+// up (logged) while the database is failing, so memory stays bounded; with a healthy database append()
+// flushes instead and nothing unsaved is ever dropped.
 func (h *history) evictLocked() {
-	if len(h.chunks) <= maxCachedChunks {
+	limit := h.cacheLimit()
+	if len(h.chunks) <= limit {
 		return
 	}
 	keys := make([]string, 0, len(h.chunks))
@@ -270,10 +300,13 @@ func (h *history) evictLocked() {
 		return keys[i][strings.LastIndex(keys[i], "/"):] < keys[j][strings.LastIndex(keys[j], "/"):]
 	})
 	for _, k := range keys {
-		if len(h.chunks) <= maxCachedChunks/2 {
+		if len(h.chunks) <= limit/2 {
 			break
 		}
 		if h.chunks[k].dirty {
+			if !h.failing {
+				break //healthy database: the unsaved chunks are written by the next flush, never dropped
+			}
 			h.logf("Uptime history is not being saved, giving up unsaved checks of "+k, nil)
 		}
 		delete(h.chunks, k)
@@ -282,6 +315,19 @@ func (h *history) evictLocked() {
 
 // append stores one check in memory, the next Flush writes it
 func (h *history) append(rec Record) {
+	h.appendLocked(rec)
+	h.mu.Lock()
+	over := len(h.chunks) > h.cacheLimit()
+	h.mu.Unlock()
+	if over { //write what is unsaved now instead of losing it; only if that fails may the cache give it up
+		h.Flush()
+		h.mu.Lock()
+		h.evictLocked()
+		h.mu.Unlock()
+	}
+}
+
+func (h *history) appendLocked(rec Record) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	c := h.chunk(dayKey(rec.ID, rec.Timestamp))
@@ -411,6 +457,7 @@ func (h *history) flushLocked() error {
 			continue
 		}
 		written[j.key] = j.ver
+		h.idxAdd(j.key)
 	}
 
 	h.mu.Lock()
@@ -504,15 +551,81 @@ func hourBuckets(recs [][4]int64) map[int64]HourBucket {
 	return out
 }
 
+func (h *history) idxAdd(key string) {
+	h.idxMu.Lock()
+	defer h.idxMu.Unlock()
+	if h.idx == nil {
+		return
+	}
+	if _, id, _, ok := parseKey(key); ok {
+		if h.idx[id] == nil {
+			h.idx[id] = map[string]bool{}
+		}
+		h.idx[id][key] = true
+	}
+}
+
+func (h *history) idxDel(key string) {
+	h.idxMu.Lock()
+	defer h.idxMu.Unlock()
+	if h.idx == nil {
+		return
+	}
+	if _, id, _, ok := parseKey(key); ok {
+		delete(h.idx[id], key)
+		if len(h.idx[id]) == 0 {
+			delete(h.idx, id)
+		}
+	}
+}
+
+// idxKeys returns the stored keys of one target, building the index on first use (flushMu held, so
+// no write can slip between the listing and the index being switched on)
+func (h *history) idxKeys(id string) []string {
+	h.idxMu.Lock()
+	built := h.idx != nil
+	h.idxMu.Unlock()
+	if !built {
+		idx := map[string]map[string]bool{}
+		for _, e := range h.list() {
+			if idx[e.id] == nil {
+				idx[e.id] = map[string]bool{}
+			}
+			idx[e.id][e.key] = true
+		}
+		h.idxMu.Lock()
+		h.idx = idx
+		h.idxMu.Unlock()
+	}
+	h.idxMu.Lock()
+	defer h.idxMu.Unlock()
+	out := make([]string, 0, len(h.idx[id]))
+	for k := range h.idx[id] {
+		out = append(out, k)
+	}
+	return out
+}
+
+func (h *history) invalidateStats() {
+	h.statsMu.Lock()
+	h.stats = nil
+	h.statsMu.Unlock()
+}
+
 // Maintain folds old days into hourly buckets and deletes what is past the retention. It never runs
 // while the clock is behind the stored data (a clock jump back must not cost history).
 func (h *history) Maintain() {
 	h.flushMu.Lock()
 	defer h.flushMu.Unlock()
+	defer h.invalidateStats()
+	var stored []storedEntry
+	if !h.refSet {
+		stored = h.list() //read before the flush: on the first run this is what an earlier run left behind
+	}
 	h.flushLocked() //the last day chunk must be in the database before it can be folded
+	entries := h.list()
 
 	now := h.now()
-	entries := h.list()
 	nowTs := now.Unix()
 	for _, e := range entries {
 		if e.kind == "m" {
@@ -523,6 +636,31 @@ func (h *history) Maintain() {
 			}
 		}
 	}
+	//a clock that jumped forward (wrong date at boot, fixed by NTP later) must not take the history with it:
+	//maintenance time may move ahead of the previous run (or, on the first run, of the newest stored check)
+	//by the real time that passed plus maxForwardStep only
+	var ref time.Time
+	if h.refSet {
+		ref = h.refWall.Add(time.Since(h.refReal))
+	} else {
+		var newest int64
+		for _, e := range stored {
+			var m metaRec
+			if e.kind == "m" && json.Unmarshal(e.raw, &m) == nil && m.Last > newest && m.Last <= nowTs+int64(futureSlack/time.Second) {
+				newest = m.Last
+			}
+		}
+		if newest == 0 {
+			ref = now
+		} else {
+			ref = time.Unix(newest, 0)
+		}
+	}
+	if limit := ref.Add(maxForwardStep); now.After(limit) {
+		h.logf("The clock jumped ahead of the stored uptime history, removing old history in small steps only", nil)
+		now = limit
+	}
+	h.refSet, h.refWall, h.refReal = true, now, time.Now()
 	retention := h.getRetention()
 	cutoff := now.Add(-time.Duration(retention) * 24 * time.Hour)
 	cutoffDay := cutoff.UTC().Format("20060102")
@@ -594,6 +732,9 @@ func (h *history) Maintain() {
 		raw, err := encodeMonth(m)
 		if err == nil {
 			err = h.store.Write(HistoryTable, mk, json.RawMessage(raw))
+			if err == nil {
+				h.idxAdd(mk)
+			}
 		}
 		if err != nil {
 			h.logf("Cannot write the downsampled uptime history "+mk, err)
@@ -609,6 +750,8 @@ func (h *history) Maintain() {
 		}
 		if err := h.store.Delete(HistoryTable, k); err != nil {
 			h.logf("Cannot delete old uptime history "+k, err)
+		} else {
+			h.idxDel(k)
 		}
 		h.mu.Lock()
 		delete(h.chunks, k)
@@ -617,24 +760,31 @@ func (h *history) Maintain() {
 }
 
 // Hourly returns the hourly series of a target for the last days days (oldest first): downsampled
-// buckets for the older part, buckets computed from the stored checks for the recent part
+// buckets for the older part, buckets computed from the stored checks for the recent part. Only the
+// keys of this target are read.
 func (h *history) Hourly(id string, days int) []HourBucket {
 	h.flushMu.Lock()
-	defer h.flushMu.Unlock()
 	h.flushLocked()
+	keys := h.idxKeys(id)
+	h.flushMu.Unlock() //the reads below do not need to hold up the flush and the maintenance
 	if days <= 0 || days > h.getRetention() {
 		days = h.getRetention()
 	}
 	now := h.now()
 	since := now.Add(-time.Duration(days) * 24 * time.Hour).Unix()
 	byHour := map[int64]HourBucket{}
-	for _, e := range h.list() {
-		if e.id != id {
+	for _, k := range keys {
+		kind, _, _, ok := parseKey(k)
+		if !ok {
 			continue
 		}
-		switch e.kind {
+		raw, found := h.readRaw(k)
+		if !found {
+			continue //deleted by a maintenance run in the meantime
+		}
+		switch kind {
 		case "h":
-			if m, err := decodeMonth(e.raw); err == nil {
+			if m, err := decodeMonth(raw); err == nil {
 				for hr, b := range m {
 					if hr >= since-since%3600 {
 						byHour[hr] = b
@@ -642,7 +792,7 @@ func (h *history) Hourly(id string, days int) []HourBucket {
 				}
 			}
 		case "d":
-			if recs, _, err := decodeDay(e.raw, now); err == nil {
+			if recs, _, err := decodeDay(raw, now); err == nil {
 				for hr, b := range hourBuckets(recs) {
 					if hr >= since-since%3600 {
 						byHour[hr] = b
@@ -659,36 +809,49 @@ func (h *history) Hourly(id string, days int) []HourBucket {
 	return out
 }
 
-// Stats counts what is stored. keep = the target IDs that are monitored now (for the orphan count).
-func (h *history) Stats(keep map[string]bool) HistoryStats {
-	h.flushMu.Lock()
-	defer h.flushMu.Unlock()
-	h.flushLocked()
-	st := HistoryStats{Retention: h.getRetention()}
-	ids, orphans := map[string]bool{}, map[string]bool{}
+// scanStats decodes everything stored; the result is cached for statsTTL (and dropped by Maintain and
+// RemoveOrphans), and the scan does not hold flushMu, so it never blocks the flush or the maintenance
+func (h *history) scanStats() *statsScan {
+	h.statsMu.Lock()
+	defer h.statsMu.Unlock()
+	if h.stats != nil && time.Since(h.statsAt) < h.statsTTL {
+		return h.stats
+	}
+	sc := &statsScan{ids: map[string]bool{}}
+	now := h.now()
 	for _, e := range h.list() {
-		st.Entries++
-		st.Bytes += int64(len(e.key) + len(e.raw))
-		ids[e.id] = true
-		if !keep[e.id] {
-			orphans[e.id] = true
-		}
+		sc.entries++
+		sc.bytes += int64(len(e.key) + len(e.raw))
+		sc.ids[e.id] = true
 		switch e.kind {
 		case "d":
-			if recs, _, err := decodeDay(e.raw, h.now()); err == nil && len(recs) > 0 && (st.Oldest == 0 || recs[0][0] < st.Oldest) {
-				st.Oldest = recs[0][0]
+			if recs, _, err := decodeDay(e.raw, now); err == nil && len(recs) > 0 && (sc.oldest == 0 || recs[0][0] < sc.oldest) {
+				sc.oldest = recs[0][0]
 			}
 		case "h":
 			if m, err := decodeMonth(e.raw); err == nil {
 				for hr := range m {
-					if st.Oldest == 0 || hr < st.Oldest {
-						st.Oldest = hr
+					if sc.oldest == 0 || hr < sc.oldest {
+						sc.oldest = hr
 					}
 				}
 			}
 		}
 	}
-	st.Targets, st.Orphans = len(ids), len(orphans)
+	h.stats, h.statsAt = sc, time.Now()
+	return sc
+}
+
+// Stats counts what is stored. keep = the target IDs that are monitored now (for the orphan count).
+func (h *history) Stats(keep map[string]bool) HistoryStats {
+	h.Flush()
+	sc := h.scanStats()
+	st := HistoryStats{Retention: h.getRetention(), Entries: sc.entries, Bytes: sc.bytes, Oldest: sc.oldest, Targets: len(sc.ids)}
+	for id := range sc.ids {
+		if !keep[id] {
+			st.Orphans++
+		}
+	}
 	return st
 }
 
@@ -697,6 +860,7 @@ func (h *history) RemoveOrphans(keep map[string]bool) (int, error) {
 	h.flushMu.Lock()
 	defer h.flushMu.Unlock()
 	h.flushLocked()
+	defer h.invalidateStats()
 	removed := map[string]bool{}
 	var firstErr error
 	for _, e := range h.list() {
@@ -710,6 +874,7 @@ func (h *history) RemoveOrphans(keep map[string]bool) (int, error) {
 			continue
 		}
 		removed[e.id] = true
+		h.idxDel(e.key)
 		h.mu.Lock()
 		delete(h.chunks, e.key)
 		delete(h.meta, e.id)

@@ -130,6 +130,9 @@
     #utm .utmInline { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); align-items: center; max-width: 40rem; }
     #utm .utmInline .zx-input { flex: 1 1 14em; min-width: 0; }
     #utm .utmSetting .zx-help { margin-bottom: 0; }
+    #utm #utmRetentionStored { margin-top: 8px; }
+    #utm #utmOrphanRow { margin-top: 8px; }
+    #utm #utmOrphanRow .zx-btn { margin-top: 8px; }
 
     /* loading */
     #utm .utmSkel { padding: 16px var(--zx-card-pad); display: grid; grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 2fr) 6rem; gap: var(--zx-space-4); align-items: center; }
@@ -252,7 +255,7 @@
                     <button type="button" class="zx-btn zx-btn--primary" id="utmRetentionSave">Save</button>
                 </div>
                 <p class="zx-error" id="utmRetentionErr" role="alert"></p>
-                <p class="zx-help" id="utmRetentionHelp">The last 7 days are kept check by check. Older days are shrunk to one line per hour, and anything older than this many days is deleted, so the database stays small.</p>
+                <p class="zx-help" id="utmRetentionHelp">The last 7 days are kept check by check. Older days are shrunk to one line per hour, and anything older than this many days is deleted, so the database stays small. The graphs show the last day; older days are stored but not charted yet.</p>
                 <p class="zx-help" id="utmRetentionStored"></p>
                 <div id="utmOrphanRow" hidden>
                     <p class="zx-help" id="utmOrphanText"></p>
@@ -522,7 +525,7 @@
             html = '<section class="zx-card utmList"><div class="utmCols" aria-hidden="true"><span>' + esc(tr("Status")) + '</span><span>' + esc(tr("Site")) + '</span><span>' + esc(S.range === 1 ? tr("Last hour") : trf("Last {0} hours", S.range)) + '</span><span class="utmPct">' + esc(tr("Uptime")) + '</span><span>' + esc(tr("Response time")) + '</span><span>' + esc(tr("Last incident")) + '</span><span></span></div>' +
                 '<div role="list" aria-label="' + esc(tr("Monitored sites")) + '">' + list.map(rowHtml).join("") + '</div>' +
                 '<div class="utmFoot"><span class="utmLegend"><span class="ok">' + esc(tr("All checks answered")) + '</span><span class="part">' + esc(tr("Some failed")) + '</span><span class="bad">' + esc(tr("All failed")) + '</span><span>' + esc(tr("No check")) + '</span></span>' +
-                '<span class="utmFoot__note">' + esc(trf("One bar is {0}. The last 288 checks of a site are kept, about one day. Updated {1}.", fmtDur(SLOTS[S.range][1]), new Date(S.loadedAt || Date.now()).toLocaleTimeString())) + '</span></div></section>';
+                '<span class="utmFoot__note">' + esc(trf("One bar is {0}. The graph shows the last day. Older days are saved as well (see History below) but are not charted yet. Updated {1}.", fmtDur(SLOTS[S.range][1]), new Date(S.loadedAt || Date.now()).toLocaleTimeString())) + '</span></div></section>';
         }
         $("#utmrender").html(html);
     }
@@ -718,12 +721,12 @@
             var st = d.stored || {}, parts = [];
             if (st.entries) {
                 var kb = Math.max(1, Math.round(st.bytes / 1024));
-                parts.push(trf("Stored now: {0} sites, {1}", st.targets, kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB"));
+                parts.push(trf(st.targets === 1 ? "Stored now: {0} site, {1}" : "Stored now: {0} sites, {1}", st.targets, kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB"));
                 if (st.oldest) parts.push(trf("going back to {0}", new Date(st.oldest * 1000).toLocaleDateString()));
             }
-            $("#utmRetentionStored").text(parts.join(", "));
+            $("#utmRetentionStored").text(parts.length ? parts.join(", ") + "." : "");
             $("#utmOrphanRow").prop("hidden", !(st.orphans > 0));
-            if (st.orphans > 0) $("#utmOrphanText").text(trf("{0} stored sites are not monitored any more (removed, renamed or switched off). Their history is deleted by itself when it gets older than the number of days above.", st.orphans));
+            if (st.orphans > 0) $("#utmOrphanText").text(trf(st.orphans === 1 ? "{0} stored site is not monitored any more (removed, renamed or switched off). Its history is deleted by itself when it gets older than the number of days above." : "{0} stored sites are not monitored any more (removed, renamed or switched off). Their history is deleted by itself when it gets older than the number of days above.", st.orphans));
         });
     }
     function retentionError(msg){

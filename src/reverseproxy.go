@@ -407,6 +407,8 @@ func ReverseProxyInit() {
 	logDefaultSite := false
 	sysdb.Read("settings", "logDefaultSite", &logDefaultSite)
 	dprouter.SetDefaultSiteLogging(logDefaultSite)
+	//The uptime settings (retention, healthy status) must be known before the web UI starts answering
+	loadUptimeSettings()
 	// Signal that the router is ready
 	select {
 	case dynamicProxyRouterReady <- true:
@@ -447,8 +449,6 @@ func ReverseProxyInit() {
 		dynamicProxyRouter.StartProxyService()
 		SystemWideLogger.Println("Dynamic Reverse Proxy service started")
 	}
-
-	loadUptimeSettings()
 
 	//Add all proxy services to uptime monitor
 	//Create a uptime monitor service

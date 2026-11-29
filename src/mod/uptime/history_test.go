@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -22,7 +24,16 @@ type memStore struct {
 	writes   int
 	failW    bool
 	failList bool
+	lists    int
 }
+
+func (s *memStore) has(k string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, ok := s.data[k]
+	return ok
+}
+func (s *memStore) listCount() int { s.mu.Lock(); defer s.mu.Unlock(); return s.lists }
 
 func newMemStore() *memStore { return &memStore{data: map[string][]byte{}} }
 
@@ -62,6 +73,7 @@ func (s *memStore) Delete(_ string, k string) error {
 func (s *memStore) ListTable(string) ([][][]byte, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.lists++
 	if s.failList {
 		return nil, errors.New("list failed")
 	}
@@ -385,14 +397,14 @@ func TestFailingDatabaseCacheIsBounded(t *testing.T) {
 	st, clk := newMemStore(), newClock(t0)
 	st.failW = true
 	h := newHistory(st, 90, clk.Now, func(string, error) {})
-	for i := 0; i < maxCachedChunks*3; i++ {
-		h.append(rec(fmt.Sprintf("t%d", i), t0, true, 1))
+	for i := 0; i < maxCachedChunks*3; i++ { //10 targets, a new day chunk with every check
+		h.append(rec(fmt.Sprintf("t%d", i%10), day(t0, i), true, 1))
 	}
 	h.mu.Lock()
-	n := len(h.chunks)
+	n, limit := len(h.chunks), h.cacheLimit()
 	h.mu.Unlock()
-	if n > maxCachedChunks {
-		t.Fatalf("%d cached chunks, bound is %d", n, maxCachedChunks)
+	if n > limit {
+		t.Fatalf("%d cached chunks, bound is %d", n, limit)
 	}
 }
 
@@ -579,5 +591,103 @@ func TestRetentionBounds(t *testing.T) {
 	}
 	if clampRetention(0) != DefaultRetentionDays || clampRetention(99999) != MaxRetentionDays {
 		t.Fatal("clampRetention")
+	}
+}
+
+// a forward clock jump (wrong RTC at boot, NTP fixes it later) must not wipe the history
+func TestForwardClockJumpDoesNotDeleteHistory(t *testing.T) {
+	st, clk := newMemStore(), newClock(t0)
+	h := newHistory(st, 90, clk.Now, func(string, error) {})
+	for d := 0; d < 41; d++ {
+		h.append(rec("a", day(t0, d), true, 5))
+	}
+	h.Flush()
+	before := len(st.keys())
+	h2 := newHistory(st, 90, clk.Now, func(string, error) {}) //restart
+	clk.Add(100 * 24 * time.Hour)                             //wrong date at boot
+	h2.Maintain()
+	h2.setRetention(90)
+	h2.Maintain()
+	after := strings.Join(st.keys(), " ")
+	//older days may be folded to hourly buckets, but nothing may be gone: both months and the newest day stay
+	for _, want := range []string{"h/a/" + day(t0, 40).Format("200601"), "h/a/" + t0.Format("200601"), "d/a/" + t0.Format("20060102")} {
+		if !strings.Contains(after, want) {
+			t.Fatalf("a forward clock jump deleted history (%d keys before): missing %s in %s", before, want, after)
+		}
+	}
+}
+
+// the cache limit must never cost unsaved checks while the database is healthy
+func TestCacheLimitKeepsUnsavedChecksWhileDatabaseIsHealthy(t *testing.T) {
+	st, clk := newMemStore(), newClock(t0)
+	var logs []string
+	h := newHistory(st, 90, clk.Now, func(m string, e error) { logs = append(logs, m) })
+	n := maxCachedChunks + 200
+	for i := 0; i < n; i++ {
+		h.append(rec(fmt.Sprintf("site%03d", i), t0, true, 1))
+	}
+	h.Flush()
+	for _, l := range logs {
+		if strings.Contains(l, "giving up") {
+			t.Fatalf("unsaved checks were given up although the database works: %s", l)
+		}
+	}
+	for i := 0; i < n; i++ {
+		if !st.has("d/" + fmt.Sprintf("site%03d", i) + "/" + t0.Format("20060102")) {
+			t.Fatalf("check of site%03d never reached the database", i)
+		}
+	}
+}
+
+func TestStatsAreCachedAndHourlyReadsOnlyItsTarget(t *testing.T) {
+	st, clk := newMemStore(), newClock(t0)
+	h := newHistory(st, 90, clk.Now, func(string, error) {})
+	for i := 0; i < 20; i++ {
+		h.append(rec(fmt.Sprintf("s%02d", i), day(t0, 1), true, 5))
+	}
+	h.Flush()
+	a := h.Stats(nil)
+	if a.Targets != 20 {
+		t.Fatalf("stats %+v", a)
+	}
+	st.mu.Lock()
+	st.lists = 0
+	st.mu.Unlock()
+	for i := 0; i < 5; i++ {
+		h.Stats(nil)
+	}
+	if got := st.listCount(); got != 0 {
+		t.Fatalf("Stats listed the whole table %d times within the cache window", got)
+	}
+	if hrs := h.Hourly("s03", 0); len(hrs) != 1 { //the first call builds the key index
+		t.Fatalf("hourly %+v", hrs)
+	}
+	st.mu.Lock()
+	st.lists = 0
+	st.mu.Unlock()
+	h.Hourly("s03", 0)
+	h.Hourly("s07", 0)
+	if got := st.listCount(); got != 0 {
+		t.Fatalf("Hourly listed the whole table %d times", got)
+	}
+	h.Maintain() //invalidates the cache
+	h.Stats(nil)
+	if st.listCount() == 0 {
+		t.Fatal("stats cache was not refreshed after Maintain")
+	}
+}
+
+// the 5 minute check must not hold up the fast offline re-check: the check loop returns at once
+func TestMasterCheckDoesNotBlockTheLoop(t *testing.T) {
+	block := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-block }))
+	defer srv.Close()
+	defer close(block)
+	st, clk := newMemStore(), newClock(t0)
+	m := testMonitor(t, st, clk, &Target{ID: "slow", Name: "slow", URL: srv.URL, Protocol: "http"})
+	start := time.Now()
+	m.masterPingTargets()
+	if d := time.Since(start); d > time.Second {
+		t.Fatalf("masterPingTargets blocked for %s", d)
 	}
 }
