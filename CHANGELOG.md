@@ -6,6 +6,7 @@ This file has two parts. The first part is the Dunree version line, which starts
 
 # Dunree v1.0.0-beta.5 (unreleased)
 
++ **Home follows the size of the window**: on a computer, Home is now a full dashboard instead of a stretched phone page. Phone windows (748 px and narrower) are unchanged; a window between 749 and 1100 px shows two columns (sites and blocked visitors); from 1101 px there is a health strip across the top (sites up and down, blocked today, update, and the Cluster / HA verdict when a cluster or floating IP is set up), the sites as a table with search, an on/off switch that still asks before turning a site off, and the rate limit in a small popover beside its button, the last blocked visitors with Block and Allow (and Undo), the update with its steps, a small traffic summary and quick links. Questions open as a centred dialog on a computer. Resizing the window switches the layout at once without a reload; your search stays. The note "This is the phone view" is gone. **Settings > General > Start page** now says "Home" (Automatic is still Home on a phone and Status on a computer).
 + **Cluster / HA > Floating IP, "Start over?"**: the question is shorter and calmer. One sentence says that only the saved settings are deleted and nothing changes for visitors; when a server still runs the floating IP, "Turn off on this server first" is the main button and "Delete settings only" a quieter red one, with the difference under "Show details". The dialog fits the screen at 390 px and on a computer.
 
 # Dunree v1.0.0-beta.4 (2026-11-29)

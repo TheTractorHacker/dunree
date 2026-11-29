@@ -10,7 +10,7 @@ Use it from [Use Dunree on your phone](../guides/use-on-your-phone.md). This pag
 | App manifest, service worker, offline page (public, exact paths) | `src/web/manifest.webmanifest`, `src/web/sw.js`, `src/web/offline.html`, `src/pwa.go` |
 | Maskable icons | `brand/src/build.py` (`dunree-maskable-*`), copied to `src/web/img/public/brand/` |
 | Install help, update prompt, theme colour | `src/web/script/pwa.js`, `src/web/ui/pwa.css` |
-| Phone home | `src/web/components/phonehome.html`, `script/phonehome.js`, `ui/phonehome.css` |
+| Home (phone, tablet and desktop windows, see [home.md](home.md)) | `src/web/components/phonehome.html`, `script/phonehome.js`, `ui/phonehome.css` |
 | Update steps shared with the Update page | `script/updatesteps.js`, `ui/updatesteps.css` |
 | Bottom bar, More sheet, rail, safe areas | `script/nav.js`, `ui/phonenav.css` |
 | Old tables as cards | `script/tablecards.js`, `ui/zxui.css` (`.zx-cards`) |

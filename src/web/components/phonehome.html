@@ -1,9 +1,9 @@
 <!--
-    Phone home: the first page on a phone. Logic: script/phonehome.js. Styles: ui/phonehome.css.
-    One column, one scroll (the page itself). On a computer it is a centred column with a note.
+    Home: the first page on a phone, and a dashboard on a computer. Logic: script/phonehome.js. Styles: ui/phonehome.css.
+    The layout follows the WINDOW width (data-mode on #phPage, set by the script): phone = one column, tablet = two columns,
+    desktop = a full dashboard. One scroll (the page itself) in every mode. ph-desk sections only show on a desktop window.
 -->
-<div id="phPage" class="ph" aria-label="Home">
-    <p class="ph-desktopnote">This is the phone view. On a computer, Status shows more.</p>
+<div id="phPage" class="ph" aria-label="Home" data-mode="phone">
     <div id="phOffline" class="ph-offline" role="alert" hidden>
         <span class="ph-offline__text">Can't reach Dunree. Check your VPN.</span>
         <button type="button" id="phRetry" class="zx-btn zx-btn--secondary">Retry</button>
@@ -17,19 +17,52 @@
 
     <section id="phUpdate" class="ph-update" aria-label="Update available" hidden></section>
 
-    <section class="ph-section" aria-labelledby="phSitesHead">
-        <div class="ph-head"><h2 class="ph-h" id="phSitesHead">Sites</h2></div>
-        <div class="ph-search">
-            <input id="phSearch" class="zx-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Find a site" aria-label="Find a site">
+    <div class="ph-cols">
+        <div class="ph-main">
+        <section class="ph-section ph-sites" aria-labelledby="phSitesHead">
+            <div class="ph-head"><h2 class="ph-h" id="phSitesHead">Sites</h2></div>
+            <div class="ph-search">
+                <input id="phSearch" class="zx-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Find a site" aria-label="Find a site">
+            </div>
+            <p id="phProblemNote" class="ph-note ph-note--filter" hidden>Showing only sites that are down. <button type="button" id="phClearProblems" class="ph-linkbtn">Show all</button></p>
+            <div id="phSiteList" class="ph-list"></div>
+        </section>
+        <section id="phLinks" class="ph-section ph-desk" aria-labelledby="phLinksHead">
+            <div class="ph-head"><h2 class="ph-h" id="phLinksHead">Quick links</h2></div>
+            <ul class="ph-links">
+                <li><a class="ph-links__a" href="#httprp" data-go="httprp"><i class="sitemap icon" aria-hidden="true"></i><span>Sites</span></a></li>
+                <li><a class="ph-links__a" href="#stats" data-go="blocked"><i class="ban icon" aria-hidden="true"></i><span>Blocked traffic</span></a></li>
+                <li><a class="ph-links__a" href="#access" data-go="access"><i class="shield alternate icon" aria-hidden="true"></i><span>Access rules</span></a></li>
+                <li><a class="ph-links__a" href="#cert" data-go="cert"><i class="lock icon" aria-hidden="true"></i><span>Certificates</span></a></li>
+                <li><a class="ph-links__a" href="#status" data-go="status"><i class="info circle icon" aria-hidden="true"></i><span>Status</span></a></li>
+                <li><a class="ph-links__a" href="#settings" data-go="settings"><i class="cog icon" aria-hidden="true"></i><span>Settings</span></a></li>
+            </ul>
+        </section>
         </div>
-        <p id="phProblemNote" class="ph-note ph-note--filter" hidden>Showing only sites that are down. <button type="button" id="phClearProblems" class="ph-linkbtn">Show all</button></p>
-        <div id="phSiteList" class="ph-list"></div>
-    </section>
 
-    <section class="ph-section" aria-labelledby="phBlockedHead">
-        <div class="ph-head"><h2 class="ph-h" id="phBlockedHead">Blocked</h2><a id="phSeeAll" class="ph-linkbtn" href="#stats">See all blocked traffic</a></div>
-        <div id="phBlockedList" class="ph-list"></div>
-    </section>
+        <div class="ph-aside">
+            <section class="ph-section" aria-labelledby="phBlockedHead">
+                <div class="ph-head"><h2 class="ph-h" id="phBlockedHead">Blocked</h2><a id="phSeeAll" class="ph-linkbtn" href="#stats">See all blocked traffic</a></div>
+                <div id="phBlockedList" class="ph-list"></div>
+            </section>
+
+            <section id="phTraffic" class="ph-section ph-desk" aria-labelledby="phTrafficHead">
+                <div class="ph-head"><h2 class="ph-h" id="phTrafficHead">Traffic</h2><a class="ph-linkbtn" href="#stats" data-go="stats">Open statistics</a></div>
+                <div class="ph-card ph-traffic">
+                    <p class="ph-traffic__big"><b id="phReqToday">-</b> <span>requests today</span></p>
+                    <div id="phSpark" class="ph-spark" role="img" aria-label="Requests per minute over the last 30 minutes"></div>
+                    <p class="ph-note ph-traffic__cap">Requests per minute, last 30 minutes</p>
+                    <dl class="ph-facts ph-facts--tight">
+                        <dt>Requests per minute</dt><dd id="phReqMin">-</dd>
+                        <dt>Blocked per minute</dt><dd id="phBlkMin">-</dd>
+                        <dt>Errors today</dt><dd id="phErrToday">-</dd>
+                        <dt>Data today</dt><dd id="phBytesToday">-</dd>
+                    </dl>
+                </div>
+            </section>
+
+        </div>
+    </div>
 
     <div id="phInstall"></div>
 </div>

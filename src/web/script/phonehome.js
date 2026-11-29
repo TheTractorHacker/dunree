@@ -1,8 +1,15 @@
 /*
-    Phone home (window.ZxPhoneHome): the page for a phone. Markup: components/phonehome.html. Styles: ui/phonehome.css.
+    Home (window.ZxPhoneHome): the page for a phone, and a dashboard on a computer. Markup: components/phonehome.html. Styles: ui/phonehome.css.
 
     What it does, in order on the screen: how things are (sites up / down, blocked today, certificates), an update banner,
     the sites with an on/off switch and a quick rate limit, the last blocked visitors with Block / Allow, and the install card.
+
+    The layout follows the WINDOW SIZE, never the browser name (S.mode, data-mode on the page, switched live by matchMedia):
+      phone    zxIsPhone() (748px and narrower, or a phone held sideways): one column of cards, bottom sheets. Unchanged.
+      tablet   749 to 1100px: two columns (sites | blocked), the same cards, side panels, a popover for the rate limit.
+      desktop  1101px and wider: a health strip across the top (adds an update tile and the cluster / floating IP verdict),
+               the sites as a table with a popover rate-limit editor, blocked visitors, a small traffic summary and quick links.
+    Changing the window size re-draws from the data in memory: nothing reloads, the search text and filters stay.
     Everything uses endpoints that already exist; nothing is stored on the phone. Data is kept in memory only (when the
     connection drops the last data stays on screen, greyed, with "Can't reach Dunree. Check your VPN.").
 
@@ -10,6 +17,8 @@
            /api/updater/badge, /api/updater/info, /api/auth/role, /api/info/myaddress
       POST /api/proxy/toggle {ep, enable}, /api/proxy/edit {rootname, rate, ratenum, rateburst, ratedry} (a partial update),
            /api/blocked/fix + /api/blocked/undo, /api/blacklist/ip/add + remove, /api/updater/start
+      desktop window only (asked quietly: no toast and no tile when it is not allowed or not set up):
+           GET /api/cluster/dashboard (the verdict of Cluster / HA), /api/stats/summary?fast=true (today's counters)
 
     Refresh every 30 s while the page is visible (paused when hidden). Viewer (read-only) accounts see the same page with
     every control switched off and the text "Your account is read-only."
@@ -22,10 +31,12 @@
     function N_(s) { return s; }
     var $ = window.jQuery;
     var POLL_MS = 30000;
+    var MQ_DESKTOP = "(min-width: 1101px)";
     var MAX_RATE = 1000000;
 
     var S = {
         root: null, sites: [], rootSite: null, glance: null, blocked: [], reasons: {}, role: "admin", me: { ip: "", direct: "" },
+        mode: "phone", cluster: null, today: null, proxyDown: false, pop: null,
         update: null, updateInfo: null, loaded: false, offline: false, filter: "", problemsOnly: false, busyToggle: {}, explain: {}, timer: null, loading: false, wake: null
     };
 
@@ -33,6 +44,14 @@
     function el(tag, cls, text) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (text !== undefined) { n.textContent = text; } return n; }
     function btn(label, cls, onClick) { var b = el("button", cls || "zx-btn zx-btn--secondary", label); b.type = "button"; if (onClick) { b.addEventListener("click", onClick); } return b; }
     function isViewer() { return S.role === "viewer"; }
+    // The layout is chosen by window size. "phone" is the same question the bottom bar asks (nav.js zxIsPhone).
+    function currentMode() {
+        var phone = typeof window.zxIsPhone === "function" ? window.zxIsPhone() : window.innerWidth < 749;
+        if (phone) { return "phone"; }
+        try { return window.matchMedia(MQ_DESKTOP).matches ? "desktop" : "tablet"; } catch (e) { return window.innerWidth >= 1101 ? "desktop" : "tablet"; }
+    }
+    function isPhoneMode() { return S.mode === "phone"; }
+    function finePointer() { try { return window.matchMedia("(pointer: fine)").matches; } catch (e) { return false; } }
     function toast(msg, type, opts) { if (window.ZxUI && ZxUI.toast) { return ZxUI.toast(msg, $.extend({ type: type || "info" }, opts || {})); } return null; }
     function errText(xhr) {
         var j = xhr && xhr.responseJSON;
@@ -80,6 +99,10 @@
     }
     // A question in a bottom sheet. Resolves true only for the confirm button.
     function confirmSheet(o) {
+        // a window wide enough for a side panel asks in a centred dialog instead (the kit dialog: Esc, focus loop, safe default)
+        if (!isPhoneMode() && ZxUI.confirm) {
+            return ZxUI.confirm({ title: o.title, message: o.message, body: o.extra, confirmLabel: o.confirmLabel, cancelLabel: o.cancelLabel, danger: !!o.danger }).then(function (r) { return !!r; });
+        }
         return new Promise(function (resolve) {
             var done = false;
             var drw = ZxUI.drawer({ title: o.title, onClose: function () { if (!done) { done = true; resolve(false); } } });
@@ -112,7 +135,7 @@
         var calls = {
             glance: getJSON("/api/stats/glance"),
             sites: getJSON("/api/proxy/list?type=host"),
-            blocked: getJSON("/api/blocked/list?since=24&limit=5")
+            blocked: getJSON("/api/blocked/list?since=24&limit=" + (S.mode === "desktop" ? 8 : 5))
         };
         var rootCall = getJSON("/api/proxy/list?type=root").then(function (r) { return r; }, function () { return null; });
         $.when(calls.glance, calls.sites, calls.blocked).done(function (g, s, b) {
@@ -122,10 +145,27 @@
             render();
             loadReasons();
             resolveAllowOffers();
+            loadProxyStatus();
         }).fail(function () {
             S.offline = true; render();
         }).always(function () { S.loading = false; });
         loadUpdate();
+        loadExtras();
+    }
+    function loadProxyStatus() {
+        getJSON("/api/proxy/status").done(function (p) { var d = !!(p && p.Running === false); if (d !== S.proxyDown) { S.proxyDown = d; renderHealth(); } });
+    }
+    // Only a desktop window shows these, so a phone never asks. A failure (not allowed, not set up) just leaves them out.
+    function quiet(url) { return $.ajax({ url: url, dataType: "json", cache: false, timeout: 8000, global: false }); }
+    function loadExtras(minAgeMs) {
+        if (S.mode !== "desktop") { return; }
+        if (minAgeMs && Date.now() - (S.extrasAt || 0) < minAgeMs) { return; }   // a window dragged back and forth does not ask again each time
+        S.extrasAt = Date.now();
+        quiet("/api/cluster/dashboard").done(function (d) {
+            S.cluster = d && !d.error && d.verdict ? { level: d.verdict.level, title: d.verdict.title || "", reason: d.verdict.reason || "" } : null;
+            renderHealth();
+        }).fail(function () { S.cluster = null; renderHealth(); });
+        quiet("/api/stats/summary?fast=true").done(function (d) { S.today = d && !d.error ? d : null; renderTraffic(); }).fail(function () { S.today = null; renderTraffic(); });
     }
     function loadReasons() {
         if (Object.keys(S.reasons).length) { return; }
@@ -189,15 +229,26 @@
         var on = S.sites.filter(function (s) { return !s.Disabled; });
         var down = on.filter(function (s) { return siteState(s) === "down" || siteState(s) === "partial"; });
         var up = on.length - down.length;
-        function tile(num, label, tone, onClick, id) {
+        function tile(num, label, tone, onClick, id, textual) {
             var b = el("button", "ph-tile ph-tile--" + tone); b.type = "button"; if (id) { b.id = id; }
-            b.appendChild(el("span", "ph-tile__num", String(num))); b.appendChild(el("span", "ph-tile__label", label));
+            b.appendChild(el("span", "ph-tile__num" + (textual ? " ph-tile__num--text" : ""), String(num))); b.appendChild(el("span", "ph-tile__label", label));
             b.addEventListener("click", onClick); return b;
         }
         var row = el("div", "ph-tiles");
         row.appendChild(tile(up, up === 1 ? t("site up") : t("sites up"), "ok", function () { S.problemsOnly = false; renderSites(); scrollTo(refs.sitesHead); }, "phTileUp"));
         row.appendChild(tile(down.length, t("down"), down.length ? "bad" : "mute", function () { S.problemsOnly = true; renderSites(); scrollTo(refs.sitesHead); }, "phTileDown"));
         row.appendChild(tile((S.glance && S.glance.BlockedToday) || 0, t("blocked today"), "info", function () { scrollTo(refs.blockedHead); }, "phTileBlocked"));
+        if (S.mode === "desktop") {
+            if (!isViewer()) {
+                var upd = S.update;
+                row.appendChild(upd
+                    ? tile(t("Update ready"), tf("Dunree {0} is available", upd.latest.replace(/^v/, "")), "info", openUpdateSheet, "phTileUpdate", true)
+                    : tile(t("Up to date"), S.running ? tf("Running Dunree {0}", String(S.running).replace(/^v/, "")) : t("No update waiting"), "ok", function () { openTabById("updater"); }, "phTileUpdate", true));
+            }
+            var ct = clusterTile(tile);
+            if (ct) { row.appendChild(ct); }
+            row.classList.add("ph-tiles--" + row.children.length);
+        }
         box.appendChild(row);
         var sum = el("p", "ph-health__sum");
         sum.id = "phSummary";
@@ -206,10 +257,18 @@
         var chips = el("div", "ph-chips");
         var certs = (S.glance && S.glance.CertsExpiring) || [];
         if (certs.length) { chips.appendChild(chip("warn", certs.length === 1 ? tf("1 certificate expires soon: {0}", certs[0].Name) : tf("{0} certificates expire soon", certs.length))); }
+        if (S.proxyDown) { chips.appendChild(chip("bad", t("The proxy is not running"))); }
         if (chips.children.length) { box.appendChild(chips); }
-        getJSON("/api/proxy/status").done(function (p) {
-            if (p && p.Running === false) { chips.appendChild(chip("bad", t("The proxy is not running"))); if (!chips.parentNode) { box.appendChild(chips); } }
-        });
+    }
+    // The verdict of Cluster / HA in one tile. "Not set up" shows nothing: most servers are on their own.
+    var CLUSTER_TITLE = { ok: N_("Everything is working"), attention: N_("Working, but one thing needs you"), problem: N_("Visitors may not be reaching your site"), unknown: N_("Cannot tell yet") };
+    var CLUSTER_TONE = { ok: "ok", attention: "warn", problem: "bad", unknown: "mute" };
+    function clusterTile(tile) {
+        var c = S.cluster;
+        if (!c || !CLUSTER_TITLE[c.level]) { return null; }
+        var b = tile(t(CLUSTER_TITLE[c.level]), t("Cluster and floating IP"), CLUSTER_TONE[c.level], function () { openTabById("cluster"); }, "phTileCluster", true);
+        if (c.reason && c.level !== "ok") { b.appendChild(el("span", "ph-tile__sub", t(c.reason))); }
+        return b;
     }
     function chip(tone, text) { var c = el("span", "ph-chip ph-chip--" + tone, text); return c; }
     function scrollTo(node) { if (node && node.scrollIntoView) { node.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); } }
@@ -223,6 +282,13 @@
         main.appendChild(el("b", "ph-update__title", tf("Dunree {0} is available", S.update.latest.replace(/^v/, ""))));
         main.appendChild(el("span", "ph-update__sub", t("A new version is ready to install.")));
         box.appendChild(main);
+        if (S.mode === "desktop") {
+            // what will happen, in order (the same circles the Update page and the progress panel show); nothing is running yet
+            var preview = el("ol", "up-steps ph-update__steps"); preview.setAttribute("aria-label", t("What the update does"));
+            ZxUpdateSteps.render(preview, { op: "app", state: "idle", stage: "" }, true);
+            Array.prototype.forEach.call(preview.querySelectorAll(".is-current"), function (li) { li.classList.remove("is-current"); li.removeAttribute("aria-current"); });
+            box.appendChild(preview);
+        }
         var act = el("div", "ph-update__act");
         var go = btn(t("Update now"), "zx-btn zx-btn--primary ph-big", openUpdateSheet); go.id = "phUpdateNow";
         var chk = btn(t("Check again"), "zx-btn zx-btn--ghost", function () {
@@ -231,6 +297,7 @@
                 .fail(function (x) { chk.disabled = false; toast(x && x.status === 429 ? t("GitHub is limiting requests from this address. Try again later.") : t("Dunree could not check for updates. Check that this server can reach github.com."), "error"); });
         });
         act.appendChild(go); act.appendChild(chk); box.appendChild(act);
+        if (S.mode === "desktop" && S.loaded) { renderHealth(); }   // the update tile follows the banner
     }
 
     function openUpdateSheet() {
@@ -263,7 +330,7 @@
                 var backup = cb2.checked;
                 // the question is a second sheet (one sheet at a time), so the progress then gets a sheet of its own
                 confirmSheet({ title: t("Update Dunree?"), message: t("Dunree will restart for a few seconds. You can keep this screen open."), confirmLabel: t("Update"), cancelLabel: t("Cancel") }).then(function (yes) {
-                    if (yes) { openProgressSheet(backup); } else { openUpdateSheet(); }
+                    if (yes) { openProgressSheet(backup); } else if (isPhoneMode()) { openUpdateSheet(); }
                 });
             });
             foot.appendChild(go);
@@ -358,11 +425,67 @@
         var items = visibleSites();
         var withRoot = !S.filter.trim() && !S.problemsOnly && S.rootSite;
         if (!items.length && !withRoot) {
-            list.appendChild(el("p", "ph-empty", S.sites.length ? t("No site matches.") : t("No sites yet. Add one on a computer.")));
+            list.appendChild(el("p", "ph-empty", S.sites.length ? t("No site matches.") : (isPhoneMode() ? t("No sites yet. Add one on a computer.") : t("No sites yet. Add one on the Sites page."))));
             return;
         }
+        if (S.mode === "desktop") { list.appendChild(siteTable(items, withRoot ? S.rootSite : null)); return; }
         items.forEach(function (s) { list.appendChild(siteCard(s)); });
         if (withRoot) { list.appendChild(rootCard(S.rootSite)); }
+    }
+    // The pieces a card and a table row share: the limit button and the on / off switch.
+    function limitButton(s) {
+        var host = s.RootOrMatchingDomain;
+        var lim = btn(limitLabel(s), "ph-limit", function () { openLimit(s, lim); });
+        lim.setAttribute("aria-label", tf("{0}: limit requests, now {1}", host, limitLabel(s)));
+        lim.classList.add("ph-limit--" + (s.RequireRateLimit ? "on" : "off"));
+        if (isViewer()) { lim.disabled = true; }
+        return lim;
+    }
+    function switchLabel(s) {
+        var host = s.RootOrMatchingDomain;
+        var sw = el("label", "ph-switch");
+        var cb = el("input", "zx-switch"); cb.type = "checkbox"; cb.checked = !s.Disabled; cb.disabled = isViewer() || !!S.busyToggle[host];
+        cb.setAttribute("aria-label", tf("{0}: turn on or off", host));
+        cb.addEventListener("change", function () { toggleSite(s, cb); });
+        sw.appendChild(cb);
+        return sw;
+    }
+    // Desktop: the sites as a table. Same data, same switch (with the same question before turning off), same limit editor.
+    function originsOf(s) { return (s.ActiveOrigins || []).map(function (x) { return x.OriginIpOrDomain; }).filter(Boolean).join(", "); }
+    function siteTable(items, root) {
+        var wrap = el("div", "ph-tablewrap");
+        var tb = el("table", "zx-table ph-table");
+        tb.appendChild(el("caption", "zx-sr-only", t("Sites")));
+        var hr = el("tr");
+        [[t("Site"), ""], [t("State"), ""], [t("Sends visitors to"), "ph-col-origin"], [t("Limit per second"), ""], [t("On"), "ph-col-sw"]].forEach(function (c) { var th = el("th", c[1], c[0]); th.scope = "col"; hr.appendChild(th); });
+        var hd = el("thead"); hd.appendChild(hr); tb.appendChild(hd);
+        var body = el("tbody");
+        items.forEach(function (s) {
+            var host = s.RootOrMatchingDomain, st = siteState(s);
+            var tr = el("tr", s.Disabled ? "is-off" : ""); tr.setAttribute("data-host", host);
+            var c1 = el("td", "ph-col-site");
+            var main = el("button", "ph-site__main"); main.type = "button"; main.setAttribute("aria-label", tf("{0}: open details", host));
+            main.appendChild(el("span", "ph-site__name", host));
+            main.addEventListener("click", function () { openSiteSheet(s); });
+            c1.appendChild(main); tr.appendChild(c1);
+            var c2 = el("td"); var meta = el("span", "ph-site__meta"); meta.appendChild(dot(st)); meta.appendChild(el("span", "ph-site__state", t(STATE_TEXT[st]))); c2.appendChild(meta); tr.appendChild(c2);
+            tr.appendChild(el("td", "ph-col-origin ph-wrap", originsOf(s) || "-"));
+            var c4 = el("td"); c4.appendChild(limitButton(s)); tr.appendChild(c4);
+            var c5 = el("td", "ph-col-sw"); c5.appendChild(switchLabel(s)); tr.appendChild(c5);
+            if (isViewer()) { tr.title = t("Your account is read-only."); }
+            body.appendChild(tr);
+        });
+        if (root) {
+            var rr = el("tr", "ph-row--root");
+            var rc = el("td"); rc.colSpan = 5;
+            var rb = el("button", "ph-site__main"); rb.type = "button";
+            rb.appendChild(el("span", "ph-site__name", t("Default site")));
+            rb.appendChild(el("span", "ph-site__state", t("Answers requests for unknown names. It cannot be turned off.")));
+            rb.addEventListener("click", function () { openTabById("setroot"); });
+            rc.appendChild(rb); rr.appendChild(rc); body.appendChild(rr);
+        }
+        tb.appendChild(body); wrap.appendChild(tb);
+        return wrap;
     }
     function dot(state) { var d = el("span", "ph-dot ph-dot--" + state); d.setAttribute("aria-hidden", "true"); return d; }
     function siteCard(s) {
@@ -377,17 +500,8 @@
         main.appendChild(meta);
         main.addEventListener("click", function () { openSiteSheet(s); });
         card.appendChild(main);
-        var lim = btn(limitLabel(s), "ph-limit", function () { openLimitSheet(s); });
-        lim.setAttribute("aria-label", tf("{0}: limit requests, now {1}", host, limitLabel(s)));
-        lim.classList.add("ph-limit--" + (s.RequireRateLimit ? "on" : "off"));
-        if (isViewer()) { lim.disabled = true; }
-        card.appendChild(lim);
-        var sw = el("label", "ph-switch");
-        var cb = el("input", "zx-switch"); cb.type = "checkbox"; cb.checked = !s.Disabled; cb.disabled = isViewer() || !!S.busyToggle[host];
-        cb.setAttribute("aria-label", tf("{0}: turn on or off", host));
-        cb.addEventListener("change", function () { toggleSite(s, cb); });
-        sw.appendChild(cb);
-        card.appendChild(sw);
+        card.appendChild(limitButton(s));
+        card.appendChild(switchLabel(s));
         if (isViewer()) { card.title = t("Your account is read-only."); }
         return card;
     }
@@ -442,12 +556,62 @@
     }
 
     /* ---------------------------------------------------------------- quick rate limit */
+    // A window with a mouse and room opens the editor beside the button (a popover); a phone, or a touch screen, gets the sheet / side panel.
+    function openLimit(s, anchor) {
+        if (!isPhoneMode() && finePointer() && anchor && anchor.isConnected) { openLimitPopover(s, anchor); } else { openLimitSheet(s); }
+    }
     function openLimitSheet(s) {
+        var drw = ZxUI.drawer({ title: s.RootOrMatchingDomain });
+        drw.el.classList.add("ph-sheet", "ph-sheet--limit");
+        buildLimitForm(s, drw.body, drw.foot, function () { drw.close(); });
+        drw.foot.classList.add("ph-foot--limit");
+        // the keyboard must not cover the Save button: the sheet follows the visible part of the screen
+        keepAboveKeyboard(drw.el);
+    }
+    function closePopover() {
+        var p = S.pop; if (!p) { return; }
+        S.pop = null;
+        document.removeEventListener("keydown", p.onKey, true); document.removeEventListener("mousedown", p.onDown, true);
+        window.removeEventListener("resize", p.place); window.removeEventListener("scroll", p.place, true);
+        if (p.el.parentNode) { p.el.parentNode.removeChild(p.el); }
+        if (p.focusBack) { var a = anchorFor(p.host); if (a) { try { a.focus({ preventScroll: true }); } catch (e) { /* gone */ } } }
+    }
+    function anchorFor(host) { var rows = root ? root.querySelectorAll("[data-host]") : []; for (var i = 0; i < rows.length; i++) { if (rows[i].getAttribute("data-host") === host) { return rows[i].querySelector(".ph-limit"); } } return null; }
+    function openLimitPopover(s, anchor) {
+        closePopover();
+        var host = s.RootOrMatchingDomain;
+        var pop = el("div", "ph-pop ph-pop--limit"); pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", host); pop.tabIndex = -1;
+        var head = el("div", "ph-pop__head"); head.appendChild(el("b", "ph-pop__title", host));
+        var x = btn("", "zx-btn zx-btn--ghost zx-btn--icon ph-pop__close", function () { closePopover(); }); x.setAttribute("aria-label", t("Close")); x.innerHTML = "<i class=\"times icon\" aria-hidden=\"true\"></i>";
+        head.appendChild(x); pop.appendChild(head);
+        var body = el("div", "ph-pop__body"), foot = el("div", "ph-pop__foot ph-foot--limit"); pop.appendChild(body); pop.appendChild(foot);
+        document.body.appendChild(pop);
+        var rec = { el: pop, host: host, focusBack: true };
+        function place() {
+            var a = anchor.isConnected ? anchor : anchorFor(host);
+            if (!a) { closePopover(); return; }
+            anchor = a;
+            var r = a.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+            var left = Math.min(Math.max(8, r.right - pw), vw - pw - 8);
+            var top = r.bottom + 6; if (top + ph > vh - 8 && r.top - 6 - ph >= 8) { top = r.top - 6 - ph; }
+            pop.style.left = left + "px"; pop.style.top = Math.max(8, top) + "px";
+        }
+        rec.place = place;
+        rec.onKey = function (e) {
+            if (e.key === "Escape" && !document.querySelector(".zx-dialog-backdrop")) { e.preventDefault(); e.stopPropagation(); closePopover(); }
+        };
+        rec.onDown = function (e) { if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target)) && !document.querySelector(".zx-dialog-backdrop")) { rec.focusBack = false; closePopover(); } };
+        S.pop = rec;
+        document.addEventListener("keydown", rec.onKey, true); document.addEventListener("mousedown", rec.onDown, true);
+        window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
+        buildLimitForm(s, body, foot, closePopover);
+        place();
+        var first = pop.querySelector("#phLimitNum:not(:disabled), #phLimitOn"); (first || pop).focus();
+    }
+    // The form itself (switch, number with steps and presets, burst, test run, Save). `close` closes whatever holds it.
+    function buildLimitForm(s, body, foot, close) {
         var host = s.RootOrMatchingDomain;
         var orig = { on: !!s.RequireRateLimit, n: s.RateLimit > 0 ? s.RateLimit : 100, burst: s.RateLimitBurst || 0, dry: !!s.RateLimitDryRun };
-        var drw = ZxUI.drawer({ title: host });
-        drw.el.classList.add("ph-sheet", "ph-sheet--limit");
-        var body = drw.body;
         var swRow = el("label", "ph-switchrow");
         var swT = el("span", "ph-switchrow__t"); swT.appendChild(el("b", "", t("Limit requests"))); swT.appendChild(el("span", "", t("Slows down anyone who asks for too much, so one visitor cannot overload this site.")));
         var swIn = el("input", "zx-switch"); swIn.type = "checkbox"; swIn.checked = orig.on; swIn.id = "phLimitOn";
@@ -483,9 +647,8 @@
         if (isViewer()) { body.appendChild(el("p", "ph-note", t("Your account is read-only."))); }
 
         var save = btn(t("Save"), "zx-btn zx-btn--primary ph-big ph-full", null); save.id = "phLimitSave";
-        var cancel = btn(t("Cancel"), "zx-btn zx-btn--secondary ph-big ph-full", function () { drw.close(); });
-        drw.foot.appendChild(cancel); drw.foot.appendChild(save);
-        drw.foot.classList.add("ph-foot--limit");
+        var cancel = btn(t("Cancel"), "zx-btn zx-btn--secondary ph-big ph-full", function () { close(); });
+        foot.appendChild(cancel); foot.appendChild(save);
 
         function parse(v) { return /^\d+$/.test(String(v).trim()) ? parseInt(v, 10) : NaN; }
         function validate() {
@@ -506,8 +669,6 @@
         swIn.addEventListener("change", function () { inp.disabled = !swIn.checked; validate(); });
         inp.disabled = !swIn.checked;
         validate();
-        // the keyboard must not cover the Save button: the sheet follows the visible part of the screen
-        keepAboveKeyboard(drw.el);
         save.addEventListener("click", function () {
             if (!validate()) { return; }
             var data = { rootname: host, rate: swIn.checked ? "true" : "false" };
@@ -520,7 +681,7 @@
                 ZxUI.setLoading(save, false);
                 if (d && d.error) { err.textContent = d.error; return; }
                 s.RequireRateLimit = swIn.checked; if (swIn.checked) { s.RateLimit = parse(inp.value); } s.RateLimitBurst = b; s.RateLimitDryRun = dry.checked;
-                drw.close(); renderSites();
+                close(); renderSites();
                 toast(tf("Limit saved for {0}", host), "success");
             }, error: function (x) { ZxUI.setLoading(save, false); err.textContent = errText(x); } });
         });
@@ -540,7 +701,7 @@
         var list = refs.blockedList; list.innerHTML = "";
         if (!S.loaded) { var sk = el("div", "ph-card ph-card--skel"); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); list.appendChild(sk); return; }
         if (!S.blocked.length) { list.appendChild(el("p", "ph-empty", t("Nothing was blocked in the last 24 hours."))); return; }
-        S.blocked.forEach(function (e) { list.appendChild(blockedCard(e)); });
+        S.blocked.slice(0, S.mode === "desktop" ? 8 : 5).forEach(function (e) { list.appendChild(blockedCard(e)); });
     }
     function blockedCard(e) {
         var card = el("article", "ph-card ph-blk"); card.setAttribute("data-seq", String(e.seq));
@@ -591,14 +752,14 @@
     function blockIP(e) {
         var mine = (S.me.ip && e.ip === S.me.ip) || (S.me.direct && e.ip === S.me.direct);
         if (mine) {
-            confirmSheet({ title: t("This is you"), message: t("This is the address of the phone you are using. Blocking it would lock you out."), confirmLabel: t("OK"), cancelLabel: t("Cancel") });
+            confirmSheet({ title: t("This is you"), message: isPhoneMode() ? t("This is the address of the phone you are using. Blocking it would lock you out.") : t("This is the address of the device you are using. Blocking it would lock you out."), confirmLabel: t("OK"), cancelLabel: t("Cancel") });
             return;
         }
         var priv = isPrivateIP(e.ip);
         var msg = priv ? t("This looks like an address inside your own network. Blocking it may lock out your own devices.") : tf("{0} will not be able to reach any of your sites. You can undo this.", e.ip);
         confirmSheet({ title: tf("Block {0}?", e.ip), message: msg, confirmLabel: priv ? t("Block anyway") : t("Block"), danger: true }).then(function (yes) {
             if (!yes) { return; }
-            $.cjax({ method: "POST", url: "/api/blacklist/ip/add", data: { ip: e.ip, id: "default", comment: "Blocked from phone" }, dataType: "json", success: function (d) {
+            $.cjax({ method: "POST", url: "/api/blacklist/ip/add", data: { ip: e.ip, id: "default", comment: isPhoneMode() ? "Blocked from phone" : "Blocked from Home" }, dataType: "json", success: function (d) {
                 if (d && d.error) { toast(d.error, "error"); return; }
                 undoToast(tf("{0} is blocked", e.ip), function () {
                     $.cjax({ method: "POST", url: "/api/blacklist/ip/remove", data: { ip: e.ip, id: "default" }, dataType: "json", success: function (u) { toast(u && u.error ? u.error : t("Undone"), u && u.error ? "error" : "success"); }, error: function (x) { toast(errText(x), "error"); } });
@@ -610,6 +771,7 @@
     /* ---------------------------------------------------------------- install card, offline banner */
     function renderInstall() {
         var box = refs.install; box.innerHTML = "";
+        if (S.mode === "desktop") { return; }   // "Install on this phone" has no place on a computer window
         if (!window.ZxPwa || ZxPwa.dismissedRecently()) { return; }
         var c = ZxPwa.buildInstallCard({ dismissable: true, onDone: renderInstall });
         if (c) { box.appendChild(c); }
@@ -618,9 +780,58 @@
         refs.offline.hidden = !S.offline;
         root.classList.toggle("is-stale", S.offline);
     }
+    /* ---------------------------------------------------------------- traffic summary (desktop window only; data is already in memory) */
+    function num(n) { try { return Number(n || 0).toLocaleString(); } catch (e) { return String(n || 0); } }
+    function bytes(n) {
+        n = Number(n) || 0; var u = ["B", "KB", "MB", "GB", "TB"], i = 0;
+        while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+        return (i === 0 || n >= 100 ? Math.round(n) : n.toFixed(1)) + " " + u[i];
+    }
+    function sparkline(series) {
+        var NS = "http://www.w3.org/2000/svg", W = 240, H = 48, pad = 3;
+        var svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "ph-spark__svg");
+        var max = Math.max.apply(null, series.concat([1])), step = series.length > 1 ? (W - 2 * pad) / (series.length - 1) : 0;
+        var pts = series.map(function (v, i) { return (pad + i * step).toFixed(1) + "," + (H - pad - (v / max) * (H - 2 * pad)).toFixed(1); });
+        var area = document.createElementNS(NS, "polygon"); area.setAttribute("class", "ph-spark__area"); area.setAttribute("points", pad + "," + (H - pad) + " " + pts.join(" ") + " " + (pad + (series.length - 1) * step).toFixed(1) + "," + (H - pad));
+        var line = document.createElementNS(NS, "polyline"); line.setAttribute("class", "ph-spark__line"); line.setAttribute("points", pts.join(" "));
+        svg.appendChild(area); svg.appendChild(line);
+        return svg;
+    }
+    function renderTraffic() {
+        if (S.mode !== "desktop" || !root) { return; }
+        var g = S.glance || {}, R = g.Rates || {}, d = S.today;
+        function set(id, v) { var n = root.querySelector("#" + id); if (n) { n.textContent = v; } }
+        set("phReqToday", d ? num(d.TotalRequest) : "-");
+        set("phErrToday", d ? num(d.ErrorRequest) : "-");
+        set("phReqMin", S.loaded ? (R.RequestsPerMin || 0).toFixed(1) : "-");
+        set("phBlkMin", S.loaded ? (R.BlockedPerMin || 0).toFixed(1) : "-");
+        set("phBytesToday", S.loaded ? bytes((g.BandwidthRx || 0) + (g.BandwidthTx || 0)) : "-");
+        var box = refs.spark; if (!box) { return; }
+        var ser = (R.Series && R.Series.length) ? R.Series : [];
+        box.innerHTML = "";
+        if (ser.length > 1) { box.appendChild(sparkline(ser)); }
+    }
     function render() {
-        renderOffline(); renderHealth(); renderUpdate(); renderSites(); renderBlocked(); renderReadonly();
+        renderOffline(); renderHealth(); renderUpdate(); renderSites(); renderBlocked(); renderReadonly(); renderTraffic();
         applyFocus();
+    }
+    /* ---------------------------------------------------------------- window size: switch the layout live, keep every bit of state */
+    function applyMode() {
+        var m = currentMode();
+        if (m === S.mode && root.getAttribute("data-mode") === m) { return false; }
+        var before = S.mode;
+        S.mode = m; root.setAttribute("data-mode", m);
+        closePopover();   // a popover belongs to a desktop window
+        renderInstall();
+        if (S.loaded) { render(); }
+        if (m === "desktop" && before !== "desktop") { if (S.loaded && S.blocked.length >= 5) { loadAll(); } else { loadExtras(10000); } }   // the phone asked for 5 blocked visitors, a desktop shows 8
+        return true;
+    }
+    function watchWindow() {
+        var qs = [MQ_DESKTOP, "(min-width: 749px)", "(max-width: 748px), (max-height: 500px) and (pointer: coarse)"], t0 = null;
+        function again() { clearTimeout(t0); t0 = setTimeout(applyMode, 60); }
+        qs.forEach(function (q) { try { var m = window.matchMedia(q); if (m.addEventListener) { m.addEventListener("change", applyMode); } else if (m.addListener) { m.addListener(applyMode); } } catch (e) { /* resize below covers it */ } });
+        window.addEventListener("resize", again);   // a safety net: some embedded browsers do not fire media changes
     }
     function renderReadonly() { refs.readonly.hidden = !isViewer(); }
     var focusWanted = null;
@@ -644,8 +855,16 @@
         refs = {
             offline: root.querySelector("#phOffline"), readonly: root.querySelector("#phReadonly"), health: root.querySelector("#phHealth"), update: root.querySelector("#phUpdate"),
             sitesHead: root.querySelector("#phSitesHead"), search: root.querySelector("#phSearch"), siteList: root.querySelector("#phSiteList"), sitesFilterNote: root.querySelector("#phProblemNote"),
-            blockedHead: root.querySelector("#phBlockedHead"), blockedList: root.querySelector("#phBlockedList"), install: root.querySelector("#phInstall")
+            blockedHead: root.querySelector("#phBlockedHead"), blockedList: root.querySelector("#phBlockedList"), install: root.querySelector("#phInstall"), spark: root.querySelector("#phSpark")
         };
+        S.mode = currentMode(); root.setAttribute("data-mode", S.mode);
+        root.addEventListener("click", function (ev) {
+            var a = ev.target.closest && ev.target.closest("[data-go]"); if (!a || !root.contains(a)) { return; }
+            ev.preventDefault();
+            var go = a.getAttribute("data-go");
+            if (go === "blocked") { if (typeof window.statsOpenBlocked === "function") { window.statsOpenBlocked({}); } else { openTabById("stats"); } } else { openTabById(go); }
+        });
+        watchWindow();
         root.querySelector("#phRetry").addEventListener("click", function () { loadAll(); });
         root.querySelector("#phRefresh").addEventListener("click", function () { loadAll(); });
         root.querySelector("#phSeeAll").addEventListener("click", function (ev) { ev.preventDefault(); if (typeof window.statsOpenBlocked === "function") { window.statsOpenBlocked({}); } else { openTabById("stats"); } });

@@ -106,6 +106,9 @@ def phone_ui(pg, ctx):
         if not os.environ.get("PHONE_SKIP_TO_NAV"):   # a shortcut for working on the later parts
             phone_devices(br, new_phone, open_home, shot, glance_route, pg, post)
             phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, glance_fixture)
+        phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fixture)
+        if os.environ.get("PHONE_HOME_ONLY"):   # a shortcut for working on Home by window size
+            return
         phone_navigation(br, new_phone, open_home, shot, glance_route, pg, post)
         phone_safe_areas(br, new_phone, open_home, shot, glance_route)
         phone_regressions(br, new_phone, open_home, shot, glance_route, pg, post)
@@ -211,15 +214,15 @@ def phone_devices(br, new_phone, open_home, shot, glance_route, pg, post):
                 fail("phone-boundary", "desktop shows the burger")
         finally:
             c.close()
-    # the phone home is reachable from the menu on a desktop as a single centred column with a note
+    # Home on a computer is the dashboard (details in phone_home_responsive): here only that it is reachable and has no phone note
     current["page"] = "phone/desktop-home"
     c, p = new_phone(1366, 800, 1, PH_ANDROID, "light", mobile=False, routes=glance_route, name="desk")
     try:
         p.goto(args.url + "/#home", wait_until="networkidle")
-        p.wait_for_selector("#phPage .ph-site", timeout=15000)
-        r = p.evaluate("""() => { const e = document.querySelector('#phPage').getBoundingClientRect(); return {w: e.width, note: getComputedStyle(document.querySelector('.ph-desktopnote')).display} }""")
-        if r["w"] > 650 or r["note"] == "none":
-            fail("phone-home", "on a desktop Home must be a centred single column with the note (%s)" % r)
+        p.wait_for_selector("#phPage [data-host]", timeout=15000)
+        r = p.evaluate("""() => ({mode: document.querySelector('#phPage').dataset.mode, note: !!document.querySelector('.ph-desktopnote'), menu: !!document.querySelector('#mainmenu [data-tag=home], #mainmenu .item[tag=home]') || document.getElementById('mainmenu').textContent.includes('Home')})""")
+        if r["mode"] != "desktop" or r["note"] or not r["menu"]:
+            fail("phone-home", "on a desktop window Home must be the dashboard, reachable from the menu, without the phone note (%s)" % r)
         shot(p, "phone-desktop-home.png")
     finally:
         c.close()
@@ -937,5 +940,208 @@ def phone_update_banner(new_phone, open_home, shot, glance_route):
         cfg["check"] = {"update_available": False, "latest": {"tag": "v1.0.0"}, "current": {"tag": "v1.0.0"}}
         p.click("#phUpdate >> text=Check again")
         p.wait_for_function("document.getElementById('phUpdate').hidden", timeout=5000)
+    finally:
+        c.close()
+
+
+# ---------------------------------------------------------------------------------------------------------------- Home follows the window size
+HOME_WIDTHS = [(390, "phone"), (820, "tablet"), (1024, "tablet"), (1366, "desktop"), (1920, "desktop"), (2560, "desktop")]
+HOME_LAYOUT = """() => {
+  const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+    return {x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), shown: cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0}; };
+  return {mode: document.querySelector('#phPage').dataset.mode, page: r('#phPage'), sites: r('.ph-sites'), aside: r('.ph-aside'), table: r('.ph-table'), cards: document.querySelectorAll('#phSiteList .ph-site:not(.ph-site--root)').length,
+    rows: document.querySelectorAll('#phSiteList tr[data-host]').length, tiles: document.querySelectorAll('.ph-tile').length, cluster: !!document.querySelector('#phTileCluster'), updTile: !!document.querySelector('#phTileUpdate'),
+    traffic: r('#phTraffic'), links: r('#phLinks'), steps: document.querySelectorAll('#phUpdate .up-step').length, update: r('#phUpdate'), updShown: !document.getElementById('phUpdate').hidden,
+    note: !!document.querySelector('.ph-desktopnote'), search: document.getElementById('phSearch').value, spark: !!document.querySelector('#phSpark svg'), req: document.getElementById('phReqToday').textContent};
+}"""
+
+
+def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fixture):
+    """Home by window size: 390 / 820 / 1024 / 1366 / 1920 / 2560, light and dark, a live resize, the desktop popover and dialogs."""
+    host_on, host_long = PH_SITES[0][0], PH_SITES[1][0]
+    current["page"] = "phone/home-responsive"
+    import time
+    now = int(time.time())
+    g = json.loads(glance_fixture)
+    g["Rates"] = {"Minutes": 5, "RequestsPerMin": 42.5, "ErrorsPerMin": 1.2, "BlockedPerMin": 3.4, "ErrorRate": 0.03, "Series": [3, 8, 12, 9, 20, 31, 28, 40, 38, 52, 47, 60, 44, 39, 50, 66, 70, 58, 61, 49, 43, 55, 72, 80, 64, 59, 62, 70, 66, 74], "ErrorSeries": [], "BlockedSeries": []}
+    g["BandwidthRx"] = 734003200
+    g["BandwidthTx"] = 1932735283
+    glance = json.dumps(g)
+    blocked = json.dumps({"items": [
+        {"seq": 911, "t": now - 120, "ip": "198.51.100.20", "country": "DE", "host": host_on, "reason": "ratelimit", "ref": "AAAA1111"},
+        {"seq": 912, "t": now - 1500, "ip": "198.51.100.77", "country": "FR", "host": host_on, "reason": "bot", "ref": "DDDD4444"},
+        {"seq": 913, "t": now - 7200, "ip": "192.0.2.14", "country": "US", "host": host_long, "reason": "waf", "ref": "EEEE5555"}], "total": 3})
+    allow_fix = json.dumps({"canFix": True, "fixes": [{"id": "access-ip-allow", "label": "Allow", "preview": "After this: the address is on the allow list.", "previewId": "pvx"}]})
+    cluster = json.dumps({"verdict": {"level": "attention", "title": "Working, but one thing needs you", "reason": "Sync failed: could not reach the primary. Check that the primary is running.", "fixAction": "sync_now", "fixLabel": "Sync now"}, "role": "follower", "nodes": [], "vip": {"state": "ok", "holders": 1}, "events": [], "now": 1700000000})
+    summary = json.dumps({"TotalRequest": 128450, "ErrorRequest": 312, "ValidRequest": 128138})
+    badge = json.dumps({"auto_check": True, "update_available": True, "latest": "v9.9.9", "current": "v1.0.0"})
+    calls = {"cluster": 0, "summary": 0}
+
+    def routes(p):
+        j = lambda body: (lambda r: r.fulfill(status=200, content_type="application/json", body=body))
+        p.route("**/api/stats/glance*", j(glance))
+        p.route("**/api/blocked/list*", j(blocked))
+        p.route("**/api/blocked/explain*", lambda r: r.fulfill(status=200, content_type="application/json", body=allow_fix if "seq=911" in r.request.url else '{"canFix":false,"fixes":[]}'))
+        p.route("**/api/updater/badge*", j(badge))
+        p.route("**/api/info/myaddress*", j('{"ip":"203.0.113.9","direct":"203.0.113.9"}'))
+
+        def cl(r):
+            calls["cluster"] += 1
+            r.fulfill(status=200, content_type="application/json", body=cluster)
+        p.route("**/api/cluster/dashboard*", cl)
+
+        def sm(r):
+            calls["summary"] += 1
+            r.fulfill(status=200, content_type="application/json", body=summary)
+        p.route("**/api/stats/summary*", sm)
+
+    def look(p, w, mode, tag):
+        p.wait_for_function("document.querySelectorAll('#phSiteList [data-host], #phSiteList .ph-empty').length > 0", timeout=15000)
+        p.wait_for_function("document.querySelectorAll('#phBlockedList .ph-blk').length > 0", timeout=8000)
+        p.wait_for_timeout(700)
+        L = p.evaluate(HOME_LAYOUT)
+        label = "home %s %d" % (tag, w)
+        if L["mode"] != mode:
+            fail("home-mode", "%s: data-mode is %s, expected %s" % (label, L["mode"], mode))
+        if L["note"]:
+            fail("home-mode", label + ": the old 'phone view' note is still there")
+        check_horizontal(p, label)
+        sc = p.evaluate(PH_SCROLLERS)
+        if sc:
+            fail("home-scroll", "%s: something scrolls inside the page: %s" % (label, sc))
+        pw = L["page"]["w"]
+        if pw > 1345:
+            fail("home-width", "%s: the content is %dpx wide (cap is 1344): stretched" % (label, pw))
+        if mode == "phone":
+            if L["table"] or L["rows"] or L["traffic"]["shown"] or L["links"]["shown"] or L["tiles"] != 3 or L["cluster"]:
+                fail("home-phone", "%s: the phone layout changed: %s" % (label, {k: L[k] for k in ("table", "rows", "tiles", "cluster")}))
+            small = p.evaluate(PH_SMALL_TARGETS, "#phPage button, #phPage input.zx-input, #phPage a.ph-linkbtn")
+            if small:
+                fail("home-touch", "%s: touch targets under 44px: %s" % (label, small[:6]))
+        else:
+            if L["table"] and mode == "tablet" or (mode == "desktop" and not L["table"]):
+                fail("home-mode", "%s: table presence wrong for %s" % (label, mode))
+            if L["traffic"]["shown"] != (mode == "desktop") or L["links"]["shown"] != (mode == "desktop"):
+                fail("home-mode", "%s: traffic / quick links visibility wrong for %s" % (label, mode))
+            if L["sites"]["x"] >= L["aside"]["x"] or abs(L["sites"]["y"] - L["aside"]["y"]) > 80:
+                fail("home-columns", "%s: sites and blocked are not side by side: %s %s" % (label, L["sites"], L["aside"]))
+        if mode == "desktop":
+            if L["rows"] < 3 or L["tiles"] != 5 or not L["cluster"] or not L["updTile"] or L["steps"] != 5 or not L["updShown"] or not L["spark"]:
+                fail("home-desktop", "%s: dashboard parts missing %s" % (label, {k: L[k] for k in ("rows", "tiles", "cluster", "updTile", "steps", "updShown", "spark")}))
+            if "128" not in L["req"]:
+                fail("home-desktop", "%s: requests today not shown (%s)" % (label, L["req"]))
+            if L["table"]["w"] < 520:
+                fail("home-desktop", "%s: sites table only %dpx wide" % (label, L["table"]["w"]))
+        return L
+
+    # 1. every width, both themes
+    for scheme in ("light", "dark"):
+        for w, mode in HOME_WIDTHS:
+            phone = mode == "phone"
+            c, p = new_phone(w, 844 if phone else 900, 3 if phone else 1, PH_IPHONE if phone else PH_ANDROID, scheme, mobile=phone, routes=routes, name="home-%d-%s" % (w, scheme))
+            try:
+                p.goto(base_url(p) + "/#home", wait_until="networkidle")
+                look(p, w, mode, scheme)
+                shot(p, "phone-home-%d-%s.png" % (w, scheme))
+                if mode == "desktop" and w == 1366:
+                    p.screenshot(path=os.path.join(args.out, "phone-home-%d-%s-full.png" % (w, scheme)), full_page=True)
+            finally:
+                c.close()
+
+    # 2. a live resize: the layout follows the window, the page does not reload, search and filter stay
+    current["page"] = "phone/home-resize"
+    c, p = new_phone(1366, 900, 1, PH_ANDROID, "light", mobile=False, routes=routes, name="home-resize")
+    try:
+        p.goto(base_url(p) + "/#home", wait_until="networkidle")
+        look(p, 1366, "desktop", "resize")
+        p.evaluate("window.__noReload = 42")
+        p.fill("#phSearch", "phone-a")
+        p.wait_for_timeout(400)
+        before = p.evaluate("document.querySelectorAll('#phSiteList tr[data-host]').length")
+        calls0 = dict(calls)
+        for w, mode in ((820, "tablet"), (390, "phone"), (1920, "desktop"), (1100, "tablet"), (1101, "desktop")):
+            p.set_viewport_size({"width": w, "height": 900})
+            p.wait_for_function("document.querySelector('#phPage').dataset.mode === '%s'" % mode, timeout=4000)
+            p.wait_for_timeout(250)
+            L = p.evaluate(HOME_LAYOUT)
+            if p.evaluate("window.__noReload") != 42:
+                fail("home-resize", "resizing to %d reloaded the page" % w)
+            if L["search"] != "phone-a":
+                fail("home-resize", "resizing to %d lost the search text (%r)" % (w, L["search"]))
+            n = L["rows"] if mode == "desktop" else L["cards"]
+            if n != before:
+                fail("home-resize", "at %d the filtered list has %d sites, was %d" % (w, n, before))
+            check_horizontal(p, "home resize %d" % w)
+            if p.evaluate(PH_SCROLLERS):
+                fail("home-scroll", "resize %d: nested scroll %s" % (w, p.evaluate(PH_SCROLLERS)))
+            if p.evaluate("!!document.querySelector('.ph-pop')"):
+                fail("home-resize", "a popover is left over at %d" % w)
+        if calls["cluster"] - calls0["cluster"] > 2 or calls["summary"] - calls0["summary"] > 2:
+            fail("home-poll", "the resizes asked the cluster / summary endpoints too often: %s -> %s" % (calls0, calls))
+        shot(p, "phone-home-resize-back.png")
+        # a phone-sized window never asks for the desktop-only data
+        c2, p2 = new_phone(390, 844, 3, PH_IPHONE, "light", routes=routes, name="home-phone-calls")
+        try:
+            seen2 = []
+            p2.on("request", lambda rq: "/api/stats/summary?fast=true" in rq.url and seen2.append(rq.url))
+            p2.goto(base_url(p2) + "/#home", wait_until="networkidle")
+            p2.wait_for_timeout(800)
+            if seen2 or p2.evaluate("ZxPhoneHome.state.cluster !== null || ZxPhoneHome.state.today !== null"):
+                fail("home-poll", "a phone window asked for the cluster or summary data: %s" % seen2)
+        finally:
+            c2.close()
+        # 3. desktop: the rate-limit editor is a popover (not a sheet), the questions are centred dialogs
+        current["page"] = "phone/home-desktop-actions"
+        p.set_viewport_size({"width": 1366, "height": 900})
+        p.wait_for_function("document.querySelector('#phPage').dataset.mode === 'desktop'", timeout=4000)
+        p.fill("#phSearch", "")
+        p.wait_for_function("document.querySelectorAll('#phSiteList tr[data-host]').length >= 3", timeout=4000)
+        row = "#phSiteList tr[data-host='%s']" % host_on
+        p.click(row + " .ph-limit")
+        p.wait_for_selector(".ph-pop #phLimitNum", timeout=3000)
+        if p.evaluate("!!document.querySelector('.zx-drawer')"):
+            fail("home-popover", "the limit editor opened a side sheet on a desktop window")
+        box = p.evaluate("""(host) => { const a = document.querySelector("#phSiteList tr[data-host='" + host + "'] .ph-limit").getBoundingClientRect(), b = document.querySelector('.ph-pop').getBoundingClientRect();
+            return {below: b.top >= a.bottom - 1 || b.bottom <= a.top + 1, inside: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight}; }""", host_on)
+        if not box["below"] or not box["inside"]:
+            fail("home-popover", "the popover is not next to its button or leaves the window: %s" % box)
+        shot(p, "phone-home-popover.png")
+        p.keyboard.press("Escape")
+        p.wait_for_function("!document.querySelector('.ph-pop')", timeout=2000)
+        if p.evaluate("document.activeElement && document.activeElement.classList.contains('ph-limit')") is not True:
+            fail("home-popover", "Escape did not return the focus to the Limit button")
+        p.click(row + " .ph-limit")
+        p.wait_for_selector(".ph-pop #phLimitNum")
+        p.fill("#phLimitNum", "37")
+        p.click("#phLimitSave")
+        p.wait_for_function("!document.querySelector('.ph-pop')", timeout=5000)
+        got = p.evaluate("fetch('/api/proxy/list?type=host').then(r => r.json())")
+        mine = [x for x in got if x["RootOrMatchingDomain"] == host_on]
+        if not mine or mine[0].get("RateLimit") != 37 or not mine[0].get("RequireRateLimit"):
+            fail("home-popover", "Save in the popover did not store the limit: %s" % (mine[:1],))
+        post(p, "/api/proxy/edit", {"rootname": host_on, "rate": "true", "ratenum": "100"})
+        # outside click closes
+        p.click(row + " .ph-limit")
+        p.wait_for_selector(".ph-pop")
+        p.mouse.click(700, 840)
+        p.wait_for_function("!document.querySelector('.ph-pop')", timeout=2000)
+        # turning a site off asks first, in a centred dialog; Cancel leaves it on
+        p.click(row + " .ph-switch")
+        p.wait_for_selector(".zx-dialog", timeout=3000)
+        if p.evaluate("!!document.querySelector('.zx-drawer')"):
+            fail("home-dialog", "turn-off question opened a sheet on a desktop window")
+        p.click(".zx-dialog [data-zx-cancel]")
+        p.wait_for_function("!document.querySelector('.zx-dialog')", timeout=2000)
+        if not p.evaluate("document.querySelector(\"%s input.zx-switch\").checked" % row):
+            fail("home-dialog", "Cancel still turned the site off")
+        # Block asks in a dialog too
+        p.click("#phBlockedList .ph-blk__block >> nth=1")
+        p.wait_for_selector(".zx-dialog")
+        p.click(".zx-dialog [data-zx-cancel]")
+        # the update banner opens a side panel with the steps
+        p.click("#phUpdateNow")
+        p.wait_for_selector(".zx-drawer #phUpdateGo", timeout=5000)
+        shot(p, "phone-home-updatepanel.png")
+        p.keyboard.press("Escape")
     finally:
         c.close()

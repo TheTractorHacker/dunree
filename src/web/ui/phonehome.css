@@ -1,10 +1,12 @@
 /*
-    Phone home (components/phonehome.html, script/phonehome.js). Tokens only (--zx-*), so light and dark follow the theme.
-    One column. Every control is at least 44 x 44. Nothing scrolls inside the page: the page is the only scroller.
+    Home (components/phonehome.html, script/phonehome.js). Tokens only (--zx-*), so light and dark follow the theme.
+    The page carries data-mode = phone | tablet | desktop (script, from the window size; zxIsPhone() decides "phone").
+    Phone: one column. Every control is at least 44 x 44. Tablet: two columns. Desktop: a dashboard (the block at the end).
+    Nothing scrolls inside the page in any mode: the page is the only scroller.
 */
 .ph { max-width: 40rem; margin: 0 auto; padding: var(--zx-space-4) 16px var(--zx-space-6); color: var(--zx-text); }
-.ph-desktopnote { display: none; margin: 0 0 var(--zx-space-3); color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
-@media (min-width: 749px) and (pointer: fine) { .ph-desktopnote { display: block; } }
+.ph-cols, .ph-main, .ph-aside { display: contents; }   /* a phone: the old single column, untouched */
+.ph-desk { display: none; }
 .ph-section { margin: 0 0 var(--zx-space-5); }
 .ph-head { display: flex; align-items: center; justify-content: space-between; gap: var(--zx-space-3); margin: 0 0 var(--zx-space-3); min-height: 44px; }
 .ph-h { margin: 0; font-size: var(--zx-fs-xl); line-height: 1.2; font-weight: 700; color: var(--zx-text); }
@@ -125,3 +127,102 @@
 .ph-foot--limit .zx-btn { flex: 1 1 8rem; }
 
 @media (prefers-reduced-motion: reduce) { .ph-sheet .zx-drawer, .ph-sheet.zx-drawer { animation: none; } }
+
+/* ============================================================== tablet and desktop windows (data-mode) */
+.ph[data-mode="tablet"], .ph[data-mode="desktop"] { max-width: 72rem; padding-left: var(--zx-space-5); padding-right: var(--zx-space-5); }
+.ph[data-mode="tablet"] .ph-cols, .ph[data-mode="desktop"] .ph-cols { display: grid; align-items: start; gap: 0 var(--zx-space-5); }
+.ph[data-mode="tablet"] .ph-cols { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.ph[data-mode="tablet"] .ph-main, .ph[data-mode="desktop"] .ph-main, .ph[data-mode="tablet"] .ph-aside, .ph[data-mode="desktop"] .ph-aside { display: block; min-width: 0; }
+.ph[data-mode="tablet"] .ph-head, .ph[data-mode="desktop"] .ph-head { flex-wrap: wrap; }
+.ph[data-mode="tablet"] .ph-sites, .ph[data-mode="desktop"] .ph-sites { container-type: inline-size; min-width: 0; }
+/* the search is part of the heading row here, not a sticky bar */
+.ph[data-mode="tablet"] .ph-search, .ph[data-mode="desktop"] .ph-search { position: static; padding: 0; background: none; }
+/* a narrow column of site cards: the limit button goes under the name */
+@container (max-width: 25rem) {
+    .ph-site { grid-template-columns: minmax(0, 1fr) auto; }
+    .ph-site .ph-limit { grid-column: 1; justify-self: start; }
+    .ph-site .ph-switch { grid-column: 2; grid-row: 1; }
+}
+
+/* ---- desktop window: a dashboard */
+.ph[data-mode="desktop"] { max-width: 84rem; }
+.ph[data-mode="desktop"] .ph-cols { grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem); gap: 0 var(--zx-space-6); }
+.ph[data-mode="desktop"] .ph-desk { display: block; }
+.ph[data-mode="desktop"] .ph-h { font-size: var(--zx-fs-lg); }
+.ph[data-mode="desktop"] .ph-head { min-height: 40px; }
+.ph[data-mode="desktop"] .ph-health { padding: var(--zx-space-4) var(--zx-space-5); }
+.ph[data-mode="desktop"] .ph-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--zx-space-3); }
+.ph[data-mode="desktop"] .ph-tiles--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ph[data-mode="desktop"] .ph-tiles--5 { grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 1.5fr)); }
+.ph-tile__num--text { font-size: var(--zx-fs-lg); line-height: 1.25; font-weight: 700; }
+.ph-tile__sub { font-size: var(--zx-fs-xs); color: var(--zx-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.ph-tile--warn { background: var(--zx-warn-bg); border-color: var(--zx-warn-line); }
+.ph-tile--warn .ph-tile__num, .ph-tile--warn .ph-tile__label, .ph-tile--warn .ph-tile__sub { color: var(--zx-warn-text); }
+.ph-tile--bad .ph-tile__sub { color: var(--zx-danger-text); }
+.ph-tile:hover { border-color: var(--zx-border-strong); }
+.ph[data-mode="desktop"] .ph-search { display: block; max-width: 24rem; margin: 0 0 var(--zx-space-3); }
+@media (pointer: fine) {
+    .ph[data-mode="desktop"] .ph-search .zx-input, .ph[data-mode="tablet"] .ph-search .zx-input { min-height: 40px; font-size: var(--zx-fs-md); }
+    .ph[data-mode="desktop"] .ph-big, .ph[data-mode="desktop"] .ph-linkbtn, .ph[data-mode="desktop"] .ph-refresh, .ph[data-mode="desktop"] .ph-limit { min-height: 36px; }
+    .ph[data-mode="desktop"] .ph-limit { min-width: 0; }
+}
+
+/* the update banner on a desktop window: a card with the steps it will take, not a coloured slab */
+.ph[data-mode="desktop"] .ph-update { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr) auto; align-items: center; gap: var(--zx-space-3) var(--zx-space-5); background: var(--zx-surface); color: var(--zx-text); border: 1px solid var(--zx-border); border-left: 4px solid var(--zx-primary); box-shadow: var(--zx-shadow-1); }
+.ph[data-mode="desktop"] .ph-update[hidden] { display: none; }
+.ph[data-mode="desktop"] .ph-update__sub { color: var(--zx-text-muted); opacity: 1; }
+.ph[data-mode="desktop"] .ph-update .zx-btn--primary { background: var(--zx-primary); color: var(--zx-on-primary); border-color: var(--zx-primary); }
+.ph[data-mode="desktop"] .ph-update .zx-btn--ghost { color: var(--zx-link); }
+.ph[data-mode="desktop"] .ph-update .zx-btn:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+.ph-update__steps { margin: 0; }
+
+/* the sites table */
+.ph-tablewrap { background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-1); overflow: hidden; }
+.ph-table th, .ph-table td { padding: 8px 14px; }
+.ph-table tr.is-off .ph-site__name { color: var(--zx-text-muted); }
+.ph-table .ph-site__main { min-height: 36px; padding: 2px 0; justify-content: center; }
+.ph-table .ph-site__main:hover .ph-site__name { text-decoration: underline; text-underline-offset: 2px; }
+.ph-table .ph-col-sw { width: 1%; white-space: nowrap; text-align: right; }
+.ph-table .ph-col-origin { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+html body .ph-table .ph-switch input.zx-switch { width: 42px; height: 24px; min-width: 42px; }   /* main.css shrinks every checkbox in a table */
+@media (pointer: coarse) { html body .ph-table .ph-switch input.zx-switch { width: 48px; height: 28px; min-width: 48px; } }
+.ph-table .ph-switch { min-width: 52px; min-height: 36px; justify-content: end; }
+.ph-table .ph-row--root td { padding: 4px 14px; }
+.ph-table .ph-row--root .ph-site__main { gap: 0; }
+.ph-table .ph-row--root .ph-site__state { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+@container (max-width: 42rem) { .ph-col-origin { display: none; } }
+@media (pointer: coarse) { .ph-table .ph-switch { min-width: 44px; min-height: 44px; } .ph-table .ph-site__main, .ph-table .ph-limit { min-height: 44px; } }
+
+/* blocked, traffic, quick links (the right-hand column) */
+.ph[data-mode="tablet"] .ph-blk__ip, .ph[data-mode="desktop"] .ph-blk__ip { font-size: var(--zx-fs-md); }
+.ph[data-mode="tablet"] .ph-blk__top { flex-wrap: wrap; gap: 0 var(--zx-space-3); }
+.ph[data-mode="tablet"] .ph-blk__acts .zx-btn, .ph[data-mode="desktop"] .ph-blk__acts .zx-btn { flex: 1 1 5rem; }
+.ph-traffic { display: grid; gap: var(--zx-space-2); }
+.ph-traffic__big { margin: 0; font-size: var(--zx-fs-md); color: var(--zx-text-muted); }
+.ph-traffic__big b { font-size: 1.9rem; line-height: 1.1; font-weight: 800; color: var(--zx-text); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.ph-spark { height: 48px; }
+.ph-spark__svg { display: block; width: 100%; height: 100%; }
+.ph-spark__line { fill: none; stroke: var(--zx-primary); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.ph-spark__area { fill: var(--zx-primary-soft); stroke: none; }
+.ph-traffic__cap { margin: 0; font-size: var(--zx-fs-xs); }
+.ph-facts--tight { margin: var(--zx-space-2) 0 0; gap: var(--zx-space-1) var(--zx-space-4); }
+.ph-facts--tight dd { text-align: right; font-variant-numeric: tabular-nums; }
+.ph-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zx-space-2); }
+.ph-links__a { display: flex; align-items: center; gap: var(--zx-space-2); min-height: 44px; padding: 0 var(--zx-space-3); background: var(--zx-surface); color: var(--zx-text); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); font-weight: 600; text-decoration: none; }
+.ph-links__a i.icon { margin: 0; color: var(--zx-text-muted); }
+.ph-links__a:hover { border-color: var(--zx-border-strong); background: var(--zx-surface-2); }
+.ph-links__a:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+
+/* the quick rate-limit editor as a popover beside its button (a window with a mouse); a phone and a touch screen use the sheet */
+.ph-pop { position: fixed; z-index: var(--zx-z-popover, 1200); box-sizing: border-box; width: min(24rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); padding: var(--zx-space-4); background: var(--zx-surface); color: var(--zx-text); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-2); outline: none; }
+.ph-pop__head { display: flex; align-items: center; justify-content: space-between; gap: var(--zx-space-3); margin: 0 0 var(--zx-space-2); }
+.ph-pop__title { font-size: var(--zx-fs-lg); overflow-wrap: anywhere; }
+.ph-pop__foot { display: flex; gap: var(--zx-space-2); margin-top: var(--zx-space-3); }
+.ph-pop__foot .zx-btn { flex: 1 1 0; }
+.ph-pop .ph-big { min-height: 40px; }
+.ph-pop .ph-switchrow { min-height: 48px; }
+.ph-pop .ph-stepper { grid-template-columns: 40px 40px minmax(0, 1fr) 40px 40px; }
+.ph-pop .ph-stepper__in { min-height: 40px; font-size: 18px; }
+.ph-pop .ph-step { min-height: 40px; }
+.ph-pop .ph-quick__chip { min-height: 36px; }
+@media (pointer: coarse) { .ph-pop .ph-big, .ph-pop .ph-step, .ph-pop .ph-stepper__in, .ph-pop .ph-quick__chip { min-height: 44px; } }
