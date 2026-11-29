@@ -1973,7 +1973,8 @@
     function clock(sec){ return new Date(sec * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}); }
     function dur(sec){ return sec < 90 ? tf("{0} s", sec) : sec < 5400 ? tf("{0} min", Math.round(sec / 60)) : tf("{0} h", (sec / 3600).toFixed(1)); }
     function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
-    function hexOf(s){ return Array.prototype.map.call(new TextEncoder().encode(s), function(b){ return ("0" + b.toString(16)).slice(-2); }).join(""); }
+    /* 4 hex digits per UTF-16 character: what editEndpoint (String.hexDecode in rules.html) reads */
+    function hexOf(s){ var r = ""; for (var i = 0; i < s.length; i++) { r += ("000" + s.charCodeAt(i).toString(16)).slice(-4); } return r; }
     /* open the proxy rule editor of a host on its Security section (where the rate limit is) - never changes anything */
     function openRateLimitEditor(host){
         openTabById("httprp");
@@ -1981,13 +1982,14 @@
         (function poll(){
             if (!opened && typeof window.editEndpoint === "function") {
                 try { window.editEndpoint(hexOf(host)); } catch (e) {}
-                if ($("#httprpEditModal:visible, #httprpEditModal.visible").length) { opened = true; }
+                if ($("#httprpEditModalWrapper .hrp-main:visible, #httprpEditModal:visible").length) { opened = true; }
             }
             if (opened) {
                 var tab = $("#httprpEditModal .hrpedit_menu_item[cfgpage=security]").first();
                 if (tab.length) { tab.click(); setTimeout(function(){ var c = document.querySelector('#httprpEditModal [data-hrp-card="ratelimit"]'); if (c && c.scrollIntoView) c.scrollIntoView({block: "center"}); }, 250); return; }
             }
             if (Date.now() - t0 < 8000) setTimeout(poll, 250);
+            else if (!opened && window.ZxUI && ZxUI.toast) { ZxUI.toast(tf("Could not open the settings of {0}. Open it from the Sites page.", host), {type: "error"}); }
         })();
     }
     function tuneClientCell(r){

@@ -63,7 +63,6 @@
     window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; changed(); });
     window.addEventListener("appinstalled", function () { installed = true; deferred = null; changed(); });
 
-    var GUIDE = "docs/guides/use-on-your-phone.md";
     function el(tag, cls, text) { var n = document.createElement(tag); if (cls) { n.className = cls; } if (text !== undefined) { n.textContent = text; } return n; }
 
     // Builds the card for the current situation. opts.dismissable adds "Not now". Returns null when nothing is to be shown.
@@ -87,10 +86,11 @@
             });
             card.appendChild(ol);
         }
-        function guideLink() {
-            var a = el("a", "zx-pwa-card__link", t("Read the guide"));
-            a.href = GUIDE; a.target = "_blank"; a.rel = "noopener";
-            card.appendChild(a);
+        // the shortcut steps, written out here (Dunree does not serve the guide file, so there is no link that could lead nowhere)
+        function shortcutSteps() {
+            steps(ZxPwa.isIOS()
+                ? [t("Tap the Share button (the square with an arrow)."), t("Scroll down and tap Add to Home Screen."), t("Tap Add.")]
+                : [t("Open the browser menu (the three dots)."), t("Tap Add to Home screen or Install app."), t("Tap Add.")]);
         }
         var actions = el("div", "zx-pwa-card__actions");
         if (kind === "prompt") {
@@ -106,15 +106,13 @@
             para(t("Open this page in Safari first. Then use the Share button and choose Add to Home Screen."));
         } else if (kind === "insecure") {
             para(t("Install is not available on this address. Your phone only offers real installation over a trusted HTTPS address. You can still add a shortcut to your home screen."));
-            para(ZxPwa.isIOS() ? t("Tap the Share button, then Add to Home Screen.") : t("Open the browser menu and choose Add to Home screen."));
-            guideLink();
+            shortcutSteps();
         } else if (kind === "selfsigned") {
-            para(t("This address uses a certificate your phone does not trust, so it can only be added as a shortcut. For a real app install, put Dunree behind a trusted certificate (see the guide)."));
-            para(ZxPwa.isIOS() ? t("Tap the Share button, then Add to Home Screen.") : t("Open the browser menu and choose Add to Home screen."));
-            guideLink();
+            para(t("This address uses a certificate your phone does not trust, so it can only be added as a shortcut. For a real app install, open Dunree through a trusted HTTPS address (a certificate your phone accepts)."));
+            shortcutSteps();
         } else {
             para(t("Open the browser menu and choose Install app or Add to Home screen."));
-            guideLink();
+            shortcutSteps();
         }
         if (opts.dismissable) {
             var no = el("button", "zx-btn zx-btn--ghost zx-pwa-dismiss", t("Not now"));

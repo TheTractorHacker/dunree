@@ -675,7 +675,7 @@ a.zxs-tag:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
 .zxs-menu__head { padding: 6px 10px 4px; font-size: var(--zx-fs-xs); color: var(--zx-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes zxs-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .zxs-menu { animation: none; } }
-@media (max-width: 748px), (pointer: coarse) { .zxs-menu__item { min-height: 44px; } .zxs-iconbtn { width: 36px; height: 36px; } }
+@media (max-width: 748px), (pointer: coarse) { .zxs-menu__item { min-height: 44px; } .zxs-iconbtn { width: 44px; height: 44px; } .zxs-seg > button, .zxs-seg > label, .zxs-seg--form > label { min-height: 44px; } .zxs-actions .zx-btn--sm { min-height: 44px; } }
 
 /* ---- bulk bar: exists only while something is selected, stays under the top bar while the page scrolls ---- */
 /* Selection bar of a list. It exists only while rows are selected and stays under the top bar while the page scrolls (sticky: no scroller of its own).

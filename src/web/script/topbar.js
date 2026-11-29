@@ -198,6 +198,7 @@
         if (!res) { return; }
         storeUpdate({ available: !!res.update_available, latest: res.latest && res.latest.tag || "", host: S.host, at: Date.now() });
     };
+    ZxTopbar.clearUpdate = function () { S.update = null; lsSet(UPDATE_KEY, null); renderPills(); };   // the update was applied (phone Home)
     function initUpdate() {
         // No request to GitHub from the browser: the badge shows the result of the last check made on the Update page in this browser,
         // and, only when the optional daily check is on (Update page), the release cached by the server (/api/updater/badge, no network)

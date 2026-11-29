@@ -8,6 +8,8 @@
     Desktop:          none of this shows.
 */
 .zx-bottomnav, .zx-more-scrim, .zx-more-head { display: none; }
+/* The (hidden on a computer) More header is inserted before the menu. Fomantic removes the top margin of ".ui.menu:first-child" only, so give it back here, or the computer layout moves down by 14px. */
+.toolbar > .zx-more-head + #mainmenu { margin-top: 0; }
 
 /* ---------------------------------------------------------------- safe areas (every width; the insets are 0 on a desktop) */
 .menubar.zx-topbar {
@@ -107,6 +109,21 @@
     .zx-more-head__title { font-weight: 700; font-size: var(--zx-fs-lg); }
     .zx-more-head__close { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; background: none; border: 0; color: var(--zx-text); font-size: 18px; cursor: pointer; border-radius: var(--zx-radius-md); }
     .zx-more-head__close:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+    /* ---- every page: buttons, fields, switches and the small controls are at least 44px to touch (this file loads last, and some pages
+           carry their own id-based sizes, so these are "!important") ---- */
+    html body .contentWindow .ui.button:not(.zx-btn):not(.dropdown):not(.fluid), html body .contentWindow .ui.buttons .button { min-height: 44px !important; }
+    html body .contentWindow .ui.icon.button:not(.zx-btn):not(.circular) { min-width: 44px; }
+    html body .contentWindow .ui.form input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not(.search),
+    html body .contentWindow .ui.form select, html body .contentWindow .ui.input > input, html body .contentWindow input.zx-input, html body .contentWindow select.zx-input,
+    html body .contentWindow input.zx-select, html body .contentWindow input[type="text"]:not(.search), html body .contentWindow input[type="search"], html body .contentWindow input[type="number"], html body .contentWindow input[type="password"],
+    html body .contentWindow input:not([type]):not(.search), html body .contentWindow input[type="email"], html body .contentWindow input[type="url"], html body .contentWindow input[type="tel"] { min-height: 44px !important; box-sizing: border-box; }
+    .zx-btn, .zx-btn--sm, .zxs-seg > button, .zxs-seg > label, .zxs-actions .zx-btn--sm, table.zx-cards td .zx-btn--sm { min-height: 44px !important; }
+    .zxs-iconbtn, .zx-whatis, .utmToggle, .tlsVersionSlider button, #appstore .as-featured-dot { min-width: 44px; min-height: 44px; }
+    .soArea, .ov-go.ov-btn, a.ov-go, .soGo, .cardLink, .legendLink, .vipLinkBtn, #ovPage summary, .zx-disclosure > summary, details > summary { display: inline-flex; align-items: center; min-height: 44px !important; }
+    details > summary { display: flex; }
+    label.lsOpt { min-height: 44px; box-sizing: border-box; }
+    .soArea { display: flex; }
+    .zx-switch + .zx-switch__label, label.zx-toggle-row { min-height: 44px; }
     .zx-more-scrim { display: block; position: fixed; inset: 0; z-index: 999; background: var(--zx-overlay); opacity: 0; pointer-events: none; transition: opacity 0.18s; }
     body.zx-more-open .zx-more-scrim { opacity: 1; pointer-events: auto; }
     body.zx-more-open { overflow: hidden; }

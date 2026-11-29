@@ -356,9 +356,7 @@
                 }
                 let _isReload = false;
                 try { let nav = performance.getEntriesByType("navigation")[0]; _isReload = !!nav && nav.type === "reload"; } catch (e) {}
-                if (window.location.hash === "#status" && !_isReload && !_hashQuery && zxLandingTab() === "home" && !(function(){ try { return zxStore.get("startPage"); } catch (e) { return null; } })()) {
-                    history.replaceState(history.state, "", window.location.pathname + window.location.search + "#home");
-                }
+                // A link without a page in it opens the landing page below (Home on a phone). An explicit #status (a bookmark, a shared link) stays on Status.
                 if (window.location.hash.length > 1){
                     let tabID = window.location.hash.substr(1);
                     if (tabID.startsWith("{")) {

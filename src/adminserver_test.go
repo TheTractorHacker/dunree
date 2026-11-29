@@ -119,3 +119,24 @@ func TestAdminHTTPSServerDropsStalledHandshake(t *testing.T) {
 	c.Write([]byte{0x16})
 	expectClosedByServer(t, c, 5*time.Second)
 }
+
+// Clickjacking: every admin answer (login page included) refuses to be framed by another origin
+func TestAdminServerSendsFramingHeaders(t *testing.T) {
+	srv := newAdminHTTPServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("x")) }))
+	for _, path := range []string{"/", "/login.html", "/index.html", "/api/x"} {
+		w := httptest.NewRecorder()
+		srv.Handler.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Header().Get("X-Frame-Options") != "SAMEORIGIN" || !strings.Contains(w.Header().Get("Content-Security-Policy"), "frame-ancestors 'self'") {
+			t.Fatalf("%s: missing framing headers: %v", path, w.Header())
+		}
+	}
+	//a handler with its own policy keeps it
+	srv = newAdminHTTPServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "sandbox")
+	}))
+	w := httptest.NewRecorder()
+	srv.Handler.ServeHTTP(w, httptest.NewRequest("GET", "/plugin.ui/x/", nil))
+	if w.Header().Get("Content-Security-Policy") != "sandbox" || w.Header().Get("X-Frame-Options") != "SAMEORIGIN" {
+		t.Fatalf("own policy must win: %v", w.Header())
+	}
+}

@@ -149,6 +149,19 @@ func TestPWAServiceWorkerRules(t *testing.T) {
 	if strings.Contains(nav, ".put(") {
 		t.Error("a page navigation must never be stored")
 	}
+	// program files are fetched network first (a new index.html must never meet old scripts), and a log out keeps the offline page
+	for _, must := range []string{`CACHE_FIRST_PREFIX`, `cache: "no-cache"`, `NETWORK_WAIT_MS`} {
+		if !strings.Contains(src, must) {
+			t.Errorf("sw.js lost the network-first rule %s", must)
+		}
+	}
+	if strings.Contains(src, "stale while revalidate") && !strings.Contains(src, "if (cacheFirst) { return hit; }") {
+		t.Error("only cache-first paths may answer from the cache before the network")
+	}
+	clear := src[strings.Index(src, `"CLEAR_RUNTIME"`):strings.Index(src, `"VERSION"`)]
+	if !strings.Contains(clear, "PRECACHE") || strings.Contains(clear, "names.filter(function (n) { return n.indexOf(CACHE_PREFIX) === 0; }).map(function (n) { return caches.delete(n); })") {
+		t.Error("CLEAR_RUNTIME must keep the precached files (the offline page) of the current cache")
+	}
 	if strings.Contains(src, `"/api`) && strings.Contains(strings.Split(src, "const STATIC_PREFIX")[1][:80], "/api") {
 		t.Error("/api in the static prefix list")
 	}

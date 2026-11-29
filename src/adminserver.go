@@ -34,9 +34,23 @@ const (
 // Hijacked connections (websocket) have their deadlines cleared by net/http.
 func newAdminHTTPServer(handler http.Handler) *http.Server {
 	return &http.Server{
-		Handler:           handler,
+		Handler:           noFramingHandler(handler),
 		ReadHeaderTimeout: adminReadHeaderTimeout,
 		IdleTimeout:       adminIdleTimeout,
 		MaxHeaderBytes:    adminMaxHeaderBytes,
 	}
+}
+
+// noFramingHandler stops other sites (and other ports of the same host) from putting the admin interface in a frame
+// and overlaying its buttons (clickjacking). The session cookie is SameSite=Lax, so a page on a sibling origin of the
+// same host would otherwise get the logged-in UI. The admin UI frames only its own pages (side panels, previews,
+// plugin and terminal pages), which are same-origin, so "self" is enough. A handler that sets its own policy
+// (the plugin UI sandbox, the CAPTCHA preview) overrides the Content-Security-Policy, X-Frame-Options still holds.
+func noFramingHandler(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Frame-Options", "SAMEORIGIN")
+		h.Set("Content-Security-Policy", "frame-ancestors 'self'")
+		next.ServeHTTP(w, r)
+	})
 }

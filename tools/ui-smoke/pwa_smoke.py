@@ -261,10 +261,12 @@ def pwa_ui(pg, ctx):
                 print("  note: %s is a secure context here; skipped the plain http check" % lan)
             else:
                 t = p.inner_text("#phInstall")
-                if "Install is not available on this address" not in t or "Read the guide" not in t:
+                if "Install is not available on this address" not in t or "Add to Home screen" not in t:
                     fail("pwa-install", "plain http: the shortcut-only explanation is missing: %r" % t[:200])
                 if p.locator("#phInstall .zx-pwa-install").count():
                     fail("pwa-install", "plain http must not offer an Install button")
+                if "Read the guide" in t or p.locator("#phInstall a[href*='docs/']").count():
+                    fail("pwa-install", "plain http: a link to a guide file that Dunree does not serve (it answers 404): %r" % t[:200])
                 p.screenshot(path=os.path.join(args.out, "pwa-install-http.png"))
         except Exception as e:
             print("  note: the LAN address %s did not answer (%s); plain http check skipped" % (lan, str(e)[:80]))
@@ -274,10 +276,50 @@ def pwa_ui(pg, ctx):
         print("  note: no LAN address to test plain http with; skipped")
 
     pwa_update_prompt(new_ctx, wait_sw, cache_report, base)
+    pwa_fresh_code(new_ctx, wait_sw, base)
     if args.pwa_tls_url:
         pwa_tls(br, args.pwa_tls_url)
     if args.pwa_auth_url:
         pwa_auth(br, args.pwa_auth_url, cache_report)
+
+
+def pwa_fresh_code(new_ctx, wait_sw, base):
+    """After a server update the first load must run the NEW script and style, not the copy the worker kept (network first, cache as fallback)."""
+    current["page"] = "pwa/fresh-code"
+    web = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "web"))
+    c, p = new_ctx()
+    try:
+        info = p.request.get(base + "/api/info/x").json()
+    finally:
+        c.close()
+    if not os.path.isdir(web) or not info.get("Development"):
+        print("  note: the fresh code check needs a -dev instance next to src/web; skipped")
+        return
+    probe = os.path.join(web, "script", "zz_pwa_probe_tmp.js")   # a scratch file, removed below
+    c, p = new_ctx()
+    try:
+        with open(probe, "w") as f:
+            f.write("window.__probe = 'v1';\n")
+        p.goto(base + "/#home", wait_until="networkidle")
+        p.wait_for_selector("#phPage", timeout=15000)
+        p.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => !!(r && r.active))", timeout=15000)
+        p.reload(wait_until="networkidle")
+        wait_sw(p)
+        v = p.evaluate("fetch('/script/zz_pwa_probe_tmp.js').then(r => r.text())")
+        v = p.evaluate("fetch('/script/zz_pwa_probe_tmp.js').then(r => r.text())")
+        if "v1" not in v or "/script/zz_pwa_probe_tmp.js" not in p.evaluate("caches.keys().then(ns => Promise.all(ns.map(n => caches.open(n).then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname))))).then(a => a.flat())"):
+            fail("pwa-fresh", "the probe script was not cached by the worker (nothing to test): %r" % v)
+        with open(probe, "w") as f:
+            f.write("window.__probe = 'v2';\n")
+        v = p.evaluate("fetch('/script/zz_pwa_probe_tmp.js').then(r => r.text())")
+        if "v2" not in v:
+            fail("pwa-fresh", "the first request after a server change got the old script from the worker cache: %r" % v)
+    finally:
+        c.close()
+        try:
+            os.remove(probe)
+        except OSError:
+            pass
 
 
 def pwa_update_prompt(new_ctx, wait_sw, cache_report, base):
@@ -385,6 +427,11 @@ def pwa_auth(br, url, cache_report):
             r = c.request.get(url + path, max_redirects=0)
             if r.status != 200 or ctype not in r.headers.get("content-type", ""):
                 fail("pwa-auth", "%s without a session: %s %s" % (path, r.status, r.headers.get("content-type")))
+        # clickjacking: no admin answer (login page, public files, the redirect to the login page) may be framed by another origin
+        for path in ("/login.html", "/sw.js", "/offline.html", "/index.html"):
+            r = c.request.get(url + path, max_redirects=0)
+            if r.headers.get("x-frame-options", "").upper() != "SAMEORIGIN" or "frame-ancestors 'self'" not in r.headers.get("content-security-policy", ""):
+                fail("pwa-auth", "%s can be framed by another site: X-Frame-Options=%r CSP=%r" % (path, r.headers.get("x-frame-options"), r.headers.get("content-security-policy")))
         for path in ("/index.html", "/main.css", "/api/proxy/list"):
             r = c.request.get(url + path, max_redirects=0)
             if r.status not in (307, 401, 403):
@@ -415,9 +462,26 @@ def pwa_auth(br, url, cache_report):
         # log out: the cache is dropped, and what is asked for without a session (the login redirect) is never stored
         p.evaluate("$.get('/api/auth/logout')")
         p.wait_for_timeout(1500)
-        left = p.evaluate("caches.keys().then(ns => Promise.all(ns.map(n => caches.open(n).then(c => c.keys()).then(k => k.length))))")
-        if any(left):
-            fail("pwa-auth", "log out must empty the worker's cache, entries left: %s" % left)
+        left = p.evaluate("caches.keys().then(ns => Promise.all(ns.map(n => caches.open(n).then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname)))))")
+        allowed = {"/offline.html", "/img/public/brand/dunree-mark.svg", "/img/public/brand/dunree-mark-dark.svg", "/script/safestorage.js", "/script/i18n.js",
+                   "/script/jquery-3.6.0.min.js", "/script/semantic/semantic.min.css", "/script/semantic/semantic.min.js"}
+        flat = [u for names in left for u in names]
+        if "/offline.html" not in flat:
+            fail("pwa-auth", "log out must keep the offline page in the cache (nothing would put it back), entries: %s" % flat)
+        if [u for u in flat if u not in allowed]:
+            fail("pwa-auth", "log out must drop everything but what the install stored, entries left: %s" % [u for u in flat if u not in allowed])
+        # the offline page survives a log out AND a new log in: the VPN-off case still shows the designed page, with its button
+        c.set_offline(True)
+        try:
+            p.goto(url + "/index.html", wait_until="domcontentloaded")
+        except Exception:
+            pass
+        p.wait_for_timeout(800)
+        if "Try again" not in p.inner_text("body") or p.title() != "Can't reach Dunree":
+            fail("pwa-auth", "after log out the network-off page must be the designed offline page, got title %r text %r" % (p.title(), p.inner_text("body")[:80]))
+        c.set_offline(False)
+        p.wait_for_timeout(1500)   # the offline page tries again by itself when the network is back
+        p.goto(url + "/login.html", wait_until="networkidle")
         css = p.evaluate("fetch('/main.css').then(r => [r.status, r.redirected, (r.headers.get('content-type') || '')])")
         if "text/css" in css[2]:
             fail("pwa-auth", "/main.css without a session must not answer a style sheet: %s" % css)

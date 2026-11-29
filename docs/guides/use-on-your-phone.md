@@ -51,7 +51,7 @@ To get a trusted certificate, see [Certificates](ssl-troubleshooting.md). The us
 
 ## 5. What is stored on the phone
 
-Only the app's own files: the program code, the pictures and the translations. **Never** your sites, settings, passwords or your login. Every page and every answer comes live from Dunree each time. When you log out, the stored files are removed too.
+Only the app's own files: the program code, the pictures and the translations. **Never** your sites, settings, passwords or your login. Every page and every answer comes live from Dunree each time. When you log out, everything that was stored after the first start is removed. Only the offline page and the logo stay, because they hold nothing private and the "Can't reach Dunree" screen needs them.
 
 To remove it all: uninstall the app (long-press the icon), or on Android open **Settings > Apps > Dunree > Storage > Clear**.
 

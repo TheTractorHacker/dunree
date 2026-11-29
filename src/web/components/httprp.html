@@ -19,6 +19,7 @@
         table.ptTable .ptArrow{ display:inline-block; width:0.9em; font-size:0.8em; margin-left:2px; }
         table.ptTable .ptThAlt{ font-weight:400; margin-left:2px; }
         table.ptTable .ptThAlt::before{ content:"/"; margin-right:6px; color:var(--zx-text-faint); }
+        @media (max-width: 748px), (pointer: coarse) { table.ptTable .ptThAlt { display:inline-flex; align-items:center; min-height:var(--zx-touch, 44px); } }
         table.ptTable .ptSel{ width:34px; padding-right:0; }
         table.ptTable .ptSel input.zx-check{ display:block; }
         table.ptTable .ptName{ min-width:13rem; }

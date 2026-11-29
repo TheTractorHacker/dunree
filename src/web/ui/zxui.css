@@ -689,12 +689,14 @@ body.zx-has-savebar .zx-toasts { bottom: 6.5rem; }
 @media (max-width: 748px), (pointer: coarse) {
     .zx-btn { min-height: var(--zx-touch); }
     .zx-btn--icon { width: var(--zx-touch); }
-    .zx-btn--sm { min-height: 36px; }
-    .zx-btn--icon.zx-btn--sm { width: 36px; }
+    .zx-btn--sm { min-height: var(--zx-touch); }
+    .zx-btn--icon.zx-btn--sm { width: var(--zx-touch); }
+    /* a switch is 24px tall: the invisible box around it makes the whole 44px a target (the same way as on .zx-check) */
+    .zx-switch::before { content: ""; position: absolute; inset: -10px -4px; border-radius: 12px; }
     .zx-input, .zx-select { min-height: var(--zx-touch); }
     .zx-toggle-row { min-height: var(--zx-touch); }
     .zx-tab { min-height: var(--zx-touch); }
-    .zx-segmented__item { min-height: 38px; }
+    .zx-segmented__item { min-height: var(--zx-touch); }
     .zx-whatis { width: 32px; height: 32px; }
     .zx-whatis::before { inset: -6px; }
     .zx-disclosure > summary { min-height: var(--zx-touch); }

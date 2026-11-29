@@ -829,7 +829,7 @@
         On a phone (and in an installed window) the Back button must close the sheet that is open, not leave the page or the app.
         push() adds one history entry (same URL, no hashchange); Back closes the top sheet. release() is called when a sheet is
         closed by other means and removes that entry again, unless the person already moved on to another page. */
-    var sheetStack = [], sheetSeq = 0, sheetIgnore = 0;
+    var sheetStack = [], sheetSeq = 0, sheetIgnore = 0, sheetPending = null;   // sheetPending: the entry of a sheet that closed in this very moment, not yet taken away
     function sheetWanted() {
         try { return window.matchMedia("(max-width: 748px), (max-height: 500px) and (pointer: coarse), (display-mode: standalone)").matches; } catch (e) { return false; }
     }
@@ -837,7 +837,14 @@
         push: function (closeFn) {
             if (!sheetWanted() || !window.history || !history.pushState) { return null; }
             var tok = { id: ++sheetSeq, close: closeFn };
-            try { history.pushState({ zxSheet: tok.id }, "", location.href); } catch (e) { return null; }
+            try {
+                // a sheet that closed in the same moment (sheet to sheet) leaves its entry on top: the new sheet takes that entry over,
+                // so Back needs one press per sheet that is open, not one more for a dead entry
+                if (sheetPending && history.state && history.state.zxSheet === sheetPending.id) {
+                    clearTimeout(sheetPending.timer); sheetPending = null;
+                    history.replaceState({ zxSheet: tok.id }, "", location.href);
+                } else { history.pushState({ zxSheet: tok.id }, "", location.href); }
+            } catch (e) { return null; }
             sheetStack.push(tok);
             return tok;
         },
@@ -847,9 +854,12 @@
             sheetStack.splice(i, 1);
             // later, not now: a page switch that follows the closing in the same moment (a page picked in the More sheet) must not be undone by it.
             // Only the entry this sheet added is taken away again; when the person already moved on it stays, and Back skips it (below).
-            setTimeout(function () {
+            var pend = { id: tok.id, timer: 0 };
+            pend.timer = setTimeout(function () {
+                if (sheetPending === pend) { sheetPending = null; }
                 if (history.state && history.state.zxSheet === tok.id) { sheetIgnore++; try { history.back(); } catch (e) { sheetIgnore--; } }
             }, 0);
+            sheetPending = pend;
         },
         depth: function () { return sheetStack.length; }
     };

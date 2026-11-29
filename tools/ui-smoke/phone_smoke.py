@@ -108,6 +108,7 @@ def phone_ui(pg, ctx):
             phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, glance_fixture)
         phone_navigation(br, new_phone, open_home, shot, glance_route, pg, post)
         phone_safe_areas(br, new_phone, open_home, shot, glance_route)
+        phone_regressions(br, new_phone, open_home, shot, glance_route, pg, post)
     finally:
         for host, _, _ in PH_SITES:
             post(pg, "/api/proxy/del", {"ep": host})
@@ -202,6 +203,10 @@ def phone_devices(br, new_phone, open_home, shot, glance_route, pg, post):
             if w == 748 and h != "#home":
                 fail("phone-landing", "width 748: landed on %s, expected #home" % h)
             check_horizontal(p, "w%d" % w)
+            if w >= 749:
+                mt = p.evaluate("getComputedStyle(document.getElementById('mainmenu')).marginTop")
+                if mt != "0px":
+                    fail("phone-desktop", "width %d: the page menu starts %s lower than before (the hidden More header must not change the desktop layout)" % (w, mt))
             if w == 1366 and p.evaluate("getComputedStyle(document.getElementById('sidemenuBtn')).display") != "none":
                 fail("phone-boundary", "desktop shows the burger")
         finally:
@@ -312,6 +317,8 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
         txt = p.inner_text(".ph-sheet--confirm")
         if "Visitors will see an error until you turn it back on" not in txt:
             fail("phone-toggle", "the turn-off question lacks the warning: %s" % txt)
+        if txt.count(host_off) != 1:
+            fail("phone-toggle", "the turn-off question names the site twice (title and text): %s" % txt)
         shot(p, "phone-confirm-off.png")
         p.click(".ph-sheet--confirm .zx-btn--secondary")
         p.wait_for_timeout(400)
@@ -515,8 +522,13 @@ def phone_update_flow(br, new_phone, open_home, shot, glance_route):
                     fail("phone-update", "no 'Updated to 9.9.9' at the end: %s" % p.inner_text("#phProgressMsg"))
             else:
                 p.wait_for_function("document.getElementById('phProgressMsg').textContent.includes('connection reset')", timeout=15000)
-                if p.locator(".ph-sheet--full .zx-drawer__foot .zx-btn", has_text="Roll back").count() != 1:
+                # the failure text comes first; the Roll back button follows after the page asked /api/updater/info (not a race for the test)
+                try:
+                    p.wait_for_selector(".ph-sheet--full .zx-drawer__foot .zx-btn:has-text('Roll back')", timeout=8000)
+                except Exception:
                     fail("phone-update", "a failed update with rollback available must offer Roll back")
+                if p.locator(".ph-sheet--full .zx-drawer__foot .zx-btn", has_text="Roll back").count() != 1:
+                    fail("phone-update", "exactly one Roll back button expected")
                 shot(p, "phone-update-failed.png")
         finally:
             c.close()
@@ -755,3 +767,175 @@ def phone_safe_areas(br, new_phone, open_home, shot, glance_route):
             shot(p, "phone-safe-%s.png" % name)
         finally:
             c.close()
+
+
+# What the touch target really is: the box, or the invisible box a ::before adds around a switch / check box (the kit does that)
+PH_HIT_TARGETS = """() => {
+  const bad = [];
+  const tab = [...document.querySelectorAll('.functiontab')].filter(t => t.offsetParent !== null);
+  tab.forEach(t => t.querySelectorAll('button, input, select, textarea, summary, [role=button]').forEach(e => {
+    const cs = getComputedStyle(e);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || e.offsetParent === null) return;
+    if (e.matches('input[type=hidden], input.hidden, input.search, .ui.dropdown input, [tabindex="-1"], [aria-hidden=true]') || e.closest('[aria-hidden=true], .ui.dropdown')) return;
+    const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+    let w = r.width, h = r.height;
+    const ps = getComputedStyle(e, '::before');
+    if (ps.content !== 'none' && ps.position === 'absolute') { w = Math.max(w, parseFloat(ps.width) || 0); h = Math.max(h, parseFloat(ps.height) || 0); }
+    // a box inside a label that has text: the whole label is what the finger hits
+    const lb = e.matches('input[type=checkbox], input[type=radio]') ? e.closest('label') : null;
+    if (lb && lb.textContent.trim()) { const q = lb.getBoundingClientRect(); w = Math.max(w, q.width); h = Math.max(h, q.height); }
+    if (w < 43.5 || h < 43.5) bad.push((e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).split(' ').slice(0, 2).join('.')) + ' ' + Math.round(w) + 'x' + Math.round(h) + ' "' + (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 20) + '"');
+  }));
+  return bad;
+}"""
+
+
+def phone_regressions(br, new_phone, open_home, shot, glance_route, pg, post):
+    """Fixes found by review: touch targets on the other pages, no sideways scroller on Add-ons, a deep link to Status, Edit all settings,
+    the quick limit presets, the turn-off question, one Back press per sheet, and the update banner that follows the running version."""
+    host_a, host_off = PH_SITES[0][0], PH_SITES[2][0]
+    # --- touch targets on the pages the bottom bar and More lead to (Home is checked elsewhere)
+    current["page"] = "phone/targets-pages"
+    c, p = new_phone(412, 915, 2, PH_ANDROID, "light", routes=glance_route, name="targets")
+    try:
+        for tab in ("httprp", "access", "rules", "cert", "acme", "updater", "appstore", "globalsettings", "secoverview", "seccenter", "trustproxy", "visitors"):
+            p.goto(args.url + "/#" + tab, wait_until="networkidle")
+            p.wait_for_timeout(1500)
+            small = p.evaluate(PH_HIT_TARGETS)
+            if small:
+                fail("phone-targets", "#%s: touch targets under 44px: %s" % (tab, small[:8]))
+            if tab == "httprp":
+                shot(p, "phone-targets-sites.png")
+            if tab == "appstore":
+                p.wait_for_selector("#asCategoryList .as-cat-item", timeout=8000)
+                sc = [x for x in p.evaluate(PH_SCROLLERS) if "as-cats" in x or "asCategoryList" in x]
+                if sc:
+                    fail("phone-appstore", "the category list scrolls inside the page: %s" % sc)
+                dots = p.evaluate("[...document.querySelectorAll('.as-featured-dot')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })")
+                if any(w < 43.5 or h < 43.5 for w, h in dots):
+                    fail("phone-appstore", "the featured dots are under 44px: %s" % dots)
+                shot(p, "phone-appstore.png")
+    finally:
+        c.close()
+    # --- a deep link to Status stays on Status (a link without a page goes to Home)
+    current["page"] = "phone/deeplink-status"
+    c, p = new_phone(412, 915, 2, PH_ANDROID, "light", routes=glance_route, name="deeplink")
+    try:
+        p.goto(args.url + "/#status", wait_until="networkidle")
+        p.wait_for_timeout(1500)
+        if p.evaluate("location.hash") != "#status":
+            fail("phone-landing", "a link to #status was rewritten to %s" % p.evaluate("location.hash"))
+    finally:
+        c.close()
+    # --- the real buttons: Edit all settings, quick limit, turn-off question, Back
+    current["page"] = "phone/regressions-home"
+    c, p = new_phone(412, 915, 2, PH_ANDROID, "dark", routes=glance_route, name="regress")
+    try:
+        open_home(p)
+        card = '.ph-site[data-host="%s"]' % host_a
+        base_len = p.evaluate("history.length")
+        p.click(card + " .ph-site__main")
+        p.wait_for_selector(".ph-sheet", timeout=4000)
+        p.wait_for_timeout(300)
+        p.click(".ph-sheet >> text=Change the limit")
+        p.wait_for_selector(".ph-sheet--limit", timeout=4000)
+        p.wait_for_timeout(300)
+        if p.evaluate("history.length") != base_len + 1:
+            fail("phone-back", "sheet to sheet added %d history entries, expected 1" % (p.evaluate("history.length") - base_len))
+        # the presets and steps turn the switch on, and what is saved is what was shown
+        p.locator("#phLimitOn").uncheck()
+        p.click(".ph-quick__chip >> text=50")
+        if not p.locator("#phLimitOn").is_checked() or p.input_value("#phLimitNum") != "50":
+            fail("phone-limit", "a preset must switch the limit on (switch %s, value %s)" % (p.locator("#phLimitOn").is_checked(), p.input_value("#phLimitNum")))
+        p.locator("#phLimitOn").uncheck()
+        p.click(".ph-step >> text=+1")
+        if not p.locator("#phLimitOn").is_checked():
+            fail("phone-limit", "a step button must switch the limit on")
+        p.click(".ph-quick__chip >> text=50")
+        p.click("#phLimitSave")
+        p.wait_for_selector(".zx-toasts >> text=Limit saved", timeout=5000)
+        got = p.evaluate("fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => l.filter(e => e.RootOrMatchingDomain === %s).map(e => [e.RequireRateLimit, e.RateLimit])[0])" % json.dumps(host_a))
+        if got != [True, 50]:
+            fail("phone-limit", "'Limit saved' but the site has %s, expected [True, 50]" % got)
+        if "50/s" not in p.inner_text(card + " .ph-limit"):
+            fail("phone-limit", "the chip does not show the saved limit: %s" % p.inner_text(card + " .ph-limit"))
+        # one Back press closes the open sheet and stays on Home (no dead press)
+        p.click(card + " .ph-site__main")
+        p.wait_for_selector(".ph-sheet", timeout=4000)
+        p.wait_for_timeout(300)
+        p.click(".ph-sheet >> text=Change the limit")
+        p.wait_for_selector(".ph-sheet--limit", timeout=4000)
+        p.wait_for_timeout(300)
+        p.go_back()
+        p.wait_for_timeout(700)
+        if p.locator(".ph-sheet").count() or p.evaluate("location.hash") != "#home" or p.evaluate("!!(history.state && history.state.zxSheet)"):
+            fail("phone-back", "one Back press must close the sheet and leave a clean Home (sheets %d, hash %s, state %s)" % (p.locator(".ph-sheet").count(), p.evaluate("location.hash"), p.evaluate("JSON.stringify(history.state)")))
+        # the turn-off question names the site once
+        p.locator('.ph-site[data-host="%s"] input.zx-switch' % host_a).dispatch_event("click")
+        p.wait_for_selector(".ph-sheet--confirm", timeout=3000)
+        if p.inner_text(".ph-sheet--confirm .ph-sheet__text").strip() != "Visitors will see an error until you turn it back on.":
+            fail("phone-toggle", "the turn-off text should only say what visitors see: %r" % p.inner_text(".ph-sheet--confirm .ph-sheet__text"))
+        shot(p, "phone-confirm-off-dark.png")
+        p.click(".ph-sheet--confirm .zx-btn--secondary")
+        p.wait_for_timeout(500)
+        # Edit all settings really opens the site editor of that site
+        p.click(card + " .ph-site__main")
+        p.wait_for_selector(".ph-sheet", timeout=4000)
+        p.wait_for_timeout(300)
+        p.click(".ph-sheet >> text=Edit all settings")
+        try:
+            p.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=12000)
+        except Exception:
+            fail("phone-editor", "'Edit all settings' did not open the site editor (hash %s)" % p.evaluate("location.hash"))
+        else:
+            title = p.evaluate("(document.querySelector('#httprpEditModal') || document.body).innerText")
+            if host_a not in title:
+                fail("phone-editor", "'Edit all settings' opened an editor that does not show %s" % host_a)
+            shot(p, "phone-edit-all-settings.png")
+    finally:
+        c.close()
+    # --- the update banner follows the version that runs now
+    phone_update_banner(new_phone, open_home, shot, glance_route)
+
+
+def phone_update_banner(new_phone, open_home, shot, glance_route):
+    cfg = {"running": "9.9.9", "check": {"update_available": False, "latest": {"tag": "v9.9.9"}, "current": {"tag": "v9.9.9"}}}
+    seed = "try { localStorage.setItem('dunree.topbar.update', JSON.stringify({available: true, latest: 'v9.9.9', host: 'x', at: Date.now()})); } catch (e) {}"
+
+    def routes(p):
+        glance_route(p)
+        p.route("**/api/updater/badge*", lambda r: r.fulfill(status=200, content_type="application/json", body='{"auto_check":false,"update_available":false}'))
+        p.route("**/api/updater/info*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"settings": {"backup_first": True}, "preflight": {}, "current": {"version": cfg["running"], "tag": "v" + cfg["running"]}, "status": {"state": "idle"}})))
+        p.route("**/api/updater/check*", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps({"result": cfg["check"], "preflight": {}})))
+
+    # 1. the stored record names the version that already runs (an update was applied): no banner, and the record is gone
+    current["page"] = "phone/update-banner-stale"
+    cfg["running"] = "9.9.9"
+    c, p = new_phone(412, 915, 2, PH_ANDROID, "light", extra_init=seed, routes=routes, name="banner-stale")
+    try:
+        open_home(p)
+        p.wait_for_timeout(1200)
+        if p.evaluate("!document.getElementById('phUpdate').hidden"):
+            fail("phone-update", "a stale 'Dunree 9.9.9 is available' banner shows although 9.9.9 runs now")
+        # the init script seeds again on a reload, so look at the clearing before it: the page removed the record when it read it
+        if p.evaluate("(window.zxStore && zxStore.get('dunree.topbar.update'))") is not None:
+            fail("phone-update", "the obsolete update record was not cleared")
+    finally:
+        c.close()
+    # 2. an older version runs: the banner shows; 'Check again' uses the answer of the check
+    current["page"] = "phone/update-banner-check"
+    cfg["running"] = "1.0.0"
+    c, p = new_phone(412, 915, 2, PH_ANDROID, "light", extra_init=seed, routes=routes, name="banner-check")
+    try:
+        open_home(p)
+        p.wait_for_selector("#phUpdate:not([hidden]) #phUpdateNow", timeout=6000)
+        if "9.9.9" not in p.inner_text("#phUpdate"):
+            fail("phone-update", "the banner does not name 9.9.9")
+        cfg["check"] = {"update_available": True, "latest": {"tag": "v9.9.10"}, "current": {"tag": "v1.0.0"}}
+        p.click("#phUpdate >> text=Check again")
+        p.wait_for_function("document.getElementById('phUpdate').textContent.includes('9.9.10')", timeout=5000)
+        cfg["check"] = {"update_available": False, "latest": {"tag": "v1.0.0"}, "current": {"tag": "v1.0.0"}}
+        p.click("#phUpdate >> text=Check again")
+        p.wait_for_function("document.getElementById('phUpdate').hidden", timeout=5000)
+    finally:
+        c.close()

@@ -47,7 +47,21 @@
         if (d < 86400) { return tf("{0} h ago", Math.floor(d / 3600)); }
         return tf("{0} d ago", Math.floor(d / 86400));
     }
-    function hexOf(s) { return Array.prototype.map.call(new TextEncoder().encode(s), function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+    // The site editor (proxytable.js editEndpoint -> String.hexDecode in rules.html) reads 4 hex digits per UTF-16 character, not 2 per byte.
+    function hexOf(s) { var r = ""; for (var i = 0; i < s.length; i++) { r += ("000" + s.charCodeAt(i).toString(16)).slice(-4); } return r; }
+    // Opens the site editor of a host (on the Sites page). Tells the person when it cannot, instead of doing nothing.
+    function openSiteEditor(host) {
+        openTabById("httprp");
+        var t0 = Date.now(), tries = 0;
+        (function p() {
+            if (typeof window.editEndpoint === "function") {
+                try { window.editEndpoint(hexOf(host)); } catch (e) { /* the check below tells the person */ }
+                if ($("#httprpEditModalWrapper .hrp-main:visible").length) { return; }
+                if (++tries < 12 && Date.now() - t0 < 8000) { setTimeout(p, 350); return; }
+            } else if (Date.now() - t0 < 8000) { setTimeout(p, 200); return; }
+            toast(tf("Could not open the settings of {0}. Open it from the Sites page.", host), "error");
+        })();
+    }
     function isPrivateIP(ip) {
         if (!ip) { return false; }
         if (ip.indexOf(":") >= 0) { var l = ip.toLowerCase(); return l === "::1" || l.indexOf("fc") === 0 || l.indexOf("fd") === 0 || l.indexOf("fe80") === 0; }
@@ -120,15 +134,52 @@
             renderBlocked();
         });
     }
+    var UPDATE_KEY = "dunree.topbar.update";
+    function verParts(v) { return String(v || "").replace(/^v/i, "").split(/[-+ ]/)[0].split(".").map(function (x) { return parseInt(x, 10) || 0; }); }
+    // true when version a is newer than b (dotted numbers; anything unreadable counts as "different")
+    function isNewer(a, b) {
+        var x = verParts(a), y = verParts(b);
+        for (var i = 0; i < Math.max(x.length, y.length); i++) { var d = (x[i] || 0) - (y[i] || 0); if (d !== 0) { return d > 0; } }
+        return false;
+    }
+    function forgetStoredUpdate() { try { zxStore.remove(UPDATE_KEY); } catch (e) { /* storage blocked */ } if (window.ZxTopbar && ZxTopbar.clearUpdate) { ZxTopbar.clearUpdate(); } }
+    // The version that runs now (asked once: it cannot change without a reload).
+    function runningVersion() {
+        if (S.running) { return $.Deferred().resolve(S.running).promise(); }
+        return getJSON("/api/updater/info").then(function (info) {
+            var c = info && info.current;
+            S.running = (c && (c.tag || c.version)) || "";
+            return S.running;
+        }, function () { return ""; });
+    }
+    // The banner follows what the server knows (the cached release list, only when the daily check is on) or the last check made on
+    // the Update page, but never a record that is not newer than the version that runs now (it is cleared then).
     function loadUpdate() {
         getJSON("/api/updater/badge").done(function (b) {
+            if (b && b.auto_check) {
+                if (b.update_available) { S.update = { latest: b.latest || "", current: b.current || "" }; }
+                else { S.update = null; if (b.current) { S.running = b.current; } }
+                renderUpdate(); return;
+            }
             var stored = null;
-            try { stored = JSON.parse(zxStore.get("dunree.topbar.update") || "null"); } catch (e) { stored = null; }
-            if (b && b.update_available) { S.update = { latest: b.latest || "", current: b.current || "" }; }
-            else if (stored && stored.available && stored.latest && (!b || !b.current || stored.latest !== b.current)) { S.update = { latest: stored.latest, current: (b && b.current) || stored.host || "" }; }
-            else { S.update = null; }
-            renderUpdate();
+            try { stored = JSON.parse(zxStore.get(UPDATE_KEY) || "null"); } catch (e) { stored = null; }
+            if (!stored || !stored.available || !stored.latest) { S.update = null; renderUpdate(); return; }
+            runningVersion().then(function (cur) {
+                if (cur && !isNewer(stored.latest, cur)) { forgetStoredUpdate(); S.update = null; }
+                else { S.update = { latest: stored.latest, current: cur || stored.host || "" }; }
+                renderUpdate();
+            });
         });
+    }
+    // The answer of "Check again" (GET /api/updater/check): shown now, and handed to the top bar like the Update page does.
+    function applyCheck(res) {
+        if (window.ZxTopbar && ZxTopbar.setUpdate) { ZxTopbar.setUpdate(res); }
+        var tag = res && res.latest && res.latest.tag || "";
+        var cur = res && res.current && (res.current.tag || res.current.version) || S.running || "";
+        if (cur) { S.running = cur; }
+        S.update = res && res.update_available && tag ? { latest: tag, current: cur } : null;
+        renderUpdate();
+        if (!S.update) { toast(t("Dunree is up to date."), "success"); }
     }
 
     /* ---------------------------------------------------------------- health strip */
@@ -176,7 +227,8 @@
         var go = btn(t("Update now"), "zx-btn zx-btn--primary ph-big", openUpdateSheet); go.id = "phUpdateNow";
         var chk = btn(t("Check again"), "zx-btn zx-btn--ghost", function () {
             chk.disabled = true;
-            getJSON("/api/updater/check?force=true").always(function () { chk.disabled = false; loadUpdate(); });
+            getJSON("/api/updater/check?force=true").done(function (d) { chk.disabled = false; applyCheck(d && d.result); })
+                .fail(function (x) { chk.disabled = false; toast(x && x.status === 429 ? t("GitHub is limiting requests from this address. Try again later.") : t("Dunree could not check for updates. Check that this server can reach github.com."), "error"); });
         });
         act.appendChild(go); act.appendChild(chk); box.appendChild(act);
     }
@@ -257,6 +309,7 @@
                 if (sawRunning || failures > 0 || st.state === "done") {
                     release();
                     ZxUpdateSteps.render(ui.steps, { op: "app", state: "done", stage: "Done" }, ui.backup);
+                    forgetStoredUpdate(); S.update = null;   // the record of the older check is obsolete now
                     getJSON("/api/updater/info").always(function (info) {
                         var v = info && info.current && (info.current.version || info.current.tag);
                         ui.msg.textContent = v ? tf("Updated to {0}", String(v).replace(/^v/, "")) : t("Updated");
@@ -362,7 +415,7 @@
         }
         if (!want) {
             cb.checked = true;   // stays on until the person confirms
-            confirmSheet({ title: tf("Turn off {0}?", host), message: tf("Turn off {0}? Visitors will see an error until you turn it back on.", host), confirmLabel: t("Turn off"), danger: true }).then(function (yes) {
+            confirmSheet({ title: tf("Turn off {0}?", host), message: t("Visitors will see an error until you turn it back on."), confirmLabel: t("Turn off"), danger: true }).then(function (yes) {
                 if (!yes) { cb.checked = true; return; }
                 cb.checked = false; send();
             });
@@ -382,9 +435,7 @@
             var lim = btn(t("Change the limit"), "zx-btn zx-btn--primary ph-big ph-full", function () { drw.close(); openLimitSheet(s); }); lim.disabled = isViewer();
             drw.foot.appendChild(lim);
             drw.foot.appendChild(btn(t("Edit all settings"), "zx-btn zx-btn--secondary ph-big ph-full", function () {
-                drw.close(); openTabById("httprp");
-                var t0 = Date.now();
-                (function p() { if (typeof window.editEndpoint === "function") { try { window.editEndpoint(hexOf(host)); } catch (e) { /* ignore */ } } else if (Date.now() - t0 < 6000) { setTimeout(p, 200); } })();
+                drw.close(); openSiteEditor(host);
             }));
             if (isViewer()) { drw.body.appendChild(el("p", "ph-note", t("Your account is read-only."))); }
         });
@@ -408,13 +459,15 @@
         var row = el("div", "ph-stepper");
         var inp = el("input", "zx-input ph-stepper__in"); inp.type = "text"; inp.id = "phLimitNum"; inp.inputMode = "numeric"; inp.setAttribute("pattern", "[0-9]*"); inp.autocomplete = "off"; inp.value = String(orig.n);
         inp.setAttribute("aria-describedby", "phLimitErr");
-        function step(d) { return btn((d > 0 ? "+" : "−") + Math.abs(d), "zx-btn zx-btn--secondary ph-step", function () { var v = parseInt(inp.value, 10); v = isNaN(v) ? 0 : v; inp.value = String(Math.max(1, Math.min(MAX_RATE, v + d))); validate(); }); }
+        // a preset or a step means "use this limit": the switch follows, so Save never says "saved" for a limit that stays off
+        function turnOn() { if (!swIn.checked) { swIn.checked = true; inp.disabled = false; } }
+        function step(d) { return btn((d > 0 ? "+" : "−") + Math.abs(d), "zx-btn zx-btn--secondary ph-step", function () { var v = parseInt(inp.value, 10); v = isNaN(v) ? 0 : v; inp.value = String(Math.max(1, Math.min(MAX_RATE, v + d))); turnOn(); validate(); }); }
         [-10, -1].forEach(function (d) { row.appendChild(step(d)); });
         row.appendChild(inp);
         [1, 10].forEach(function (d) { row.appendChild(step(d)); });
         var err = el("p", "ph-field__err"); err.id = "phLimitErr"; err.setAttribute("role", "alert");
         var chips = el("div", "ph-quick");
-        [10, 50, 100, 500].forEach(function (n) { chips.appendChild(btn(String(n), "zx-btn zx-btn--secondary ph-quick__chip", function () { inp.value = String(n); validate(); })); });
+        [10, 50, 100, 500].forEach(function (n) { chips.appendChild(btn(String(n), "zx-btn zx-btn--secondary ph-quick__chip", function () { inp.value = String(n); turnOn(); validate(); })); });
         fld.appendChild(lab); fld.appendChild(hint); fld.appendChild(row); fld.appendChild(chips); fld.appendChild(err);
         body.appendChild(fld);
 
