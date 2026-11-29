@@ -9,6 +9,7 @@ Dunree is a reverse proxy and web gateway, published by Foley IT under AGPL-3.0 
 | [Migrating from Zoraxy](migrating-from-zoraxy.md) | Replacing Zoraxy by Dunree on an existing install: what the first start does, cookies, environment variables, systemd, Docker, going back |
 | [Running under systemd](deploy/README.md) | The reference service unit ([dunree.service](deploy/dunree.service)) and what each line is for |
 | [Windows](deploy/windows.md), [macOS](deploy/macos.md) | The Windows service and the launchd job; the files are in [packaging/](../packaging/README.md) |
+| [Uptime Monitor history](guides/uptime-history.md) | History kept across restarts, retention, size, sites that are gone |
 | [Updating](guides/updating.md) | The updater in the admin interface, manual update, rollback |
 | [Docker](../docker/README.md) | Building and running the container image |
 | [What is in sys.db](db-growth.md) | What the database holds, what makes it grow, how to compact it |

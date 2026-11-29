@@ -293,6 +293,9 @@ func RegisterStatisticalAPIs(authRouter *auth.RouterDef) {
 	/* UpTime Monitor */
 	authRouter.HandleFunc("/api/utm/list", HandleUptimeMonitorListing)
 	authRouter.HandleFunc("/api/utm/healthyStatus", HandleUptimeHealthyStatus)
+	authRouter.HandleFunc("/api/utm/retention", HandleUptimeRetention)
+	authRouter.HandleFunc("/api/utm/history", HandleUptimeHistory)
+	authRouter.HandleFunc("/api/utm/history/cleanup", HandleUptimeHistoryCleanup)
 }
 
 // Register the APIs for Stream (TCP / UDP) Proxy management functions

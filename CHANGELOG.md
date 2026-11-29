@@ -6,6 +6,13 @@ This file has two parts. The first part is the Dunree version line, which starts
 
 # Dunree v1.0.0-beta.4 (unreleased)
 
+**Uptime Monitor: history is kept across restarts and upgrades**
+
++ The Uptime Monitor history was only in memory, so every restart, upgrade or in-app update emptied the graphs and percentages. It is now stored in the Dunree database (`uptime_history` in `sys.db`, the same file as the other settings, so a Zoraxy fork data folder keeps working unchanged) and read back at start. The first failing check after a restart still does not take a backend out of the load balancer, as before.
++ Bounded size: the last 7 days are kept check by check, older days are shrunk to one line per hour, and anything older than the retention is deleted. Default 90 days, about 100 KB per site. New card Uptime Monitor > History: "Keep the history for N days" (1 to 3650) with the note "History is kept across restarts", what is stored now, and "Delete the history of sites that are gone" (removed, renamed or switched off sites keep their history until it expires, so a site that comes back has it again).
++ Checks are written in a batch every 30 seconds, when Dunree stops and before the in-app updater restarts it. A database error is logged once and retried, the monitor keeps running; a damaged stored value is logged and that day starts empty; a clock that jumps back keeps the graph in order and deletes nothing until it catches up. Nothing is converted or deleted by the upgrade.
++ API: `GET/POST /api/utm/retention`, `GET /api/utm/history?id=&days=` (hourly series), `POST /api/utm/history/cleanup`. Guide: `docs/guides/uptime-history.md`. Timescale / Postgres is not part of this.
+
 **Cluster / HA: Dashboard, a guided floating IP flow, Start over and Turn off**
 
 + Cluster / HA has three sections behind one switch: **Dashboard**, **Floating IP** and **Settings** (the Role, Secret, Sync, Followers and Health cards, unchanged). The Dashboard opens with one answer in plain words ("Everything is working", "Working, but one thing needs you" with one button such as Sync now, "Visitors may not be reaching your site", "Not set up"), then the servers (healthy, last seen, version, who holds the floating IP), the sync state ("3 of 3 followers up to date", "Failed: could not reach the primary" with one fix), the floating IP ("192.0.2.50 is on proxy1 since 14:02") and the latest events. It refreshes every 5 seconds while you look at it. `GET /api/cluster/dashboard` and `GET /api/cluster/events` are admin only.

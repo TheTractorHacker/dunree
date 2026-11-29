@@ -454,7 +454,13 @@ func ReverseProxyInit() {
 	//Create a uptime monitor service
 	go func() {
 		//This must be done in go routine to prevent blocking on system startup
+		var historyStore uptime.Store //the system database keeps the check history across restarts, see mod/uptime/history.go
+		if sysdb != nil {
+			historyStore = sysdb
+		}
 		uptimeMonitor, _ = uptime.NewUptimeMonitor(&uptime.Config{
+			Store:             historyStore,
+			RetentionDays:     uptimeRetentionDays(),
 			Targets:           GetUptimeTargetsFromReverseProxyRules(dynamicProxyRouter),
 			Interval:          300,                                //5 minutes
 			MaxRecordsStore:   288,                                //1 day

@@ -239,6 +239,28 @@
             </div>
         </div>
     </section>
+    <section class="zx-card" id="utmHistorySetting">
+        <div class="zx-card__head"><h3 class="zx-card__title">History</h3></div>
+        <p class="zx-card__desc">History is kept across restarts and upgrades. Dunree saves every check in its database, so the graphs and percentages continue where they were.</p>
+        <div class="zx-card__body utmSetting">
+            <div class="zx-field" id="utmRetentionField">
+                <div class="zx-field__label-row">
+                    <label class="zx-field__label" for="utmRetention">Keep the history for</label>
+                </div>
+                <div class="utmInline">
+                    <div class="zx-inputgroup"><input type="number" class="zx-input zx-input--short" id="utmRetention" min="1" max="3650" step="1" inputmode="numeric" value="90" autocomplete="off" aria-describedby="utmRetentionErr utmRetentionHelp"><span class="zx-inputgroup__unit">days</span></div>
+                    <button type="button" class="zx-btn zx-btn--primary" id="utmRetentionSave">Save</button>
+                </div>
+                <p class="zx-error" id="utmRetentionErr" role="alert"></p>
+                <p class="zx-help" id="utmRetentionHelp">The last 7 days are kept check by check. Older days are shrunk to one line per hour, and anything older than this many days is deleted, so the database stays small.</p>
+                <p class="zx-help" id="utmRetentionStored"></p>
+                <div id="utmOrphanRow" hidden>
+                    <p class="zx-help" id="utmOrphanText"></p>
+                    <button type="button" class="zx-btn" id="utmOrphanClean">Delete the history of sites that are gone</button>
+                </div>
+            </div>
+        </div>
+    </section>
     <div id="utmTip" role="tooltip" aria-live="polite" hidden></div>
 </div>
 
@@ -686,6 +708,51 @@
     });
     $("#utmHealthyStatus").on("input", function(){ if (this.getAttribute("aria-invalid")) statusError(""); });
     $("#utmHealthyStatus").on("keydown", function(e){ if (e.key === "Enter") $("#utmHealthyStatusSave").trigger("click"); });
+
+
+    /* how long the history is kept */
+    function loadRetention(){
+        $.get("./api/utm/retention", function(d){
+            if (!d || d.days === undefined) return;
+            $("#utmRetention").val(d.days);
+            var st = d.stored || {}, parts = [];
+            if (st.entries) {
+                var kb = Math.max(1, Math.round(st.bytes / 1024));
+                parts.push(trf("Stored now: {0} sites, {1}", st.targets, kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB"));
+                if (st.oldest) parts.push(trf("going back to {0}", new Date(st.oldest * 1000).toLocaleDateString()));
+            }
+            $("#utmRetentionStored").text(parts.join(", "));
+            $("#utmOrphanRow").prop("hidden", !(st.orphans > 0));
+            if (st.orphans > 0) $("#utmOrphanText").text(trf("{0} stored sites are not monitored any more (removed, renamed or switched off). Their history is deleted by itself when it gets older than the number of days above.", st.orphans));
+        });
+    }
+    function retentionError(msg){
+        $("#utmRetentionField").toggleClass("is-invalid", !!msg);
+        $("#utmRetentionErr").text(msg || "");
+        $("#utmRetention").attr("aria-invalid", msg ? "true" : null);
+        if (msg) document.getElementById("utmRetention").focus();
+    }
+    $("#utmRetentionSave").on("click", function(){
+        var btn = $(this), v = $("#utmRetention").val().trim();
+        if (!/^\d+$/.test(v) || +v < 1 || +v > 3650) { retentionError(tr("Enter a whole number of days between 1 and 3650.")); return; }
+        ZxUI.setLoading(btn, true);
+        $.cjax({ url: "./api/utm/retention", method: "POST", data: { days: v }, success: function(d){
+            if (d && d.error) { retentionError(d.error); } else { retentionError(""); msgbox(tr("Saved. Older history is cleaned up in the background.")); setTimeout(loadRetention, 1500); }
+        }, error: function(x){ retentionError(trf("The setting could not be saved (HTTP {0}). Try again.", x.status)); },
+        complete: function(){ ZxUI.setLoading(btn, false); }});
+    });
+    $("#utmRetention").on("input", function(){ if (this.getAttribute("aria-invalid")) retentionError(""); });
+    $("#utmRetention").on("keydown", function(e){ if (e.key === "Enter") $("#utmRetentionSave").trigger("click"); });
+    $("#utmOrphanClean").on("click", function(){
+        if (!window.confirm(tr("Delete the stored history of sites that are not monitored any more? This cannot be undone."))) return;
+        var btn = $(this);
+        ZxUI.setLoading(btn, true);
+        $.cjax({ url: "./api/utm/history/cleanup", method: "POST", data: {}, success: function(d){
+            if (d && d.error) { msgbox(d.error, false); } else { msgbox(trf("Deleted the history of {0} sites.", d && d.removed || 0)); loadRetention(); }
+        }, error: function(x){ msgbox(trf("The setting could not be saved (HTTP {0}). Try again.", x.status), false); },
+        complete: function(){ ZxUI.setLoading(btn, false); }});
+    });
+    loadRetention();
 
     /* refresh every minute while the page is on screen (a GET of data the server already holds) */
     setInterval(function(){

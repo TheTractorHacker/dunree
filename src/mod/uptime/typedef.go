@@ -2,6 +2,7 @@ package uptime
 
 import (
 	"sync"
+	"time"
 
 	"github.com/TheTractorHacker/dunree/mod/info/logger"
 	"github.com/TheTractorHacker/dunree/mod/wirecompat"
@@ -53,6 +54,16 @@ type Config struct {
 	// Observer, when set, is called after every individual health check (any goroutine, may be
 	// concurrent). It feeds the notification centre; it must not block.
 	Observer func(target *Target, rec Record)
+
+	// Store, when set, keeps the check history in the system database so it survives a restart or an
+	// upgrade (see history.go). Nil keeps the old behaviour: memory only.
+	Store Store
+	// RetentionDays is how long the history is kept (default 90, see DefaultRetentionDays)
+	RetentionDays int
+	// FlushInterval is the batch window of the database writes (default 30 s)
+	FlushInterval time.Duration
+	// Now is the clock (tests); nil = time.Now
+	Now func() time.Time
 }
 
 type Monitor struct {
@@ -64,6 +75,12 @@ type Monitor struct {
 	onlineTargets  []*Target
 	offlineTargets []*Target
 	targetMutex    sync.Mutex //Mutex for online/offline target list access
+
+	hist      *history        //nil without Config.Store
+	ranChecks map[string]bool //targets checked since this process started (guarded by logMutex)
+	stopCh    chan struct{}
+	stopOnce  sync.Once
+	wg        sync.WaitGroup
 }
 
 // Default configs

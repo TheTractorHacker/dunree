@@ -622,6 +622,40 @@ def certs_traffic_ui(pg, ctx):
         js("reloadUptimeList()")
         pg.set_viewport_size({"width": 1366, "height": 900})
 
+        # ---- Uptime Monitor > History: kept across restarts, retention setting ----
+        current["page"] = "ct-utm-history"
+        pg.wait_for_selector("#utmRetention", state="attached", timeout=6000)
+        pg.locator("#utmHistorySetting").scroll_into_view_if_needed()
+        card = js("document.getElementById('utmHistorySetting').innerText")
+        if "History is kept across restarts" not in card:
+            fail("utm-history", f"the History card does not say the history is kept across restarts: {card[:200]!r}")
+        pg.wait_for_function("document.getElementById('utmRetention').value !== ''", timeout=4000)
+        if js("document.getElementById('utmRetention').value") != "90":
+            fail("utm-history", "the retention field does not show the default 90 days")
+        for bad in ("0", "5000", ""):
+            pg.fill("#utmRetention", bad)
+            pg.click("#utmRetentionSave")
+            pg.wait_for_timeout(300)
+            if "between 1 and 3650" not in js("document.getElementById('utmRetentionErr').innerText") or js("document.getElementById('utmRetention').getAttribute('aria-invalid')") != "true":
+                fail("utm-history", f"retention {bad!r} is not refused at the field")
+        pg.fill("#utmRetention", "45")
+        pg.click("#utmRetentionSave")
+        pg.wait_for_timeout(700)
+        if js("fetch('/api/utm/retention').then(r => r.json()).then(d => d.days)") != 45:
+            fail("utm-history", "a valid retention was not saved")
+        pg.fill("#utmRetention", "90")
+        pg.click("#utmRetentionSave")
+        pg.wait_for_timeout(700)
+        if js("fetch('/api/utm/retention').then(r => r.json()).then(d => d.days)") != 90:
+            fail("utm-history", "the retention was not restored to 90")
+        check_horizontal(pg, "uptime history 1366")
+        shot("ct-utm-history.png")
+        pg.set_viewport_size({"width": 390, "height": 800})
+        pg.locator("#utmHistorySetting").scroll_into_view_if_needed()
+        check_horizontal(pg, "uptime history 390")
+        shot("ct-utm-history-390.png")
+        pg.set_viewport_size({"width": 1366, "height": 900})
+
         # ---- no iframe sandbox warnings on a plain page load ----
         current["page"] = "ct-warnings"
         warnings.clear()

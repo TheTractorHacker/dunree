@@ -27,6 +27,8 @@ func NewUptimeMonitor(config *Config) (*Monitor, error) {
 		OnlineStatusLog: map[string][]*Record{},
 		onlineTargets:   make([]*Target, len(config.Targets)),
 		offlineTargets:  []*Target{},
+		ranChecks:       map[string]bool{},
+		stopCh:          make(chan struct{}),
 	}
 
 	// All targets start in the online list
@@ -37,10 +39,20 @@ func NewUptimeMonitor(config *Config) (*Monitor, error) {
 		config.Logger, _ = logger.NewFmtLogger()
 	}
 
+	if config.Interval <= 0 {
+		config.Interval = 300
+	}
+
+	if config.Store != nil {
+		thisMonitor.hist = newHistory(config.Store, config.RetentionDays, thisMonitor.now, func(msg string, err error) {
+			config.Logger.PrintAndLog(LOG_MODULE_NAME, msg, err)
+		})
+	}
+
 	if len(config.Targets) > 0 {
-		//Initialize the OnlineStatusLog map with empty slices for each target
+		//Initialize the OnlineStatusLog map with the stored history (empty slices without a store)
 		for _, target := range config.Targets {
-			thisMonitor.OnlineStatusLog[target.ID] = []*Record{}
+			thisMonitor.OnlineStatusLog[target.ID] = thisMonitor.restore(target.ID)
 		}
 	}
 
@@ -62,21 +74,179 @@ func NewUptimeMonitor(config *Config) (*Monitor, error) {
 
 	// Start the online target ticker
 	onlineTicker := time.NewTicker(time.Duration(config.Interval) * time.Second)
-	go func() {
-		for range onlineTicker.C {
-			thisMonitor.masterPingTargets()
-		}
-	}()
-
 	// Start the offline target ticker (faster interval)
 	offlineTicker := time.NewTicker(time.Duration(config.OfflineCheckInterval) * time.Second)
+	thisMonitor.wg.Add(1)
 	go func() {
-		for range offlineTicker.C {
-			thisMonitor.shadowPingTargets()
+		defer thisMonitor.wg.Done()
+		defer onlineTicker.Stop()
+		defer offlineTicker.Stop()
+		for {
+			select {
+			case <-onlineTicker.C:
+				thisMonitor.masterPingTargets()
+			case <-offlineTicker.C:
+				thisMonitor.shadowPingTargets()
+			case <-thisMonitor.stopCh:
+				return
+			}
 		}
 	}()
 
+	thisMonitor.startHistoryWorker()
+
 	return &thisMonitor, nil
+}
+
+func (m *Monitor) now() time.Time {
+	if m.Config != nil && m.Config.Now != nil {
+		return m.Config.Now()
+	}
+	return time.Now()
+}
+
+// restore returns the stored recent checks of a target as the in-memory log (never nil)
+func (m *Monitor) restore(id string) []*Record {
+	out := []*Record{}
+	if m.hist == nil {
+		return out
+	}
+	for _, r := range m.hist.loadRecent(id, m.Config.MaxRecordsStore) {
+		r := r
+		out = append(out, &r)
+	}
+	return out
+}
+
+// startHistoryWorker runs the batched flush and the downsampling / retention pass
+func (m *Monitor) startHistoryWorker() {
+	if m.hist == nil {
+		return
+	}
+	flushEvery := m.Config.FlushInterval
+	if flushEvery <= 0 {
+		flushEvery = defaultFlushEvery
+	}
+	m.wg.Add(1)
+	go func() {
+		defer m.wg.Done()
+		flush := time.NewTicker(flushEvery)
+		defer flush.Stop()
+		maint := time.NewTicker(maintenanceEvery)
+		defer maint.Stop()
+		startup := time.NewTimer(maintainStartDelay) //folds what an older run left behind, once the start-up burst is over
+		defer startup.Stop()
+		for {
+			select {
+			case <-startup.C:
+				m.hist.Maintain()
+			case <-flush.C:
+				m.hist.Flush()
+			case <-maint.C:
+				m.hist.Maintain()
+			case <-m.stopCh:
+				return
+			}
+		}
+	}()
+}
+
+// Flush writes the pending history to the database now
+func (m *Monitor) Flush() error {
+	if m == nil || m.hist == nil {
+		return nil
+	}
+	return m.hist.Flush()
+}
+
+// Close stops the background workers and writes the pending history. Safe to call more than once.
+func (m *Monitor) Close() {
+	if m == nil {
+		return
+	}
+	m.stopOnce.Do(func() { close(m.stopCh) })
+	m.wg.Wait()
+	m.Flush()
+}
+
+// RetentionDays is how long the history is kept
+func (m *Monitor) RetentionDays() int {
+	if m.hist == nil {
+		return clampRetention(m.Config.RetentionDays)
+	}
+	return m.hist.getRetention()
+}
+
+// SetRetentionDays changes the retention and applies it in the background
+func (m *Monitor) SetRetentionDays(days int) {
+	if m.hist == nil {
+		return
+	}
+	m.hist.setRetention(days)
+	go m.hist.Maintain()
+}
+
+// HistoryStats reports what is stored in the database
+func (m *Monitor) HistoryStats() HistoryStats {
+	if m.hist == nil {
+		return HistoryStats{Retention: m.RetentionDays()}
+	}
+	return m.hist.Stats(m.targetIDs())
+}
+
+// CleanupOrphanedHistory deletes the stored history of targets that are not monitored any more
+// (removed or renamed sites) and returns how many targets that was. Memory is not touched.
+func (m *Monitor) CleanupOrphanedHistory() (int, error) {
+	if m.hist == nil {
+		return 0, nil
+	}
+	return m.hist.RemoveOrphans(m.targetIDs())
+}
+
+// HourlyHistory is the hourly series of one target for the last days days
+func (m *Monitor) HourlyHistory(id string, days int) []HourBucket {
+	if m.hist == nil {
+		return []HourBucket{}
+	}
+	return m.hist.Hourly(id, days)
+}
+
+func (m *Monitor) targetIDs() map[string]bool {
+	m.targetMutex.Lock()
+	defer m.targetMutex.Unlock()
+	ids := make(map[string]bool, len(m.Config.Targets))
+	for _, t := range m.Config.Targets {
+		ids[t.ID] = true
+	}
+	return ids
+}
+
+// recordResult appends one check to the in-memory log (bounded by MaxRecordsStore) and queues it for
+// the database. A clock that went backwards must not reorder the log: such a check takes the time of
+// the previous one.
+func (m *Monitor) recordResult(rec Record) {
+	m.logMutex.Lock()
+	defer m.logMutex.Unlock()
+	thisRecords, ok := m.OnlineStatusLog[rec.ID]
+	if n := len(thisRecords); n > 0 && rec.Timestamp < thisRecords[n-1].Timestamp {
+		rec.Timestamp = thisRecords[n-1].Timestamp
+	}
+	if m.ranChecks == nil {
+		m.ranChecks = map[string]bool{}
+	}
+	m.ranChecks[rec.ID] = true
+	if m.hist != nil {
+		m.hist.append(rec)
+	}
+	if !ok {
+		m.OnlineStatusLog[rec.ID] = []*Record{&rec}
+		return
+	}
+	thisRecords = append(thisRecords, &rec)
+	if len(thisRecords) > m.Config.MaxRecordsStore {
+		thisRecords = thisRecords[1:]
+	}
+	m.OnlineStatusLog[rec.ID] = thisRecords
 }
 
 // shadowPingTargets is a higher frequency check that only pings targets currently in the offline
@@ -111,7 +281,7 @@ func (m *Monitor) pingTargets(timeout time.Duration, targets []*Target, requireO
 			// Get online status and latency, and handle state transitions and logging accordingly
 			// this also handle notifying the dynamic proxy to take down or bring up the upstream when state changes
 			online, latency, statusCode := m.getWebsiteStatusWithLatency(target, timeout)
-			now := time.Now().Unix()
+			now := m.now().Unix()
 			thisRecord := Record{
 				Timestamp:  now,
 				ID:         target.ID,
@@ -140,18 +310,7 @@ func (m *Monitor) pingTargets(timeout time.Duration, targets []*Target, requireO
 
 			// Append record to the status log if required
 			if requireOnlineStatusLog {
-				m.logMutex.Lock()
-				thisRecords, ok := m.OnlineStatusLog[target.ID]
-				if !ok {
-					m.OnlineStatusLog[target.ID] = []*Record{&thisRecord}
-				} else {
-					thisRecords = append(thisRecords, &thisRecord)
-					if len(thisRecords) > m.Config.MaxRecordsStore {
-						thisRecords = thisRecords[1:]
-					}
-					m.OnlineStatusLog[target.ID] = thisRecords
-				}
-				m.logMutex.Unlock()
+				m.recordResult(thisRecord)
 			}
 		}(target)
 	}
@@ -202,7 +361,8 @@ func (m *Monitor) UpdateReocrdsAfterConfigChange() { // Populate the Record map 
 	m.logMutex.Lock()
 	for _, target := range m.Config.Targets {
 		if _, exists := m.OnlineStatusLog[target.ID]; !exists {
-			m.OnlineStatusLog[target.ID] = []*Record{}
+			m.OnlineStatusLog[target.ID] = m.restore(target.ID) //a site that comes back gets its history back
+			delete(m.ranChecks, target.ID)
 		}
 	}
 
@@ -217,6 +377,7 @@ func (m *Monitor) UpdateReocrdsAfterConfigChange() { // Populate the Record map 
 		}
 		if !idExistsInNewTargets {
 			delete(m.OnlineStatusLog, id)
+			delete(m.ranChecks, id)
 		}
 	}
 	m.logMutex.Unlock()
@@ -269,7 +430,8 @@ func (m *Monitor) AddTargetToMonitor(target *Target) {
 
 	// Add target to OnlineStatusLog
 	m.logMutex.Lock()
-	m.OnlineStatusLog[target.ID] = []*Record{}
+	m.OnlineStatusLog[target.ID] = m.restore(target.ID)
+	delete(m.ranChecks, target.ID)
 	m.logMutex.Unlock()
 }
 
@@ -291,6 +453,7 @@ func (m *Monitor) RemoveTargetFromMonitor(targetId string) {
 	// Remove target from OnlineStatusLog
 	m.logMutex.Lock()
 	delete(m.OnlineStatusLog, targetId)
+	delete(m.ranChecks, targetId)
 	m.logMutex.Unlock()
 }
 
@@ -310,6 +473,7 @@ func (m *Monitor) CleanRecords() {
 		_, idExistsInTargets := targetIDs[id]
 		if !idExistsInTargets {
 			delete(m.OnlineStatusLog, id)
+			delete(m.ranChecks, id)
 		}
 	}
 	m.logMutex.Unlock()
@@ -363,9 +527,10 @@ func (m *Monitor) getWebsiteStatusWithLatency(target *Target, timeout time.Durat
 		// sometime after startup the first check may fail due to network issues
 		// we will log it as failed but not notify dynamic proxy to take down the upstream
 		m.logMutex.RLock()
-		records, ok := m.OnlineStatusLog[target.ID]
+		_, ok := m.OnlineStatusLog[target.ID]
+		ranBefore := m.ranChecks[target.ID] //checks restored from the database do not count: this process has not seen the target yet
 		m.logMutex.RUnlock()
-		if !ok || len(records) == 0 {
+		if !ok || !ranBefore {
 			return false, 0, 0
 		}
 
