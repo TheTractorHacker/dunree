@@ -900,7 +900,7 @@ def phone_regressions(br, new_phone, open_home, shot, glance_route, pg, post):
 
 def phone_update_banner(new_phone, open_home, shot, glance_route):
     cfg = {"running": "9.9.9", "check": {"update_available": False, "latest": {"tag": "v9.9.9"}, "current": {"tag": "v9.9.9"}}}
-    seed = "try { localStorage.setItem('dunree.topbar.update', JSON.stringify({available: true, latest: 'v9.9.9', host: 'x', at: Date.now()})); } catch (e) {}"
+    seed = "try { if (!sessionStorage.getItem('smokeSeeded')) { sessionStorage.setItem('smokeSeeded', '1'); localStorage.setItem('dunree.topbar.update', JSON.stringify({available: true, latest: 'v9.9.9', host: 'x', at: Date.now()})); } } catch (e) {}"
 
     def routes(p):
         glance_route(p)
