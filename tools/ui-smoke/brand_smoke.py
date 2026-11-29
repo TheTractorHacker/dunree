@@ -83,12 +83,12 @@ def brand_ui(pg, ctx):
     goto(1366, 800, "light")
     links = pg.evaluate("""() => [...document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')].map(l => ({rel: l.rel, href: l.getAttribute('href'), abs: l.href}))""")
     rels = sorted(l["rel"] + " " + l["href"].rsplit("/", 1)[-1] for l in links)
-    for need in ("icon favicon.svg", "icon favicon-32.png", "icon favicon-16.png", "shortcut icon favicon.ico", "apple-touch-icon apple-touch-icon.png", "manifest manifest.json"):
+    for need in ("icon favicon.svg", "icon favicon-32.png", "icon favicon-16.png", "shortcut icon favicon.ico", "apple-touch-icon apple-touch-icon.png", "manifest manifest.webmanifest"):
         if need not in rels:
             bfail("icons", f"index.html has no <link> for {need}: {rels}")
     for l in links:
         r = fetch(l["abs"])
-        okType = ("json" in r["type"]) if l["rel"] == "manifest" else (r["type"].startswith("image/") or "icon" in r["type"])
+        okType = ("json" in r["type"] or "manifest" in r["type"]) if l["rel"] == "manifest" else (r["type"].startswith("image/") or "icon" in r["type"])
         if r["status"] != 200 or r["size"] < 100 or not okType:
             bfail("icons", f"{l['href']} ({l['rel']}): {r}")
     for old in ("favicon.png", "img/logo.svg", "img/logo_white.svg", "img/public/logo.svg", "img/logo.png", "img/small_icon.png"):

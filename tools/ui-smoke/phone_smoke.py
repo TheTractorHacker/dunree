@@ -299,7 +299,7 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
         # --- switching a site on: one request with the right body and the CSRF header
         seen.clear()
         sw = p.locator('.ph-site[data-host="%s"] input.zx-switch' % host_off)
-        sw.click(force=True)
+        sw.dispatch_event("click")
         p.wait_for_timeout(700)
         t = [s for s in seen if s[0] == "toggle"]
         if len(t) != 1 or "ep=" not in t[0][1] or "enable=true" not in t[0][1] or not t[0][2]:
@@ -307,7 +307,7 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
         # --- switching off asks first
         seen.clear()
         sw = p.locator('.ph-site[data-host="%s"] input.zx-switch' % host_off)
-        sw.click(force=True)
+        sw.dispatch_event("click")
         p.wait_for_selector(".ph-sheet--confirm", timeout=3000)
         txt = p.inner_text(".ph-sheet--confirm")
         if "Visitors will see an error until you turn it back on" not in txt:
@@ -319,7 +319,7 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
             fail("phone-toggle", "Cancel must leave the site on and send nothing")
         # --- a failed toggle flips back and shows the server message
         toggle_fail["on"] = True
-        p.locator('.ph-site[data-host="%s"] input.zx-switch' % host_off).click(force=True)
+        p.locator('.ph-site[data-host="%s"] input.zx-switch' % host_off).dispatch_event("click")
         p.wait_for_selector(".ph-sheet--confirm")
         p.click(".ph-sheet--confirm .zx-btn--danger")
         p.wait_for_timeout(900)
@@ -329,7 +329,7 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
             fail("phone-toggle", "the server message is not shown after a failed toggle")
         toggle_fail["on"] = False
         # put it back off for real (confirm sheet, real request)
-        p.locator('.ph-site[data-host="%s"] input.zx-switch' % host_off).click(force=True)
+        p.locator('.ph-site[data-host="%s"] input.zx-switch' % host_off).dispatch_event("click")
         p.wait_for_selector(".ph-sheet--confirm")
         p.click(".ph-sheet--confirm .zx-btn--danger")
         p.wait_for_timeout(800)
