@@ -149,6 +149,8 @@
         ZxUI.confirm({title, message, confirmLabel, cancelLabel, danger: true, typed: "example.com"}) -> Promise<boolean>
         danger: red confirm button and the focus starts on Cancel.
         typed: the confirm button stays disabled until the user typed exactly this text (use for irreversible actions).
+        focus: "ok" starts the focus on the confirm button even when danger is set (use when the confirm button is the safe choice).
+        extra: {label}: a third, quieter red button between Cancel and the confirm button; the promise then resolves "extra" (truthy) when it is used.
         body: an element shown between the text and the buttons (a list, a link). It may hold buttons: they are part of the focus loop.
     */
     ZxUI.confirm = function (o) {
@@ -167,7 +169,8 @@
             back.innerHTML =
                 "<div class=\"zx-dialog" + (o.danger ? " zx-dialog--danger" : "") + "\" role=\"" + (o.danger ? "alertdialog" : "dialog") + "\" aria-modal=\"true\" aria-labelledby=\"" + id + "-t\" aria-describedby=\"" + id + "-d\">" +
                 "<h2 class=\"zx-dialog__title\" id=\"" + id + "-t\"></h2><p class=\"zx-dialog__text\" id=\"" + id + "-d\"></p>" + typedHtml +
-                "<div class=\"zx-dialog__foot\"><button type=\"button\" class=\"zx-btn zx-btn--secondary\" data-zx-cancel></button>" +
+                "<div class=\"zx-dialog__foot" + (o.extra ? " zx-dialog__foot--stack" : "") + "\"><button type=\"button\" class=\"zx-btn zx-btn--secondary\" data-zx-cancel></button>" +
+                (o.extra ? "<button type=\"button\" class=\"zx-btn zx-btn--danger-outline\" data-zx-extra></button>" : "") +
                 "<button type=\"button\" class=\"zx-btn " + (o.danger ? "zx-btn--danger" : "zx-btn--primary") + "\" data-zx-ok></button></div></div>";
             var dlg = back.firstChild;
             back.querySelector("#" + id + "-t").textContent = o.title || tr(N_("Are you sure?"));
@@ -175,6 +178,8 @@
             if (o.body && o.body.nodeType === 1) { back.querySelector("#" + id + "-d").parentNode.insertBefore(o.body, back.querySelector(".zx-dialog__foot")); }
             var cancelBtn = back.querySelector("[data-zx-cancel]"), okBtn = back.querySelector("[data-zx-ok]");
             cancelBtn.textContent = o.cancelLabel || tr(N_("Cancel"));
+            var extraBtn = back.querySelector("[data-zx-extra]");
+            if (extraBtn) { extraBtn.textContent = o.extra.label || ""; extraBtn.addEventListener("click", function () { close("extra"); }); }
             okBtn.textContent = o.confirmLabel || (o.danger ? tr(N_("Delete")) : tr(N_("Confirm")));
             var input = back.querySelector("input");
             if (input) {
@@ -207,7 +212,7 @@
             back.addEventListener("mousedown", function (e) { if (e.target === back) { close(false); } });
             document.addEventListener("keydown", onKey, true);
             document.body.appendChild(back);
-            (input || (o.danger ? cancelBtn : okBtn)).focus();
+            (input || (o.danger && o.focus !== "ok" ? cancelBtn : okBtn)).focus();
         });
     };
 

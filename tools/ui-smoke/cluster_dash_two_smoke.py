@@ -223,8 +223,8 @@ with sync_playwright() as p:
         pp.evaluate("document.getElementById('vipMore').open = true")
         pp.click("#vipMoreList [data-vip-act=startover]")
         pp.wait_for_selector(".zx-dialog", timeout=4000)
-        check("Your servers are not changed" in pp.inner_text(".zx-dialog"), "the Start over question says that no server is changed", pp.inner_text(".zx-dialog"))
-        pp.click(".zx-dialog [data-zx-ok]")
+        check("Your servers keep running" in pp.inner_text(".zx-dialog"), "the Start over question says that no server is changed", pp.inner_text(".zx-dialog"))
+        pp.click(".zx-dialog [data-zx-extra]" if pp.locator(".zx-dialog [data-zx-extra]").count() else ".zx-dialog [data-zx-ok]")
     else:
         check(pp.locator("#vipFlowBtns [data-vip-act=cancelsetup]").is_visible(), "the primary page offers Cancel setup before any server ran its script", pp.inner_text("#vipFlowBar"))
         shots(pp, "primary-floating-ip")

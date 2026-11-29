@@ -4,6 +4,10 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.5 (unreleased)
+
++ **Cluster / HA > Floating IP, "Start over?"**: the question is shorter and calmer. One sentence says that only the saved settings are deleted and nothing changes for visitors; when a server still runs the floating IP, "Turn off on this server first" is the main button and "Delete settings only" a quieter red one, with the difference under "Show details". The dialog fits the screen at 390 px and on a computer.
+
 # Dunree v1.0.0-beta.4 (2026-11-29)
 
 **What is new in beta.4**

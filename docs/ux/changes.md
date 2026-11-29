@@ -1422,3 +1422,14 @@ Known limits:
 * **"This server already ran its floating IP script"** is read from the installer's marker file; it stays if keepalived was removed by
   hand and the file was left behind.
 * **"Show the setup steps"** is not remembered across a reload.
+
+## Floating IP: "Start over?" asks one short question
+
+The old dialog was long and alarming for a button that changes nothing on the servers. Now: title "Start over?", one sentence ("This deletes the saved
+floating IP settings. Your servers keep running and nothing changes for visitors until you turn the floating IP off on each server."), a bold
+"Still running on: proxy1, proxy2" line only when a server runs it, and the difference between the two actions in two lines under "Show details".
+When a server still runs it, the safe action is the main button and has the focus ("Turn off on this server first" opens the turn-off card);
+"Delete settings only" is a quiet red button (same API call as before: reset, mode startover, confirm 1). When no server runs it, the dialog is a plain
+red "Delete settings" with the focus on Cancel. Kit: `ZxUI.confirm` gained `extra: {label}` (a third button; the promise resolves "extra") and
+`focus: "ok"`; a dialog with a third button stacks its buttons one per line, safe action first. Buttons in any dialog may now wrap their label instead
+of widening the dialog. The smoke checks the dialog box lies inside the screen at 1366, 1280 and 390 wide. No backend change.

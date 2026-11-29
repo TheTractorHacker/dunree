@@ -588,6 +588,11 @@ body.zx-has-savebar .zx-toasts { bottom: 6.5rem; }
 .zx-dialog__text { margin: 0 0 var(--zx-space-4); color: var(--zx-text-muted); overflow-wrap: anywhere; }
 .zx-dialog__typed { margin: 0 0 var(--zx-space-4); }
 .zx-dialog__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--zx-space-2); }
+.zx-dialog__foot > .zx-btn { max-width: 100%; white-space: normal; }
+/* a dialog with a third button: one button per line, the safe (confirm) one first */
+.zx-dialog__foot--stack { flex-direction: column-reverse; align-items: stretch; }
+.zx-dialog .zx-disclosure { margin: var(--zx-space-3) 0 var(--zx-space-4); }
+.zx-dialog__still { margin: 0 0 var(--zx-space-3); font-weight: 700; color: var(--zx-text); overflow-wrap: anywhere; }
 
 /* ===================================================================================== drawer (ZxUI.drawer) */
 .zx-drawer-backdrop { position: fixed; inset: 0; z-index: var(--zx-z-drawer, 1100); background: var(--zx-overlay); display: flex; justify-content: flex-end; animation: zx-fade-in 0.15s ease-out; }

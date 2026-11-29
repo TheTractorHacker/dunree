@@ -812,36 +812,56 @@ def _cluster_dash_body(pg, L):
     pg.click("#vipMoreList [data-vip-act=startover]")
     pg.wait_for_selector(".zx-dialog", timeout=3000)
     dlg = " ".join(pg.inner_text(".zx-dialog").split())
-    if "This removes the floating IP settings (192.0.2.50, proxy1, proxy2, the shared password)." not in dlg or "Your servers are not changed" not in dlg or "Visitors are not affected right now" not in dlg:
-        fail("cluster-dash", f"start over: the consequences in plain words: {dlg!r}")
-    if "Still running on: proxy1, proxy2." not in dlg or "Turn off on this server first (recommended)" not in dlg:
-        fail("cluster-dash", f"start over: the servers that still run it, and the way to turn it off first: {dlg!r}")
-    if pg.evaluate("document.activeElement.hasAttribute('data-zx-cancel')") is not True:
-        fail("cluster-dash", "start over: the focus starts on Cancel")
-    if pg.inner_text(".zx-dialog [data-zx-ok]").strip() != "Delete floating IP settings" or "zx-dialog--danger" not in pg.get_attribute(".zx-dialog", "class"):
-        fail("cluster-dash", "start over: a red confirm button named for what it does")
+    if "This deletes the saved floating IP settings." not in dlg or "Your servers keep running" not in dlg or "nothing changes for visitors" not in dlg:
+        fail("cluster-dash", f"start over: the consequences in one plain sentence: {dlg!r}")
+    if "Still running on: proxy1, proxy2" not in dlg:
+        fail("cluster-dash", f"start over: the servers that still run it: {dlg!r}")
+    if pg.inner_text(".zx-dialog [data-zx-ok]").strip() != "Turn off on this server first" or "zx-btn--primary" not in pg.get_attribute(".zx-dialog [data-zx-ok]", "class"):
+        fail("cluster-dash", "start over: the safe action is the primary button")
+    if pg.evaluate("document.activeElement.hasAttribute('data-zx-ok')") is not True:
+        fail("cluster-dash", "start over: the focus starts on the safe action")
+    if pg.inner_text(".zx-dialog [data-zx-extra]").strip() != "Delete settings only" or "zx-btn--danger-outline" not in pg.get_attribute(".zx-dialog [data-zx-extra]", "class"):
+        fail("cluster-dash", "start over: 'Delete settings only' is the quieter red action")
+    if pg.get_attribute(".zx-dialog details", "open") is not None or "Show details" not in dlg:
+        fail("cluster-dash", "start over: the difference is under 'Show details', closed")
+    def in_view(label):
+        r = pg.evaluate("""() => { const d = document.querySelector('.zx-dialog').getBoundingClientRect(), w = innerWidth, h = innerHeight;
+            const kids = [...document.querySelectorAll('.zx-dialog button, .zx-dialog p, .zx-dialog h2')].map(e => e.getBoundingClientRect());
+            return {l: d.left, r: d.right, t: d.top, b: d.bottom, w, h, sx: document.querySelector('.zx-dialog').scrollWidth - document.querySelector('.zx-dialog').clientWidth,
+                    kidsOut: kids.some(k => k.left < d.left - 0.5 || k.right > d.right + 0.5)}; }""")
+        if r["l"] < 0 or r["r"] > r["w"] or r["t"] < 0 or r["b"] > r["h"] or r["sx"] > 0 or r["kidsOut"]:
+            fail("cluster-dash", f"start over ({label}): the dialog must sit fully inside the screen and not clip: {r}")
     for variant, dark, w in (("light", False, 1280), ("dark", True, 1280), ("390", False, 390)):
         theme(dark)
         pg.set_viewport_size({"width": w, "height": 900})
         pg.wait_for_timeout(300)
+        in_view(f"{variant} {w}")
         pg.screenshot(path=out(f"cluster-dash-startover-{variant}.png"))
         L["produced"].append(f"cluster-dash-startover-{variant}.png")
         L["want"].append(f"cluster-dash-startover-{variant}.png")
     theme(False)
-    pg.set_viewport_size({"width": 1280, "height": 900})
+    pg.set_viewport_size({"width": 390, "height": 900})
+    pg.click(".zx-dialog summary")
+    pg.wait_for_timeout(200)
+    in_view("390 with details")
+    pg.screenshot(path=out("cluster-dash-startover-390-details.png"))
+    L["produced"].append("cluster-dash-startover-390-details.png")
+    L["want"].append("cluster-dash-startover-390-details.png")
+    pg.set_viewport_size({"width": 1366, "height": 900})
+    in_view("1366")
     pg.keyboard.press("Escape")
     if posts:
         fail("cluster-dash", "start over: Escape must send nothing")
     more()
     pg.click("#vipMoreList [data-vip-act=startover]")
-    pg.click(".zx-dialog [data-vip-startover-first]")
+    pg.click(".zx-dialog [data-zx-ok]")
     pg.wait_for_selector("#vipOffCard", state="visible", timeout=4000)
     if posts:
         fail("cluster-dash", "start over: 'Turn off on this server first' sends nothing and opens the turn-off card")
     pg.click("#vipOffClose")
     more()
     pg.click("#vipMoreList [data-vip-act=startover]")
-    pg.click(".zx-dialog [data-zx-ok]")
+    pg.click(".zx-dialog [data-zx-extra]")
     toast("settings deleted")
     if not any(p[0] == "reset" and "mode=startover" in p[1] and "confirm=1" in p[1] for p in posts):
         fail("cluster-dash", f"start over: mode=startover and confirm=1 are sent: {posts}")

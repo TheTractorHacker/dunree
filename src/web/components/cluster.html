@@ -2789,27 +2789,34 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         });
     }
     function vipStartOver(){
-        let s = vipShared(), names = (s.members || []).map(function(m){ return m.label; }).filter(Boolean), nodes = vc && vc.exists ? vipNodeList() : [];
+        let s = vipShared(), nodes = vc && vc.exists ? vipNodeList() : [];
         let running = nodes.filter(function(n){ return n.installed; }).map(function(n){ return n.name; });
-        let what = [s.vip].concat(names).filter(Boolean).join(", ");
-        let msgText = (what ? tf("This removes the floating IP settings ({0}, the shared password).", what) : t("This removes the floating IP settings and the shared password.")) + " " +
-            t("Your servers are not changed: the floating IP service keeps running on them and the floating IP keeps working until you turn it off on each server. Visitors are not affected right now. A new setup makes a new password.");
         let body = document.createElement("div");
-        body.className = "vipStartOverBody";
-        body.style.margin = "var(--zx-space-3) 0 var(--zx-space-4)";
+        body.className = "vipStartOverBody";   //the dialog lives outside the page: kit classes only
         if (running.length) {
             let p = document.createElement("p");
-            p.textContent = tf("Still running on: {0}.", running.join(", "));
+            p.className = "zx-dialog__still";
+            p.textContent = tf("Still running on: {0}", running.join(", "));
             body.appendChild(p);
         }
-        let a = document.createElement("button");
-        a.type = "button"; a.className = "zx-btn zx-btn--secondary zx-btn--sm"; a.setAttribute("data-vip-startover-first", "1");   //the dialog lives outside the page: kit classes only
-        a.textContent = t("Turn off on this server first (recommended)");
-        a.addEventListener("click", function(){ let c = document.querySelector(".zx-dialog [data-zx-cancel]"); if (c) c.click(); setTimeout(vipOffOpen, 60); });
-        body.appendChild(a);
-        ZxUI.confirm({title: t("Start over?"), message: msgText, body: body, confirmLabel: t("Delete floating IP settings"), cancelLabel: t("Cancel"), danger: true}).then(function(ok){
-            if (ok) vipResetCall("startover", function(){ vipAfterReset(t("Floating IP settings deleted. Your servers were not changed.")); });
-        });
+        let d = document.createElement("details"), sm = document.createElement("summary"), db = document.createElement("div");
+        d.className = "zx-disclosure"; sm.textContent = t("Show details"); db.className = "zx-disclosure__body";
+        let lines = [
+            running.length ? t("Turn off on this server first: Dunree walks you through stopping the floating IP here. Your settings stay until you delete them.") : "",
+            t("Delete settings only: Dunree forgets the saved settings and the shared password. Servers that still run the floating IP keep it until you turn it off on each of them. A new setup makes a new password.")
+        ].filter(Boolean);
+        lines.forEach(function(x){ let p = document.createElement("p"); p.textContent = x; p.style.margin = "0 0 var(--zx-space-2)"; db.appendChild(p); });
+        d.appendChild(sm); d.appendChild(db); body.appendChild(d);
+        let msgText = t("This deletes the saved floating IP settings. Your servers keep running and nothing changes for visitors until you turn the floating IP off on each server.");
+        let doDelete = function(){ vipResetCall("startover", function(){ vipAfterReset(t("Floating IP settings deleted. Your servers were not changed.")); }); };
+        if (running.length) {
+            ZxUI.confirm({title: t("Start over?"), message: msgText, body: body, confirmLabel: t("Turn off on this server first"), cancelLabel: t("Cancel"), extra: {label: t("Delete settings only")}, focus: "ok"}).then(function(r){
+                if (r === "extra") doDelete();
+                else if (r) setTimeout(vipOffOpen, 60);
+            });
+        } else {
+            ZxUI.confirm({title: t("Start over?"), message: msgText, body: body, confirmLabel: t("Delete settings"), cancelLabel: t("Cancel"), danger: true}).then(function(ok){ if (ok) doDelete(); });
+        }
     }
 
     // ---- Link this server: "first or second?" in plain words, then only the fields that answer needs ----
