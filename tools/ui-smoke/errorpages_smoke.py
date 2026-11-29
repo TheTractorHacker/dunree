@@ -180,7 +180,7 @@ def errorpages_ui(pg, ctx):
     if pg.inner_text("#epHead .zx-sectionhead__title").strip() != "Theme":
         fail("errorpages", "the page must open on Theme")
     status, headers, body = served("403")
-    if status != 403 or headers.get("x-zoraxy-error-page") != "built-in" or "content-security-policy" in headers or "403 - Forbidden" not in body:
+    if status != 403 or headers.get("x-zoraxy-error-page") != "built-in" or headers.get("content-security-policy", "frame-ancestors 'self'") != "frame-ancestors 'self'" or "403 - Forbidden" not in body:   # only the admin interface's own no-framing policy, no page policy
         fail("errorpages", f"with nothing saved the test link must answer with the built-in 403 page: {status} {headers}")
     if bar_visible():
         fail("errorpages", "the save bar shows without a change")
