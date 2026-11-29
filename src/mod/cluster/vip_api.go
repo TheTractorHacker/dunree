@@ -523,11 +523,20 @@ func (m *Manager) vipWindow() int64 {
 	return int64(3 * iv)
 }
 
+// vipNodeWindow is vipWindow, widened to three of the follower's OWN sync
+// intervals when it told us (it may sync less often than the primary).
+func (m *Manager) vipNodeWindow(n NodeInfo) int64 {
+	w := m.vipWindow()
+	if own := int64(3 * n.Interval); own > w {
+		w = own
+	}
+	return w
+}
+
 // vipPeers lists the holders known to the primary. Split brain: more than one
 // node holds the VIP within three sync intervals.
 func (m *Manager) vipPeers(self vip.Status) ([]vipPeer, bool) {
 	now := m.opt.Now().Unix()
-	window := m.vipWindow()
 	peers := []vipPeer{{ID: m.opt.NodeID, Name: m.opt.NodeName, Self: true, Held: self.Held, Keepalived: string(self.KeepalivedUp), LastSeen: now}}
 	holders := 0
 	if self.Held {
@@ -537,7 +546,7 @@ func (m *Manager) vipPeers(self vip.Status) ([]vipPeer, bool) {
 		if n.VIP == nil {
 			continue
 		}
-		stale := now-n.VIPSeen > window
+		stale := now-n.VIPSeen > m.vipNodeWindow(n)
 		p := vipPeer{ID: n.ID, Name: n.Name, Held: n.VIP.Held, Keepalived: string(n.VIP.Keepalived), LastSeen: n.VIPSeen, Stale: stale}
 		peers = append(peers, p)
 		if n.VIP.Held && !stale {
@@ -551,9 +560,8 @@ func (m *Manager) vipPeers(self vip.Status) ([]vipPeer, bool) {
 // report older than the window is ignored.
 func (m *Manager) peerHolding() string {
 	now := m.opt.Now().Unix()
-	window := m.vipWindow()
 	for _, n := range m.Nodes() {
-		if n.VIP != nil && n.VIP.Held && now-n.VIPSeen <= window {
+		if n.VIP != nil && n.VIP.Held && now-n.VIPSeen <= m.vipNodeWindow(n) {
 			if n.Name != "" {
 				return n.Name
 			}

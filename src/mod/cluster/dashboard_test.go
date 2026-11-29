@@ -45,7 +45,7 @@ func TestClusterVerdictTable(t *testing.T) {
 		{"standalone nothing", VerdictInput{Role: RoleStandalone, Now: tNow, Nodes: []DashNode{self}, VIP: DashVIP{State: vip.FlowNotSetUp}}, LevelOff, FixOpenSettings, "Each server runs on its own"},
 		{"primary all fresh", VerdictInput{Role: RolePrimary, Now: tNow, Interval: 60, Nodes: []DashNode{self, f2}, Sync: DashSync{Mode: "primary", FollowersTotal: 1, FollowersUpToDate: 1}}, LevelOK, FixNone, "followers are up to date"},
 		{"primary with floating ip ok", VerdictInput{Role: RolePrimary, Now: tNow, Interval: 60, Nodes: []DashNode{self, f2}, Sync: DashSync{Mode: "primary", FollowersTotal: 1}, VIP: vipOK}, LevelOK, FixNone, "proxy1 answers on 192.0.2.50"},
-		{"follower sync error", VerdictInput{Role: RoleFollower, Now: tNow, Interval: 60, Nodes: []DashNode{pself, prim}, Sync: DashSync{Mode: "follower", LastResult: "error", LastError: "cannot reach primary: x", LastAt: tNow - 30}}, LevelAttention, FixSyncNow, "could not reach the primary"},
+		{"follower sync error", VerdictInput{Role: RoleFollower, Now: tNow, Interval: 60, Nodes: []DashNode{pself, prim}, Sync: DashSync{Mode: "follower", LastResult: "error", LastError: "cannot reach primary: x", LastAt: tNow - 30}}, LevelAttention, FixOpenSettings, "could not reach the primary"},
 		{"follower old sync", VerdictInput{Role: RoleFollower, Now: tNow, Interval: 60, Nodes: []DashNode{pself, prim}, Sync: DashSync{Mode: "follower", LastResult: "unchanged", LastAt: tNow - 1200}}, LevelAttention, FixSyncNow, "has not synced for 20 minutes"},
 		{"follower never synced", VerdictInput{Role: RoleFollower, Now: tNow, Interval: 60, Nodes: []DashNode{pself}, Sync: DashSync{Mode: "follower"}}, LevelUnknown, FixSyncNow, "not talked to the primary"},
 		{"silent follower", VerdictInput{Role: RolePrimary, Now: tNow, Interval: 60, Nodes: []DashNode{self, down}, Sync: DashSync{Mode: "primary", FollowersTotal: 1}}, LevelAttention, FixNone, "proxy2 is not answering"},
@@ -150,7 +150,7 @@ func TestDashboardPrimaryWithFollowersAndVIP(t *testing.T) {
 	p.fClock.Add(10 * time.Minute)
 	p.follower.SyncOnce(t.Context(), false)
 	fd = p.follower.BuildDashboard()
-	if fd.Verdict.Level != LevelAttention || fd.Verdict.FixAction != FixSyncNow || fd.Sync.Fix == "" || fd.Nodes[1].Health != "down" {
+	if fd.Verdict.Level != LevelAttention || fd.Verdict.FixAction != FixOpenSettings || fd.Sync.Fix == "" || fd.Nodes[1].Health != "down" {
 		t.Fatalf("%+v %+v", fd.Verdict, fd.Nodes)
 	}
 	// and the primary sees the follower stop answering

@@ -47,7 +47,7 @@
     }
     function btnLabel(s){
         var m = {"Sync now": tr("Sync now"), "Open Floating IP": tr("Open Floating IP"), "Continue setup": tr("Continue setup"), "Update that server": tr("Update that server"),
-            "Open followers": tr("Open followers"), "Set up a cluster": tr("Set up a cluster"), "Set up a floating IP": tr("Set up a floating IP"), "Open Fleet": tr("Open Fleet")};
+            "Open followers": tr("Open followers"), "Open Settings": tr("Open Settings"), "Set up a cluster": tr("Set up a cluster"), "Set up a floating IP": tr("Set up a floating IP"), "Open Fleet": tr("Open Fleet")};
         return m[s] || s;
     }
     function reasonText(s){ return tr(s); }
@@ -135,7 +135,7 @@
         case "not_set_up": case "drafting":
             main = tr("No floating IP yet"); sub = tr("One extra address that moves to the server that is healthy."); btn = "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='open_vip'>" + esc(tr("Set up")) + "</button>"; break;
         case "elsewhere":
-            main = tr("This server already runs a floating IP script"); sub = tr("Link it to the cluster to see it here."); btn = open(tr("Open Floating IP")); break;
+            main = tr("Cannot tell yet"); sub = tr("This server runs a floating IP, but Dunree has no settings for it."); btn = open(tr("Open Floating IP")); break;
         case "off":
             main = trf("{0} is switched off in Dunree", v.vip || ""); sub = tr("Dunree is not watching. The floating IP keeps working on the servers."); btn = open(tr("Open Floating IP")); break;
         case "first_server_pending": case "other_done_this_pending": case "this_done_other_pending":
@@ -147,7 +147,8 @@
                 main = trf("{0} is on {1}", v.vip, v.holder);
                 sub = v.holderSince ? trf("since {0}", clock(v.holderSince)) : tr("since unknown");
                 btn = open(tr("Open Floating IP"));
-            } else { tone = "danger"; main = trf("Nobody holds {0}", v.vip); sub = tr("Visitors who use it get no answer."); btn = open(tr("Open Floating IP")); }
+            } else if (v.unseen > 0) { main = trf("Cannot see who holds {0}", v.vip); sub = tr("The other server did not answer."); btn = open(tr("Open Floating IP")); }
+            else { tone = "danger"; main = trf("Nobody holds {0}", v.vip); sub = tr("Visitors who use it get no answer."); btn = open(tr("Open Floating IP")); }
         }
         return "<section class='cd-tile' id='cdVip' data-tone='" + tone + "' data-state='" + escAttr(v.state) + "' aria-labelledby='cdVipH'><h4 class='cd-tile__head' id='cdVipH'>" + esc(tr("Floating IP")) + "</h4>" +
             "<p class='cd-tile__main'>" + esc(main) + "</p><p class='cd-tile__sub'>" + esc(sub) + "</p><div class='cd-tile__btns'>" + btn + "</div></section>";
@@ -163,7 +164,7 @@
         var body = items ? "<ul class='cd-events'>" + items + "</ul>" : "<p class='cd-events-empty'>" + esc(tr("No events yet. Failovers and sync results show up here from now on.")) + "</p>";
         var more = "";
         if (!allOpen && d.moreEvents) more = "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='events_all'>" + esc(tr("Show all")) + "</button>";
-        if (allOpen && allEvents && allShown < allEvents.length) more = "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='events_more'>" + esc(tr("Show more")) + "</button>";
+        if (allOpen && allEvents && (allShown < allEvents.length || allMore)) more = "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='events_more'>" + esc(tr("Show more")) + "</button>";
         if (allOpen) more += "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='events_less'>" + esc(tr("Show fewer")) + "</button>";
         return "<section class='cd-tile' id='cdEvents' aria-labelledby='cdEventsH'><h4 class='cd-tile__head' id='cdEventsH'>" + esc(tr("Recent events")) + "</h4>" + body + (more ? "<div class='cd-more'>" + more + "</div>" : "") + "</section>";
     }
@@ -176,6 +177,8 @@
     function render(){
         var d = data, el = document.getElementById("clDash");
         if (!el || !d) return;
+        var openNow = el.querySelector("#cdDetails");
+        if (openNow) detailsOpen = !!openNow.open;   //what the owner sees right now wins: a poll must not fold it
         var fleet = d.sync && d.sync.mode == "fleet";
         var tiles = syncHtml(d) + vipHtml(d);
         var html = (fails >= 2 ? staleHtml() : "") + verdictHtml(d) + serversHtml(d) + "<div class='cd-grid'>" + tiles + "</div>" + eventsHtml(d);
@@ -200,11 +203,14 @@
             complete: function(){ busy = false; }});
     }
 
-    function loadAllEvents(done){
+    // Pages by sequence number (many events can share one second). Asks again while the server says there are more.
+    function loadAllEvents(done, append){
         if (allBusy) return;
         allBusy = true;
-        $.ajax({url: "./api/cluster/events", method: "GET", data: {limit: 100}, cache: false, global: false,
-            success: function(d){ if (d && d.events) { allEvents = d.events; allMore = !!d.more; } },
+        var q = {limit: 100};
+        if (append && allEvents && allEvents.length && allEvents[allEvents.length - 1].seq) q.beforeSeq = allEvents[allEvents.length - 1].seq;
+        $.ajax({url: "./api/cluster/events", method: "GET", data: q, cache: false, global: false,
+            success: function(d){ if (d && d.events) { allEvents = append && allEvents ? allEvents.concat(d.events) : d.events; allMore = !!d.more; } },
             complete: function(){ allBusy = false; last = ""; render(); if (done) done(); }});
     }
 
@@ -219,13 +225,17 @@
         case "open_settings": if (host.openSection) host.openSection("settings"); break;
         case "open_fleet": if (host.openFleet) host.openFleet(); break;
         case "events_all": allOpen = true; allShown = EVENTS_PAGE; loadAllEvents(); break;
-        case "events_more": allShown += EVENTS_PAGE; last = ""; render(); break;
+        case "events_more":
+            allShown += EVENTS_PAGE;
+            if (allShown > allEvents.length && allMore) { loadAllEvents(null, true); break; }
+            last = ""; render(); break;
         case "events_less": allOpen = false; allShown = EVENTS_PAGE; last = ""; render(); break;
         }
     }
 
     $(document).on("click", "#clDash [data-cd-act]", function(){ act($(this).attr("data-cd-act")); });
-    $(document).on("toggle", "#cdDetails", function(){ detailsOpen = this.open; });
+    //"toggle" does not bubble, so it is caught in the capture phase
+    document.addEventListener("toggle", function(e){ if (e.target && e.target.id == "cdDetails") detailsOpen = !!e.target.open; }, true);
 
     function start(){
         if (timer) return;

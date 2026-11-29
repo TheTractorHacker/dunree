@@ -75,6 +75,24 @@ func (m *Manager) HandleVIPReset(w http.ResponseWriter, r *http.Request) {
 		// damaged settings must still be removable
 		s, err = vip.Defaults(m.secret() != ""), nil
 	}
+	if (mode == "cancel" || mode == "startover") && !exists {
+		// Nothing saved: no tombstone, no event, no audit line. A double
+		// click or a repeated request must not fill the history.
+		if mode == "startover" {
+			if c := r.PostForm.Get("confirm"); c != "1" && c != "true" {
+				writeErrFix(w, http.StatusBadRequest, "Starting over needs a confirmation.", "Press the red button in the confirmation window.")
+				return
+			}
+			if err := m.ClearVIPLocal(); err != nil {
+				writeErrFix(w, http.StatusInternalServerError, "This server's own values could not be cleared.", "Check that Dunree may write to its conf folder, then try again.")
+				return
+			}
+			m.vipPeerForget()
+			m.vipStatus.Invalidate()
+		}
+		writeJSON(w, map[string]any{"ok": true, "mode": mode, "removed": false})
+		return
+	}
 	switch mode {
 	case "cancel":
 		if exists && m.anyServerInstalled(&s, exists) {
@@ -258,28 +276,30 @@ func (m *Manager) nodeWatchTick() {
 		iv = DefaultSyncInterval
 	}
 	now := m.opt.Now().Unix()
-	for _, n := range m.Nodes() {
-		name := nodeDisplay(n)
-		if n.LastSeen == 0 || now-n.LastSeen <= int64(3*iv) {
+	nodes := m.Nodes()
+	for _, n := range nodes {
+		name := nodeLabel(n, nodes)
+		if n.LastSeen == 0 || now-n.LastSeen <= nodeWindow(n, iv) {
 			continue
 		}
-		if last, ok := m.events.lastForNode(name, "node.joined", "node.down", "node.up"); !ok || last.Kind != "node.down" {
-			m.Emit("node.down", SevWarn, name, name+" stopped answering")
+		if last, ok := m.events.lastForNode(n.ID, "node.joined", "node.down", "node.up"); !ok || last.Kind != "node.down" {
+			m.EmitNode("node.down", SevWarn, n.ID, name, name+" stopped answering")
 		}
 	}
 }
 
-// noteNodeBeat is called for every heartbeat of a follower.
-func (m *Manager) noteNodeBeat(name string) {
-	if name == "" {
+// noteNodeBeat is called for every heartbeat of a follower. Events are keyed
+// by the node ID: the default name is the same on every fresh install.
+func (m *Manager) noteNodeBeat(id, name string) {
+	if id == "" {
 		return
 	}
-	last, ok := m.events.lastForNode(name, "node.joined", "node.down", "node.up")
+	last, ok := m.events.lastForNode(id, "node.joined", "node.down", "node.up")
 	switch {
 	case !ok:
-		m.Emit("node.joined", SevInfo, name, name+" joined the cluster")
+		m.EmitNode("node.joined", SevInfo, id, name, name+" joined the cluster")
 	case last.Kind == "node.down":
-		m.Emit("node.up", SevInfo, name, name+" came back")
+		m.EmitNode("node.up", SevInfo, id, name, name+" came back")
 	}
 }
 
@@ -289,3 +309,37 @@ func nodeDisplay(n NodeInfo) string {
 	}
 	return n.ID
 }
+
+// nodeLabel is the name shown for a follower: its own name, with a short ID
+// suffix when another follower has the same name.
+func nodeLabel(n NodeInfo, all []NodeInfo) string {
+	name := nodeDisplay(n)
+	for _, o := range all {
+		if o.ID != n.ID && nodeDisplay(o) == name {
+			id := n.ID
+			if len(id) > 6 {
+				id = id[:6]
+			}
+			return name + " (" + id + ")"
+		}
+	}
+	return name
+}
+
+// nodeWindow is how long a follower may stay silent before it counts as
+// not answering: three of ITS OWN sync intervals (it sends them in the
+// heartbeat), never less than a floor. An older follower that sends none is
+// judged by the primary's own interval.
+func nodeWindow(n NodeInfo, primaryIv int) int64 {
+	iv := n.Interval
+	if iv <= 0 {
+		iv = primaryIv
+	}
+	w := int64(3 * iv)
+	if w < minNodeWindow {
+		w = minNodeWindow
+	}
+	return w
+}
+
+const minNodeWindow = 120

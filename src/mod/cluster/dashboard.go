@@ -63,6 +63,11 @@ type DashNode struct {
 	// LastSync is when that follower last synced successfully (primary view).
 	LastSync   int64 `json:"lastSync,omitempty"`
 	SyncFailed bool  `json:"syncFailed,omitempty"`
+	// Window is how many seconds of silence this follower may show before it
+	// counts as not answering (three of its own sync intervals).
+	Window int64 `json:"window,omitempty"`
+	// ID tells servers with the same name apart.
+	ID string `json:"id,omitempty"`
 }
 
 // DashSync is the Sync tile.
@@ -94,6 +99,9 @@ type DashVIP struct {
 	Pending        string `json:"pending,omitempty"` // name of a server that still needs the script
 	Enabled        bool   `json:"enabled"`
 	Known          bool   `json:"known"` // the status could be read
+	// Unseen counts the other servers that were not read this time, so
+	// "nobody holds it" cannot be told.
+	Unseen int `json:"unseen,omitempty"`
 }
 
 // VerdictInput is everything ClusterVerdict decides from.
@@ -104,7 +112,19 @@ type VerdictInput struct {
 	Nodes    []DashNode
 	Sync     DashSync
 	VIP      DashVIP
+	Fleet    VerdictFleet
 }
+
+// VerdictFleet is what the verdict needs to know about Fleet health.
+type VerdictFleet struct {
+	Rejected   bool     // this node: the hub did not accept it
+	LastResult string   // this node: result of the last contact
+	LastOK     int64    // this node: last good contact
+	Silent     []string // hub: nodes that stopped reporting
+}
+
+// fleetLostAfter is how long a node may go without a good contact with its hub.
+const fleetLostAfter = 900
 
 // syncFailure turns a sync error into a plain reason and the one fix.
 func syncFailure(raw string) (code, text, fix string) {
@@ -116,7 +136,7 @@ func syncFailure(raw string) (code, text, fix string) {
 	case strings.Contains(raw, "rate limited"):
 		return "rate", "the primary asked this server to slow down", "Wait a minute, then press Sync now."
 	case strings.Contains(raw, "stale snapshot"):
-		return "stale", "the primary has older settings than this server", "If you rebuilt the primary, press Sync now and choose Force."
+		return "stale", "the primary has older settings than this server", "If you rebuilt the primary, open Settings and press Force sync."
 	case strings.Contains(raw, "prevented a clean start"):
 		return "rolled_back", "the last update did not start cleanly and was rolled back", "Fix the setting on the primary. Dunree tries again when it changes."
 	case strings.Contains(raw, "signature invalid") || strings.Contains(raw, "format not recognised"):
@@ -127,6 +147,19 @@ func syncFailure(raw string) (code, text, fix string) {
 		return "http", "the primary answered with an error", "Look at the log on the primary."
 	}
 	return "other", "something went wrong", "Press Sync now. If it keeps failing, open Show details."
+}
+
+// syncFixButton picks the button that matches the cause. Pressing Sync now
+// only helps when the failure was a hiccup; the others need a setting changed
+// or a look at the details.
+func syncFixButton(code string) (action, label string) {
+	switch code {
+	case "unreachable", "rejected", "secret", "stale":
+		return FixOpenSettings, "Open Settings"
+	case "rate", "other":
+		return FixSyncNow, "Sync now"
+	}
+	return FixNone, ""
 }
 
 func agoWords(secs int64) string {
@@ -183,6 +216,8 @@ func ClusterVerdict(in VerdictInput) Verdict {
 			add(LevelUnknown, "The floating IP status could not be read yet.", FixOpenVIP, "Open Floating IP")
 		case in.VIP.Holders > 1:
 			add(LevelProblem, fmt.Sprintf("Both servers hold the floating IP %s at the same time. Check that the servers can reach each other.", in.VIP.VIP), FixOpenVIP, "Open Floating IP")
+		case in.VIP.NodesInstalled > 0 && in.VIP.Holders == 0 && in.VIP.Unseen > 0 && in.VIP.State != vip.FlowOff:
+			add(LevelUnknown, fmt.Sprintf("Dunree cannot see whether the other server holds the floating IP %s, because it did not answer.", in.VIP.VIP), FixOpenVIP, "Open Floating IP")
 		case in.VIP.NodesInstalled > 0 && in.VIP.Holders == 0 && in.VIP.State != vip.FlowOff:
 			add(LevelProblem, fmt.Sprintf("Nobody holds the floating IP %s. Visitors who use it get no answer.", in.VIP.VIP), FixOpenVIP, "Open Floating IP")
 		case in.VIP.State == vip.FlowMismatch:
@@ -198,7 +233,7 @@ func ClusterVerdict(in VerdictInput) Verdict {
 	}
 
 	if in.VIP.State == vip.FlowElsewhere {
-		add(LevelUnknown, "This server runs a floating IP, but its settings are not saved here, so Dunree cannot tell how the other server is doing. Link the servers to see both.", FixOpenVIP, "Open Floating IP")
+		add(LevelUnknown, "This server runs a floating IP, but its settings are not saved here, so Dunree cannot tell how it is doing.", FixOpenVIP, "Open Floating IP")
 	}
 
 	// ---- servers ----
@@ -220,8 +255,9 @@ func ClusterVerdict(in VerdictInput) Verdict {
 		s := in.Sync
 		switch {
 		case s.LastResult == "error":
-			_, text, _ := syncFailure(s.LastError)
-			add(LevelAttention, "Sync failed: "+text+".", FixSyncNow, "Sync now")
+			code, text, fix := syncFailure(s.LastError)
+			act, label := syncFixButton(code)
+			add(LevelAttention, "Sync failed: "+text+". "+fix, act, label)
 		case s.LastAt > 0 && in.Now-s.LastAt > window:
 			add(LevelAttention, "This server has not synced for "+agoWords(in.Now-s.LastAt)+".", FixSyncNow, "Sync now")
 		case s.LastAt == 0 && s.LastAttempt == 0:
@@ -232,12 +268,33 @@ func ClusterVerdict(in VerdictInput) Verdict {
 			if n.Self || n.Role != RoleFollower || n.Health == "down" {
 				continue
 			}
+			w := window
+			if n.Window > 0 {
+				w = n.Window
+			}
 			switch {
 			case n.SyncFailed:
 				add(LevelAttention, n.Name+" could not sync.", FixOpenSettings, "Open followers")
-			case n.LastSync > 0 && in.Now-n.LastSync > window:
+			case n.LastSync > 0 && in.Now-n.LastSync > w:
 				add(LevelAttention, n.Name+" has not synced for "+agoWords(in.Now-n.LastSync)+".", FixOpenSettings, "Open followers")
 			}
+		}
+	}
+
+	// ---- fleet ----
+	switch in.Role {
+	case RoleNode:
+		switch {
+		case in.Fleet.Rejected:
+			add(LevelAttention, "The hub did not accept this server. Open Fleet to see why.", FixOpenFleet, "Open Fleet")
+		case in.Fleet.LastResult == "error":
+			add(LevelAttention, "This server could not sync with the hub. Open Fleet to see why.", FixOpenFleet, "Open Fleet")
+		case in.Fleet.LastOK > 0 && in.Now-in.Fleet.LastOK > fleetLostAfter:
+			add(LevelAttention, "This server lost contact with the hub "+agoWords(in.Now-in.Fleet.LastOK)+" ago.", FixOpenFleet, "Open Fleet")
+		}
+	case RoleHub:
+		for _, name := range in.Fleet.Silent {
+			add(LevelAttention, name+" stopped reporting to the hub.", FixOpenFleet, "Open Fleet")
 		}
 	}
 
@@ -372,7 +429,7 @@ func (m *Manager) BuildDashboard() Dashboard {
 	if iv <= 0 {
 		iv = DefaultSyncInterval
 	}
-	window := int64(3 * iv)
+	window := int64(3 * iv) // this server's own sync interval (the follower view)
 	d := Dashboard{Role: cfg.Role, Now: now, Version: m.opt.Version, Nodes: []DashNode{}, Details: []string{}}
 	d.Self.Name = m.opt.NodeName
 
@@ -407,6 +464,9 @@ func (m *Manager) BuildDashboard() Dashboard {
 			d.VIP.Holders++
 			d.VIP.Holder = n.Label
 		}
+		if !n.Reachable {
+			d.VIP.Unseen++
+		}
 	}
 	if d.VIP.Holder != "" {
 		d.VIP.HolderSince = m.vipHolderSince(d.VIP.Holder)
@@ -435,14 +495,17 @@ func (m *Manager) BuildDashboard() Dashboard {
 	d.Self.Address = self.Address
 	addNode(self)
 
+	var fleetIn VerdictFleet
 	d.Sync = DashSync{Mode: "", Interval: iv}
 	switch cfg.Role {
 	case RolePrimary:
 		d.Sync.Mode = "primary"
 		cur, _ := m.CurrentSnapshotVersion()
 		d.Sync.CurrentVersion = cur
-		for _, n := range m.Nodes() {
-			dn := DashNode{Name: nodeDisplay(n), Address: n.Addr, Role: RoleFollower, LastSeen: n.LastSeen, Version: n.Version, AppliedVersion: n.AppliedVersion, LastSync: n.LastSyncAt, SyncFailed: n.LastError != ""}
+		allNodes := m.Nodes()
+		for _, n := range allNodes {
+			window := nodeWindow(n, iv)
+			dn := DashNode{ID: n.ID, Window: window, Name: nodeLabel(n, allNodes), Address: n.Addr, Role: RoleFollower, LastSeen: n.LastSeen, Version: n.Version, AppliedVersion: n.AppliedVersion, LastSync: n.LastSyncAt, SyncFailed: n.LastError != ""}
 			switch {
 			case n.LastSeen == 0:
 				dn.Health = "unknown"
@@ -495,6 +558,10 @@ func (m *Manager) BuildDashboard() Dashboard {
 			LastOK   int64  `json:"lastOk,omitempty"`
 			Rejected bool   `json:"rejected,omitempty"`
 		}{fi.HubHost, fi.LastOK, fi.HubRejected}
+		fleetIn.Rejected, fleetIn.LastResult, fleetIn.LastOK = fi.HubRejected, fi.LastResult, fi.LastOK
+		if cfg.Role == RoleHub {
+			fleetIn.Silent = m.hub.silentNodes()
+		}
 	}
 
 	// floating IP members that are not followers or the primary
@@ -541,7 +608,7 @@ func (m *Manager) BuildDashboard() Dashboard {
 	}
 	sort.SliceStable(d.Nodes, func(i, j int) bool { return d.Nodes[i].Self && !d.Nodes[j].Self })
 
-	d.Verdict = ClusterVerdict(VerdictInput{Role: cfg.Role, Now: now, Interval: iv, Nodes: d.Nodes, Sync: d.Sync, VIP: d.VIP})
+	d.Verdict = ClusterVerdict(VerdictInput{Role: cfg.Role, Now: now, Interval: iv, Nodes: d.Nodes, Sync: d.Sync, VIP: d.VIP, Fleet: fleetIn})
 	d.Events, d.More = m.events.list(10, 0)
 
 	d.Details = append(d.Details, "Dunree version "+m.opt.Version, "Role "+cfg.Role, "Sync interval "+strconv.Itoa(iv)+" s")
@@ -604,6 +671,7 @@ func (m *Manager) HandleEvents(w http.ResponseWriter, r *http.Request) {
 		limit = 100
 	}
 	before, _ := strconv.ParseInt(r.URL.Query().Get("before"), 10, 64)
-	evs, more := m.events.list(limit, before)
+	beforeSeq, _ := strconv.ParseInt(r.URL.Query().Get("beforeSeq"), 10, 64)
+	evs, more := m.events.listSeq(limit, before, beforeSeq)
 	writeJSON(w, map[string]any{"events": evs, "more": more})
 }

@@ -42,6 +42,8 @@ type NodeInfo struct {
 	Addr           string             `json:"addr"`
 	VIP            *vip.HeartbeatFact `json:"vip,omitempty"`
 	VIPSeen        int64              `json:"vipSeen,omitempty"`
+	// Interval is the follower's own sync interval in seconds (0 = not sent).
+	Interval int `json:"interval,omitempty"`
 }
 
 type primaryFile struct {
@@ -196,6 +198,8 @@ type heartbeatBody struct {
 	AppliedVersion int64  `json:"appliedVersion"`
 	LastSyncAt     int64  `json:"lastSyncAt"`
 	LastError      string `json:"lastError"`
+	// SyncInterval is this follower's own interval (older ones do not send it).
+	SyncInterval int `json:"syncInterval,omitempty"`
 	// VIP is the optional floating IP fact (older followers do not send it).
 	VIP *vip.HeartbeatFact `json:"vip,omitempty"`
 }
@@ -230,16 +234,18 @@ func (p *primaryState) handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 	n.AppliedVersion = hb.AppliedVersion
 	n.LastSyncAt = hb.LastSyncAt
 	n.LastError = trunc(hb.LastError, 200)
+	n.Interval = 0
+	if hb.SyncInterval >= 5 && hb.SyncInterval <= 3600 {
+		n.Interval = hb.SyncInterval
+	}
 	n.VIP = sanitizeBeat(hb.VIP)
 	if n.VIP != nil {
 		n.VIPSeen = p.m.opt.Now().Unix()
 	}
-	nodeName := n.Name
-	if nodeName == "" {
-		nodeName = n.ID
-	}
+	self := *n
 	p.mu.Unlock()
-	p.m.noteNodeBeat(nodeName)
+	all := p.Nodes()
+	p.m.noteNodeBeat(self.ID, nodeLabel(self, all))
 	w.WriteHeader(http.StatusNoContent)
 }
 

@@ -702,3 +702,26 @@ func (h *Hub) captureCertsEnabled() bool {
 	defer h.mu.Unlock()
 	return h.st.Settings.CaptureCerts
 }
+
+// silentNodes names the nodes that stopped reporting (offline or degraded
+// by silence). Nodes that never reported are not listed: they may be new.
+func (h *Hub) silentNodes() []string {
+	now := h.now()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var out []string
+	for id, n := range h.st.Nodes {
+		if n == nil || n.Paused {
+			continue
+		}
+		if h.statusLocked(n, h.rt[id], now) == StatusOffline {
+			name := n.Name
+			if name == "" {
+				name = id
+			}
+			out = append(out, name)
+		}
+	}
+	sort.Strings(out)
+	return out
+}

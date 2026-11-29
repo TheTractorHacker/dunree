@@ -145,7 +145,7 @@ def cluster_dash_ui(pg, ctx):
                            "healthUrl": "http://127.0.0.1:8081/.dunree/health"}}
     vstatus = {"exists": True, "enabled": True, "status": {"configured": True, "held": False, "isMember": True, "memberLabel": "proxy1", "interface": "ens18", "prefix": 24, "keepalivedInstalled": "yes",
                "keepalivedEnabled": "yes", "keepalivedRunning": "yes", "installedConfigMatches": "unknown", "fingerprint": "3f9a1c2e", "installed": True, "ufwEnabled": False}, "nodes": []}
-    posts, scripts = [], []
+    posts, scripts, copies = [], [], []
     ctl = {"reset_error": None, "off_error": None, "events_extra": 0}
 
     def set_vip(states, **kw):
@@ -200,6 +200,9 @@ def cluster_dash_ui(pg, ctx):
         if name == "script":
             kind = re.search(r"kind=(\w+)", req.url)
             if kind and kind.group(1) in ("off", "remove"):
+                if "copied=1" in req.url:   # the page tells the server the script left the page: the only thing that goes into the history
+                    copies.append(kind.group(1))
+                    return ok({"ok": True})
                 scripts.append(kind.group(1))
                 if "download=1" in req.url:
                     return route.fulfill(status=200, content_type="text/x-shellscript", body="#!/bin/sh\n")
@@ -271,12 +274,33 @@ def cluster_dash_ui(pg, ctx):
             pg.wait_for_function("document.querySelector('#cdVerdict')", timeout=6000)
 
     def dash_refresh():
-        pg.evaluate("ClusterDash.refresh()")
-        pg.wait_for_timeout(500)
+        """Refresh and wait until the page shows the fixture now in force (not a fixed pause: a poll of the section just left can be late)."""
+        want = json.dumps([cur["dash"]["verdict"]["reason"], cur["dash"]["now"], json.dumps(cur["dash"]["vip"], sort_keys=True)])
+        js = "([r, n, v]) => { const d = ClusterDash.data(); return !!d && d.verdict.reason === r && d.now === n && JSON.stringify(Object.keys(d.vip).sort().reduce((o, k) => (o[k] = d.vip[k], o), {})) === v && !!document.getElementById('cdVerdict'); }"
+        for _ in range(8):
+            pg.evaluate("ClusterDash.refresh()")
+            try:
+                pg.wait_for_function(js, arg=json.loads(want), timeout=1500)
+                break
+            except Exception:
+                pass
+        pg.wait_for_timeout(150)
 
-    def vip_poll():
+    def vip_poll(expect=None):
+        """Ask the page to read the status again. With expect=(selector, text) wait until that text shows (poll again if a
+        read was already running), instead of a fixed pause that a slow machine can outrun."""
         pg.evaluate("ClusterPage.poll()")
-        pg.wait_for_timeout(450)
+        if not expect:
+            pg.wait_for_timeout(450)
+            return
+        sel, want = expect
+        for _ in range(6):
+            try:
+                pg.wait_for_function("([s, w]) => { const e = document.querySelector(s); return !!e && e.textContent.indexOf(w) >= 0; }", arg=[sel, want], timeout=1500)
+                return
+            except Exception:
+                pg.evaluate("ClusterPage.poll()")
+        pg.wait_for_function("([s, w]) => { const e = document.querySelector(s); return !!e && e.textContent.indexOf(w) >= 0; }", arg=[sel, want], timeout=3000)
 
     theme(False)
     pg.set_viewport_size({"width": 1280, "height": 900})
@@ -362,6 +386,15 @@ def _cluster_dash_body(pg, L):
         fail("cluster-dash", "standalone: no sync tile, and the floating IP tile offers Set up")
     shots("standalone")
     # the buttons lead to the right section
+    # Show details stays open while the page polls and the relative times change
+    pg.click("#cdDetails summary")
+    cur["dash"]["now"] += 40
+    dash_refresh()
+    dash_refresh()
+    if not pg.evaluate("document.getElementById('cdDetails').open"):
+        fail("cluster-dash", "Show details folded by itself at a poll")
+    pg.click("#cdDetails summary")   # leave it closed, like every other scenario expects
+    dash_refresh()
     pg.click("#cdVerdict [data-cd-act=open_settings]")
     if sec_visible() != ["settings"]:
         fail("cluster-dash", "Set up a cluster must open Settings")
@@ -434,20 +467,33 @@ def _cluster_dash_body(pg, L):
     fnodes = [mk_node("proxy2", "follower", self=True, lastSeen=NOW), mk_node("Primary", "primary", health="down", ago=900, address="192.0.2.11")]
     fsync = {"mode": "follower", "lastResult": "error", "lastAt": NOW - 900, "lastAttempt": NOW - 20, "lastError": "cannot reach primary: dial tcp 192.0.2.11:8443: connection refused", "failText": "could not reach the primary",
              "fix": "Check that the primary is running and that its address under Settings is right.", "appliedVersion": 5, "interval": 60, "followersUpToDate": 0, "followersTotal": 0}
-    cur["dash"] = dash("attention", "Sync failed: could not reach the primary.", "sync_now", "Sync now", role="follower", nodes=fnodes, sync=fsync,
+    cur["dash"] = dash("attention", "Sync failed: could not reach the primary. Check that the primary is running and that its address under Settings is right.", "open_settings", "Open Settings", role="follower", nodes=fnodes, sync=fsync,
                        details=["Role follower", "Last sync error: cannot reach primary: dial tcp 192.0.2.11:8443: connection refused"])
     dash_refresh()
     lv, ti, re_ = verdict()
-    if lv != "attention" or text("#cdVerdict .cd-verdict__btns") != "Sync now":
-        fail("cluster-dash", f"follower error: amber with Sync now: {lv} {text('#cdVerdict .cd-verdict__btns')!r}")
+    # retrying cannot fix an unreachable primary: the one fix is in the verdict and the button goes to Settings
+    if lv != "attention" or text("#cdVerdict .cd-verdict__btns") != "Open Settings" or "address under Settings" not in text("#cdVerdict .cd-verdict__reason"):
+        fail("cluster-dash", f"follower error: amber, the one fix in the verdict, and Open Settings (not Sync now): {lv} {text('#cdVerdict .cd-verdict__btns')!r} {text('#cdVerdict .cd-verdict__reason')!r}")
     if "Failed: could not reach the primary" not in text("#cdSync") or "Check that the primary is running" not in text("#cdSync"):
         fail("cluster-dash", f"follower error: the tile says the plain reason and the one fix: {text('#cdSync')!r}")
     if "dial tcp" in text("#clDash").split("Show details")[0]:
         fail("cluster-dash", "the raw error belongs under Show details")
-    pg.click("#cdVerdict [data-cd-act=sync_now]")
+    pg.click("#cdVerdict [data-cd-act=open_settings]")
+    pg.wait_for_function("document.querySelector(\"#clusterPage .clSec[data-cl-sec='settings']\") && !document.querySelector(\"#clusterPage .clSec[data-cl-sec='settings']\").hidden", timeout=3000)
+    pg.evaluate("ClusterPage.section('dashboard')")
+    pg.wait_for_selector("#cdVerdict", timeout=3000)
+    pg.click("#cdSync [data-cd-act=sync_now]")
     toast("sync finished")
     if not any(p[0] == "syncNow" for p in posts):
         fail("cluster-dash", "Sync now must call /api/cluster/syncNow")
+    # a hiccup (rate limit) is the one case where the big button is Sync now
+    cur["dash"] = dash("attention", "Sync failed: the primary asked this server to slow down. Wait a minute, then press Sync now.", "sync_now", "Sync now", role="follower", nodes=fnodes, sync=fsync)
+    dash_refresh()
+    if text("#cdVerdict .cd-verdict__btns") != "Sync now":
+        fail("cluster-dash", f"rate limit: Sync now stays the button: {text('#cdVerdict .cd-verdict__btns')!r}")
+    cur["dash"] = dash("attention", "Sync failed: could not reach the primary. Check that the primary is running and that its address under Settings is right.", "open_settings", "Open Settings", role="follower", nodes=fnodes, sync=fsync,
+                       details=["Role follower", "Last sync error: cannot reach primary: dial tcp 192.0.2.11:8443: connection refused"])
+    dash_refresh()
     shots("follower-error")
 
     current["page"] = "cluster-dash/follower-ok"
@@ -583,9 +629,10 @@ def _cluster_dash_body(pg, L):
     shots("vip-3-first-pending")
     # live progress: the script ran on this server
     set_vip(("standby", "waiting"))
-    vip_poll()
-    if "Running on proxy1. It stands by." not in text("#vipNodes .vipNode[data-i='0'] [data-vip-live]"):
-        fail("cluster-dash", f"3: the card must follow the server by itself: {text('#vipNodes .vipNode[data-i=0] [data-vip-live]')!r}")
+    vip_poll(("#vipNodes .vipNode[data-i='0'] [data-vip-live]", "Running on proxy1. It stands by."))
+    live0 = text("#vipNodes .vipNode[data-i='0'] [data-vip-live]")
+    if "Running on proxy1. It stands by." not in live0:
+        fail("cluster-dash", f"3: the card must follow the server by itself: {live0!r}")
     set_vip(("waiting", "waiting"))
     vip_poll()
     # Cancel setup: a short question, then the reset call
@@ -653,6 +700,8 @@ def _cluster_dash_body(pg, L):
     tn = text("#vipTrust")
     if "Apps that only accept forwarded visitor addresses from Dunree: trust 192.0.2.11 and 192.0.2.12. You do not need to add the floating IP 192.0.2.50." not in tn:
         fail("cluster-dash", f"6: the trusted proxy note must name both servers and say the floating IP is not needed: {tn!r}")
+    if visible("#vipFlowHead") or not visible("#vipSetDone"):
+        fail("cluster-dash", "6 both done: said once (the green row), not again in the bar")
     pg.click("#vipTrust summary")
     if "Dunree connects to your apps from its own server address" not in text("#vipTrust"):
         fail("cluster-dash", "6: the reason sits under Show details")
@@ -666,15 +715,24 @@ def _cluster_dash_body(pg, L):
     vip_page(("holding", "outdated"))
     if "A server runs older settings" not in text("#vipFlowHead") or "proxy2 still runs the settings from before" not in text("#vipFlowSub") or visible("#vipStep4"):
         fail("cluster-dash", f"7 mismatch: {text('#vipFlowBar')!r}")
+    # the settings and the passwords sit behind one line, so the card to act on comes first
+    if visible("#vipStep1") or visible("#vipStep2") or visible("#vipPasswords") or not visible("#vipSetDone") or "proxy2 still runs the older ones" not in text("#vipSetDone"):
+        fail("cluster-dash", f"7 mismatch: steps 1 to 3 fold into the 'Show the setup steps' line: {text('#vipSetDone')!r}")
+    pg.click("#vipStepsShow")
+    if not visible("#vipStep1") or not visible("#vipPasswords"):
+        fail("cluster-dash", "7 mismatch: Show the setup steps opens them again")
+    pg.click("#vipStepsShow")
     shots("vip-7-mismatch", (("light", False, 1280), ("390", False, 390)))
 
     current["page"] = "cluster-dash/vip-8-elsewhere"
     vip_page(("standby", "unknown"), exists=False, marker_only=True)
-    if "This server already runs a floating IP" not in text("#vipFlowHead") or not visible("#vipFlowBtns [data-vip-act=link]"):
-        fail("cluster-dash", f"8 elsewhere: link it to the cluster: {text('#vipFlowBar')!r}")
+    if not visible("#vipLinkBtn") or "zx-btn--primary" not in pg.get_attribute("#vipLinkBtn", "class") or visible("#vipSetupBtn") or visible("#vipFlowBtns [data-vip-act=link]"):
+        fail("cluster-dash", f"8 elsewhere: Link is the one prominent button, at the top: {text('#vipCard')!r}")
     more()
-    if not visible("#vipMoreList [data-vip-act=turnoff]") or not visible("#vipMoreList [data-vip-act=startover]"):
-        fail("cluster-dash", "8 elsewhere: Turn off on this server and Start over are under More")
+    if not visible("#vipMoreList [data-vip-act=turnoff]") or not visible("#vipMoreList [data-vip-act=startover]") or not visible("#vipMoreList [data-vip-act=newsetup]"):
+        fail("cluster-dash", "8 elsewhere: Turn off on this server, Start over and Start a new setup here are under More")
+    if "other server" in text("#vipCard") or "nothing to" in text("#vipCard").lower():
+        fail("cluster-dash", f"8 elsewhere: no second server is assumed: {text('#vipCard')!r}")
     shots("vip-8-elsewhere", (("light", False, 1280), ("390", False, 390)))
 
     current["page"] = "cluster-dash/vip-9-off"
@@ -703,10 +761,18 @@ def _cluster_dash_body(pg, L):
         fail("cluster-dash", "turn off: the remove choice makes the remove script and explains what it removes")
     pg.click("#vipOffPick [data-value=off]")
     pg.wait_for_function("document.getElementById('vipOffPre').textContent.indexOf(\"D_KIND='off'\") >= 0", timeout=4000)
+    if copies:
+        fail("cluster-dash", f"turn off: opening the panel and switching the choice must not log a copy: {copies}")
     pg.click("#vipOffCopy")
-    pg.wait_for_selector("#vipOffCopied", state="visible", timeout=4000)
-    if "Waiting for the script. Paste it into a terminal on proxy1." not in text("#vipOffLive"):
-        fail("cluster-dash", f"turn off: after copying the page waits: {text('#vipOffLive')!r}")
+    pg.wait_for_function("document.getElementById('vipOffLive').textContent.indexOf('Copied') >= 0", timeout=4000)
+    live = text("#vipOffLive")
+    if "Copied. Waiting for the script to run on proxy1." not in live or pg.locator("#vipOffCopied").count() != 0:
+        fail("cluster-dash", f"turn off: after copying there is ONE status line: {live!r}")
+    pg.wait_for_timeout(300)
+    if copies != ["off"]:
+        fail("cluster-dash", f"turn off: copying tells the server once: {copies}")
+    if text("#vipOffCard").count("Copied") != 1 or text("#vipOffCard").count("Waiting for the script") != 1:
+        fail("cluster-dash", f"turn off: the same sentence twice in the panel: {text('#vipOffCard')!r}")
     try:
         clip = pg.evaluate("navigator.clipboard.readText()")
         if "D_KIND='off'" not in clip:

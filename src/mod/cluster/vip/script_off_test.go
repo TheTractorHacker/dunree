@@ -411,3 +411,71 @@ func scriptGolden(t *testing.T, name, got string) {
 		t.Errorf("%s differs from the golden file", name)
 	}
 }
+
+// A failed firewall cleanup must not look like "already removed" on the
+// second paste: the marker is the last thing deleted.
+func TestSandboxRemoveRetriesAfterFirewallFailure(t *testing.T) {
+	b, _ := installed(t, true)
+	text := offScript(t, b, ScriptKindRemove, offIn())
+	b.set("ufw-fail", true)
+	out, code := b.run(text)
+	if code == 0 {
+		t.Fatalf("expected a failure\n%s", out)
+	}
+	if !hasFile(b, "etc/keepalived/dunree-installed") {
+		t.Fatal("marker deleted before the firewall cleanup finished")
+	}
+	b.set("ufw-fail", false)
+	out, code = b.run(text)
+	if code != 0 || strings.Contains(out, "Already removed") {
+		t.Fatalf("second run: %d\n%s", code, out)
+	}
+	if strings.Contains(b.read("etc/ufw/before.rules"), "dunree-vip") {
+		t.Errorf("block still there:\n%s", b.read("etc/ufw/before.rules"))
+	}
+	if hasFile(b, "etc/keepalived/dunree-installed") {
+		t.Error("marker left after a complete run")
+	}
+	// and now it really is done
+	out, code = b.run(text)
+	if code != 0 || !strings.Contains(out, "Already removed") {
+		t.Fatalf("third run: %d\n%s", code, out)
+	}
+}
+
+// A hand-edited block without its END line must not eat the rest of the file.
+func TestSandboxRemoveLeavesUnterminatedBlockAlone(t *testing.T) {
+	b, _ := installed(t, false)
+	broken := "*filter\n-A ufw-before-input -i lo -j ACCEPT\n# BEGIN dunree-vip\n-A ufw-before-input -p vrrp -j ACCEPT\nCOMMIT\n"
+	b.write("etc/ufw/before.rules", broken)
+	out, code := b.run(offScript(t, b, ScriptKindRemove, offIn()))
+	if code == 0 || !strings.Contains(out, "no matching # END dunree-vip") || !strings.Contains(out, "What to do:") {
+		t.Fatalf("%d\n%s", code, out)
+	}
+	if b.read("etc/ufw/before.rules") != broken {
+		t.Errorf("file was rewritten:\n%s", b.read("etc/ufw/before.rules"))
+	}
+	if !hasFile(b, "etc/keepalived/dunree-installed") {
+		t.Error("marker removed although the cleanup did not finish")
+	}
+}
+
+// The installer must refuse too (it cannot find where to add its block).
+func TestSandboxInstallerKeepsUnterminatedBlock(t *testing.T) {
+	b, s := readyBackup(t)
+	useOffStubs(b)
+	b.set("will-hold", true)
+	b.set("ufw-active", true)
+	broken := "*filter\n-A ufw-before-input -i lo -j ACCEPT\n# BEGIN dunree-vip\n-A ufw-before-input -p vrrp -j ACCEPT\nCOMMIT\n"
+	b.write("etc/ufw/before.rules", broken)
+	env := envFor("192.0.2.12/24")
+	env.Listener.BoundAddr = "192.0.2.10"
+	so, err := script(&s, nil, env, -1, nil, b.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.run(so.Inner)
+	if b.read("etc/ufw/before.rules") != broken {
+		t.Errorf("installer rewrote an unterminated file:\n%s", b.read("etc/ufw/before.rules"))
+	}
+}

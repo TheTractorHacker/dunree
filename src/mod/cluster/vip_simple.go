@@ -162,7 +162,12 @@ func (m *Manager) handleVIPScriptOff(w http.ResponseWriter, r *http.Request, kin
 	}
 	st := m.vipStatus.Get(func() vip.Status { return vip.ReadStatus(sp, &l, m.vipLister(), paths, env) })
 	m.vipAudit(r, "cluster.vip.generate", map[string]string{"member": out.Label, "kind": kind})
-	m.Emit("vip.script", SevInfo, "", "Script to "+map[string]string{vip.ScriptKindOff: "turn off", vip.ScriptKindRemove: "remove"}[kind]+" the floating IP made for "+out.Label)
+	// Only a script that left the page counts: opening the panel or
+	// fetching the text for display records nothing in the history.
+	q := r.URL.Query()
+	if q.Get("download") == "1" || q.Get("copied") == "1" {
+		m.Emit("vip.script", SevInfo, "", "Script to "+map[string]string{vip.ScriptKindOff: "turn off", vip.ScriptKindRemove: "remove"}[kind]+" the floating IP made for "+out.Label)
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	if r.URL.Query().Get("download") == "1" {
 		w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")

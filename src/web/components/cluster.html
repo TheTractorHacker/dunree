@@ -441,6 +441,7 @@
                 <p class="cx-status__desc" id="vipDesc">Your two servers share one extra address. Your router sends visitors to that address, and whichever server is healthy answers on it.</p>
             </div>
             <div class="cx-status__action">
+                <button type="button" class="zx-btn zx-btn--primary" id="vipLinkBtn" data-vip-act="link" hidden><i class="linkify icon" aria-hidden="true"></i> Link this server</button>
                 <button type="button" class="zx-btn zx-btn--primary" id="vipSetupBtn" hidden><i class="magic icon" aria-hidden="true"></i> Set up a floating IP</button>
                 <button type="button" class="zx-btn zx-btn--primary" id="vipOnBtn" hidden>Switch on</button>
                 <button type="button" class="zx-btn zx-btn--secondary" id="vipOffBtn" hidden>Switch off</button>
@@ -458,7 +459,7 @@
         </div>
         <div id="vipElsewhere" class="zx-callout zx-callout--info vipElsewhere" role="note" hidden>
             <span class="zx-callout__icon" aria-hidden="true"><i class="check circle icon"></i></span>
-            <div class="zx-callout__body"><span class="zx-callout__title" id="vipElsewhereTitle">This server already ran its floating IP script.</span>
+            <div class="zx-callout__body"><span class="zx-callout__title" id="vipElsewhereTitle">This server runs a floating IP.</span>
             <span id="vipElsewhereText"></span></div>
         </div>
         <div class="vipTopo" id="vipTopo" role="img" aria-label="Your router sends visitors to the floating IP. One of your two servers answers on it."></div>
@@ -493,7 +494,6 @@
             <div id="vipOffScript" hidden>
                 <div class="vipNode__act"><button type="button" class="zx-btn zx-btn--primary" id="vipOffCopy"><i class="copy icon" aria-hidden="true"></i> Copy script</button>
                     <a class="zx-btn zx-btn--secondary zx-btn--sm" id="vipOffDl" href="#" download>Download the script</a></div>
-                <p class="vipNode__note is-live" id="vipOffCopied" role="status" hidden></p>
                 <p class="vipNode__note">Then open a terminal on this server and paste it. It may ask for your login password for this server. Copying does not run anything.</p>
             </div>
             <p class="vipOffLive" id="vipOffLive" role="status" aria-live="polite"></p>
@@ -501,6 +501,48 @@
                 <p class="vipNote" id="vipOffDetailSay"></p>
                 <ul class="vipNote" id="vipOffCmds"></ul>
                 <div class="zx-codeblock"><pre id="vipOffPre"></pre></div>
+            </div></details>
+        </div>
+    </section>
+
+    <!-- Link this server: one question in plain words, then the fields that answer needs. Replaces the raw role list on this path. -->
+    <section class="zx-card" id="vipLinkCard" aria-labelledby="vipLinkTitle" hidden>
+        <div class="zx-card__head"><h3 class="zx-card__title" id="vipLinkTitle">Link this server to your other server</h3>
+            <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="vipLinkClose">Close</button></div>
+        <div class="zx-card__body">
+            <p class="vipSay" id="vipLinkAsk">Linking lets two servers share their floating IP settings, so Dunree can show both in one place. Is this the first server you set up, or a second one?</p>
+            <div class="zx-segmented vipOffPick" id="vipLinkPick" role="radiogroup" aria-label="Which server is this">
+                <button type="button" class="zx-segmented__item" role="radio" data-value="first" aria-checked="false">This is the first server</button>
+                <button type="button" class="zx-segmented__item" role="radio" data-value="second" aria-checked="false">This is a second server</button>
+            </div>
+            <div id="vipLinkFirst" hidden>
+                <p class="vipSay" id="vipLinkFirstSay"></p>
+                <div class="vipNode__act"><button type="button" class="zx-btn zx-btn--primary" id="vipLinkMake"></button></div>
+                <div id="vipLinkShown" class="zx-callout zx-callout--success" role="status" hidden>
+                    <span class="zx-callout__icon" aria-hidden="true"><i class="key icon"></i></span>
+                    <div class="zx-callout__body"><span class="zx-callout__title">Your link password. It is shown only once.</span>
+                        <code id="vipLinkPw"></code>
+                        <p class="vipNote" id="vipLinkNext"></p>
+                        <div class="zx-btn-row"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="vipLinkCopy"><i class="copy icon" aria-hidden="true"></i> Copy the password</button></div></div>
+                </div>
+            </div>
+            <div id="vipLinkSecond" hidden>
+                <p class="vipSay">Type where your first server can be reached, and the link password it gave you. This server then copies its settings from the first one.</p>
+                <div class="zx-form-grid">
+                    <div class="zx-field zx-field--wide">
+                        <label class="zx-field__label" for="vipLinkUrl">Address of the first server's Dunree page</label>
+                        <input type="text" id="vipLinkUrl" class="zx-input" placeholder="https://10.0.0.1:8000" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="zx-field zx-field--wide">
+                        <label class="zx-field__label" for="vipLinkPass">Link password from the first server</label>
+                        <input type="password" id="vipLinkPass" class="zx-input" autocomplete="off">
+                    </div>
+                </div>
+                <div class="vipNode__act"><button type="button" class="zx-btn zx-btn--primary" id="vipLinkGo">Link to the first server</button></div>
+            </div>
+            <p class="vipSay is-warn" id="vipLinkErr" role="alert" hidden></p>
+            <details class="zx-disclosure"><summary>Show details</summary><div class="zx-disclosure__body">
+                <p class="vipNote">The first server becomes the primary of a Dunree cluster, the second one a follower. The link password is the cluster secret. You can change all of this later under Settings.</p>
             </div></details>
         </div>
     </section>
@@ -1431,6 +1473,15 @@
     }
     //the script ran on this server, but the settings were made on another server (the servers are not linked): nothing to do here
     function vipSetUpElsewhere(){ return !!(vc && !vc.exists && !vipEditing && vs && vs.status && vs.status.installed); }
+    //Only a cluster has "another server": a standalone server is told nothing about one.
+    function vipClusterLinked(){ return !!(st && (st.role == "primary" || st.role == "follower")); }
+    function vipCanLink(){ return !!(st && st.role == "standalone"); }
+    function vipElsewhereAdvice(){
+        if (vipCanLink()) return t("Dunree has no settings for it, so it cannot show how it is doing. Link this server to see it here.");
+        if (st && st.role == "follower") return t("The server that manages the settings has none for it yet. Set it up there to see it here.");
+        if (vipClusterLinked()) return t("Dunree has no settings for it, so it cannot show how it is doing. Start a new setup under More if you want Dunree to manage it.");
+        return t("Dunree has no settings for it, so it cannot show how it is doing.");
+    }
     function vipFoldText(nodes){
         let s = vipShared(), hold = nodes.filter(function(n){ return n.state == "holding"; })[0], rest = nodes.filter(function(n){ return n !== hold; });
         if (vipStale()) return nodes.length > 2 ? t("All your servers were set up. This page lost contact with Dunree, so it cannot show who answers right now.") : t("Both servers were set up. This page lost contact with Dunree, so it cannot show who answers right now.");
@@ -1472,7 +1523,7 @@
     function vipFact(){
         if (!vc) return "";
         let s = vipShared();
-        if (!vc.exists) return vipSetUpElsewhere() ? fact("Floating IP", t("Set up from your other server"), "", vs.status.keepalivedRunning == "no" ? t("its service is stopped") : t("nothing to do here")) : fact("Floating IP", t("Not set up"), "muted");
+        if (!vc.exists) return vipSetUpElsewhere() ? fact("Floating IP", t("Cannot tell yet"), "muted", vs.status.keepalivedRunning == "no" ? t("its service is stopped") : t("this server runs one, Dunree has no settings for it")) : fact("Floating IP", t("Not set up"), "muted");
         if (!s.enabled) return fact("Floating IP", t("Off"), "muted", s.vip || "");
         let nodes = vipNodeList(), hold = vipHolders(nodes);
         return fact("Floating IP", s.vip, "", hold.length > 1 ? t("more than one server answers on it") : hold.length == 1 ? (hold[0].self ? t("this server answers on it") : tf("{0} answers on it", hold[0].name)) : t("this server does not answer on it"));
@@ -1521,10 +1572,11 @@
         let desc = t("Your two servers share one extra address. Your router sends visitors to that address, and whichever server is healthy answers on it.");
         let elsewhere = vipSetUpElsewhere();
         if (elsewhere) {
-            kind = vs.status.keepalivedRunning == "no" ? "warn" : "ok"; word = vs.status.keepalivedRunning == "no" ? t("Floating IP service stopped") : t("Set up from your other server");
+            //the badge follows the verdict: Dunree has no settings for this script, so it cannot tell how it is doing
+            kind = vs.status.keepalivedRunning == "no" ? "warn" : ""; word = vs.status.keepalivedRunning == "no" ? t("Floating IP service stopped") : t("Cannot tell yet");
         } else if (!vc.exists) {
             word = vipEditing ? t("Setting up") : t("Not set up");
-            desc += " " + (editable ? t("Off by default.") : t("Nothing is set up yet: do that on your other server."));
+            desc += " " + (editable ? t("Off by default.") : t("Nothing is set up yet: do that on the server that manages the settings."));
         } else if (!s.enabled) {
             word = t("Off");
             desc = tf("The floating IP {0} is switched off.", s.vip || "");
@@ -1542,15 +1594,16 @@
         $("#vipBadge").attr("class", "zx-badge zx-badge--dot" + (kind ? " zx-badge--" + kind : "")).text(word).prop("hidden", !word);
         $("#vipDesc").text(desc);
         //a server that already ran its script is not asked to set up again: the way to start over stays, as a quiet button
-        $("#vipSetupBtn").prop("hidden", !(editable && !vc.exists && !vipEditing)).attr("class", "zx-btn " + (elsewhere ? "zx-btn--secondary" : "zx-btn--primary"))
-            .html(elsewhere ? esc(t("Start a new setup here")) : "<i class='magic icon' aria-hidden='true'></i> " + esc(t("Set up a floating IP")));
+        //a server that already ran its script is asked to link first; starting a new setup is a quiet choice under More
+        $("#vipSetupBtn").prop("hidden", !(editable && !vc.exists && !vipEditing && !elsewhere)).attr("class", "zx-btn zx-btn--primary")
+            .html("<i class='magic icon' aria-hidden='true'></i> " + esc(t("Set up a floating IP")));
+        $("#vipLinkBtn").prop("hidden", !(elsewhere && vipCanLink()));
         $("#vipElsewhere").prop("hidden", !elsewhere);
         if (elsewhere) {
             let run = vs.status.keepalivedRunning, bad = run == "no";
             $("#vipElsewhere").toggleClass("zx-callout--warn", bad).toggleClass("zx-callout--info", !bad).find(".zx-callout__icon i").attr("class", (bad ? "exclamation" : "check circle") + " icon");
-            $("#vipElsewhereTitle").text(bad ? t("This server ran a floating IP script, but its floating IP service is not running.") : t("This server already ran its floating IP script. There is nothing to set up here."));
-            $("#vipElsewhereText").text((run == "yes" ? t("The floating IP service is running on this server.") + " " : bad ? t("Start it with: sudo systemctl start keepalived") + " " : "") +
-                t("This server ran a floating IP script, but its settings are not saved on this server. They are probably on your other server: open Cluster / HA there to see both servers, test, or change something. Start a new setup here only if you want to replace them: both servers then need new scripts."));
+            $("#vipElsewhereTitle").text(bad ? t("This server ran a floating IP script, but its floating IP service is not running.") : t("This server runs a floating IP."));
+            $("#vipElsewhereText").text((run == "yes" ? t("The floating IP service is running on this server.") + " " : bad ? t("Start it with: sudo systemctl start keepalived") + " " : "") + vipElsewhereAdvice());
         }
         $("#vipOnBtn").prop("hidden", !(editable && vc.exists && !s.enabled));
         $("#vipOffBtn").prop("hidden", !(editable && on));
@@ -1709,9 +1762,10 @@
             fix: tf("Open the Dunree page on {0} to check. Run its script there only if that page says it is not set up yet.", unseen.name), btn: vipTested() ? "" : t("Start the test"), act: "test"};
         if (!vipTested()) {
             //the page runs on the server the test would stop: the test has to be started from the other server's page
-            let all = nodes.length > 2 ? t("All your servers are set up. There is no script left to run.") : t("Both servers are set up. There is no script left to run.");
-            if (vipSelfStops(hold)) return {kind: "todo", say: all + " " + tf("The one thing left is the test: open this page on {0} to run it.", other.name), btn: t("Go to the test"), act: "goto:vipStep4"};
-            return {kind: "todo", say: all + " " + tf("The one thing left: test that {0} really takes over.", other.name), btn: t("Start the test"), act: "test"};
+            //the green row above already says that every server is set up: said once
+            let all = vipFolded ? "" : (nodes.length > 2 ? t("All your servers are set up. There is no script left to run.") : t("Both servers are set up. There is no script left to run.")) + " ";
+            if (vipSelfStops(hold)) return {kind: "todo", say: all + tf("The one thing left is the test: open this page on {0} to run it.", other.name), btn: t("Go to the test"), act: "goto:vipStep4"};
+            return {kind: "todo", say: all + tf("The one thing left: test that {0} really takes over.", other.name), btn: t("Start the test"), act: "test"};
         }
         if (!vipFwDone()) return {kind: "todo", say: tf("Send visitors to {0}: change the port forward on your router.", s.vip), btn: t("Go to step 5"), act: "goto:vipStep5"};
         let out = {kind: "done", say: tf("All steps done. The floating IP moves between {0}. To check that visitors get through, open your site on your phone with Wi-Fi off.", vipNameList(nodes))};
@@ -2405,7 +2459,8 @@
         case "cancelsetup": vipCancelSetup(); break;
         case "later": vipLaterOpen[parseInt(p[1], 10)] = true; vipCardsKey = ""; vipRender(); break;
         case "settings": $("#vipDetails").prop("open", true); el = document.getElementById("vipDetails"); if (el) el.scrollIntoView({block: "start", behavior: "smooth"}); break;
-        case "link": clSetSection("settings"); el = $("#clRoleChoice").closest(".zx-card")[0]; if (el) { el.scrollIntoView({block: "start", behavior: "smooth"}); $("#clRoleChoice input:checked").trigger("focus"); } break;
+        case "link": vipLinkOpen(); break;
+        case "newsetup": vipOpenForm(); break;
         case "allow": case "health": vipFixHealth(p[0]); break;
         case "dropprio": {
             let l = vc.local || {};
@@ -2625,7 +2680,7 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
             let old = (f.outdated || []).map(function(i){ return (vipNodeList()[i] || {}).name; }).filter(Boolean);
             return [t("A server runs older settings"), old.length ? tf("{0} still runs the settings from before. Copy its script again and run it there.", old.join(", ")) : t("Copy the script again and run it on that server.")];
         }
-        case "elsewhere": return [t("This server already runs a floating IP"), t("Its settings are not saved on this server. They are probably on your other server: open Cluster / HA there to see both servers.")];
+        case "elsewhere": return [t("This server already runs a floating IP"), vipElsewhereAdvice()];
         case "off": return [t("Dunree is not watching the floating IP"), t("Your settings are kept. Switch it on again when you want Dunree to watch.")];
         }
         return ["", ""];
@@ -2637,12 +2692,12 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         if (!show) { vipOffRender(); return; }
         let w = vipFlowWords(f), btns = "", more = "";
         //while a server still has to run its script, the heading of step 3 and the banner already say what to do: the bar is only the way out
-        let compact = /pending/.test(f.state);
+        let compact = /pending/.test(f.state) || f.state == "both_done" || f.state == "elsewhere";
         $("#vipFlowHead").text(w[0]);
         $("#vipFlowSub").text(w[1]);
         $("#vipFlowBar .vipFlowBar__text").prop("hidden", compact);
         bar.attr("data-state", f.state);
-        if (f.primary && f.primary.action == "link_cluster") btns += "<button type='button' class='zx-btn zx-btn--primary' data-vip-act='link'>" + esc(t("Link this server to the cluster")) + "</button>";
+        if (f.state == "elsewhere" && vc.sharedEditable) more += "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-act='newsetup'>" + esc(t("Start a new setup here")) + "</button>";
         if (f.canCancel) btns += "<button type='button' class='zx-btn zx-btn--secondary' data-vip-act='cancelsetup'>" + esc(t("Cancel setup")) + "</button>";
         if (vc.exists) more += "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-act='settings'>" + esc(t("Settings")) + "</button>";
         if (f.canTurnOffHere) more += "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-act='turnoff'>" + esc(t("Turn off on this server")) + "</button>";
@@ -2672,10 +2727,20 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         //an older answer without a flow: everything as before
         if (!f) { $("#vipStep1, #vipStep2, #vipStep3, #vipStep4, #vipStep5, #vipBefore, #vipOnce").prop("hidden", false); $("#vipStep3Title").text(t("Run each server's script once, on that server")); return; }
         let setup = fs == "drafting" || fs == "first_server_pending" || draft;
+        $("#vipPasswords, #vipStep3Os").prop("hidden", false);
         $("#vipBefore, #vipOnce").prop("hidden", !setup && !vipEditing);
         if (vipEditing || draft) { $("#vipStep3, #vipStep4, #vipStep5").prop("hidden", draft); return $("#vipStep1, #vipStep2").prop("hidden", false); }
         let sd = $("#vipSetDone");
-        if (fs == "other_done_this_pending") {
+        if (fs == "mismatch") {
+            //one server card to act on comes first: the settings and the passwords sit behind one line
+            let s = vipShared(), old = ((f.outdated || []).map(function(i){ return (vipNodeList()[i] || {}).name; }).filter(Boolean)).join(", ");
+            $("#vipStep1, #vipStep2").prop("hidden", !vipStepsOpen);
+            sd.prop("hidden", false);
+            let txt = old ? tf("The settings changed. {0} still runs the older ones. The floating IP is {1}.", old, s.vip || "") : tf("The settings changed. The floating IP is {0}.", s.vip || "");
+            if ($("#vipSetDoneText").text() != txt) $("#vipSetDoneText").text(txt);
+            $("#vipStepsShow").attr("aria-expanded", vipStepsOpen ? "true" : "false").text(vipStepsOpen ? t("Hide the setup steps") : t("Show the setup steps"));
+            $("#vipPasswords, #vipStep3Os").prop("hidden", !vipStepsOpen);
+        } else if (fs == "other_done_this_pending") {
             let self = vipNodeList().filter(function(n){ return n.self; })[0] || {}, o = vipOtherNodes()[0] || {name: t("The other server")}, s = vipShared();
             $("#vipStep1, #vipStep2").prop("hidden", !vipStepsOpen);
             sd.prop("hidden", false);
@@ -2747,6 +2812,66 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         });
     }
 
+    // ---- Link this server: "first or second?" in plain words, then only the fields that answer needs ----
+    let vipLink = {open: false, pick: "", busy: false, made: false};
+    function vipLinkErr(text){ $("#vipLinkErr").prop("hidden", !text).text(text || ""); }
+    function vipLinkOpen(){
+        vipLink = {open: true, pick: "", busy: false, made: false};
+        vipLinkErr("");
+        $("#vipLinkPw").text(""); $("#vipLinkShown").prop("hidden", true);
+        clSetSection("floating-ip");
+        $("#vipLinkCard").prop("hidden", false);
+        vipLinkRender();
+        let el = document.getElementById("vipLinkCard"); if (el) { el.scrollIntoView({block: "start", behavior: "smooth"}); $("#vipLinkClose").trigger("focus"); }
+    }
+    function vipLinkClose(){ vipLink.open = false; $("#vipLinkCard").prop("hidden", true); $("#vipLinkPw").text(""); }
+    function vipLinkRender(){
+        $("#vipLinkPick [data-value]").each(function(){ $(this).attr("aria-checked", $(this).attr("data-value") == vipLink.pick ? "true" : "false"); });
+        $("#vipLinkFirst").prop("hidden", vipLink.pick != "first");
+        $("#vipLinkSecond").prop("hidden", vipLink.pick != "second");
+        let had = !!(st && st.secretSet);
+        $("#vipLinkFirstSay").text(had ? t("This server already has a link password. Make a new one only if you lost it: the new password replaces the old one, and servers linked with the old one must be linked again.")
+            : t("Dunree makes a link password. You type it on your second server, together with this server's address. Nothing changes on your servers."));
+        $("#vipLinkMake").text(had ? t("Make a new link password") : t("Make the link password")).prop("disabled", vipLink.busy);
+        $("#vipLinkGo").prop("disabled", vipLink.busy);
+    }
+    $("#vipLinkPick").on("click", "[data-value]", function(){ vipLink.pick = $(this).attr("data-value"); vipLinkErr(""); vipLinkRender(); });
+    $("#vipLinkClose").on("click", function(){ vipLinkClose(); let el = document.getElementById("vipCard"); if (el) el.scrollIntoView({block: "start"}); });
+    function vipLinkPost(data, ok){
+        vipLink.busy = true; vipLinkRender(); vipLinkErr("");
+        $.cjax({method: "POST", url: data.__url, data: Object.assign({}, data, {__url: undefined}), success: function(d){
+            if (d && d.error) { vipLinkErr(d.error + (d.fix ? " " + d.fix : "")); return; }
+            ok(d);
+        }, error: function(xhr){ vipLinkErr((xhr && xhr.responseJSON && xhr.responseJSON.error) || t("Dunree could not save this. Reload the page and try again.")); },
+        complete: function(){ vipLink.busy = false; vipLinkRender(); }});
+    }
+    $("#vipLinkMake").on("click", function(){
+        vipLinkPost({__url: "./api/cluster/generateSecret"}, function(d){
+            $.cjax({method: "POST", url: "./api/cluster/config", data: {role: "primary"}, success: function(r){
+                if (r && r.error) { vipLinkErr(r.error); return; }
+                let addr = location.origin;
+                $("#vipLinkPw").text(d.secret || "");
+                $("#vipLinkNext").text(tf("On your second server: open Cluster / HA, press Link this server, choose that it is a second server, and type {0} and this password.", addr));
+                $("#vipLinkShown").prop("hidden", false);
+                vipLink.made = true;
+                if (window.ZxRole) window.ZxRole.changed(); else load();
+            }, error: function(){ vipLinkErr(t("The password was made, but this server could not be set up to share it. Open Settings and choose Primary.")); }});
+        });
+    });
+    $("#vipLinkCopy").on("click", function(){ vipCopyText($("#vipLinkPw").text(), function(){ msg(t("Copied")); }, document.getElementById("vipLinkPw")); });
+    $("#vipLinkGo").on("click", function(){
+        let url = trim($("#vipLinkUrl").val()), pw = $("#vipLinkPass").val();
+        if (!url) { vipLinkErr(t("Type the address of the first server's Dunree page.")); $("#vipLinkUrl").trigger("focus"); return; }
+        if (!pw) { vipLinkErr(t("Type the link password the first server gave you.")); $("#vipLinkPass").trigger("focus"); return; }
+        vipLinkPost({__url: "./api/cluster/config", secret: pw}, function(){
+            vipLinkPost({__url: "./api/cluster/config", role: "follower", primaryUrl: url}, function(){
+                $("#vipLinkPass").val("");
+                vipLinkClose(); msg(t("Linked. This server now copies its settings from the first server."));
+                if (window.ZxRole) window.ZxRole.changed(); else load();
+            });
+        });
+    });
+
     // ---- Turn off floating IP on this server: Dunree makes the script, the user pastes it, the page watches ----
     function vipOffOpen(){
         vipOff.open = true; vipOff.copied = false; vipOff.sc = null; vipOff.err = null;
@@ -2791,7 +2916,7 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         let done = vipOffDone(), was = vipOff.init || {};
         if (sc && done && (vipOff.copied || was.running == "yes" || was.installed)) { live = vipOff.kind == "remove" ? t("Removed from this server. The floating IP service is stopped.") : t("Turned off on this server."); kind = "ok"; }
         else if (sc && done && !vipOff.copied) live = vipOff.kind == "remove" ? t("The floating IP service is already stopped here. The script also removes the files.") : t("The floating IP service is already stopped on this server.");
-        else if (sc && vipOff.copied) live = tf("Waiting for the script. Paste it into a terminal on {0}.", name);
+        else if (sc && vipOff.copied) live = tf("Copied. Waiting for the script to run on {0}.", name);
         if ($("#vipOffLive").text() != live) $("#vipOffLive").text(live);
         $("#vipOffLive").attr("data-kind", kind || null);
         if (sc) {
@@ -2807,8 +2932,9 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         if (!vipOff.sc) return;
         vipCopyText(vipOff.sc.script, function(){
             vipOff.copied = true;
-            $("#vipOffCopied").prop("hidden", false).text(t("Copied. Nothing runs yet: paste it into a terminal on this server."));
             vipOffRender();
+            //only a script that was copied or downloaded goes into the history, not one that was merely shown
+            $.ajax({url: VIP + "script", method: "GET", data: {kind: vipOff.kind, copied: 1}, cache: false, global: false});
         }, document.getElementById("vipOffPre"));
     });
 

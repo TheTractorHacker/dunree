@@ -137,8 +137,13 @@ func FlowState(in FlowInput) Flow {
 			f.State, f.Headline = FlowElsewhere, "This server already runs a floating IP"
 			f.Steps = steps(flowStepHidden, flowStepHidden, flowStepHidden, flowStepHidden, flowStepHidden)
 			f.Primary = &FlowButton{"Link this server to the cluster", ActionLinkCluster}
-			f.Secondary = append(f.Secondary, turnOff, startOver)
-			f.CanStartOver = true
+			f.Secondary = append(f.Secondary, turnOff)
+			if in.Editable {
+				f.Secondary = append(f.Secondary, startOver)
+				f.CanStartOver = true
+			} else {
+				f.StartOverHidden = true
+			}
 			return f
 		}
 		f.State, f.Headline = FlowNotSetUp, "Set up a floating IP"
@@ -152,8 +157,12 @@ func FlowState(in FlowInput) Flow {
 		if f.CanTurnOffHere {
 			f.Secondary = append(f.Secondary, turnOff)
 		}
-		f.Secondary = append(f.Secondary, startOver)
-		f.CanStartOver = true
+		if in.Editable {
+			f.Secondary = append(f.Secondary, startOver)
+			f.CanStartOver = true
+		} else {
+			f.StartOverHidden = true
+		}
 		return f
 	}
 

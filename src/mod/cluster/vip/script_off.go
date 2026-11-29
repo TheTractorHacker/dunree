@@ -250,8 +250,8 @@ if [ -f "$CONF" ]; then
     say "Kept $CONF: Dunree did not write it. Remove it by hand if you want it gone."
   fi
 fi
-rm -f "$MARK"
-say "Removed $MARK."
+# The marker is deleted last: it is what a second paste uses to see that
+# something is left. If a later step fails, pasting again retries it.
 
 if [ -f "$SYSF" ]; then
   printf '%s\n' 'net.ipv4.ip_nonlocal_bind = 1' > "$TMPD/sys4"
@@ -269,6 +269,14 @@ ufw_clean() {
   UF="$1"
   [ -f "$UF" ] || return 0
   grep -qx '# BEGIN dunree-vip' "$UF" || return 0
+  # Every BEGIN needs its END. Otherwise the cleanup would drop the rest of the file.
+  if ! awk '
+    $0 == "# BEGIN dunree-vip" { if (open) bad = 1; open = 1; next }
+    $0 == "# END dunree-vip" { if (!open) bad = 1; open = 0; next }
+    END { exit (open || bad) ? 1 : 0 }
+  ' "$UF"; then
+    fail "The Dunree block in $UF has no matching # END dunree-vip line, so it was left alone." "Open $UF, delete the lines from # BEGIN dunree-vip down to where the block ends, then paste this again."
+  fi
   awk '
     $0 == "# BEGIN dunree-vip" { skip = 1; next }
     $0 == "# END dunree-vip" { skip = 0; next }
@@ -296,6 +304,9 @@ if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>
     say "Removed the VRRP rule from firewalld."
   fi
 fi
+
+rm -f "$MARK"
+say "Removed $MARK."
 
 if [ -n "$KEPT" ]; then
   say "OK: keepalived is stopped on $D_LABEL. Dunree's own files are removed; $KEPT was kept because it is not Dunree's."
