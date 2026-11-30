@@ -4,7 +4,7 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
-# Dunree v1.0.0-beta.5 (unreleased)
+# Dunree v1.0.0-beta.5 (2026-11-30)
 
 + **Cluster / HA: the floating IP scripts can link the two servers by themselves**: run the main server's script on the main server and the backup server's script on the backup server. The main server becomes the main (Primary) server, the backup server follows it and skips the setup. The backup script carries a one time link code (works once, 15 minutes), the address of the main server's Dunree page and its certificate fingerprint, never the cluster secret. The two scripts talk to Dunree through private request files in `conf/.cluster/autolink` (mode 0700, files 0600), so no network endpoint works without proof; the backup server swaps the code for the secret over TLS pinned to the main server's certificate. Before the first sync the backup server saves its own settings (`conf/.cluster/backups`), the page asks "Use the main server's settings?" first, and the Turn off script puts the server back on its own. The page needs HTTPS on the main server's Dunree page (`-webui_tls`) and says so otherwise. Design and threat model: `docs/cluster/autolink.md`.
 + **Cluster / HA: a linked backup server has nothing to set up**: Settings shows one calm card with the facts read only; the Dashboard shows what is shared with the main server (proxy rules, redirects, access rules, ...) as Synced, Changed here or Not shared, with the time of the last copy and a plain reason for each.
