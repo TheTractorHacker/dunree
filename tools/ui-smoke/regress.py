@@ -67,7 +67,10 @@ def cert_multi_domain(b):
     seen = {}
 
     def obtain(route):
-        seen.update({k: v[0] for k, v in parse_qs(urlparse(route.request.url).query).items()})
+        # the page POSTs the fields as a form body (it used to be a query string), so read both
+        req = route.request
+        seen.update({k: v[0] for k, v in parse_qs(urlparse(req.url).query).items()})
+        seen.update({k: v[0] for k, v in parse_qs(req.post_data or "").items()})
         route.fulfill(status=200, content_type="application/json", body='{"error": null}')
 
     pg.route("**/api/acme/obtainCert*", obtain)
