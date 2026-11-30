@@ -447,6 +447,7 @@ func (m *Manager) Start() {
 // Stop halts background work.
 func (m *Manager) Stop() {
 	m.link.reset()
+	m.link.syncWG.Wait() //the first sync after linking was cancelled by reset; wait until it is gone
 	m.stopBackground()
 	m.mu.Lock()
 	r := m.followerRun

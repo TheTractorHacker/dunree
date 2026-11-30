@@ -9,6 +9,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -245,9 +246,9 @@ func TestVIPScriptFieldBlockers(t *testing.T) {
 
 func TestVIPSuggestEndpoint(t *testing.T) {
 	m := newSimpleMgr(t, "192.0.2.11/24", nil)
-	dials := 0
+	var dials atomic.Int64
 	m.opt.VIP.Dial = func(addr string, _ time.Duration) (bool, bool) {
-		dials++
+		dials.Add(1)
 		return strings.HasPrefix(addr, "192.0.2.10:"), false
 	}
 	post := func(vals url.Values, ip string) *httptest.ResponseRecorder {
@@ -270,8 +271,8 @@ func TestVIPSuggestEndpoint(t *testing.T) {
 			t.Fatalf("%s", w.Body.String())
 		}
 	}
-	if dials > 12*3 {
-		t.Errorf("%d dials", dials)
+	if dials.Load() > 12*3 {
+		t.Errorf("%d dials", dials.Load())
 	}
 	for _, bad := range []string{"x'; id", "2001:db8::1", "192.0.2.300"} {
 		if e := errOf(post(url.Values{"near": {bad}}, "198.51.100.21")); e == "" {

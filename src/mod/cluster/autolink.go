@@ -117,6 +117,7 @@ type linkState struct {
 	opMu       sync.Mutex         //one request at a time (the tick, leave, restore)
 	savedMu    sync.Mutex         //guards autolink.json
 	syncCancel context.CancelFunc //stops the first sync after linking
+	syncWG     sync.WaitGroup     //Stop waits for the first sync, so nothing writes after the server is stopped
 }
 
 // reset drops the join code and stops a running first sync: called when the
@@ -817,7 +818,9 @@ func (m *Manager) doJoin(req linkRequest) (string, *linkErr) {
 	}
 	m.link.syncCancel = syncCancel
 	m.link.mu.Unlock()
+	m.link.syncWG.Add(1)
 	go func() {
+		defer m.link.syncWG.Done()
 		defer syncCancel()
 		if err := m.SyncOnce(syncCtx, true); err != nil {
 			m.opt.Logf("[cluster] first sync after linking failed: %v", err)

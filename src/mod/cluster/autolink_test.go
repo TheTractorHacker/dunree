@@ -71,6 +71,7 @@ func newLinkRig(t *testing.T) *linkRig {
 	})
 	r.srv = httptest.NewTLSServer(mux)
 	t.Cleanup(r.srv.Close)
+	t.Cleanup(r.primary.Stop)
 	sum := sha256.Sum256(r.srv.Certificate().Raw)
 	r.fp = hex.EncodeToString(sum[:])
 	r.follower, err = NewManager(Options{ConfDir: r.fDir, NodeID: "backup-1", NodeName: "backup", Version: "1.0"})
@@ -582,6 +583,7 @@ func TestLinkRoleConflicts(t *testing.T) {
 	}
 	// a primary made by hand is not switched off by a leave
 	hand, _ := NewManager(Options{ConfDir: t.TempDir(), NodeID: "h", Version: "1.0"})
+	t.Cleanup(hand.Stop)
 	role, sec := RolePrimary, testSecret
 	hand.Update(ConfigUpdate{Role: &role, Secret: &sec})
 	r.drop(hand, "leave", `{"v":1,"action":"leave","rid":"aabbccddee0b"}`)
