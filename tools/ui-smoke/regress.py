@@ -106,9 +106,29 @@ def updater_early_access(b):
     check(not errors, "updater: no JavaScript errors " + str(errors))
 
 
+def updater_spinner_stable(b):
+    # the big spinner must keep the same DOM node across status refreshes, or it restarts and turns a quarter and jumps back
+    pg = b.new_context(viewport={"width": 1366, "height": 800}).new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.route("**/api/updater/check*", lambda r: None)  # never answers: the page stays in "Checking for updates"
+    pg.goto(args.url + "/", wait_until="networkidle")
+    pg.evaluate("openTabById('updater')")
+    pg.wait_for_timeout(1500)
+    pg.evaluate("upCheck(false)")
+    pg.wait_for_timeout(300)
+    check(pg.evaluate("!!document.querySelector('#upHeroIcon i.loading')"), "updater: the big icon spins while checking")
+    pg.evaluate("document.querySelector('#upHeroIcon i').dataset.mark = '1'")
+    for _ in range(3):
+        pg.evaluate("upCheck(false)")
+        pg.wait_for_timeout(150)
+    check(pg.evaluate("document.querySelector('#upHeroIcon i').dataset.mark") == "1", "updater: the spinner keeps the same element across refreshes")
+    check(not errors, "updater spinner: no JavaScript errors " + str(errors))
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for name, fn in (("docker-picker-null", docker_picker), ("cert-multi-domain", cert_multi_domain), ("updater-early-access", updater_early_access)):
+    for name, fn in (("docker-picker-null", docker_picker), ("cert-multi-domain", cert_multi_domain), ("updater-early-access", updater_early_access), ("updater-spinner-stable", updater_spinner_stable)):
         print("scenario", name)
         try:
             fn(b)
