@@ -170,28 +170,30 @@ func newPinnedClient(pin string) *http.Client {
 	tc := &tls.Config{MinVersion: tls.VersionTLS12}
 	if pin != "" {
 		tc.InsecureSkipVerify = true
-		tc.VerifyPeerCertificate = func(raw [][]byte, _ [][]*x509.Certificate) error {
+		tc.VerifyConnection = func(cs tls.ConnectionState) error {
+			raw := cs.PeerCertificates
 			if len(raw) == 0 {
 				return errors.New("no certificate presented")
 			}
-			sum := sha256.Sum256(raw[0])
+			sum := sha256.Sum256(raw[0].Raw)
 			if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(pin)) == 1 {
 				return nil
 			}
 			// the pin can also be the fingerprint of the Dunree local CA (it stays the same when the server certificate is
-			// renewed): then the CA must be in the chain and must really have signed the server certificate
-			if leaf, err := x509.ParseCertificate(raw[0]); err == nil {
-				for _, r := range raw[1:] {
-					s := sha256.Sum256(r)
-					if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(s[:])), []byte(pin)) != 1 {
-						continue
-					}
-					if ca, err := x509.ParseCertificate(r); err == nil && ca.IsCA && leaf.CheckSignatureFrom(ca) == nil {
-						return nil
-					}
+			// renewed): then that CA must be in the chain, and the server certificate must verify against it the way a
+			// browser would: signature, dates, the name or address of the URL, and the CA's own name constraints
+			for _, r := range raw[1:] {
+				s := sha256.Sum256(r.Raw)
+				if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(s[:])), []byte(pin)) != 1 || !r.IsCA {
+					continue
+				}
+				pool := x509.NewCertPool()
+				pool.AddCert(r)
+				if _, err := raw[0].Verify(x509.VerifyOptions{Roots: pool, DNSName: cs.ServerName, KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}); err == nil {
+					return nil
 				}
 			}
-			return errors.New("primary certificate does not match the pinned fingerprint")
+			return errors.New("the main server's certificate does not match the pinned fingerprint. If the main server was just updated, it now uses the Dunree local CA: update this server too, then link it again from the Cluster page (the old fingerprint was the old certificate)")
 		}
 	}
 	return &http.Client{
@@ -264,6 +266,14 @@ func (m *Manager) syncLocked(ctx context.Context, cfg Config, have int64, force 
 	if err != nil {
 		return "", err
 	}
+	if m.opt.WebUITLSAuto != nil && m.opt.WebUITLSAuto() {
+		//tells the primary that this follower understands (and uses) the shared Dunree local CA; an older follower sends nothing
+		if q == "" {
+			q = "?ca=1"
+		} else {
+			q += "&ca=1"
+		}
+	}
 	req.URL.RawQuery = strings.TrimPrefix(q, "?")
 	resp, err := client.Do(req)
 	if err != nil {
@@ -327,6 +337,19 @@ func (m *Manager) applySnapshot(env *Envelope, payload *Payload, force bool) (st
 	m.lastApplied = len(payload.Files)
 	m.mu.Unlock()
 	toApply := neutralizeACME(payload)
+	if !hasManifestItem(prev.Manifest, "webuica") {
+		//the primary no longer shares its CA (own-CA switch): this server never received one, so what is in its webui-ca
+		//folder is its own CA and stays
+		cp := *toApply
+		cp.Roots = nil
+		for _, r := range toApply.Roots {
+			if r == webUICARoot && !payloadHasRoot(toApply, r) {
+				continue
+			}
+			cp.Roots = append(cp.Roots, r)
+		}
+		toApply = &cp
+	}
 	if m.opt.Validate != nil {
 		if err := m.opt.Validate(toApply); err != nil {
 			return "", fmt.Errorf("snapshot rejected by validation, previous configuration kept: %w", err)
@@ -483,4 +506,22 @@ func plural(n int, word string) string {
 		return "1 " + word
 	}
 	return strconv.Itoa(n) + " " + word + "s"
+}
+
+func hasManifestItem(m []manifestEntry, id string) bool {
+	for _, e := range m {
+		if e.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+func payloadHasRoot(p *Payload, root string) bool {
+	for _, f := range p.Files {
+		if strings.HasPrefix(f.Path, root+"/") {
+			return true
+		}
+	}
+	return false
 }

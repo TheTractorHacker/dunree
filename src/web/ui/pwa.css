@@ -67,3 +67,6 @@ html:not(.zx-standalone) .zx-only-standalone { display: none !important; }
 .zx-trust__reason, .zx-trust__checking, .zx-trust__fail { margin: 0; }
 /* a download link looks like the button it is (the page's link colour must not win) */
 .zx-trust a.zx-btn, .zx-trust a.zx-btn:hover, .zx-trust a.zx-btn:visited { color: var(--_fg) !important; text-decoration: none; white-space: normal; text-align: center; }
+.zx-trust__expert { margin-top: var(--zx-space-3, 12px); display: flex; flex-direction: column; gap: 8px; }
+.zx-trust__expert[open] { align-items: flex-start; }
+.zx-trust__expert > summary { cursor: pointer; }

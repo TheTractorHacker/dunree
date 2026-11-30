@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"encoding/pem"
 	"net"
 	"net/http"
 	"os"
@@ -69,6 +71,7 @@ type webUITrustInfo struct {
 	CAShared          bool     `json:"caShared"` //the same CA is on both servers of the cluster
 	CAOwn             bool     `json:"caOwn"`    //the cluster is linked but each server keeps its own CA
 	Formats           []string `json:"formats,omitempty"`
+	RestartNeeded     bool     `json:"restartNeeded,omitempty"` //the CA on disk is not the one this server runs with yet
 }
 
 func webUITrust() webUITrustInfo {
@@ -78,10 +81,10 @@ func webUITrust() webUITrustInfo {
 			out.Role = r
 		}
 	}
-	ci := webUICertInfo
-	if ci == nil {
+	if webUICertInfo == nil {
 		return out
 	}
+	ci := webUICertInfo.Snapshot()
 	out.ServerFingerprint = ci.Fingerprint
 	out.ServerNotAfter = ci.NotAfter.Unix()
 	if leaf := ci.Certificate.Leaf; leaf != nil {
@@ -113,7 +116,66 @@ func webUITrust() webUITrustInfo {
 		}
 		out.CAOwn = !out.CAShared
 	}
+	//the CA this server runs with must be the one on disk: after a sync that brought another CA the server restarts to use
+	//it, and until then it is not "shared" yet
+	if disk := webuitls.ReadCACertPEM(webUIDir()); disk != nil {
+		if blk, _ := pem.Decode(disk); blk != nil && !bytes.Equal(blk.Bytes, ci.CA.Cert.Raw) {
+			out.CAShared = false
+			out.CAOwn = false
+			out.RestartNeeded = true
+		}
+	}
 	return out
+}
+
+// webUICertOptions are the options every start and renewal of the admin certificate uses.
+func webUICertOptions() webuitls.Options {
+	return webuitls.Options{ExtraIPs: floatingIPForCert(CONF_FOLDER)}
+}
+
+// startWebUICertRenewal re-checks the admin certificate every few hours, so a server that runs for years never serves
+// an expired certificate and picks up a new address (the floating IP) without a restart.
+func startWebUICertRenewal() {
+	if webUICertInfo == nil || *webUITLSMode != webuitls.ModeAuto {
+		return
+	}
+	go func() {
+		for {
+			time.Sleep(6 * time.Hour)
+			if changed, err := webUICertInfo.Renew(webUIDir(), webuitls.ModeAuto, webUICertOptions()); err != nil {
+				SystemWideLogger.Println("Renewing the admin page certificate failed: " + err.Error())
+			} else if changed {
+				SystemWideLogger.Println("The admin page certificate was renewed.")
+			}
+		}
+	}()
+}
+
+// HandleWebUICAReplace answers POST /api/webui/ca/replace: a new Dunree local CA (the old key is destroyed). Every device
+// that trusted the old one has to trust the new one once. A follower that shares the CA of the main server cannot do it.
+func HandleWebUICAReplace(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		utils.SendErrorResponse(w, "POST only")
+		return
+	}
+	if webUICertInfo == nil || *webUITLSMode != webuitls.ModeAuto || webUICertInfo.Snapshot().CA == nil {
+		utils.SendErrorResponse(w, "This server does not use a Dunree local CA.")
+		return
+	}
+	if t := webUITrust(); t.Role == cluster.RoleFollower && t.CAShared {
+		utils.SendErrorResponse(w, "This server uses the trust certificate of the main server. Replace it on the main server.")
+		return
+	}
+	if _, err := webuitls.ReplaceCA(webuitls.CADirFor(webUIDir())); err != nil {
+		utils.SendErrorResponse(w, "Could not make a new trust certificate: "+err.Error())
+		return
+	}
+	if _, err := webUICertInfo.Renew(webUIDir(), webuitls.ModeAuto, webUICertOptions()); err != nil {
+		utils.SendErrorResponse(w, "The new trust certificate was made but the page could not use it yet: "+err.Error())
+		return
+	}
+	SystemWideLogger.Println("The Dunree local CA was replaced on request. Devices have to trust the new one.")
+	utils.SendOK(w)
 }
 
 // HandleWebUITrust answers GET /api/webui/trust.
@@ -133,7 +195,10 @@ func HandleWebUICA(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	ci := webUICertInfo
+	var ci *webuitls.CertInfo
+	if webUICertInfo != nil {
+		ci = webUICertInfo.Snapshot()
+	}
 	if ci == nil || ci.CA == nil {
 		http.Error(w, "This server does not use a Dunree local CA (Settings > Web UI certificate).", http.StatusNotFound)
 		return

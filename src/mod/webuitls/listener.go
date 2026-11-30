@@ -102,7 +102,11 @@ func sanitize(s string) string {
 func ServerTLSConfig(info *CertInfo) *tls.Config {
 	return &tls.Config{
 		MinVersion:   tls.VersionTLS12,
-		Certificates: []tls.Certificate{info.Certificate},
-		NextProtos:   []string{"http/1.1"},
+		Certificates: []tls.Certificate{info.Current()}, //also set so a caller that checks for it (httptest) does not add its own
+		GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+			c := info.Current()
+			return &c, nil
+		},
+		NextProtos: []string{"http/1.1"},
 	}
 }

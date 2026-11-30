@@ -57,6 +57,7 @@ func initCluster() {
 		FlagSecret:      *clusterSecretFlag,
 		AllowLocalEdits: *clusterAllowLocalEdit,
 		Reload:          clusterReload,
+		WebUITLSAuto:    func() bool { return *webUITLSMode == webuitls.ModeAuto },
 		Validate:        validateClusterPayload,
 		ExportSettings:  exportClusterSettings,
 		Actor:           fleetActor,

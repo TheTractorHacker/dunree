@@ -85,6 +85,9 @@ type Options struct {
 	PinFingerprint func() string
 	// AdminPort returns the port of the admin page ("8000" or ":8000"), for the address in the backup script. Optional.
 	AdminPort func() string
+	// WebUITLSAuto reports whether this server's admin page uses -webui_tls auto (so it can use the Dunree local CA of
+	// the primary). A follower that says no, and an older follower that says nothing, is not sent the CA. Optional.
+	WebUITLSAuto func() bool
 	// FleetPort returns the -fleet_port listener ("" when off), so a follower saved with it can be warned. Optional.
 	FleetPort func() string
 	// VIP carries the injectable pieces of the floating IP feature. The zero

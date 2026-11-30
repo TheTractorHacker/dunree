@@ -56,7 +56,7 @@
         var ua = navigator.userAgent || "";
         if (Z.isIOS()) {
             return Z.isInAppBrowser() || /CriOS|FxiOS|EdgiOS|Brave/i.test(ua)
-                ? t("iPhone: open this page in Safari and use Share > Add to Home Screen.")
+                ? t("iPhone: Safari is the most reliable. Open this page in Safari and use Share > Add to Home Screen. Chrome and Brave also work on iOS 16.4 and later (Share > Add to Home Screen).")
                 : t("iPhone: use Share > Add to Home Screen. There is no Install button on an iPhone.");
         }
         if (!window.isSecureContext && location.protocol !== "https:") { return t("This address starts with http, which a browser never installs. Open Dunree through its https address."); }
@@ -114,36 +114,38 @@
     function stepsFor(id) {
         switch (id) {
             case "windows": return [
-                t("Press Download certificate above. A file called dunree-local-ca.cer is saved."),
+                t("Press the download button above. A file called dunree-local-ca.cer is saved."),
                 t("Double-click the file and choose Open, then Install Certificate."),
                 t("Choose Current User and press Next."),
-                t("Choose Place all certificates in the following store, press Browse, pick Trusted Root Certification Authorities, press OK, then Next and Finish."),
+                t("Choose Place all certificates in the following store, then press Browse."),
+                t("Pick Trusted Root Certification Authorities and press OK, then Next and Finish."),
                 t("Windows asks a security question about Dunree local CA. Press Yes."),
                 t("Close every browser window, open Dunree again and press Check again below.")
             ];
             case "mac": return [
-                t("Press Download certificate above. A file called dunree-local-ca.crt is saved."),
+                t("Press the download button above. A file called dunree-local-ca.crt is saved."),
                 t("Double-click the file. Keychain Access opens. Choose the keychain login and press Add."),
                 t("In Keychain Access open Certificates, then double-click Dunree local CA and open the Trust section."),
                 t("Next to When using this certificate choose Always Trust. Close the window and enter your Mac password."),
                 t("Quit the browser completely (Command-Q), open Dunree again and press Check again below.")
             ];
             case "android": return [
-                t("Press Download certificate above. A file called dunree-local-ca.crt is saved in Downloads."),
-                t("Open Settings and search for CA certificate. It is under Security > Encryption & credentials > Install a certificate > CA certificate (on some phones: Security & privacy > More security & privacy)."),
+                t("Tap the download button above. A file called dunree-local-ca.crt is saved in Downloads."),
+                t("If Android asks you to set a screen lock first, do that. Android will not install a certificate without one."),
+                t("Open Settings and search for CA certificate. It is under Security > Encryption & credentials > Install a certificate > CA certificate (on some phones: Security & privacy > More security & privacy). On a Samsung phone: Security and privacy > More security settings > Install from device storage > CA certificate."),
                 t("Android warns that your data may be at risk. Tap Install anyway, then choose the file dunree-local-ca.crt."),
                 t("Close Brave or Chrome from the list of recent apps, open Dunree again and tap Check again below.")
             ];
             case "ios": return [
-                t("Open this page in Safari. Tap Download certificate above and tap Allow when asked to download a configuration profile."),
+                t("Open this page in Safari. Tap the download button above and tap Allow when asked to download a configuration profile."),
                 t("Open Settings. At the top tap Profile Downloaded, then Install (top right), enter your passcode and tap Install twice more, then Done."),
                 t("Open Settings > General > About > Certificate Trust Settings. Under Enable full trust for root certificates switch on Dunree local CA and tap Continue. Without this step the iPhone still does not trust it."),
                 t("Go back to Safari and open Dunree again. Tap Share, then Add to Home Screen.")
             ];
             default: return [
-                t("Press Download certificate above. A file called dunree-local-ca.pem is saved."),
-                t("Open the browser Settings > Privacy and security > Security > Manage certificates (Brave: the same place). In the window that opens choose the Authorities tab and press Import."),
-                t("Pick dunree-local-ca.pem, tick Trust this certificate for identifying websites and press OK."),
+                t("Press the download button above. A file called dunree-local-ca.pem is saved."),
+                t("Open the browser Settings > Privacy and security > Security > Manage certificates (Brave: the same place). In the window that opens choose the Authorities tab and press Import. Menu names differ a little between versions."),
+                t("Pick dunree-local-ca.pem, tick Trust this certificate for identifying websites and press OK. If your browser has no such window, use the terminal line below."),
                 t("Close every browser window, open Dunree again and press Check again below.")
             ];
         }
@@ -178,6 +180,31 @@
         var status = el("div", "zx-trust__status"); status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
         var body = el("div", "zx-trust__body");
         root.appendChild(status); root.appendChild(body);
+        var expert = el("details", "zx-trust__expert");
+        var built2 = false;
+        function buildExpert() {
+            if (built2 || !info) { return; }
+            built2 = true;
+            if (info.role === "follower" && info.caShared) { return; } // the main server owns the certificate
+            expert.appendChild(el("summary", "zx-trust__hint", t("For experts: replace the trust certificate")));
+            expert.appendChild(el("p", "zx-trust__hint", t("Do this only if the certificate may have been copied by someone else, or a server that had it was thrown away. It makes a new one and destroys the old key. Every device has to trust the new one again, with the steps above.")));
+            var rb = el("button", "zx-btn zx-btn--secondary zx-btn--sm", t("Replace the trust certificate")); rb.type = "button";
+            var msg = el("p", "zx-trust__hint"); msg.setAttribute("role", "status");
+            rb.addEventListener("click", function () {
+                var go = function () {
+                    $.cjax({ method: "POST", url: "/api/webui/ca/replace", success: function (d) {
+                        if (d && d.error) { msg.textContent = d.error; return; }
+                        msg.textContent = t("Done. Reloading...");
+                        setTimeout(function () { location.reload(); }, 1200);
+                    }, error: function () { msg.textContent = t("It did not work. Try again."); } });
+                };
+                if (window.ZxUI && ZxUI.confirm) {
+                    ZxUI.confirm({ title: t("Replace the trust certificate?"), message: t("Devices that trust the old one will stop trusting this server until you trust the new one."), confirmLabel: t("Replace"), danger: true }).then(function (r) { if (r) { go(); } });
+                } else if (window.confirm(t("Replace the trust certificate? Devices have to trust the new one again."))) { go(); }
+            });
+            expert.appendChild(rb); expert.appendChild(msg);
+        }
+        root.appendChild(expert);
         var plat = platform();
         var activeTab = plat;
 
@@ -194,7 +221,7 @@
             s1.appendChild(row);
             s1.appendChild(el("p", "zx-trust__hint", t("It is only the public part. It cannot be used to log in to anything.")));
             var fp = el("div", "zx-trust__fp");
-            fp.appendChild(el("span", "zx-trust__fp-label", t("Fingerprint (SHA-256). When the device asks you to confirm, it should match:")));
+            fp.appendChild(el("span", "zx-trust__fp-label", t("For experts: the fingerprint (SHA-256) of this certificate. Your device usually shows no fingerprint to compare (Windows shows a different, SHA-1 one), so there is nothing to match.")));
             var fpRow = el("div", "zx-trust__row");
             var fpv = el("code", "zx-trust__fp-value", info.caFingerprint || ""); fpv.setAttribute("data-fingerprint", "");
             var cp = el("button", "zx-btn zx-btn--ghost zx-btn--sm zx-trust__copy", t("Copy")); cp.type = "button";
@@ -220,17 +247,20 @@
                 var fmt = FORMAT[tb[0]];
                 if (fmt !== primaryFmt || tb[0] !== plat) {
                     var drow = el("div", "zx-trust__row");
-                    drow.appendChild(downloadButton(fmt, tf("Download for {0} ({1})", t(tb[1]), "." + fmt), false));
+                    drow.appendChild(downloadButton(fmt, tf("Download the {1} file for {0}", t(tb[1]), "." + fmt), false));
                     pn.appendChild(drow);
                 }
                 pn.appendChild(stepList(stepsFor(tb[0])));
                 if (tb[0] === "linux") {
                     var alt = el("p", "zx-trust__hint");
-                    alt.appendChild(document.createTextNode(t("In a terminal instead (certutil comes with libnss3-tools):") + " "));
+                    alt.appendChild(document.createTextNode(t("In a terminal instead (certutil comes with libnss3-tools). Newer Chrome and Brave keep their list in the first folder, older ones in the second; run the line for the folder that exists, and close the browser first:") + " "));
+                    alt.appendChild(code('certutil -d sql:$HOME/.local/share/pki/nssdb -A -t "C,," -n "Dunree local CA" -i dunree-local-ca.pem'));
+                    alt.appendChild(document.createTextNode(" "));
                     alt.appendChild(code('certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Dunree local CA" -i dunree-local-ca.pem'));
+                    alt.appendChild(document.createTextNode(" " + t("A browser installed as a Snap or Flatpak keeps its own list, so use the Manage certificates window there.")));
                     pn.appendChild(alt);
                 }
-                if (tb[0] === "ios") { pn.appendChild(el("p", "zx-trust__hint", t("On an iPhone only Safari can add Dunree to the Home Screen. Brave and Chrome on iPhone cannot."))); }
+                if (tb[0] === "ios") { pn.appendChild(el("p", "zx-trust__hint", t("Safari is the most reliable on an iPhone. Chrome and Brave can also add Dunree to the Home Screen (Share > Add to Home Screen) on iOS 16.4 and later."))); }
                 btns[tb[0]] = b; pans[tb[0]] = pn;
                 b.addEventListener("click", function () { select(tb[0], true); });
                 b.addEventListener("keydown", function (ev) {
@@ -296,7 +326,7 @@
             }
             if (lastCheckFailed) {
                 status.classList.add("is-warn");
-                status.appendChild(el("span", "zx-trust__fail", t("Not trusted yet. Close the browser completely, open Dunree again and press Check again. On an iPhone make sure full trust is switched on.")));
+                status.appendChild(el("span", "zx-trust__fail", t("Not trusted yet. Close the browser completely, open Dunree again and press Check again. On an iPhone make sure full trust is switched on. On Linux, see the Linux tab: your browser may keep its certificate list in another place.")));
             }
             var why2 = ZT.reasonLine();
             if (why2) { status.appendChild(el("p", "zx-trust__reason", why2)); }
@@ -310,6 +340,7 @@
             root.hidden = !show;
             if (!show) { return; }
             if (!built || !body.firstChild) { buildBody(); built = true; }
+            buildExpert();
             body.hidden = trusted; // after a green check the long instructions are done
             buildStatus();
         }

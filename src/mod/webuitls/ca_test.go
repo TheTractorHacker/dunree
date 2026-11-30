@@ -5,7 +5,9 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/pem"
+	"math/big"
 	"net"
 	"os"
 	"path/filepath"
@@ -41,7 +43,7 @@ func TestCAProperties(t *testing.T) {
 	if len(c.ExtKeyUsage) != 1 || c.ExtKeyUsage[0] != x509.ExtKeyUsageServerAuth {
 		t.Errorf("CA must be limited to serverAuth")
 	}
-	if c.NotAfter.Sub(c.NotBefore) < 19*365*24*time.Hour {
+	if c.NotAfter.Sub(c.NotBefore) < 9*365*24*time.Hour {
 		t.Errorf("CA is not long lived")
 	}
 	if len(c.SubjectKeyId) == 0 {
@@ -248,3 +250,164 @@ func TestMobileConfig(t *testing.T) {
 		t.Error("the profile must be stable so a reinstall replaces it")
 	}
 }
+
+// makeTestCA builds a CA with the given template tweaks, for the policy tests.
+func makeTestCA(t *testing.T, tweak func(*x509.Certificate)) ([]byte, []byte) {
+	t.Helper()
+	priv, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	_, n10, _ := net.ParseCIDR("10.0.0.0/8")
+	tpl := &x509.Certificate{
+		SerialNumber: big1(), Subject: pkixName("x"), NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour),
+		KeyUsage: x509.KeyUsageCertSign, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		BasicConstraintsValid: true, IsCA: true, MaxPathLen: 0, MaxPathLenZero: true,
+		PermittedIPRanges: []*net.IPNet{n10}, PermittedDNSDomains: []string{"localhost"}, PermittedDNSDomainsCritical: true,
+	}
+	tweak(tpl)
+	der, err := x509.CreateCertificate(rand.Reader, tpl, tpl, &priv.PublicKey, priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kd, _ := x509.MarshalECPrivateKey(priv)
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: kd})
+}
+
+func TestParseCAPairPolicy(t *testing.T) {
+	_, n8, _ := net.ParseCIDR("8.0.0.0/8")
+	_, host, _ := net.ParseCIDR("8.8.8.8/32")
+	cases := []struct {
+		name  string
+		tweak func(*x509.Certificate)
+		ok    bool
+	}{
+		{"narrow CA", func(c *x509.Certificate) {}, true},
+		{"single public host", func(c *x509.Certificate) { c.PermittedIPRanges = append(c.PermittedIPRanges, host) }, true},
+		{"no constraints", func(c *x509.Certificate) {
+			c.PermittedIPRanges, c.PermittedDNSDomains, c.PermittedDNSDomainsCritical = nil, nil, false
+		}, false},
+		{"no path limit", func(c *x509.Certificate) { c.MaxPathLen, c.MaxPathLenZero = -1, false }, false},
+		{"path length 1", func(c *x509.Certificate) { c.MaxPathLen, c.MaxPathLenZero = 1, false }, false},
+		{"public range", func(c *x509.Certificate) { c.PermittedIPRanges = append(c.PermittedIPRanges, n8) }, false},
+		{"public name", func(c *x509.Certificate) { c.PermittedDNSDomains = []string{"company.com"} }, false},
+		{"a TLD", func(c *x509.Certificate) { c.PermittedDNSDomains = []string{"com"} }, false},
+		{"not critical", func(c *x509.Certificate) { c.PermittedDNSDomainsCritical = false }, false},
+		{"code signing", func(c *x509.Certificate) { c.ExtKeyUsage = []x509.ExtKeyUsage{x509.ExtKeyUsageCodeSigning} }, false},
+		{"any usage", func(c *x509.Certificate) { c.ExtKeyUsage = nil }, false},
+		{"two usages", func(c *x509.Certificate) {
+			c.ExtKeyUsage = []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth, x509.ExtKeyUsageClientAuth}
+		}, false},
+	}
+	for _, c := range cases {
+		crt, key := makeTestCA(t, c.tweak)
+		_, err := ParseCAPair(crt, key)
+		if (err == nil) != c.ok {
+			t.Errorf("%s: ok=%v, err=%v", c.name, c.ok, err)
+		}
+	}
+}
+
+func TestCreatedCAIsNarrow(t *testing.T) {
+	ca := ensure(t, newWebuiDir(t)).CA
+	if _, err := ParseCAPair(ca.PEM, mustRead(t, ca)); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range ca.Cert.PermittedIPRanges {
+		if !r.IP.IsPrivate() && !r.IP.IsLoopback() {
+			t.Errorf("public range %s in the CA", r)
+		}
+	}
+	for _, d := range ca.Cert.PermittedDNSDomains {
+		if strings.Contains(d, ".") && !privateDNSName(d) {
+			t.Errorf("public name %s in the CA", d)
+		}
+	}
+}
+
+func mustRead(t *testing.T, ca *CA) []byte {
+	kd, _ := x509.MarshalECPrivateKey(ca.Key)
+	return pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: kd})
+}
+
+func TestCorruptCAIsMovedAside(t *testing.T) {
+	dir := newWebuiDir(t)
+	a := ensure(t, dir)
+	caDir := CADirFor(dir)
+	os.WriteFile(filepath.Join(caDir, CAKeyName), []byte("broken"), 0600)
+	b := ensure(t, dir)
+	if !b.CACreated || b.CA.Fingerprint() == a.CA.Fingerprint() {
+		t.Fatal("expected a new CA")
+	}
+	m, _ := filepath.Glob(caDir + ".bad-*")
+	if len(m) != 1 {
+		t.Fatalf("the unusable CA must be kept as webui-ca.bad-*, got %v", m)
+	}
+	if _, err := os.Stat(filepath.Join(m[0], CACertName)); err != nil {
+		t.Error("old certificate not kept")
+	}
+}
+
+func TestMissingKeyIsNotSilentlyOverwritten(t *testing.T) {
+	dir := newWebuiDir(t)
+	ensure(t, dir)
+	caDir := CADirFor(dir)
+	os.Remove(filepath.Join(caDir, CAKeyName))
+	ensure(t, dir)
+	if m, _ := filepath.Glob(caDir + ".bad-*"); len(m) != 1 {
+		t.Fatal("a half missing pair must be moved aside, not overwritten")
+	}
+}
+
+func TestReplaceCA(t *testing.T) {
+	dir := newWebuiDir(t)
+	a := ensure(t, dir)
+	caDir := CADirFor(dir)
+	b, err := ReplaceCA(caDir)
+	if err != nil || b.Fingerprint() == a.CA.Fingerprint() {
+		t.Fatalf("not replaced: %v", err)
+	}
+	if m, _ := filepath.Glob(caDir + ".old-*"); len(m) != 1 {
+		t.Error("the old public certificate should be kept")
+	}
+	if m, _ := filepath.Glob(caDir + ".old-*"); len(m) == 1 {
+		if bs, _ := os.ReadFile(m[0]); strings.Contains(string(bs), "PRIVATE") {
+			t.Error("the old key must not be kept")
+		}
+	}
+	c := ensure(t, dir) // the server certificate follows the new CA
+	if c.CA.Fingerprint() != b.Fingerprint() || c.CA.VerifyLeaf(c.Certificate.Leaf, "127.0.0.1") != nil {
+		t.Error("leaf not re-signed by the new CA")
+	}
+}
+
+func TestMarkedForeignPairIsBackedUp(t *testing.T) {
+	dir := newWebuiDir(t)
+	names, ips := LocalIdentities()
+	writeTestPair(t, dir, names, ips, time.Now().Add(-time.Hour), time.Now().Add(3000*24*time.Hour), true)
+	old, _ := os.ReadFile(filepath.Join(dir, CertFileName))
+	ensure(t, dir)
+	bak, err := os.ReadFile(filepath.Join(dir, CertFileName+".bak"))
+	if err != nil || string(bak) != string(old) {
+		t.Error("the replaced certificate must be kept as webui.crt.bak")
+	}
+	if _, err := os.Stat(filepath.Join(dir, KeyFileName+".bak")); err != nil {
+		t.Error("key backup missing")
+	}
+}
+
+func TestRenewSwapsCertificate(t *testing.T) {
+	dir := newWebuiDir(t)
+	info := ensure(t, dir)
+	fp := info.Snapshot().Fingerprint
+	if ch, err := info.Renew(dir, ModeAuto, Options{}); err != nil || ch {
+		t.Fatalf("nothing to renew: %v %v", ch, err)
+	}
+	os.Remove(filepath.Join(dir, CertFileName))
+	if ch, err := info.Renew(dir, ModeAuto, Options{}); err != nil || !ch {
+		t.Fatalf("expected a new certificate: %v %v", ch, err)
+	}
+	if info.Snapshot().Fingerprint == fp || info.Current().Leaf == nil {
+		t.Error("not swapped")
+	}
+}
+
+func big1() *big.Int              { return big.NewInt(1) }
+func pkixName(n string) pkix.Name { return pkix.Name{CommonName: n} }

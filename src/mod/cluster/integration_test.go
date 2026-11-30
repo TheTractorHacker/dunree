@@ -58,6 +58,7 @@ func newPair(t *testing.T, syncCerts bool) *pair {
 
 	p.follower, err = NewManager(Options{
 		ConfDir: p.fDir, NodeID: "follower-1", NodeName: "fol", Version: "1.0", Now: p.fClock.Now,
+		WebUITLSAuto: func() bool { return true },
 		Reload: func() error {
 			p.reloads.Add(1)
 			if p.failReload.Load() {

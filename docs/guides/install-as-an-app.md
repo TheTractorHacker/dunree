@@ -13,7 +13,7 @@ You need the Dunree page to run on HTTPS with `-webui_tls auto` (the default of 
 
 You do this once per device. Later renewals of the server certificate, a second server and the floating IP all keep working, because the device trusts the small "Dunree local CA" that signs them, not one single certificate.
 
-The card shows a **fingerprint**. When a device asks you to confirm the certificate, the fingerprint it shows should be the same. The card only appears when this device does not trust the server yet; on a device that already trusts it you see nothing.
+The card shows a **fingerprint** for experts. Most devices show nothing to compare it with (Windows shows a different, SHA-1 value), so you do not need it. The card only appears when this device does not trust the server yet; on a device that already trusts it you see nothing.
 
 ## What you download
 
@@ -38,12 +38,12 @@ The download needs a login, like the rest of the admin page (`/api/webui/ca?form
 3. Open **Settings > General > About > Certificate Trust Settings**. Under **Enable full trust for root certificates** switch on **Dunree local CA** and tap **Continue**. Installing the profile is not enough; without this switch the iPhone still does not trust it.
 4. Go back to Safari, open Dunree and tap **Share > Add to Home Screen**.
 
-On an iPhone only Safari can add a page to the Home Screen. Brave and Chrome on iPhone cannot.
+Safari is the most reliable on an iPhone. Chrome and Brave can also add a page to the Home Screen (**Share > Add to Home Screen**) on iOS 16.4 and later.
 
 ### Android (Brave or Chrome)
 
 1. Press **Download certificate**. `dunree-local-ca.crt` is saved in Downloads.
-2. Open **Settings** and search for *CA certificate*. The path is **Security > Encryption & credentials > Install a certificate > CA certificate** (on some phones **Security & privacy > More security & privacy**).
+2. If Android asks you to set a screen lock first, do that. Open **Settings** and search for *CA certificate*. The path is **Security > Encryption & credentials > Install a certificate > CA certificate** (on some phones **Security & privacy > More security & privacy**; on a Samsung phone **Security and privacy > More security settings > Install from device storage > CA certificate**).
 3. Android warns that your data may be at risk. That is the standard text for any certificate; the certificate can only vouch for private addresses (see below). Tap **Install anyway** and choose `dunree-local-ca.crt`.
 4. Close Brave or Chrome from the list of recent apps, open Dunree again and tap **Check again**. Then use the browser menu **Install app**.
 
@@ -52,9 +52,10 @@ On an iPhone only Safari can add a page to the Home Screen. Brave and Chrome on 
 1. Press **Download certificate** (`dunree-local-ca.cer`).
 2. Double-click the file, **Open**, then **Install Certificate**.
 3. Choose **Current User**, **Next**.
-4. Choose **Place all certificates in the following store**, **Browse**, **Trusted Root Certification Authorities**, **OK**, **Next**, **Finish**.
-5. Windows asks a security question about *Dunree local CA*. Press **Yes**.
-6. Close every browser window, open Dunree again and press **Check again**.
+4. Choose **Place all certificates in the following store** and press **Browse**.
+5. Pick **Trusted Root Certification Authorities**, **OK**, **Next**, **Finish**.
+6. Windows asks a security question about *Dunree local CA*. Press **Yes**.
+7. Close every browser window, open Dunree again and press **Check again**.
 
 ### Mac (Safari, Chrome, Brave)
 
@@ -70,7 +71,7 @@ On an iPhone only Safari can add a page to the Home Screen. Brave and Chrome on 
 3. Pick `dunree-local-ca.pem`, tick **Trust this certificate for identifying websites** and press **OK**.
 4. Close every browser window, open Dunree again and press **Check again**.
 
-In a terminal instead: `certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Dunree local CA" -i dunree-local-ca.pem` (certutil comes with the package `libnss3-tools`).
+Menu names differ a little between versions. In a terminal instead (close the browser first; new Chrome and Brave use `$HOME/.local/share/pki/nssdb`, older ones `$HOME/.pki/nssdb`; a Snap or Flatpak browser keeps its own list, so use its Manage certificates window): `certutil -d sql:$HOME/.local/share/pki/nssdb -A -t "C,," -n "Dunree local CA" -i dunree-local-ca.pem` or `certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Dunree local CA" -i dunree-local-ca.pem` (certutil comes with the package `libnss3-tools`).
 
 Firefox on a computer cannot install web apps at all, whatever the certificate. Use Brave, Chrome or Edge.
 

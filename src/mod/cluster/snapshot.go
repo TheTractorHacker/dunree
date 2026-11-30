@@ -219,8 +219,14 @@ func collectRoots(confDir string, roots []string) (*Payload, error) {
 	return p, nil
 }
 
-// addWebUICA adds the Dunree local CA (certificate and key) of the admin page to a payload, when this server has one.
-func addWebUICA(confDir string, p *Payload) error {
+// addWebUICA adds the Dunree local CA (certificate and key) of the admin page to a payload, when this server has one
+// and share is on. With share off the root is still declared, without files: a follower that got the shared CA earlier
+// drops it (and makes its own); a follower that never had one keeps its own (see applySnapshot).
+func addWebUICA(confDir string, p *Payload, share bool) error {
+	if !share {
+		p.Roots = append(p.Roots, webUICARoot)
+		return nil
+	}
 	dir := filepath.Join(confDir, webUICARoot)
 	crt, err1 := os.ReadFile(filepath.Join(dir, webuitls.CACertName))
 	key, err2 := os.ReadFile(filepath.Join(dir, webuitls.CAKeyName))
@@ -228,7 +234,7 @@ func addWebUICA(confDir string, p *Payload) error {
 		return nil //no CA on this server (custom certificate or plain HTTP): nothing to share
 	}
 	if _, err := webuitls.ParseCAPair(crt, key); err != nil {
-		return nil //an unusable CA is not shared (the server makes a new one at its next start)
+		return nil //an unusable or too wide CA is not shared (the server makes a new one at its next start)
 	}
 	p.Files = append(p.Files,
 		FileEntry{Path: webUICARoot + "/" + webuitls.CACertName, Mode: 0o644, Data: crt},

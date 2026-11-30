@@ -1,12 +1,20 @@
 package cluster
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/TheTractorHacker/dunree/mod/webuitls"
 )
@@ -23,7 +31,7 @@ func TestWebUICASharedInSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := addWebUICA(primary, p); err != nil {
+	if err := addWebUICA(primary, p, true); err != nil {
 		t.Fatal(err)
 	}
 	if err := ValidatePayload(p); err != nil {
@@ -65,7 +73,7 @@ func TestWebUICAPayloadRejectsBadPairs(t *testing.T) {
 	webuitls.EnsureCert(filepath.Join(other, "webui"), webuitls.ModeAuto)
 
 	p, _ := CollectFiles(primary, true)
-	addWebUICA(primary, p)
+	addWebUICA(primary, p, true)
 	otherKey, _ := os.ReadFile(filepath.Join(other, "webui-ca", "ca.key"))
 	for i := range p.Files {
 		if p.Files[i].Path == "webui-ca/ca.key" {
@@ -78,7 +86,7 @@ func TestWebUICAPayloadRejectsBadPairs(t *testing.T) {
 	}
 	// extra file names in the CA root are not allowed
 	p2, _ := CollectFiles(primary, true)
-	addWebUICA(primary, p2)
+	addWebUICA(primary, p2, true)
 	p2.Files = append(p2.Files, FileEntry{Path: "webui-ca/evil.sh", Data: []byte("x")})
 	p2.ContentHash = HashFiles(p2.Files)
 	if err := ValidatePayload(p2); err == nil {
@@ -90,7 +98,7 @@ func TestWebUICANothingToShare(t *testing.T) {
 	dir := t.TempDir() // custom certificate or plain HTTP: no CA folder
 	p, _ := CollectFiles(dir, true)
 	n := len(p.Roots)
-	if err := addWebUICA(dir, p); err != nil || len(p.Roots) != n {
+	if err := addWebUICA(dir, p, true); err != nil || len(p.Roots) != n {
 		t.Fatal("no CA: the snapshot must not change")
 	}
 }
@@ -163,5 +171,125 @@ func TestPinnedClientAcceptsCAPin(t *testing.T) {
 	other, _ := webuitls.EnsureCert(filepath.Join(t.TempDir(), "webui"), webuitls.ModeAuto)
 	if err := get(hexOf(other.CA.Fingerprint())); err == nil {
 		t.Fatal("the pin of another CA was accepted")
+	}
+}
+
+// A follower that does not say it understands the CA (an older version, or -webui_tls off) never gets the CA key.
+func TestWebUICANotSentToFollowerWithoutSupport(t *testing.T) {
+	p := newPair(t, false)
+	for _, d := range []string{p.pDir, p.fDir} {
+		os.RemoveAll(filepath.Join(d, "webui"))
+		if _, err := webuitls.EnsureCert(filepath.Join(d, "webui"), webuitls.ModeAuto); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fBefore, _ := os.ReadFile(filepath.Join(p.fDir, "webui-ca", "ca.crt"))
+	p.follower.opt.WebUITLSAuto = nil
+	if err := p.sync(t); err != nil {
+		t.Fatal(err)
+	}
+	fAfter, _ := os.ReadFile(filepath.Join(p.fDir, "webui-ca", "ca.crt"))
+	if string(fAfter) != string(fBefore) {
+		t.Fatal("a follower without support must keep its own CA and never receive the key")
+	}
+	raw, _, payload, err := p.primary.primary.currentFor(false, false)
+	if err != nil || strings.Contains(string(raw), "ca.key") {
+		t.Fatal("the plain snapshot is built without the CA")
+	}
+	for _, r := range payload.Roots {
+		if r == "webui-ca" {
+			t.Fatal("the root must not be declared for such a follower")
+		}
+	}
+}
+
+// The primary switches to keep-own: a follower that got the shared CA drops it, one that never had it keeps its own.
+func TestWebUICAKeepOwnDropsSharedCA(t *testing.T) {
+	p := newPair(t, false)
+	for _, d := range []string{p.pDir, p.fDir} {
+		os.RemoveAll(filepath.Join(d, "webui"))
+		if _, err := webuitls.EnsureCert(filepath.Join(d, "webui"), webuitls.ModeAuto); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := p.sync(t); err != nil {
+		t.Fatal(err)
+	}
+	pCrt, _ := os.ReadFile(filepath.Join(p.pDir, "webui-ca", "ca.crt"))
+	if got, _ := os.ReadFile(filepath.Join(p.fDir, "webui-ca", "ca.crt")); string(got) != string(pCrt) {
+		t.Fatal("shared CA not taken")
+	}
+	own := true
+	if err := p.primary.Update(ConfigUpdate{OwnWebUICA: &own}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.sync(t); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(p.fDir, "webui-ca", "ca.key")); err == nil {
+		t.Fatal("the shared CA key must be removed from the follower when sharing is turned off")
+	}
+}
+
+// A primary that sends a world readable key still gets 0600 / 0700 on the follower.
+func TestWebUICAFollowerPermissions(t *testing.T) {
+	primary := t.TempDir()
+	webuitls.EnsureCert(filepath.Join(primary, "webui"), webuitls.ModeAuto)
+	p, _ := CollectFiles(primary, true)
+	addWebUICA(primary, p, true)
+	for i := range p.Files {
+		if strings.HasPrefix(p.Files[i].Path, "webui-ca/") {
+			p.Files[i].Mode = 0o666
+		}
+	}
+	follower := t.TempDir()
+	if _, err := (&Applier{ConfDir: follower}).ApplyPayload(p, "t1"); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := os.Stat(filepath.Join(follower, "webui-ca")); st.Mode().Perm() != 0o700 {
+		t.Fatalf("folder %v", st.Mode())
+	}
+	if st, _ := os.Stat(filepath.Join(follower, "webui-ca", "ca.key")); st.Mode().Perm() != 0o600 {
+		t.Fatalf("key %v", st.Mode())
+	}
+}
+
+// A CA that is not name constrained is never installed from a snapshot.
+func TestWebUICAWideCARejectedInSnapshot(t *testing.T) {
+	priv, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	tpl := &x509.Certificate{SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "evil"}, NotBefore: time.Now().Add(-time.Hour),
+		NotAfter: time.Now().Add(time.Hour), KeyUsage: x509.KeyUsageCertSign, BasicConstraintsValid: true, IsCA: true}
+	der, _ := x509.CreateCertificate(rand.Reader, tpl, tpl, &priv.PublicKey, priv)
+	kd, _ := x509.MarshalECPrivateKey(priv)
+	p := &Payload{Roots: []string{"webui-ca"}, Files: []FileEntry{
+		{Path: "webui-ca/ca.crt", Data: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})},
+		{Path: "webui-ca/ca.key", Data: pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: kd})}}}
+	p.ContentHash = HashFiles(p.Files)
+	if err := ValidatePayload(p); err == nil {
+		t.Fatal("an unconstrained CA must be rejected")
+	}
+}
+
+// Upgrade: a follower pinned to the old self-signed leaf cannot match the new leaf. It must say what to do, and a
+// follower pinned to the CA keeps working.
+func TestPinnedToOldLeafAfterUpgrade(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "webui")
+	old, _ := webuitls.EnsureCert(dir, webuitls.ModeAuto)
+	oldPin := strings.ToLower(strings.ReplaceAll(old.Fingerprint, ":", ""))
+	os.Remove(filepath.Join(dir, "webui.crt")) // the new version re-signs the leaf
+	ci, err := webuitls.EnsureCert(dir, webuitls.ModeAuto)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	srv.TLS = webuitls.ServerTLSConfig(ci)
+	srv.StartTLS()
+	defer srv.Close()
+	_, err = newPinnedClient(oldPin).Get(srv.URL)
+	if err == nil || !strings.Contains(err.Error(), "link it again") {
+		t.Fatalf("expected a plain instruction, got %v", err)
+	}
+	if _, err := newPinnedClient(strings.ToLower(strings.ReplaceAll(ci.CA.Fingerprint(), ":", ""))).Get(srv.URL); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -221,11 +221,12 @@ func main() {
 	//Prepare web UI TLS (if enabled) before modules start, as plugins need the loopback port
 	var webUICert *webuitls.CertInfo
 	if webUITLSEnabled() {
-		webUICert, err = webuitls.EnsureCertOpts(filepath.Join(*path_conf, "webui"), *webUITLSMode, webuitls.Options{ExtraIPs: floatingIPForCert(*path_conf)})
+		webUICert, err = webuitls.EnsureCertOpts(filepath.Join(*path_conf, "webui"), *webUITLSMode, webUICertOptions())
 		if err != nil {
 			log.Fatal("Unable to prepare web UI TLS certificate: ", err)
 		}
 		webUICertInfo = webUICert
+		startWebUICertRenewal()
 		fleetTLSCert = webUICert //the Fleet node listener (-fleet_port) uses the same certificate
 		webUILoopbackListener, err = net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {

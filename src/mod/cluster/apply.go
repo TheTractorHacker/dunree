@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/TheTractorHacker/dunree/mod/webuitls"
 )
 
 // StateDirName is the node-local working folder inside the conf folder. It
@@ -91,11 +93,22 @@ func (ap *Applier) ApplyPayload(p *Payload, tag string) (*Applied, error) {
 
 	for _, f := range p.Files {
 		dst := filepath.Join(staging, filepath.FromSlash(f.Path))
-		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		dmode := os.FileMode(0o755)
+		if strings.HasPrefix(f.Path, webUICARoot+"/") {
+			dmode = 0o700
+		}
+		if err := os.MkdirAll(filepath.Dir(dst), dmode); err != nil {
 			return nil, err
 		}
 		// never create executable files from a snapshot
 		perm := os.FileMode(f.Mode&0o666) | 0o600
+		if strings.HasPrefix(f.Path, webUICARoot+"/") {
+			//the CA key is private whatever the sender says; the certificate may be read
+			perm = 0o600
+			if strings.HasSuffix(f.Path, "/"+webuitls.CACertName) {
+				perm = 0o644
+			}
+		}
 		if err := os.WriteFile(dst, f.Data, perm); err != nil {
 			return nil, err
 		}
@@ -130,6 +143,9 @@ func (ap *Applier) ApplyPayload(p *Payload, tag string) (*Applied, error) {
 				return nil, fmt.Errorf("install of %s failed: %w", root, err)
 			}
 			applied.ops[idx].installed = true
+			if root == webUICARoot {
+				os.Chmod(op.dst, 0o700) //MkdirAll is subject to the umask and the staging folder came from the snapshot
+			}
 		}
 	}
 	pruneBackups(stateDir)

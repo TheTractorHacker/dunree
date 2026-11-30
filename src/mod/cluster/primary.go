@@ -69,7 +69,10 @@ func newPrimaryState(m *Manager) *primaryState {
 	}
 }
 
-func (p *primaryState) stateFile() string {
+func (p *primaryState) stateFile(withCA bool) string {
+	if !withCA {
+		return filepath.Join(p.m.opt.ConfDir, StateDirName, "primary-noca.json")
+	}
 	return filepath.Join(p.m.opt.ConfDir, StateDirName, "primary.json")
 }
 
@@ -78,6 +81,12 @@ func (p *primaryState) stateFile() string {
 // milliseconds), so it stays monotonic even if state is lost and the node is
 // rebuilt later.
 func (p *primaryState) current(includeCerts bool) ([]byte, int64, *Payload, error) {
+	return p.currentFor(includeCerts, true)
+}
+
+// currentFor is current for one kind of follower. withCA is false for a follower that did not say it understands the
+// shared Dunree local CA (an older version, or one whose admin page is not on -webui_tls auto): it never sees the CA key.
+func (p *primaryState) currentFor(includeCerts, withCA bool) ([]byte, int64, *Payload, error) {
 	payload, err := CollectFiles(p.m.opt.ConfDir, includeCerts)
 	if err != nil {
 		return nil, 0, nil, err
@@ -87,14 +96,14 @@ func (p *primaryState) current(includeCerts bool) ([]byte, int64, *Payload, erro
 			return nil, 0, nil, err
 		}
 	}
-	if !p.m.Config().OwnWebUICA {
-		if err := addWebUICA(p.m.opt.ConfDir, payload); err != nil {
+	if withCA {
+		if err := addWebUICA(p.m.opt.ConfDir, payload, !p.m.Config().OwnWebUICA); err != nil {
 			return nil, 0, nil, err
 		}
 	}
 	p.mu.Lock()
 	var st primaryFile
-	if b, err := os.ReadFile(p.stateFile()); err == nil {
+	if b, err := os.ReadFile(p.stateFile(withCA)); err == nil {
 		json.Unmarshal(b, &st)
 	}
 	hash := payload.ContentHash
@@ -110,9 +119,9 @@ func (p *primaryState) current(includeCerts bool) ([]byte, int64, *Payload, erro
 			nv = st.Version + 1
 		}
 		st = primaryFile{Version: nv, Hash: hash}
-		os.MkdirAll(filepath.Dir(p.stateFile()), 0o700)
+		os.MkdirAll(filepath.Dir(p.stateFile(withCA)), 0o700)
 		if b, err := json.Marshal(st); err == nil {
-			os.WriteFile(p.stateFile(), b, 0o600)
+			os.WriteFile(p.stateFile(withCA), b, 0o600)
 		}
 	}
 	p.mu.Unlock()
@@ -180,7 +189,7 @@ func (p *primaryState) handleSnapshot(w http.ResponseWriter, r *http.Request) {
 	}
 	p.touch(node, r)
 	cfg := p.m.Config()
-	raw, version, _, err := p.current(cfg.SyncCerts)
+	raw, version, _, err := p.currentFor(cfg.SyncCerts, r.URL.Query().Get("ca") == "1")
 	if err != nil {
 		p.m.opt.Logf("[cluster] snapshot build failed: %v", err)
 		http.Error(w, "snapshot unavailable", http.StatusInternalServerError)
