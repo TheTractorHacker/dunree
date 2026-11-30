@@ -62,6 +62,7 @@ func initCluster() {
 		Actor:           fleetActor,
 		Stats:           fleetNodeStats,
 		HubFingerprint:  func() string { return webUIFingerprint },
+		PinFingerprint:  hubPinFingerprint,
 		AdminPort:       func() string { return *webUIPort },
 		FleetPort:       func() string { return *fleetPort },
 		VIP: cluster.VIPOptions{
@@ -239,4 +240,13 @@ func vipListenerFacts() vip.ListenerFacts {
 		}
 	}
 	return f
+}
+
+// hubPinFingerprint is the fingerprint the floating IP scripts give to the backup server to pin the main server's page: the
+// Dunree local CA's (it stays the same when the server certificate is renewed or the floating IP is added). "" without a CA.
+func hubPinFingerprint() string {
+	if webUICertInfo != nil && webUICertInfo.CA != nil {
+		return webUICertInfo.CA.Fingerprint()
+	}
+	return ""
 }

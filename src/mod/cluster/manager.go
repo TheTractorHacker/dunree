@@ -38,6 +38,7 @@ type Config struct {
 	PrimaryFingerprint  string   `json:"primaryFingerprint,omitempty"` //optional SHA-256 pin of the primary admin TLS leaf certificate
 	SyncIntervalSeconds int      `json:"syncIntervalSeconds,omitempty"`
 	SyncCerts           bool     `json:"syncCerts,omitempty"`
+	OwnWebUICA          bool     `json:"ownWebUICA,omitempty"`        //primary: do NOT share the admin page's local CA with the followers (each server then has its own CA and a device trusts each server separately)
 	SyncSettings        bool     `json:"syncSettings,omitempty"`      //primary: also offer the database-stored settings (listener, SSO providers, ZorxAuth users)
 	KeepLocalListener   bool     `json:"keepLocalListener,omitempty"` //follower: keep this node's own listening ports when settings are synced
 	SharedSSOSessions   bool     `json:"sharedSsoSessions,omitempty"` //any role, off by default: SSO portal (ZorxAuth) sessions become signed tokens every node with the same secret accepts (needs a restart)
@@ -79,6 +80,9 @@ type Options struct {
 	// HubFingerprint returns the SHA-256 fingerprint of this node's own admin
 	// TLS certificate ("" when the admin port is plain http). Optional.
 	HubFingerprint func() string
+	// PinFingerprint, when set and not empty, is the fingerprint the floating IP scripts pin instead of HubFingerprint (the
+	// Dunree local CA's: it survives a renewal of the server certificate). The pinned client accepts either.
+	PinFingerprint func() string
 	// AdminPort returns the port of the admin page ("8000" or ":8000"), for the address in the backup script. Optional.
 	AdminPort func() string
 	// FleetPort returns the -fleet_port listener ("" when off), so a follower saved with it can be warned. Optional.
@@ -275,6 +279,7 @@ type ConfigUpdate struct {
 	SyncIntervalSeconds *int
 	SyncCerts           *bool
 	SyncSettings        *bool
+	OwnWebUICA          *bool
 	KeepLocalListener   *bool
 	SharedSSOSessions   *bool
 	HealthDisabled      *bool
@@ -336,6 +341,9 @@ func (m *Manager) Update(u ConfigUpdate) error {
 	}
 	if u.SyncCerts != nil {
 		next.SyncCerts = *u.SyncCerts
+	}
+	if u.OwnWebUICA != nil {
+		next.OwnWebUICA = *u.OwnWebUICA
 	}
 	if u.SyncSettings != nil {
 		next.SyncSettings = *u.SyncSettings

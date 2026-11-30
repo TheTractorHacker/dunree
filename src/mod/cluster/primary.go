@@ -87,6 +87,11 @@ func (p *primaryState) current(includeCerts bool) ([]byte, int64, *Payload, erro
 			return nil, 0, nil, err
 		}
 	}
+	if !p.m.Config().OwnWebUICA {
+		if err := addWebUICA(p.m.opt.ConfDir, payload); err != nil {
+			return nil, 0, nil, err
+		}
+	}
 	p.mu.Lock()
 	var st primaryFile
 	if b, err := os.ReadFile(p.stateFile()); err == nil {

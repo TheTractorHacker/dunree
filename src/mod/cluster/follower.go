@@ -175,10 +175,23 @@ func newPinnedClient(pin string) *http.Client {
 				return errors.New("no certificate presented")
 			}
 			sum := sha256.Sum256(raw[0])
-			if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(pin)) != 1 {
-				return errors.New("primary certificate does not match the pinned fingerprint")
+			if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(pin)) == 1 {
+				return nil
 			}
-			return nil
+			// the pin can also be the fingerprint of the Dunree local CA (it stays the same when the server certificate is
+			// renewed): then the CA must be in the chain and must really have signed the server certificate
+			if leaf, err := x509.ParseCertificate(raw[0]); err == nil {
+				for _, r := range raw[1:] {
+					s := sha256.Sum256(r)
+					if subtle.ConstantTimeCompare([]byte(hex.EncodeToString(s[:])), []byte(pin)) != 1 {
+						continue
+					}
+					if ca, err := x509.ParseCertificate(r); err == nil && ca.IsCA && leaf.CheckSignatureFrom(ca) == nil {
+						return nil
+					}
+				}
+			}
+			return errors.New("primary certificate does not match the pinned fingerprint")
 		}
 	}
 	return &http.Client{

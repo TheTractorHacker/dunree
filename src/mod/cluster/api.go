@@ -33,6 +33,7 @@ func (m *Manager) HandleStatus(w http.ResponseWriter, r *http.Request) {
 		"primaryFingerprint": cfg.PrimaryFingerprint,
 		"syncInterval":       cfg.SyncIntervalSeconds,
 		"syncCerts":          cfg.SyncCerts,
+		"ownWebUICA":         cfg.OwnWebUICA,
 		"syncSettings":       cfg.SyncSettings,
 		"syncSettingsAvail":  m.opt.ExportSettings != nil,
 		"keepLocalListener":  cfg.KeepLocalListener,
@@ -122,6 +123,10 @@ func (m *Manager) HandleConfig(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		u.SyncCerts = &b
+	}
+	if v, ok := has("ownWebUICA"); ok {
+		b := v == "true"
+		u.OwnWebUICA = &b
 	}
 	if v, ok := has("syncSettings"); ok {
 		b := v == "true"

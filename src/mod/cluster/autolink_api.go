@@ -82,6 +82,12 @@ func (m *Manager) vipLinkOpts(s *vip.Shared, l *vip.Local, env *vip.Env, info *V
 			if m.opt.HubFingerprint != nil {
 				//the admin certificate's fingerprint is shown as AB:CD:...; the script and the pin use 64 plain lower case hex characters
 				fp = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(m.opt.HubFingerprint()), ":", ""))
+				//with the Dunree local CA the pin is the CA's: it stays the same when the server certificate is renewed
+				if m.opt.PinFingerprint != nil {
+					if pin := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(m.opt.PinFingerprint()), ":", "")); pin != "" {
+						fp = pin
+					}
+				}
 			}
 			if fp == "" {
 				info.Reason = "The Dunree page of the main server is not on https, so the backup server cannot check who it talks to. Start Dunree with -webui_tls, or link the servers by hand under Settings."

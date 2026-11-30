@@ -472,7 +472,7 @@ func (m *Manager) joinExchange(ctx context.Context, base, fp, code string) (stri
 // ---- backup of the follower's own settings, before the first sync ----
 
 func (m *Manager) linkRoots() []string {
-	return append(managedRoots(true, true), haRoot)
+	return append(managedRoots(true, true), haRoot, webUICARoot)
 }
 
 // backupBeforeJoin saves everything a sync could replace (and cluster.json)

@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/TheTractorHacker/dunree/mod/cluster/vip"
+	"github.com/TheTractorHacker/dunree/mod/webuitls"
 	"io"
 	"io/fs"
 	"os"
@@ -63,6 +64,11 @@ var baseRoots = []string{
 }
 
 const certRoot = "certs"
+
+// webUICARoot is the folder with the Dunree local CA of the admin page (ca.crt, ca.key; see mod/webuitls/ca.go).
+// The primary adds it to the snapshot (unless "keep this server's own CA" is on) so that one trust on a phone or
+// computer covers every server of the cluster. It is not part of ManagedRoots (it is added like the floating IP root).
+const webUICARoot = webuitls.CADirName
 
 // Roots of the optional settings sync (Config.SyncSettings, see settings.go).
 // SettingsRoot holds settings that live in the database, exported by the
@@ -213,6 +219,26 @@ func collectRoots(confDir string, roots []string) (*Payload, error) {
 	return p, nil
 }
 
+// addWebUICA adds the Dunree local CA (certificate and key) of the admin page to a payload, when this server has one.
+func addWebUICA(confDir string, p *Payload) error {
+	dir := filepath.Join(confDir, webUICARoot)
+	crt, err1 := os.ReadFile(filepath.Join(dir, webuitls.CACertName))
+	key, err2 := os.ReadFile(filepath.Join(dir, webuitls.CAKeyName))
+	if err1 != nil || err2 != nil {
+		return nil //no CA on this server (custom certificate or plain HTTP): nothing to share
+	}
+	if _, err := webuitls.ParseCAPair(crt, key); err != nil {
+		return nil //an unusable CA is not shared (the server makes a new one at its next start)
+	}
+	p.Files = append(p.Files,
+		FileEntry{Path: webUICARoot + "/" + webuitls.CACertName, Mode: 0o644, Data: crt},
+		FileEntry{Path: webUICARoot + "/" + webuitls.CAKeyName, Mode: 0o600, Data: key})
+	p.Roots = append(p.Roots, webUICARoot)
+	sort.Slice(p.Files, func(i, j int) bool { return p.Files[i].Path < p.Files[j].Path })
+	p.ContentHash = HashFiles(p.Files)
+	return nil
+}
+
 // HashFiles computes the content hash over paths and data (not modes).
 func HashFiles(files []FileEntry) string {
 	h := sha256.New()
@@ -258,6 +284,8 @@ func validEntryPath(p string, roots []string) bool {
 		return len(parts) == 2 && strings.HasSuffix(parts[1], ".json")
 	case haRoot:
 		return len(parts) == 2 && parts[1] == vipFileName
+	case webUICARoot:
+		return len(parts) == 2 && (parts[1] == webuitls.CACertName || parts[1] == webuitls.CAKeyName)
 	default:
 		return len(parts) >= 2
 	}
@@ -283,6 +311,18 @@ func ValidatePayload(p *Payload) error {
 				return fmt.Errorf("snapshot file %q is not valid JSON", f.Path)
 			}
 		}
+		if f.Path == webUICARoot+"/"+webuitls.CAKeyName {
+			//a CA that is not a CA, or a key that does not belong to the certificate, never replaces the follower's own
+			var crt []byte
+			for _, g := range p.Files {
+				if g.Path == webUICARoot+"/"+webuitls.CACertName {
+					crt = g.Data
+				}
+			}
+			if _, err := webuitls.ParseCAPair(crt, f.Data); err != nil {
+				return fmt.Errorf("snapshot file %q: %w", f.Path, err)
+			}
+		}
 		if f.Path == haRoot+"/"+vipFileName {
 			//the same strict validator as on save: a follower never installs settings that could render a bad keepalived.conf
 			sh, err := vip.ParseShared(f.Data, vip.Defaults(true))
@@ -296,7 +336,7 @@ func ValidatePayload(p *Payload) error {
 	}
 	for _, r := range p.Roots {
 		okRoot := false
-		for _, a := range append(managedRoots(true, true), haRoot) {
+		for _, a := range append(managedRoots(true, true), haRoot, webUICARoot) {
 			if r == a {
 				okRoot = true
 			}

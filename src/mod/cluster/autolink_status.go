@@ -53,6 +53,7 @@ var syncGroups = []syncGroup{
 	{"certs", "Certificates"},
 	{"settings", "Settings and sign-in users"},
 	{"ha", "Floating IP settings"},
+	{"webuica", "Trust certificate of the admin page"},
 }
 
 func groupOf(path string) string {
@@ -73,6 +74,8 @@ func groupOf(path string) string {
 		return "settings"
 	case haRoot:
 		return "ha"
+	case webUICARoot:
+		return "webuica"
 	}
 	return ""
 }
@@ -145,6 +148,9 @@ func (m *Manager) syncItemsNow() []SyncItem {
 	items := []SyncItem{}
 	for _, g := range syncGroups {
 		it := SyncItem{ID: g.id, Label: g.label}
+		if g.id == "webuica" && synced && len(have[g.id].Files) == 0 {
+			continue //the main server does not share its CA (it has none, or "keep its own" is on): this server keeps its own, no row
+		}
 		switch {
 		case g.id == "certs" && synced && !st.CertsSynced:
 			it.State, it.Reason = ItemNotSent, "The main server keeps its certificates to itself, so this server uses its own."
