@@ -100,7 +100,19 @@ func TestLinkProblemsAreNotesAndKeepTheFloatingIP(t *testing.T) {
 	}{
 		{"folder missing", func(b *sandbox) {}, "Dunree's folder was not found"},
 		{"dunree silent", func(b *sandbox) { os.MkdirAll(filepath.Join(b.root, testLinkDir), 0o700) }, "did not answer the link request"},
-		{"dunree refuses", func(b *sandbox) { answer(b, "error", "The main server did not accept the code.") }, "not linked. The main server did not accept the code."},
+		{"dunree refuses", func(b *sandbox) {
+			os.MkdirAll(filepath.Join(b.root, testLinkDir), 0o700)
+			answer(b, "error", "The main server did not accept the code.")
+		}, "not linked. The main server did not accept the code."},
+		{"folder open to others", func(b *sandbox) {
+			os.MkdirAll(filepath.Join(b.root, testLinkDir), 0o755)
+			os.Chmod(filepath.Join(b.root, testLinkDir), 0o755)
+		}, "not private enough"},
+		{"folder is a link", func(b *sandbox) {
+			os.MkdirAll(filepath.Join(b.root, "elsewhere"), 0o700)
+			os.MkdirAll(filepath.Dir(filepath.Join(b.root, testLinkDir)), 0o755)
+			os.Symlink(filepath.Join(b.root, "elsewhere"), filepath.Join(b.root, testLinkDir))
+		}, "not private enough"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

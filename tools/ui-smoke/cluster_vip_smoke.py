@@ -989,7 +989,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     wait_banner("^All steps done\\. The floating IP moves between proxy1 and proxy2\\.")
     if "proxy2 answers right now. The main server takes over again about 1 minute after it is healthy." not in text("#vipNextFix") or "Answers on the floating IP" not in card(1) or "Standing by" not in card(0):
         fail("cluster-vip", f"failover happened: the page must say who answers now and that the main server comes back: {text('#vipNextFix')!r}")
-    if "This server stands by" in text("#vipBadge") or "Working" not in text("#vipBadge") or "proxy2 answers on it" not in text("#clFacts"):
+    if "Stands by" in text("#vipBadge") or "Working" not in text("#vipBadge") or "proxy2 answers on it" not in text("#clFacts"):
         fail("cluster-vip", f"failover happened: the header says Working and the status card names proxy2: {text('#vipBadge')!r}")
     shots("failedover")
     want += ["cluster-vip-failedover-light.png", "cluster-vip-failedover-dark.png", "cluster-vip-failedover-390.png"]
@@ -1220,9 +1220,9 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", f"a server that ran a script Dunree has no settings for says so, plainly: {text('#vipElsewhere')!r}")
     if "other server" in text("#vipElsewhere") or "nothing to" in text("#vipElsewhere").lower():
         fail("cluster-vip", f"a standalone server is not told about another server or that there is nothing to do: {text('#vipElsewhere')!r}")
-    if text("#vipBadge") != "Cannot tell yet" or "zx-badge--ok" in pg.get_attribute("#vipBadge", "class") or not visible("#vipLinkBtn") or "zx-btn--primary" not in pg.get_attribute("#vipLinkBtn", "class") or visible("#vipSetupBtn") or visible("#vipFlow"):
+    if text("#vipBadge") != "Could not read it just now" or "zx-badge--ok" in pg.get_attribute("#vipBadge", "class") or not visible("#vipLinkBtn") or "zx-btn--primary" not in pg.get_attribute("#vipLinkBtn", "class") or visible("#vipSetupBtn") or visible("#vipFlow"):
         fail("cluster-vip", f"such a server is offered Link as the one main button, with a neutral badge: {text('#vipBadge')!r} / {text('#vipLinkBtn')!r}")
-    if "Cannot tell yet" not in text("#clFacts") or "other server" in text("#clFacts") or "nothing to do here" in text("#clFacts"):
+    if "Could not read it" not in text("#clFacts") or "other server" in text("#clFacts") or "nothing to do here" in text("#clFacts"):
         fail("cluster-vip", f"the status card follows the verdict: {text('#clFacts')!r}")
     # Link opens one plain question, not the raw role list; the fields come after the answer
     link_posts = []

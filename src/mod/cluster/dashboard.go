@@ -31,6 +31,7 @@ const (
 	FixOpenVIP      = "open_vip"
 	FixOpenSettings = "open_settings"
 	FixOpenFleet    = "open_fleet"
+	FixRetry        = "retry"
 	FixNone         = "none"
 )
 
@@ -358,7 +359,10 @@ func ClusterVerdict(in VerdictInput) Verdict {
 			best.Reason += fmt.Sprintf(" (%d more thing%s to check.)", n-1, map[bool]string{true: "s", false: ""}[n > 2])
 		}
 	default:
-		best.Title = "Cannot tell yet"
+		best.Title = "Could not check just now"
+		if best.FixAction == "" || best.FixAction == FixNone {
+			best.FixAction, best.FixLabel = FixRetry, "Try again"
+		}
 	}
 	return best
 }
@@ -760,17 +764,17 @@ func (m *Manager) vipFallbackFor(cfg Config, st vip.Status) vipFallbackFacts {
 	case st.KeepalivedUp == vip.No:
 		set(LevelAttention, "Floating IP service stopped", "keepalived is stopped on this server, so it cannot take over "+where+" if the other server fails.", FixOpenVIP, "Open Floating IP")
 	case st.KeepalivedUp != vip.Yes:
-		set(LevelUnknown, "Cannot tell yet", "Dunree cannot read whether keepalived runs on this server.", FixOpenVIP, "Open Floating IP")
+		set(LevelUnknown, "Could not read it", "Dunree could not read this server's floating IP just now. Try again.", FixRetry, "Try again")
 	case f.Held:
 		set(LevelOK, "This server answers", "This server holds "+where+" right now.", FixNone, "")
 	case cfg.Role == RoleFollower && cfg.PrimaryURL != "":
-		set(LevelOK, "This server stands by", "keepalived runs here and stands ready to take over "+where+". It follows the main server.", FixNone, "")
+		set(LevelOK, "Stands by", "keepalived runs here and stands ready to take over "+where+". It follows the main server.", FixNone, "")
 	case cfg.Role == RolePrimary:
-		set(LevelOK, "This server stands by", "keepalived runs here and stands by: the other server answers on "+where+" right now.", FixNone, "")
+		set(LevelOK, "Stands by", "keepalived runs here and stands by: the other server answers on "+where+" right now.", FixNone, "")
 	case hasMk && mk.Linked == "none" || !linked:
 		set(LevelAttention, "Servers are not linked", "keepalived runs here, but this server and the other one are not linked, so Dunree here cannot see how the other one is doing.", FixOpenSettings, "Set up a cluster")
 	default:
-		set(LevelOK, "This server stands by", "keepalived runs here and stands by.", FixNone, "")
+		set(LevelOK, "Stands by", "keepalived runs here and stands by.", FixNone, "")
 	}
 	return f
 }

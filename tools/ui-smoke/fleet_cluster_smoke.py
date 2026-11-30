@@ -260,7 +260,7 @@ with sync_playwright() as p:
     check("stays here as this node's own settings" in na.inner_text(".zx-dialog") and "listed as offline" not in na.inner_text(".zx-dialog"), "node-a: Leave Fleet asks first and says what stays (no offline note: the hub removed this node)", na.inner_text(".zx-dialog")[:200])
     na.screenshot(path=os.path.join(args.out, "fleet-cluster-leave-confirm.png"))
     confirm(na)
-    title_is(na, "^This node runs on its own$", "node-a: unlocked at once after leaving")
+    title_is(na, "^This server runs on its own$", "node-a: unlocked at once after leaving")
     na.wait_for_timeout(500)
     lk = lock(na)
     check(not lk["shown"] and lk["radios"] == 3 and lk["save"] and lk["checked"] == ["standalone"] and lk["roleCard"], "node-a: the role choice is back, Standalone selected", str(lk))
@@ -330,7 +330,7 @@ with sync_playwright() as p:
     ok(api(args.node_b, "/api/fleet/node/leave", {}), "node-b leaves through the API (as another window would)")
     nb.wait_for_timeout(1100)
     nb.evaluate("window.dispatchEvent(new Event('focus'))")  # the admin comes back to this window
-    title_is(nb, "^This node runs on its own$", "node-b: the page follows when the window gets the focus back")
+    title_is(nb, "^This server runs on its own$", "node-b: the page follows when the window gets the focus back")
     nb.wait_for_timeout(500)
     lk = lock(nb)
     check(not lk["shown"] and lk["checked"] == ["standalone"] and lk["radios"] == 3, "node-b: role card unlocked with Standalone selected, although the health card has an unsaved edit", str(lk))
@@ -344,7 +344,7 @@ with sync_playwright() as p:
     confirm(hub)
     hub.wait_for_selector("#flStandalone", state="visible", timeout=8000)
     go(hub, "cluster")
-    title_is(hub, "^This node runs on its own$", "hub: switched off on the Fleet page, Cluster / HA shows it at once")
+    title_is(hub, "^This server runs on its own$", "hub: switched off on the Fleet page, Cluster / HA shows it at once")
     lk = lock(hub)
     check(not lk["shown"] and lk["radios"] == 3 and lk["checked"] == ["standalone"], "hub: role choice unlocked after the hub role was switched off", str(lk))
 
@@ -373,7 +373,7 @@ with sync_playwright() as p:
     check("No node is in this Fleet now." in hub.inner_text(".zx-dialog") and "has not joined" not in hub.inner_text(".zx-dialog") and "No node has joined" not in hub.inner_text(".zx-dialog") and "kept" in hub.inner_text(".zx-dialog"), "hub: Stop being a hub asks first, says no node is in the Fleet now, and what is kept", hub.inner_text(".zx-dialog")[:300])
     hub.screenshot(path=os.path.join(args.out, "fleet-cluster-stop-hub-confirm.png"))
     confirm(hub)
-    title_is(hub, "^This node runs on its own$", "hub: unlocked at once after Stop being a hub")
+    title_is(hub, "^This server runs on its own$", "hub: unlocked at once after Stop being a hub")
     check(status(args.hub)["role"] == "standalone", "hub: role standalone on the server")
     go(hub, "fleet")
     try:
@@ -393,7 +393,7 @@ with sync_playwright() as p:
         shots(na, "fleet-primary-note", "fleetPage", "#flLegacyNote")
         na.click("#flLegacyLink")
         na.wait_for_selector("#cluster", state="visible", timeout=3000)
-        title_is(na, "^This node is the primary$", "primary: the one link in that note opens Cluster / HA, already up to date")
+        title_is(na, "^This server is the main server$", "primary: the one link in that note opens Cluster / HA, already up to date")
     except Exception as e:
         check(False, "primary: note on the Fleet page with a link to Cluster / HA", str(e)[:200])
     ok(api(args.node_a, "/api/cluster/config", {"role": "standalone"}), "node-a: back to standalone")

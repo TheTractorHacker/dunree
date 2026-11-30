@@ -100,7 +100,7 @@ func (m *Manager) vipLinkOpts(s *vip.Shared, l *vip.Local, env *vip.Env, info *V
 			if strings.Contains(host, ":") {
 				host = "[" + host + "]"
 			}
-			code, exp, err := m.MintJoinCode()
+			code, exp, err := m.MintJoinCodeFor(source)
 			if err != nil {
 				info.Reason = "The one-time link code could not be made: " + plainErr(err)
 				return nil
@@ -141,7 +141,10 @@ func (m *Manager) HandleLinkRestore(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, "POST required")
 		return
 	}
-	if err := m.RestoreLinkBackup(); err != nil {
+	m.link.opMu.Lock()
+	err := m.RestoreLinkBackup()
+	m.link.opMu.Unlock()
+	if err != nil {
 		writeErrFix(w, http.StatusConflict, capFirst(plainErr(err))+".", "Turn the link off first if this server still follows another one.")
 		return
 	}

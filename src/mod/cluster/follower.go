@@ -278,6 +278,12 @@ func (m *Manager) syncLocked(ctx context.Context, cfg Config, have int64, force 
 	if err != nil {
 		return "", err
 	}
+	if err := ctx.Err(); err != nil {
+		return "", fmt.Errorf("the sync was stopped: %w", err)
+	}
+	if m.Role() != RoleFollower {
+		return "", errors.New("this node is not a follower any more")
+	}
 	return m.applySnapshot(env, payload, force)
 }
 

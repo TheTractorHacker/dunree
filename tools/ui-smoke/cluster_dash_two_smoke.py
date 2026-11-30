@@ -265,7 +265,7 @@ with sync_playwright() as p:
     check(fd["vip"]["state"] in ("not_set_up", "elsewhere"), "the follower's Dashboard shows no floating IP any more", str(fd["vip"]))
     open_cluster(fp, args.follower, "dashboard")
     fp.wait_for_selector("#cdVerdict", timeout=8000)
-    fp.wait_for_function("document.querySelector('#cdVip') && /No floating IP yet|Cannot tell yet/.test(document.querySelector('#cdVip').innerText)", timeout=10000)
+    fp.wait_for_function("document.querySelector('#cdVip') && /No floating IP yet|Could not read it just now/.test(document.querySelector('#cdVip').innerText)", timeout=10000)
     shots(fp, "follower-after-start-over")
     b.close()
 

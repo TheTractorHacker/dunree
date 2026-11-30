@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -52,8 +53,8 @@ const (
 	joinCodeChars     = 26
 	joinCodeTTL       = 15 * time.Minute
 	joinCodeReuse     = 3 * time.Minute //an existing code with more time than this is shown again instead of making a new one
-	joinMaxTries      = 5
-	linkJoinRate      = 10 //requests per client IP per minute
+	joinWrongPerMin   = 30              //wrong proofs from the expected address, per minute: past this the join answers 429 (the code is NOT cancelled)
+	linkJoinRate      = 10              //requests per client IP per minute
 	maxJoinBody       = 1 << 10
 	linkRequestMaxAge = 10 * time.Minute
 	linkRequestMax    = 2048
@@ -108,11 +109,27 @@ type linkSaved struct {
 type linkState struct {
 	mu      sync.Mutex //guards the code
 	code    string
+	bind    string //address of the backup server the code was made for ("" = any, only the tests)
 	exp     time.Time
-	tries   int
+	wrong   []time.Time //recent wrong proofs from the expected address
 	limiter *RateLimiter
 
-	opMu sync.Mutex //one request at a time
+	opMu       sync.Mutex         //one request at a time (the tick, leave, restore)
+	savedMu    sync.Mutex         //guards autolink.json
+	syncCancel context.CancelFunc //stops the first sync after linking
+}
+
+// reset drops the join code and stops a running first sync: called when the
+// role changes, on leave and on stop.
+func (l *linkState) reset() {
+	l.mu.Lock()
+	l.code, l.bind, l.exp, l.wrong = "", "", time.Time{}, nil
+	cancel := l.syncCancel
+	l.syncCancel = nil
+	l.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
 }
 
 func newLinkState() *linkState {
@@ -173,8 +190,16 @@ func (m *Manager) saveSaved(s linkSaved) {
 	if err != nil {
 		return
 	}
-	os.MkdirAll(filepath.Dir(m.autolinkStatePath()), 0o700)
-	os.WriteFile(m.autolinkStatePath(), b, 0o600)
+	m.link.savedMu.Lock()
+	defer m.link.savedMu.Unlock()
+	p := m.autolinkStatePath()
+	os.MkdirAll(filepath.Dir(p), 0o700)
+	tmp := p + ".tmp"
+	if os.WriteFile(tmp, b, 0o600) == nil {
+		if os.Rename(tmp, p) != nil {
+			os.Remove(tmp)
+		}
+	}
 }
 
 // ---- join code (Primary side, memory only) ----
@@ -195,7 +220,33 @@ func newJoinCode() (string, error) {
 // MintJoinCode returns a live join code of this Primary (a new one, or the
 // current one while it has more than a few minutes left). The code lives in
 // memory only: a restart cancels it.
-func (m *Manager) MintJoinCode() (string, time.Time, error) {
+func (m *Manager) MintJoinCode() (string, time.Time, error) { return m.MintJoinCodeFor("") }
+
+// sameNet reports whether two addresses are the same, or in the same /24
+// (IPv4) or /64 (IPv6): the backup server may reach the main server from
+// another address of its own network.
+func sameNet(a, b string) bool {
+	x, err1 := netip.ParseAddr(strings.TrimSpace(a))
+	y, err2 := netip.ParseAddr(strings.TrimSpace(b))
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	x, y = x.Unmap(), y.Unmap()
+	if x.Is4() != y.Is4() {
+		return false
+	}
+	bits := 64
+	if x.Is4() {
+		bits = 24
+	}
+	px, err1 := x.Prefix(bits)
+	py, err2 := y.Prefix(bits)
+	return err1 == nil && err2 == nil && px == py
+}
+
+// MintJoinCodeFor is MintJoinCode for the backup server at address bind: only
+// a request that comes from that address (or its /24) can use the code.
+func (m *Manager) MintJoinCodeFor(bind string) (string, time.Time, error) {
 	if m.Role() != RolePrimary {
 		return "", time.Time{}, errors.New("this server is not the main server yet")
 	}
@@ -203,14 +254,14 @@ func (m *Manager) MintJoinCode() (string, time.Time, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := m.opt.Now()
-	if l.code != "" && l.tries < joinMaxTries && l.exp.Sub(now) > joinCodeReuse {
+	if l.code != "" && l.bind == bind && l.exp.Sub(now) > joinCodeReuse {
 		return l.code, l.exp, nil
 	}
 	c, err := newJoinCode()
 	if err != nil {
 		return "", time.Time{}, err
 	}
-	l.code, l.exp, l.tries = c, now.Add(joinCodeTTL), 0
+	l.code, l.bind, l.exp, l.wrong = c, bind, now.Add(joinCodeTTL), nil
 	return c, l.exp, nil
 }
 
@@ -219,7 +270,7 @@ func (m *Manager) JoinCodeLive() bool {
 	l := m.link
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	return l.code != "" && l.tries < joinMaxTries && m.opt.Now().Before(l.exp)
+	return l.code != "" && m.opt.Now().Before(l.exp)
 }
 
 func joinProof(code, nonce, node string) string {
@@ -263,7 +314,8 @@ func (m *Manager) handleJoin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := m.opt.Now()
-	if !m.link.limiter.Allow(clientIP(r), now) {
+	ip := clientIP(r)
+	if !m.link.limiter.Allow(ip, now) {
 		w.Header().Set("Retry-After", "60")
 		http.Error(w, "too many requests", http.StatusTooManyRequests)
 		return
@@ -277,24 +329,42 @@ func (m *Manager) handleJoin(w http.ResponseWriter, r *http.Request) {
 	}
 	l := m.link
 	l.mu.Lock()
-	if l.code == "" || l.tries >= joinMaxTries || !now.Before(l.exp) {
+	if l.code == "" || !now.Before(l.exp) {
 		l.mu.Unlock()
 		http.NotFound(w, r)
 		return
 	}
+	if l.bind != "" && !sameNet(l.bind, ip) {
+		//the code was made for another server: it looks like no code is live
+		l.mu.Unlock()
+		m.Emit("link.refused", SevWarn, "", "A link request came from "+trunc(ip, 45)+", not from the backup server the code was made for")
+		http.NotFound(w, r)
+		return
+	}
+	recent := l.wrong[:0]
+	for _, t := range l.wrong {
+		if now.Sub(t) < time.Minute {
+			recent = append(recent, t)
+		}
+	}
+	l.wrong = recent
+	if len(l.wrong) >= joinWrongPerMin {
+		l.mu.Unlock()
+		w.Header().Set("Retry-After", "60")
+		http.Error(w, "too many requests", http.StatusTooManyRequests)
+		return
+	}
 	want := joinProof(l.code, req.Nonce, req.Node)
 	if subtle.ConstantTimeCompare([]byte(want), []byte(strings.ToLower(req.Proof))) != 1 {
-		l.tries++
-		if l.tries >= joinMaxTries {
-			l.code = "" //too many wrong tries: the code is gone
-		}
+		//a wrong proof never cancels the code: 130 bits do not need a lockout, and a stranger must not be able to cancel linking
+		l.wrong = append(l.wrong, now)
 		l.mu.Unlock()
 		m.Emit("link.refused", SevWarn, "", "A server tried to link with a wrong code")
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 	code := l.code
-	l.code = "" //single use: gone before the answer leaves
+	l.code, l.bind = "", "" //single use: gone before the answer leaves
 	l.mu.Unlock()
 
 	gcm, err := joinAEAD(code, req.Nonce)
@@ -329,7 +399,7 @@ var (
 	errJoinNeedTLS   = errors.New("the address of the main server must start with https:// and come with its certificate fingerprint")
 	errJoinUnreach   = errors.New("this server cannot reach the main server at that address")
 	errJoinCert      = errors.New("the main server showed a different certificate than expected, so nothing was sent")
-	errJoinNotFound  = errors.New("the main server did not answer to the link code: the code expired or was used, or the address or port is wrong")
+	errJoinNotFound  = errors.New("the main server did not answer to the link code: the code expired, was used or was cancelled (someone else may have used it), or the address or port is wrong")
 	errJoinRejected  = errors.New("the main server did not accept the code")
 	errJoinRate      = errors.New("the main server asked this server to slow down")
 	errJoinBadAnswer = errors.New("the answer of the main server could not be read")
@@ -525,7 +595,7 @@ func (m *Manager) RestoreLinkBackup() error {
 	m.status = followerStatus{}
 	m.saveStatusLocked()
 	m.mu.Unlock()
-	s.Backup = ""
+	s.Backup, s.PrevRole, s.PrevSecret = "", "", ""
 	m.saveSaved(s)
 	m.Emit("link.restored", SevInfo, "", "The settings this server had before it was linked were put back")
 	if m.opt.Reload != nil {
@@ -655,6 +725,7 @@ func (m *Manager) doPrimary() (string, *linkErr) {
 	case RoleFollower:
 		return "", lerr("busy", "This server follows another server. Turn that off first, then run the script again.")
 	}
+	m.link.reset()
 	role := RolePrimary
 	u := ConfigUpdate{Role: &role}
 	if m.secret() == "" {
@@ -680,6 +751,14 @@ func plainErr(err error) string {
 		t = t[:160]
 	}
 	return t
+}
+
+func (m *Manager) backupFileExists(name string) bool {
+	if name == "" || name != filepath.Base(name) {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(m.backupsDir(), name))
+	return err == nil
 }
 
 func (m *Manager) doJoin(req linkRequest) (string, *linkErr) {
@@ -712,8 +791,9 @@ func (m *Manager) doJoin(req linkRequest) (string, *linkErr) {
 		return "", lerr(code, capFirst(plainErr(err))+".")
 	}
 	saved := m.loadSaved()
-	if m.Role() != RoleFollower || saved.Backup == "" {
-		//the first link of this server keeps what it had; linking again keeps that first copy
+	if !m.backupFileExists(saved.Backup) {
+		//the first link of this server keeps what it had; linking again (also after a leave without restore)
+		//keeps that first copy, so "put my old settings back" always means the real originals
 		name, err := m.backupBeforeJoin()
 		if err != nil {
 			return "", lerr("backup", "Dunree could not save this server's current settings first, so it did not link. Check that the conf folder is writable.")
@@ -730,10 +810,16 @@ func (m *Manager) doJoin(req linkRequest) (string, *linkErr) {
 	m.saveSaved(saved)
 	m.Emit("link.follower", SevInfo, "", "This server was linked to the main server and copies its settings")
 	m.FlushEvents()
+	syncCtx, syncCancel := context.WithTimeout(context.Background(), 90*time.Second)
+	m.link.mu.Lock()
+	if m.link.syncCancel != nil {
+		m.link.syncCancel()
+	}
+	m.link.syncCancel = syncCancel
+	m.link.mu.Unlock()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-		defer cancel()
-		if err := m.SyncOnce(ctx, true); err != nil {
+		defer syncCancel()
+		if err := m.SyncOnce(syncCtx, true); err != nil {
 			m.opt.Logf("[cluster] first sync after linking failed: %v", err)
 		}
 	}()
@@ -761,9 +847,11 @@ func (m *Manager) doLeave(req linkRequest) (string, *linkErr) {
 		ps := saved.PrevSecret
 		u.Secret = &ps
 	}
+	m.link.reset() //no code and no first sync outlive the follower role
 	if err := m.Update(u); err != nil {
 		return "", lerr("failed", "Dunree could not turn the link off: "+plainErr(err))
 	}
+	m.link.reset()
 	saved.MadePrimary = false
 	saved.JoinedAt = 0
 	m.saveSaved(saved)

@@ -47,7 +47,7 @@ func TestFallbackNeverEndsInCannotTellWithoutAReason(t *testing.T) {
 			if d.VIP.State != vip.FlowElsewhere || d.VIP.FallbackLevel == "" || d.VIP.Fallback == "" {
 				t.Fatalf("no fallback: %+v", d.VIP)
 			}
-			if d.Verdict.Title == "Cannot tell yet" {
+			if d.Verdict.Title == "Could not check just now" {
 				t.Fatalf("cannot tell yet: %+v", d.Verdict)
 			}
 			if d.Verdict.Level != c.level || d.Verdict.Title != c.title {
@@ -70,8 +70,15 @@ func TestFallbackKeepalivedUnreadableIsUnknownWithAReason(t *testing.T) {
 	os.WriteFile(h.paths().PidFile, []byte("not a number"), 0o644)
 	m.vipStatus.Invalidate()
 	d := m.BuildDashboard()
-	if d.VIP.FallbackLevel != LevelUnknown || !strings.Contains(d.VIP.Fallback, "cannot read") {
+	if d.VIP.FallbackLevel != LevelUnknown || !strings.Contains(d.VIP.Fallback, "could not read") || d.VIP.FallbackFix != FixRetry {
 		t.Errorf("%+v", d.VIP)
+	}
+	//the same failed read never shows the old "Cannot tell yet" anywhere, and always offers a way to try again
+	if d.Verdict.Title == "Cannot tell yet" || d.VIP.Fallback == "" {
+		t.Errorf("verdict %+v", d.Verdict)
+	}
+	if d.Verdict.Level == LevelUnknown && d.Verdict.FixAction != FixRetry {
+		t.Errorf("unknown verdict without a retry: %+v", d.Verdict)
 	}
 }
 

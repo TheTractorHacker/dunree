@@ -382,6 +382,9 @@ func (m *Manager) Update(u ConfigUpdate) error {
 	m.mu.Unlock()
 
 	m.health.Configure(cfg.HealthAllow, cfg.HealthDisabled)
+	if prev.Role != cfg.Role {
+		m.link.reset() //a join code and a first sync belong to one role
+	}
 	m.reconcileFollower()
 	return nil
 }
@@ -443,6 +446,7 @@ func (m *Manager) Start() {
 
 // Stop halts background work.
 func (m *Manager) Stop() {
+	m.link.reset()
 	m.stopBackground()
 	m.mu.Lock()
 	r := m.followerRun

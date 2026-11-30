@@ -207,13 +207,29 @@ if [ "$D_KIND" = remove ]; then
 fi
 
 # 3b. Unlink the servers, only when the installer script linked this one (Dunree puts the server back on its own)
+# A request folder is only used when it is a real folder (not a link), closed to everyone else (mode 700) and
+# owned by root, by the user running this script or by the user Dunree runs as.
+link_dir_ok() {
+  [ -d "$1" ] && [ ! -L "$1" ] || return 1
+  [ "$(stat -c %a "$1" 2>/dev/null)" = 700 ] || return 1
+  LOWN=$(stat -c %u "$1" 2>/dev/null) || return 1
+  if [ "$LOWN" = 0 ] || [ "$LOWN" = "$(stat -c %u /proc/$$ 2>/dev/null)" ]; then return 0; fi
+  ps -eo uid=,comm= 2>/dev/null | awk -v u="$LOWN" '$1 == u && ($2 ~ /^(dunree|zoraxy)/) { f = 1 } END { exit !f }'
+}
 unlink_servers() {
   LDIR=''
   LDIRS=$(printf '%s' "$D_LINK_DIRS")
   # shellcheck disable=SC2086
+  LSEEN=0
   for d in $LDIRS; do
-    if [ -d "$D_ROOT$d" ]; then LDIR="$D_ROOT$d"; break; fi
+    if [ -e "$D_ROOT$d" ] || [ -L "$D_ROOT$d" ]; then LSEEN=1; fi
+    if link_dir_ok "$D_ROOT$d"; then LDIR="$D_ROOT$d"; break; fi
   done
+  if [ -z "$LDIR" ] && [ "$LSEEN" = 1 ]; then
+    say "NOTE: The servers stay linked: Dunree's folder on this server is not private enough (it must be a real folder, mode 700, owned by root or by Dunree's user), so nothing was written there."
+    say "What to do: run chmod 700 on that folder (the one under conf/.cluster/autolink), then paste this script again."
+    return 0
+  fi
   if [ -z "$LDIR" ]; then
     say "NOTE: The servers stay linked: Dunree's folder was not found on this server. Turn the link off under Cluster, Settings."
     return 0

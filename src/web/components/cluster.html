@@ -4,7 +4,8 @@
      three, the secret, the sync state of this role and the health endpoint. Shared styles: ui/zxpages.css "area: certs" (cx-*). -->
 <style>
     #clusterPage code.nobreak { white-space: nowrap; }
-    #clusterPage .zx-page-header__sub .zx-whatis { vertical-align: middle; margin: -4px 0 -4px var(--zx-space-1); }
+    #clusterPage .zx-page-header__sub .zx-whatis, #clusterPage .zx-card__desc .zx-whatis { vertical-align: middle; margin: -4px 0 -4px var(--zx-space-1); min-width: 24px; min-height: 24px; }
+    #clusterPage .nowrapHelp { white-space: nowrap; }
     #clusterPage [hidden] { display: none !important; }
     #clusterPage .clPaste { display: flex; gap: var(--zx-space-2); }
     #clusterPage .clPaste input { flex: 1 1 auto; min-width: 0; }
@@ -376,10 +377,9 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Cluster / HA</h2>
-            <p class="zx-page-header__sub">Run two or more Dunree nodes behind a floating IP or a load balancer: they share one secret, and a primary can copy its configuration to followers.
-                <button type="button" class="zx-whatis" aria-expanded="false" aria-controls="clModeWhat" aria-label="More about shared-secret mode">?</button>
+            <p class="zx-page-header__sub">Run two Dunree servers side by side. If one stops, the other keeps your sites online with the same settings. <span class="nowrapHelp">More about linking <button type="button" class="zx-whatis" aria-expanded="false" aria-controls="clModeWhat" aria-label="More about linking servers">?</button></span>
                 <span class="clFleetLink">Managing many servers? <button type="button" class="vipLinkBtn" id="clFleetLinkBtn">Fleet has its own page</button></span></p>
-            <div class="zx-popover" id="clModeWhat" role="note" hidden>The shared secret makes visitor sessions (CAPTCHA, load balancer stickiness) valid on every node. Followers pull a signed, encrypted snapshot of the primary's proxy configuration. Standalone nodes (the default) are unaffected. Fleet has its own page in the menu: it adds per-node credentials, groups and staged rollouts. A node uses one of the two, never both.</div>
+            <div class="zx-popover" id="clModeWhat" role="note" hidden>Linking makes one server the main server and the other its backup. The backup copies the main server's sites and rules by itself, and visitors who are signed in stay signed in when the other server answers. A server that is not linked (the default) is not affected. For many servers managed together, Fleet has its own page in the menu. A server uses linking or Fleet, never both.</div>
         </div>
         <div class="zx-page-header__actions">
             <button type="button" class="zx-btn zx-btn--secondary" data-zx-history="Cluster"><i class="history icon" aria-hidden="true"></i> History</button>
@@ -1010,7 +1010,7 @@
 
     <!-- Sync status (follower) -->
     <section class="zx-card" id="clStatusWrap" style="display:none;">
-        <div class="zx-card__head"><h3 class="zx-card__title">Sync with the primary</h3></div>
+        <div class="zx-card__head"><h3 class="zx-card__title">Copy from the main server</h3></div>
         <p class="zx-card__desc">When this follower last pulled the primary's configuration, and what came of it.</p>
         <div class="zx-card__body">
             <dl class="cx-kvlist" id="clStatusBody"></dl>
@@ -1036,10 +1036,10 @@
     </section>
 
     <!-- Health -->
-    <section class="zx-card">
+    <section class="zx-card" id="clHealthCard">
         <div class="zx-card__head"><h3 class="zx-card__title">Health endpoint</h3></div>
         <p class="zx-card__desc">A status address for load balancers and keepalived scripts. On by default, open to everyone.
-            <button type="button" class="zx-whatis" aria-expanded="false" aria-controls="clHealthWhat" aria-label="What does the health endpoint return?">?</button>
+            <span class="nowrapHelp">What it returns <button type="button" class="zx-whatis" aria-expanded="false" aria-controls="clHealthWhat" aria-label="What does the health endpoint return?">?</button></span>
             <span class="zx-popover" id="clHealthWhat" role="note" hidden>It is served on the proxy listeners before host routing and answers 200 with the status, version, uptime and number of active endpoints, or 503 if the proxy is not running. It exposes no secrets. Use <code class="nobreak">-health_port</code> for a separate listener.</span></p>
         <div class="zx-card__body">
             <p class="clHealthAddr">Address: <code id="clHealthUrl"></code></p>
@@ -1086,11 +1086,11 @@
         let nodes = s.nodes || [], f = s.follower || {}, fl = s.fleet || {}, hubNodes = s.nodeCount || 0, revoked = s.revokedCount || 0;
         let cut = s.role == "node" && !!fl.hubRejected, clock = cut && fl.hubRejectReason == "clock", gone = cut && !clock;
         let behind = nodes.filter(function(n){ return s.snapshotVersion && n.appliedVersion != s.snapshotVersion; }).length;
-        let title = {standalone: t("This node runs on its own"), primary: t("This node is the primary"), follower: t("This node follows a primary"),
+        let title = {standalone: t("This server runs on its own"), primary: t("This server is the main server"), follower: t("This server follows the main server"),
             hub: t("This node is the Fleet hub"), node: gone ? t("This node was in a Fleet") : fl.hubHost ? tf("This node is managed by the Fleet hub {0}", fl.hubHost) : t("This node is managed by a Fleet hub")}[s.role] || s.role;
         let desc = {standalone: t("The default. It keeps its own configuration. Give every node the same secret and they accept each other's visitor sessions."),
-            primary: t("You configure this node. Followers pull a signed, encrypted snapshot of its proxy configuration."),
-            follower: t("It copies the configuration of the primary on a schedule. The settings the primary manages are read-only here."),
+            primary: t("You change settings here. Backup servers copy them by themselves."),
+            follower: t("It copies the main server's settings by itself. What the main server manages is read-only here."),
             hub: (hubNodes == 0 ? t("No node is in this Fleet now.") : hubNodes == 1 ? t("It manages 1 node.") : tf("It manages {0} nodes.", hubNodes)) +
                 (revoked ? " " + (revoked == 1 ? t("1 node is revoked and gets nothing.") : tf("{0} nodes are revoked and get nothing.", revoked)) : "") + " " +
                 (hubNodes == 0 ? t("You manage the hub on the Fleet page.") : t("You manage the hub and its nodes on the Fleet page.")),
@@ -1106,7 +1106,7 @@
             if (f.lastError) { kind = "danger"; word = t("Last sync failed"); }
             else if (!s.secretSet) { kind = "warn"; word = t("No secret set"); }
             else if (!f.lastResult) { word = t("Not synced yet"); }
-            else { kind = "ok"; word = t("In sync with the primary"); }
+            else { kind = "ok"; word = t("Same as the main server"); }
         } else if (s.role == "node") {
             if (clock) { kind = "warn"; word = t("Clocks differ"); }
             else if (gone) { kind = "danger"; word = t("Cut off"); }
@@ -1134,7 +1134,7 @@
             facts += fact("Last sync", f.lastResult ? resultWord(f.lastResult).word : t("Never synced"), f.lastError ? "danger" : "", f.lastSuccessAt ? tf("last success {0}", ago(f.lastSuccessAt)) : "") +
                 fact("Applied snapshot", f.appliedVersion || "-") +
                 fact("Sync interval", tf("{0} s", s.syncInterval)) +
-                fact("Settings", f.settingsSynced ? t("From the primary") : t("Own"), f.settingsSynced ? "" : "muted", f.settingsSynced ? (s.keepLocalListener ? t("listening ports stay local") : t("port, SSO providers, SSO portal users")) : t("the primary does not sync settings"));
+                fact("Settings", f.settingsSynced ? t("From the main server") : t("This server's own"), f.settingsSynced ? "" : "muted", f.settingsSynced ? (s.keepLocalListener ? t("listening ports stay local") : t("port, SSO providers, SSO portal users")) : t("the main server does not share its settings"));
         }
         facts += fact("Health endpoint", s.healthDisabled ? t("Off") : t("On"), s.healthDisabled ? "muted" : "", s.healthDisabled ? "" : ((s.healthAllow || []).length ? tf("{0} allowed clients", s.healthAllow.length) : t("open to everyone")));
         facts += vipFact();
@@ -1214,7 +1214,7 @@
                 kv("Looks for changes", tf("every {0} seconds", s.syncInterval)) +
                 kv("Certificates", certs && certs.state == "notsent" ? t("This server's own") : certs && certs.state != "waiting" ? t("From the main server") : t("Not known yet"), certs && certs.state == "notsent" ? "muted" : "") +
                 kv("Settings and sign-in users", sets && sets.state == "notsent" ? t("This server's own") : sets && sets.state != "waiting" ? t("From the main server") : t("Not known yet"), sets && sets.state == "notsent" ? "muted" : "") +
-                kv("Listening ports", s.keepLocalListener ? t("Kept on this server") : t("This server's own, unless the main server shares its settings"), "muted") +
+                kv("Listening ports", s.keepLocalListener || (sets && sets.state == "notsent") ? t("This server's own") : sets && sets.state != "waiting" ? t("From the main server") : t("Not known yet"), "muted") +
                 kv("Linked", s.linkedByScript ? t("By the floating IP script") : t("By hand"), "muted"));
         }
         let b = s.backup || {};
@@ -1240,6 +1240,9 @@
         let simple = s.role == "follower" && !advOpen;
         $("#clRoleCard").prop("hidden", fleetManaged || simple);
         $("#clSecretCard").prop("hidden", simple);
+        //the technical cards of a follower linked by the script (the facts card at the end of the Dashboard, the sync details, the health address) wait behind "Show setup options"
+        let hideTech = simple && !!s.linkedByScript;
+        $("#clStatus, #clHealthCard").prop("hidden", hideTech);
         $("#clSyncSettings").prop("disabled", s.syncSettingsAvail === false);
         placeSecretSet(s.role == "node");
         if (!dirtyRole) {
@@ -1268,7 +1271,7 @@
         if (s.secretFromFlag) { $("#clGenBtn, #clSetSecretBtn, #clSecretIn").prop("disabled", true); $("#clSecretFp").append(document.createTextNode(" " + t("Set by the start flag -cluster_secret, so it cannot be changed here."))); }
 
         renderFollowerCard(s);
-        $("#clStatusWrap").toggle(s.role == "follower");
+        $("#clStatusWrap").toggle(s.role == "follower" && !(s.linkedByScript && !advOpen));
         if (s.role == "follower" && s.follower) {
             let f = s.follower;
             function kv(k, v, cls, html){ return "<dt>" + esc(t(k)) + "</dt><dd" + (cls ? " class='is-" + cls + "'" : "") + ">" + (html ? v : esc(v)) + "</dd>"; }
@@ -1612,7 +1615,7 @@
             if (!vipSetUpElsewhere()) return fact("Floating IP", t("Not set up"), "muted");
             let fb = vs.fallback;
             if (fb && fb.level) return fact("Floating IP", t(fb.word), fb.level == "ok" ? "" : fb.level == "attention" ? "warn" : "muted", fb.vip || "");
-            return fact("Floating IP", t("Cannot tell yet"), "muted", vs.status.keepalivedRunning == "no" ? t("its service is stopped") : t("this server runs one, Dunree has no settings for it"));
+            return fact("Floating IP", vs.status.keepalivedRunning == "no" ? t("Service stopped") : t("Could not read it"), "muted", vs.status.keepalivedRunning == "no" ? t("its service is stopped") : t("Try again in a moment"));
         }
         if (!s.enabled) return fact("Floating IP", t("Off"), "muted", s.vip || "");
         let nodes = vipNodeList(), hold = vipHolders(nodes);
@@ -1665,7 +1668,7 @@
             //the badge follows the verdict: Dunree has no settings for this script, so it cannot tell how it is doing
             let fb = vs.fallback;
             if (fb && fb.level) { kind = fb.level == "ok" ? "ok" : fb.level == "attention" ? "warn" : ""; word = t(fb.word); }
-            else { kind = vs.status.keepalivedRunning == "no" ? "warn" : ""; word = vs.status.keepalivedRunning == "no" ? t("Floating IP service stopped") : t("Cannot tell yet"); }
+            else { kind = vs.status.keepalivedRunning == "no" ? "warn" : ""; word = vs.status.keepalivedRunning == "no" ? t("Floating IP service stopped") : t("Could not read it just now"); }
         } else if (!vc.exists) {
             word = vipEditing ? t("Setting up") : t("Not set up");
             desc += " " + (editable ? t("Off by default.") : t("Nothing is set up yet: do that on the server that manages the settings."));
@@ -1679,7 +1682,7 @@
             else if (!self) { kind = "warn"; word = t("This server is not one of the servers"); }
             else if (works == "yes" && vipTested()) { kind = "ok"; word = t("Working"); }
             else if (works == "yes") { kind = "info"; word = t("Ready to test"); }
-            else if (works == "partial") { kind = "ok"; word = self.state == "holding" ? t("This server answers") : t("This server stands by"); }
+            else if (works == "partial") { kind = "ok"; word = self.state == "holding" ? t("This server answers") : t("Stands by"); }
             else { kind = "warn"; word = t("Not finished yet"); }
         }
         $("#vipCard").attr("data-vip-state", !vc.exists ? "new" : on ? "on" : "off").attr("data-state", kind || null);
@@ -2199,8 +2202,8 @@
         if (lk.mode == "follower") {
             let until = ""; try { until = new Date(lk.expiresAt * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}); } catch (e) {}
             return "<div class='zx-callout zx-callout--warn' role='note' data-vip-link='follower'><span class='zx-callout__icon' aria-hidden='true'><i class='exclamation triangle icon'></i></span><div class='zx-callout__body'><span class='zx-callout__title'>" +
-                esc(tf("{0} will use the main server's settings", label)) + "</span>" + esc(t("Its proxy rules, redirects and access rules are replaced by the main server's. A copy of what it has now is saved first, and the Turn off script puts it back.")) +
-                " " + esc(tf("This script works once, and until {0}. Make a new one after that.", until)) + "</div></div>";
+                esc(tf("{0} will use the main server's settings", label)) + "</span>" + esc(t("Its proxy rules, redirects and access rules are replaced by the main server's. A copy of what it has now is saved first.")) +
+                " " + esc(tf("Treat this script like a password until it has run: it works once, only from this server, and until {0}. Do not save it or send it to anyone.", until)) + "</div></div>";
         }
         if (lk.reason) return "<p class='vipNode__note' data-vip-link='none'><i class='unlink icon' aria-hidden='true'></i> " + esc(t("This script does not link the servers.")) + " " + esc(t(lk.reason)) + "</p>";
         return "";

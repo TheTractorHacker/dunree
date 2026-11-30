@@ -211,18 +211,86 @@ func TestJoinCodeExpires(t *testing.T) {
 	}
 }
 
-func TestJoinWrongCodeFiveTimesCancelsTheRealOne(t *testing.T) {
+func TestJoinWrongCodesDoNotCancelTheRealOne(t *testing.T) {
 	r := newLinkRig(t)
 	r.makePrimary()
 	code, _, _ := r.primary.MintJoinCode()
 	wrong := "DJ1-" + strings.Repeat("0", 26)
-	for i := 0; i < joinMaxTries; i++ {
+	for i := 0; i < 8; i++ {
+		if _, err := r.follower.joinExchange(context.Background(), r.srv.URL, r.fp, wrong); err != errJoinRejected && err != errJoinRate {
+			t.Fatalf("try %d: %v", i, err)
+		}
+	}
+	if !r.primary.JoinCodeLive() {
+		t.Fatal("wrong tries cancelled the code")
+	}
+	r.primary.link.limiter = NewRateLimiter(1000, time.Minute)
+	r.primary.link.wrong = nil
+	if _, err := r.follower.joinExchange(context.Background(), r.srv.URL, r.fp, code); err != nil {
+		t.Fatalf("the real code failed after wrong tries: %v", err)
+	}
+}
+
+func TestJoinGlobalWrongCapAnswers429NotCancel(t *testing.T) {
+	r := newLinkRig(t)
+	r.makePrimary()
+	code, _, _ := r.primary.MintJoinCode()
+	r.primary.link.limiter = NewRateLimiter(1000, time.Minute)
+	wrong := "DJ1-" + strings.Repeat("0", 26)
+	for i := 0; i < joinWrongPerMin; i++ {
 		if _, err := r.follower.joinExchange(context.Background(), r.srv.URL, r.fp, wrong); err != errJoinRejected {
 			t.Fatalf("try %d: %v", i, err)
 		}
 	}
+	if _, err := r.follower.joinExchange(context.Background(), r.srv.URL, r.fp, code); err != errJoinRate {
+		t.Fatalf("over the cap: %v", err)
+	}
+	if !r.primary.JoinCodeLive() {
+		t.Fatal("the cap cancelled the code")
+	}
+	r.clock.Add(61 * time.Second)
+	if _, err := r.follower.joinExchange(context.Background(), r.srv.URL, r.fp, code); err != nil {
+		t.Fatalf("after a minute: %v", err)
+	}
+}
+
+func TestJoinCodeOnlyWorksFromTheBackupAddress(t *testing.T) {
+	r := newLinkRig(t)
+	r.makePrimary()
+	code, _, _ := r.primary.MintJoinCodeFor("203.0.113.7")
 	if _, err := r.follower.joinExchange(context.Background(), r.srv.URL, r.fp, code); err != errJoinNotFound {
-		t.Fatalf("the real code still worked after five wrong tries: %v", err)
+		t.Fatalf("join from another address: %v", err)
+	}
+	if !r.primary.JoinCodeLive() {
+		t.Fatal("a stranger's try used the code up")
+	}
+	code2, _, _ := r.primary.MintJoinCodeFor("127.0.0.9") //same /24 as the test client 127.0.0.1
+	if code2 == code {
+		t.Fatal("a code made for another address was shown again")
+	}
+	if _, err := r.follower.joinExchange(context.Background(), r.srv.URL, r.fp, code2); err != nil {
+		t.Fatalf("join from the same network: %v", err)
+	}
+}
+
+func TestJoinCodeDiesWithTheRole(t *testing.T) {
+	r := newLinkRig(t)
+	r.makePrimary()
+	r.primary.MintJoinCode()
+	r.primary.link.opMu.Lock()
+	r.primary.doLeave(linkRequest{})
+	r.primary.link.opMu.Unlock()
+	if r.primary.JoinCodeLive() {
+		t.Fatal("code alive after leave")
+	}
+	r.primary.MintJoinCode()
+	role := RoleStandalone
+	if err := r.primary.Update(ConfigUpdate{Role: &role}); err != nil {
+		t.Fatal(err)
+	}
+	r.primary.doPrimary()
+	if r.primary.JoinCodeLive() {
+		t.Fatal("old code alive again after the role came back")
 	}
 }
 
@@ -451,6 +519,32 @@ func TestLinkFlowMakesPrimaryThenFollowerWithBackupAndSync(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(r.fDir, "proxy", "main.example.com.config")); err == nil {
 		t.Error("the main server's rule stayed after the restore")
+	}
+}
+
+func TestRelinkAfterLeaveKeepsTheOriginalBackup(t *testing.T) {
+	r := newLinkRig(t)
+	r.makePrimary()
+	code, _, _ := r.primary.MintJoinCode()
+	r.drop(r.follower, "join", r.joinJSON("aabbccddee03", code, r.fp))
+	waitFor(t, "first sync", func() bool { return r.follower.Status().AppliedVersion > 0 })
+	first := r.follower.loadSaved()
+	r.drop(r.follower, "leave", `{"v":1,"action":"leave","rid":"aabbccddee05"}`)
+	code2, _, _ := r.primary.MintJoinCode()
+	r.drop(r.follower, "join", r.joinJSON("aabbccddee06", code2, r.fp))
+	if res, _ := r.follower.LastLinkResult(); res.Status != "ok" {
+		t.Fatalf("relink: %+v", res)
+	}
+	now := r.follower.loadSaved()
+	if now.Backup != first.Backup || now.PrevRole != first.PrevRole || now.PrevSecret != first.PrevSecret {
+		t.Fatalf("the second link replaced the original backup: %+v -> %+v", first, now)
+	}
+	r.drop(r.follower, "leave", `{"v":1,"action":"leave","rid":"aabbccddee07"}`)
+	if err := r.follower.RestoreLinkBackup(); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(filepath.Join(r.fDir, "proxy", "mine.example.com.config")); err != nil || string(b) != `{"from":"backup"}` {
+		t.Errorf("the original settings did not come back: %q %v", b, err)
 	}
 }
 

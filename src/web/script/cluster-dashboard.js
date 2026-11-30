@@ -41,13 +41,13 @@
     // Titles and buttons come from the server in English; the known ones are translated here
     function title(level, goTitle){
         var m = {ok: tr("Everything is working"), attention: tr("Working, but one thing needs you"), problem: tr("Visitors may not be reaching your site"),
-            off: tr("Not set up"), unknown: tr("Cannot tell yet")};
+            off: tr("Not set up"), unknown: tr("Could not check just now")};
         if (goTitle == "Managed by Fleet") return tr("Managed by Fleet");
         return m[level] || goTitle;
     }
     function btnLabel(s){
         var m = {"Sync now": tr("Sync now"), "Open Floating IP": tr("Open Floating IP"), "Continue setup": tr("Continue setup"), "Update that server": tr("Update that server"),
-            "Open followers": tr("Open followers"), "Open Settings": tr("Open Settings"), "Set up a cluster": tr("Set up a cluster"), "Set up a floating IP": tr("Set up a floating IP"), "Open Fleet": tr("Open Fleet")};
+            "Open followers": tr("Open followers"), "Open Settings": tr("Open Settings"), "Set up a cluster": tr("Set up a cluster"), "Set up a floating IP": tr("Set up a floating IP"), "Open Fleet": tr("Open Fleet"), "Try again": tr("Try again")};
         return m[s] || s;
     }
     function reasonText(s){ return tr(s); }
@@ -112,7 +112,7 @@
             else if (s.lastResult == "unchanged") body = "<p class='cd-tile__main'>" + esc(trf("Up to date, checked {0}", ago(now, s.lastAt))) + "</p>";
             else body = "<p class='cd-tile__main'>" + esc(tr("Not synced yet")) + "</p>";
             if (s.appliedVersion) body += "<p class='cd-tile__sub' data-i18n-skip></p>";
-            body += "<p class='cd-tile__sub'>" + esc(trf("This server asks the primary every {0} seconds.", s.interval)) + "</p>";
+            body += "<p class='cd-tile__sub'>" + esc(trf("This server asks the main server every {0} seconds.", s.interval)) + "</p>";
             btns = "<button type='button' class='zx-btn zx-btn--secondary' id='cdSyncBtn' data-cd-act='sync_now'>" + esc(tr("Sync now")) + "</button>";
         } else if (s.mode == "primary") {
             var total = s.followersTotal || 0;
@@ -132,7 +132,7 @@
     var GROUP = {proxy: "Proxy rules", redirect: "Redirects", access: "Access rules", streamproxy: "Stream proxies", rules: "Path rules and security rules",
         trusted: "Trusted proxies", acme: "Certificate renewal settings", certs: "Certificates", settings: "Settings and sign-in users", ha: "Floating IP settings"};
     function itemBadge(it){
-        var m = {synced: ["ok", tr("Synced")], different: ["warn", tr("Changed here")], notsent: ["", tr("Not shared")], waiting: ["", tr("Waiting")]}[it.state] || ["", it.state];
+        var m = {synced: ["ok", tr("Synced")], different: ["info", tr("Changed here")], notsent: ["", tr("Not shared")], waiting: ["", tr("Waiting")]}[it.state] || ["", it.state];
         return "<span class='zx-badge zx-badge--dot" + (m[0] ? " zx-badge--" + m[0] : "") + "'>" + esc(m[1]) + "</span>";
     }
     function itemDetail(it){
@@ -146,16 +146,17 @@
         var items = l.items || [], same = items.filter(function(i){ return i.state == "synced"; }).length;
         var shared = items.filter(function(i){ return i.state == "synced" || i.state == "different"; }).length;
         var head = l.lastSync ? trf("Copied from {0}. Last copy {1}.", l.primary || tr("the main server"), ago(d.now, l.lastSync)) : trf("Copied from {0}. The first copy is on its way.", l.primary || tr("the main server"));
-        var tone = l.differ ? "warn" : "";
+        var tone = ""; //a change made here is put back by itself: nothing for the owner to do, so no warning colour
+        var notShared = items.filter(function(i){ return i.state == "notsent"; }).length;
         var rows = items.map(function(it){
             var detail = itemDetail(it);
             return "<li class='cd-item' data-state='" + escAttr(it.state) + "' data-group='" + escAttr(it.id) + "'><span class='cd-item__name'>" + esc(tr(GROUP[it.id] || it.label)) + "</span>" + itemBadge(it) +
                 (detail ? "<span class='cd-item__why'>" + esc(detail) + "</span>" : "") + "</li>";
         }).join("");
-        var note = l.differ ? "<p class='cd-tile__sub'>" + esc(tr("What was changed on this server is put back at the next sync. Make changes on the main server.")) + "</p>" : "";
+        var note = l.differ ? "<p class='cd-tile__sub'>" + esc(tr("This will be put back to match the main server at the next copy. You don't need to do anything. To keep a change, make it on the main server.")) + "</p>" : "";
         return "<section class='cd-tile cd-shared' id='cdShared' data-tone='" + tone + "' aria-labelledby='cdSharedH'><h4 class='cd-tile__head' id='cdSharedH'>" + esc(tr("Shared with the main server")) + "</h4>" +
             "<p class='cd-tile__main'>" + esc(tr("Nothing to set up on this server")) + "</p><p class='cd-tile__sub'>" + esc(head) + "</p>" +
-            (shared ? "<p class='cd-tile__sub'>" + esc(trf("{0} of {1} shared groups are the same as on the main server.", same, shared)) + "</p>" : "") +
+            (shared ? "<p class='cd-tile__sub'>" + esc(trf("{0} of {1} shared items are the same as on the main server.", same, shared) + (notShared ? " " + trf("{0} more are not shared.", notShared) : "")) + "</p>" : "") +
             "<ul class='cd-items'>" + rows + "</ul>" + note + "</section>";
     }
 
@@ -170,10 +171,10 @@
             if (v.fallbackLevel) {
                 //Dunree has no saved settings here, but the installer's marker, keepalived and the link still say a lot
                 tone = v.fallbackLevel == "attention" ? "warn" : "";
-                main = v.holders == 1 ? trf("{0} is on {1}", v.vip || tr("The floating IP"), v.holder) : v.fallbackLevel == "ok" ? tr("Running on this server") : v.fallbackLevel == "attention" ? tr("Needs a look") : tr("Cannot tell yet");
-                sub = tr(v.fallback || ""); btn = open(tr("Open Floating IP")); break;
+                main = v.holders == 1 ? trf("{0} is on {1}", v.vip || tr("The floating IP"), v.holder) : v.fallbackLevel == "ok" ? tr("Running on this server") : v.fallbackLevel == "attention" ? tr("Needs a look") : tr("Could not read it just now");
+                sub = tr(v.fallback || ""); btn = v.fallbackFix == "retry" ? "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='retry'>" + esc(tr("Try again")) + "</button>" : open(tr("Open Floating IP")); break;
             }
-            main = tr("Cannot tell yet"); sub = tr("This server runs a floating IP, but Dunree has no settings for it."); btn = open(tr("Open Floating IP")); break;
+            main = tr("Could not read it just now"); sub = tr("Dunree could not read this server's floating IP just now. Try again."); btn = "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='retry'>" + esc(tr("Try again")) + "</button>"; break;
         case "off":
             main = trf("{0} is switched off in Dunree", v.vip || ""); sub = tr("Dunree is not watching. The floating IP keeps working on the servers."); btn = open(tr("Open Floating IP")); break;
         case "first_server_pending": case "other_done_this_pending": case "this_done_other_pending":
@@ -259,6 +260,7 @@
             if (btn) { btn.disabled = true; btn.textContent = tr("Syncing..."); }
             if (host.syncNow) host.syncNow(function(){ last = ""; load(); });
             break;
+        case "retry": last = ""; load(); break;
         case "open_vip": if (host.openSection) host.openSection("floating-ip", true); break;
         case "open_settings": if (host.openSection) host.openSection("settings"); break;
         case "open_fleet": if (host.openFleet) host.openFleet(); break;

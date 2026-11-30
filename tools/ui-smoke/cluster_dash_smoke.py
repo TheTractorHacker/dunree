@@ -166,7 +166,7 @@ def cluster_dash_ui(pg, ctx):
         vstatus.update(exists=exists, enabled=enabled, nodes=ns)
         vstatus["flow"] = flow_for(states, enabled=enabled, editable=editable, marker_only=marker_only, exists=exists)
         if marker_only:
-            vstatus["fallback"] = {"level": "ok", "word": "This server stands by", "text": "keepalived runs here and stands ready to take over 192.0.2.50. It follows the main server.", "held": False, "vip": "192.0.2.50"}
+            vstatus["fallback"] = {"level": "ok", "word": "Stands by", "text": "keepalived runs here and stands ready to take over 192.0.2.50. It follows the main server.", "held": False, "vip": "192.0.2.50"}
         else:
             vstatus.pop("fallback", None)
         if not exists:
@@ -228,7 +228,7 @@ def cluster_dash_ui(pg, ctx):
         return n
 
     def dash(level, reason, fix="none", label="", role="standalone", nodes=None, sync=None, vip=None, events=None, title="", alt=None, details=None, fleet=None, more=False, now=NOW):
-        v = {"level": level, "title": title or {"ok": "Everything is working", "attention": "Working, but one thing needs you", "problem": "Visitors may not be reaching your site", "off": "Not set up", "unknown": "Cannot tell yet"}[level],
+        v = {"level": level, "title": title or {"ok": "Everything is working", "attention": "Working, but one thing needs you", "problem": "Visitors may not be reaching your site", "off": "Not set up", "unknown": "Could not check just now"}[level],
              "reason": reason, "fixAction": fix}
         if label:
             v["fixLabel"] = label
@@ -552,7 +552,7 @@ def _cluster_dash_body(pg, L):
     cur["dash"] = dash("unknown", "This server has not talked to the primary yet.", "sync_now", "Sync now", role="follower", nodes=[mk_node("proxy2", "follower", self=True, lastSeen=NOW)],
                        sync={"mode": "follower", "lastResult": "", "lastAt": 0, "interval": 60, "followersUpToDate": 0, "followersTotal": 0})
     dash_refresh()
-    if pg.get_attribute("#cdVerdict", "data-level") != "unknown" or "Cannot tell yet" not in text("#cdVerdict") or "Not synced yet" not in text("#cdSync"):
+    if pg.get_attribute("#cdVerdict", "data-level") != "unknown" or "Could not check just now" not in text("#cdVerdict") or "Not synced yet" not in text("#cdSync"):
         fail("cluster-dash", "unknown: a grey verdict that says it cannot tell yet")
 
     current["page"] = "cluster-dash/events"
@@ -923,7 +923,7 @@ def _cluster_dash_body(pg, L):
         fail("cluster-dash", "follower settings: the role card and the secret card are behind Show setup options, and nothing is to restore while linked")
     if "From the main server" in text("#clFollowerFacts dt:has-text('Certificates') + dd"):
         fail("cluster-dash", "follower settings: the certificates are not shared, the page must not say they are")
-    if "This server stands by" not in text("#clFacts") or "Cannot tell yet" in text("#clFacts"):
+    if "Stands by" not in text("#clFacts") or "Could not check just now" in text("#clFacts"):
         fail("cluster-dash", f"the status header of a linked backup says what the floating IP does here: {text('#clFacts')!r}")
     if visible("#clReadOnly"):
         fail("cluster-dash", "a server linked by the scripts has its plain card, not the technical read-only note")
@@ -1000,13 +1000,13 @@ def _cluster_dash_body(pg, L):
     pg.wait_for_selector("#cdShared", timeout=6000)
     sh = text("#cdShared")
     for want_text in ("Shared with the main server", "Nothing to set up on this server", "Copied from 192.0.2.11", "Last copy", "Proxy rules", "Access rules", "2 items differ from the main server.",
-                      "put back at the next sync", "3 of 4 shared groups are the same", "Not shared", "Synced", "The main server keeps its certificates to itself"):
+                      "put back to match the main server at the next copy", "3 of 4 shared items are the same", "more are not shared", "Not shared", "Synced", "The main server keeps its certificates to itself"):
         if want_text.lower() not in sh.lower():   # the tile heading is upper case by style
             fail("cluster-dash", f"follower dashboard: the shared tile lacks {want_text!r}: {sh!r}")
     badge = lambda g: text(f"#cdShared .cd-item[data-group='{g}'] .zx-badge")
     if (badge("proxy"), badge("access"), badge("certs")) != ("Synced", "Changed here", "Not shared"):
         fail("cluster-dash", f"follower dashboard: the badges: {badge('proxy')} {badge('access')} {badge('certs')}")
-    if "Cannot tell yet" in text("#clDash"):
+    if "Could not check just now" in text("#clDash"):
         fail("cluster-dash", "the backup server must not say Cannot tell yet when keepalived runs and the link works")
     if "stands ready to take over" not in text("#cdVip") or pg.get_attribute("#cdVerdict", "data-level") != "ok":
         fail("cluster-dash", f"the floating IP tile of the linked backup says what it knows: {text('#cdVip')!r}")
@@ -1021,7 +1021,7 @@ def _cluster_dash_body(pg, L):
     # no fallback at all (an older answer): the old wording stays
     cur["dash"]["vip"].pop("fallbackLevel"); cur["dash"]["vip"].pop("fallback")
     dash_refresh()
-    if "Cannot tell yet" not in text("#cdVip"):
+    if "Could not read it just now" not in text("#cdVip"):
         fail("cluster-dash", "without a fallback the tile keeps its old words")
 
     # ---- the scripts: the link, its warning, and the overwrite question ----
@@ -1044,7 +1044,7 @@ def _cluster_dash_body(pg, L):
     vip_poll()
     pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-link=follower]", timeout=8000)
     wt = text("#vipNodes .vipNode[data-i='1'] [data-vip-link=follower]")
-    for want_text in ("proxy2 will use the main server's settings", "replaced by the main server's", "A copy of what it has now is saved first", "works once, and until"):
+    for want_text in ("proxy2 will use the main server's settings", "replaced by the main server's", "A copy of what it has now is saved first", "works once, only from this server"):
         if want_text not in wt:
             fail("cluster-dash", f"the backup script's warning lacks {want_text!r}: {wt!r}")
     layout("autolink/scripts")

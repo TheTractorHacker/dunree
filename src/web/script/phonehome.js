@@ -294,7 +294,7 @@
         if (chips.children.length) { box.appendChild(chips); }
     }
     // The verdict of Cluster / HA in one tile. "Not set up" shows nothing: most servers are on their own.
-    var CLUSTER_TITLE = { ok: N_("Everything is working"), attention: N_("Working, but one thing needs you"), problem: N_("Visitors may not be reaching your site"), unknown: N_("Cannot tell yet") };
+    var CLUSTER_TITLE = { ok: N_("Everything is working"), attention: N_("Working, but one thing needs you"), problem: N_("Visitors may not be reaching your site"), unknown: N_("Could not check just now") };
     var CLUSTER_TONE = { ok: "ok", attention: "warn", problem: "bad", unknown: "mute" };
     function clusterTile(tile) {
         var c = S.cluster;

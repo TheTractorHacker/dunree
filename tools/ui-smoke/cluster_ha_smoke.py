@@ -330,7 +330,7 @@ with sync_playwright() as p:
     pb.wait_for_function("typeof openTabById === 'function'", timeout=15000)
     pb.evaluate("openTabById('cluster'); ClusterPage.section('all')")
     pb.wait_for_selector("#clReadOnly", state="visible", timeout=10000)
-    pb.wait_for_function("/From the primary/.test(document.querySelector('#clFacts').innerText)", timeout=8000)
+    pb.wait_for_function("/From the main server/.test(document.querySelector('#clFacts').innerText)", timeout=8000)
     check(pb.is_visible("#clReadOnlySettings") and "SSO portal users" in pb.inner_text("#clReadOnly"), "follower page says that the SSO settings are read-only too")
     check(pb.is_checked("#clKeepListener"), "keep own listening ports shown as on after the restart")
     shots(pb, "follower-status", "#clStatus")
