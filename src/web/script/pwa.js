@@ -21,8 +21,10 @@
     var ZxPwa = window.ZxPwa = { regError: null, registration: null, info: null };
     var deferred = null, installed = false, accepted = false;
     var listeners = [];
-    function changed() { listeners.forEach(function (f) { try { f(); } catch (e) { /* a listener must not stop the others */ } }); }
+    // a listener that returns false is removed (a card that was taken out of the page)
+    function changed() { listeners = listeners.filter(function (f) { try { return f() !== false; } catch (e) { return true; /* a listener must not stop the others */ } }); }
     ZxPwa.onChange = function (fn) { listeners.push(fn); };
+    ZxPwa.notify = changed;
 
     /* ---------------------------------------------------------------- environment */
     ZxPwa.isStandalone = function () {
@@ -46,7 +48,8 @@
         if (deferred) { return "prompt"; }
         if (ZxPwa.isIOS()) { return ZxPwa.isInAppBrowser() ? "inapp" : "ios"; }
         var tls = ZxPwa.info && ZxPwa.info.WebUITLS;
-        if (tls === "auto" || ZxPwa.regError) { return "selfsigned"; }
+        // a server with its own certificate authority (-webui_tls auto): until the worker is registered the device does not trust it (yet)
+        if ((tls === "auto" && !ZxPwa.registration) || ZxPwa.regError) { return "selfsigned"; }
         return "menu";
     };
     ZxPwa.dismissedRecently = function () {
@@ -110,6 +113,12 @@
         } else if (kind === "selfsigned") {
             para(t("This address uses a certificate your phone does not trust, so it can only be added as a shortcut. For a real app install, open Dunree through a trusted HTTPS address (a certificate your phone accepts)."));
             shortcutSteps();
+            if (window.ZxPwaTrust && ZxPwaTrust.needed()) {
+                var tb = el("button", "zx-btn zx-btn--primary zx-pwa-trust", t("Make this app installable"));
+                tb.type = "button";
+                tb.addEventListener("click", function () { ZxPwaTrust.openSheet(); });
+                actions.appendChild(tb);
+            }
         } else {
             para(t("Open the browser menu and choose Install app or Add to Home screen."));
             shortcutSteps();

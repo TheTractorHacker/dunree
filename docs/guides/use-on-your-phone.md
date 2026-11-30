@@ -44,10 +44,10 @@ A phone offers a real install only for an address it trusts. Otherwise you get a
 | Your address | What you get |
 |---|---|
 | `http://` (plain, for example `http://10.0.0.5:8000`) | A shortcut only. No offline message, no app install. Dunree says "Install is not available on this address" |
-| `https://` with the certificate Dunree makes for itself (`-webui_tls auto`) | A shortcut only, and your phone shows a certificate warning. Dunree says the certificate is not trusted |
+| `https://` with the certificate Dunree makes for itself (`-webui_tls auto`) | A shortcut only, until the phone trusts the small Dunree local CA. Dunree says the certificate is not trusted and shows **Make this app installable**: trust it once, then the full install works (see [Install Dunree as an app](install-as-an-app.md)) |
 | `https://` with a **trusted certificate** (a real certificate for the address, for example a Dunree site in front of the admin port, or `-webui_tls custom` with a real certificate) | The full install: opens like an app, fast start, "Can't reach Dunree" screen |
 
-To get a trusted certificate, see [Certificates](ssl-troubleshooting.md). The usual way is a name on your own domain, a certificate for it, and a Dunree site that sends that name to the admin port.
+To make your phone trust Dunree's own certificate (internal addresses, no public name needed), follow [Install Dunree as an app](install-as-an-app.md). To use a real certificate instead, see [Certificates](ssl-troubleshooting.md). The usual way is a name on your own domain, a certificate for it, and a Dunree site that sends that name to the admin port.
 
 ## 5. What is stored on the phone
 

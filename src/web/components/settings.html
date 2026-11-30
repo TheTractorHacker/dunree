@@ -20,6 +20,14 @@
         </ul>
     </aside>
 
+    <section class="zx-card sy-pane-card" id="trustCard" aria-labelledby="trustCardTitle" hidden>
+        <div class="zx-card__head">
+            <h3 class="zx-card__title" id="trustCardTitle">Make this app installable</h3>
+            <p class="zx-card__desc">Trust this server once on each device, and Dunree can be installed as an app.</p>
+        </div>
+        <div class="zx-card__body" id="trustCardBody"></div>
+    </section>
+
     <section class="zx-card sy-pane-card" aria-labelledby="settingsGenTitle">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="settingsGenTitle">General</h3>
@@ -168,6 +176,13 @@
         try { startSel.value = zxStore.get("startPage") || "auto"; } catch (e) {}
         document.getElementById("installPhoneBtn").addEventListener("click", function () { if (window.ZxPwa) { ZxPwa.openInstallSheet(); } });
         if (window.ZxPwa && ZxPwa.isStandalone()) { document.getElementById("installPhoneRow").hidden = true; }
+        // "Make this app installable": only when this device does not trust the server yet (script/pwatrust.js)
+        if (window.ZxPwaTrust) {
+            var trustHost = document.getElementById("trustCard"), trustBody = document.getElementById("trustCardBody");
+            trustBody.appendChild(ZxPwaTrust.build());
+            var syncTrust = function () { if (!trustHost.isConnected) { return false; } trustHost.hidden = !ZxPwaTrust.visible(); };
+            ZxPwa.onChange(syncTrust); syncTrust();
+        }
         if (window.i18n) {
             i18n.languages.forEach(function (l) {
                 var o = document.createElement("option");

@@ -955,6 +955,11 @@
                     <div class="ui toggle checkbox"><input type="checkbox" id="clSyncCerts" aria-label="Sync certificates"><label></label></div>
                 </div>
                 <div class="zx-toggle-row">
+                    <span class="zx-toggle-row__text"><span class="zx-toggle-row__title">Share the admin page's trust certificate</span>
+                        <span class="zx-toggle-row__desc">On by default. Copies the local certificate authority of the Dunree page (with its key) to every follower, so a phone or computer trusts it once and both servers and the floating IP work. It can only vouch for private addresses (10.x, 172.16-31.x, 192.168.x) and this machine's own. Turn it off to keep a separate one per server.</span></span>
+                    <div class="ui toggle checkbox"><input type="checkbox" id="clShareWebUICA" aria-label="Share the admin page's trust certificate"><label></label></div>
+                </div>
+                <div class="zx-toggle-row">
                     <span class="zx-toggle-row__text"><span class="zx-toggle-row__title">Sync settings</span>
                         <span class="zx-toggle-row__desc">Off by default. Also copies the incoming port and TLS mode, the SSO provider settings and the SSO portal users to every follower. Update all followers first: older versions refuse such a snapshot. Turning it on asks for confirmation.</span></span>
                     <div class="ui toggle checkbox"><input type="checkbox" id="clSyncSettings" aria-label="Sync settings"><label></label></div>
@@ -1253,6 +1258,7 @@
         $("#clPrimaryFp").val(s.primaryFingerprint || "");
         $("#clInterval").val(s.syncInterval);
         $("#clSyncCerts").prop("checked", !!s.syncCerts);
+        $("#clShareWebUICA").prop("checked", !s.ownWebUICA);
         $("#clSyncSettings").prop("checked", !!s.syncSettings);
         $("#clKeepListener").prop("checked", !!s.keepLocalListener);
         }
@@ -1371,6 +1377,7 @@
         }
         if (role() == "primary") {
             data.syncCerts = $("#clSyncCerts").is(":checked");
+            data.ownWebUICA = $("#clShareWebUICA").is(":checked") ? "false" : "true";
             if (!$("#clSyncSettings").prop("disabled")) data.syncSettings = $("#clSyncSettings").is(":checked");
             if (data.syncCerts && !(st && st.syncCerts)) {
                 //private keys leave this machine: confirm, and tell the API we asked

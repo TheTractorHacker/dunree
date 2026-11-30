@@ -12,6 +12,7 @@ Dunree is a reverse proxy and web gateway, published by Foley IT under AGPL-3.0 
 | [Uptime Monitor history](guides/uptime-history.md) | History kept across restarts, retention, size, sites that are gone |
 | [Updating](guides/updating.md) | The updater in the admin interface, manual update, rollback (also from your phone) |
 | [Use Dunree on your phone](guides/use-on-your-phone.md) | Phone home, the bottom bar, adding Dunree to your home screen (Android and iPhone), why a shortcut is all you get on some addresses, what is stored on the phone |
+| [Install Dunree as an app](guides/install-as-an-app.md) | Trust the Dunree certificate once per device (Windows, Mac, Android, iPhone, Linux) so the app can be installed; one trust for two servers and the floating IP |
 | [Docker](../docker/README.md) | Building and running the container image |
 | [What is in sys.db](db-growth.md) | What the database holds, what makes it grow, how to compact it |
 
