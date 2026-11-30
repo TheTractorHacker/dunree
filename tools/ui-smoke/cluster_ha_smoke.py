@@ -236,6 +236,10 @@ with sync_playwright() as p:
           "a node with a cluster secret does not share SSO portal sign-ins by default", str(st)[:300])
     check("Off by default" in pb.inner_text(".clSharedSso") and "Signing out only ends the session on the node" in pb.inner_text(".clSharedSso"),
           "the switch says it is off by default and what it changes for signing out")
+    # a follower has nothing to set up: the secret card (with this switch) waits behind "Show setup options"
+    if not pb.is_visible("#clSecretCard"):
+        pb.click("#clFollowerAdv")
+        pb.wait_for_selector("#clSecretCard", state="visible", timeout=5000)
     pb.click("#clSharedSso + label")
     pb.wait_for_selector(".zx-dialog", timeout=5000)
     dlg = pb.inner_text(".zx-dialog")

@@ -170,7 +170,8 @@ with sync_playwright() as p:
     open_cluster(pp, args.primary, "dashboard")
     pp.wait_for_selector("#cdVerdict", timeout=8000)
     # a developer machine that ran the installer itself has the marker: its floating IP is "set up elsewhere" and the verdict honestly cannot tell
-    check(pp.get_attribute("#cdVerdict", "data-level") == ("unknown" if os.path.exists("/etc/keepalived/dunree-installed") else "ok"), "primary page: the verdict", pp.inner_text("#cdVerdict"))
+    # with the marker the host's own floating IP is read without saved settings: calm ("ok") when it runs and stands by, "unknown" when it cannot be read
+    check(pp.get_attribute("#cdVerdict", "data-level") in (("ok", "unknown") if os.path.exists("/etc/keepalived/dunree-installed") else ("ok",)), "primary page: the verdict", pp.inner_text("#cdVerdict"))
     srv = " | ".join(" ".join(t.split()) for t in pp.eval_on_selector_all("#clDash .cd-server", "els => els.map(e => e.innerText)"))
     check("This server" in srv and "Primary" in srv and "Follower" in srv and "Healthy" in srv, "primary page: both servers as cards", srv)
     check("1 of 1 followers up to date" in " ".join(pp.inner_text("#cdSync").split()), "primary page: the sync tile counts the follower", pp.inner_text("#cdSync"))
@@ -265,7 +266,7 @@ with sync_playwright() as p:
     check(fd["vip"]["state"] in ("not_set_up", "elsewhere"), "the follower's Dashboard shows no floating IP any more", str(fd["vip"]))
     open_cluster(fp, args.follower, "dashboard")
     fp.wait_for_selector("#cdVerdict", timeout=8000)
-    fp.wait_for_function("document.querySelector('#cdVip') && /No floating IP yet|Could not read it just now/.test(document.querySelector('#cdVip').innerText)", timeout=10000)
+    fp.wait_for_function("document.querySelector('#cdVip') && /No floating IP yet|Could not read it just now" + ("|Running on this server|Stands by|Service stopped|Not running" if os.path.exists("/etc/keepalived/dunree-installed") else "") + "/.test(document.querySelector('#cdVip').innerText)", timeout=10000)
     shots(fp, "follower-after-start-over")
     b.close()
 
