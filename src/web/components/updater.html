@@ -372,7 +372,9 @@
     // ---- status hero: one headline, one primary action; everything comes from state the page already has ----
     function setHero(tone, icon, title, sub){
         $("#upHero").attr("data-tone", tone);
-        $("#upHeroIcon").html('<i class="' + icon + ' icon"></i>');
+        // Only swap the icon when it really changes: rebuilding it on every poll restarts the spinner, which then turns a quarter and jumps back.
+        let $ic = $("#upHeroIcon");
+        if ($ic.attr("data-icon") !== icon){ $ic.attr("data-icon", icon).html('<i class="' + icon + ' icon"></i>'); }
         $("#upHeadline").text(title);
         $("#upSub").text(sub || "").toggle(!!sub);
     }
