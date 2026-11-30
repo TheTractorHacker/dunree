@@ -452,6 +452,9 @@ func (m *Manager) HandleVIPStatus(w http.ResponseWriter, r *http.Request) {
 		nodes = m.vipNodes(&s, &l, m.vipEnv(), cached)
 		out["nodes"] = nodes
 	}
+	if !exists && cached.Installed {
+		out["fallback"] = m.vipFallbackFor(m.Config(), cached) //what this server can tell without saved settings
+	}
 	// The state of the guided flow is decided here (vip.FlowState), the page only renders it.
 	out["flow"] = vip.FlowState(m.vipFlowInput(&s, exists, nodes, cached, false))
 	if !exists {

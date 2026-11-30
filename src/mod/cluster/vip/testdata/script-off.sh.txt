@@ -16,6 +16,7 @@ D_LABEL='node-b'
 D_ADDR='192.0.2.12'
 D_IFACE='ens18'
 D_VIP='192.0.2.10'
+D_LINK_DIRS=''
 # -------------------------------------------------------------------------------
 
 if [ -z "$D_ROOT" ]; then PATH="$PATH:/usr/sbin:/sbin:/usr/local/sbin"; export PATH; fi
@@ -59,6 +60,47 @@ if [ "$D_KIND" = remove ]; then
     say "Go back to the Dunree page. It shows this server's progress by itself."
     return 0
   fi
+fi
+
+# 3b. Unlink the servers, only when the installer script linked this one (Dunree puts the server back on its own)
+unlink_servers() {
+  LDIR=''
+  LDIRS=$(printf '%s' "$D_LINK_DIRS")
+  # shellcheck disable=SC2086
+  for d in $LDIRS; do
+    if [ -d "$D_ROOT$d" ]; then LDIR="$D_ROOT$d"; break; fi
+  done
+  if [ -z "$LDIR" ]; then
+    say "NOTE: The servers stay linked: Dunree's folder was not found on this server. Turn the link off under Cluster, Settings."
+    return 0
+  fi
+  RID=$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
+  LTMP="$LDIR/.link.$RID"
+  printf '{"v":1,"action":"leave","rid":"%s"}\n' "$RID" > "$LTMP"
+  chmod 600 "$LTMP"
+  chown "$(stat -c %u:%g "$LDIR" 2>/dev/null || echo 0:0)" "$LTMP" 2>/dev/null || true
+  mv -f "$LTMP" "$LDIR/leave.request"
+  i=0
+  GOT=0
+  while [ "$i" -lt 20 ]; do
+    if grep -q "\"rid\":\"$RID\"" "$LDIR/result.json" 2>/dev/null; then GOT=1; break; fi
+    sleep 1
+    i=$((i + 1))
+  done
+  if [ "$GOT" != 1 ]; then
+    say "NOTE: Dunree did not answer within 20 seconds, so the servers may still be linked. Turn the link off under Cluster, Settings."
+    return 0
+  fi
+  MSG=$(sed -n 's/.*"message":"\([^"]*\)".*/\1/p' "$LDIR/result.json" | head -n 1)
+  say "$MSG"
+  if grep -q '"status":"ok"' "$LDIR/result.json" 2>/dev/null && [ -f "$MARK" ]; then
+    sed 's/^linked=.*/linked=none/' "$MARK" > "$MARK.new" && cat "$MARK.new" > "$MARK"
+    rm -f "$MARK.new"
+  fi
+}
+LINKWAS=$(sed -n 's/^linked=//p' "$MARK" 2>/dev/null | head -n 1 || true)
+if [ "$LINKWAS" = follower ] || { [ "$LINKWAS" = primary ] && [ "$D_KIND" = remove ]; }; then
+  unlink_servers
 fi
 
 # 4. Stop keepalived and keep it from starting at boot

@@ -36,6 +36,8 @@ type followerStatus struct {
 	CertsSynced    bool   `json:"certsSynced"`
 	SettingsSynced bool   `json:"settingsSynced,omitempty"` //the applied snapshot carried the database-stored settings
 	RejectedHash   string `json:"rejectedHash,omitempty"`   //snapshot that prevented a clean start
+	// Manifest is what the last accepted snapshot gave this follower, per group (autolink_status.go).
+	Manifest []manifestEntry `json:"manifest"`
 
 	// Fleet (central management) node state
 	AttemptHash string              `json:"attemptHash,omitempty"` //bundle of the latest apply attempt
@@ -259,7 +261,9 @@ func (m *Manager) syncLocked(ctx context.Context, cfg Config, have int64, force 
 	case http.StatusNotModified:
 		return "unchanged", nil
 	case http.StatusOK:
-	case http.StatusUnauthorized, http.StatusNotFound:
+	case http.StatusNotFound:
+		return "", errors.New("primary not found at this address (HTTP 404): check the address and port, and that it is the main server's admin page")
+	case http.StatusUnauthorized:
 		return "", errors.New("primary rejected the request (check the cluster secret, that the primary has role=primary, and clock sync)")
 	case http.StatusTooManyRequests:
 		return "", errors.New("primary rate limited this node")
@@ -294,6 +298,7 @@ func (m *Manager) applySnapshot(env *Envelope, payload *Payload, force bool) (st
 		m.status.AppliedVersion = env.Version
 		m.status.CertsSynced = payload.IncludesCerts
 		m.status.SettingsSynced = payload.IncludesSettings
+		m.status.Manifest = buildManifest(neutralizeACME(payload))
 		m.saveStatusLocked()
 		m.mu.Unlock()
 		return "unchanged", nil
@@ -318,6 +323,7 @@ func (m *Manager) applySnapshot(env *Envelope, payload *Payload, force bool) (st
 		m.status.AppliedAt = m.opt.Now().Unix()
 		m.status.CertsSynced = payload.IncludesCerts
 		m.status.SettingsSynced = payload.IncludesSettings
+		m.status.Manifest = buildManifest(toApply)
 		m.saveStatusLocked()
 		m.mu.Unlock()
 		return "unchanged", nil
@@ -335,6 +341,7 @@ func (m *Manager) applySnapshot(env *Envelope, payload *Payload, force bool) (st
 		st.AppliedAt = m.opt.Now().Unix()
 		st.CertsSynced = payload.IncludesCerts
 		st.SettingsSynced = payload.IncludesSettings
+		st.Manifest = buildManifest(toApply)
 	}, nil, fmt.Sprintf("applied snapshot version %d (%d files)", env.Version, len(payload.Files)))
 }
 

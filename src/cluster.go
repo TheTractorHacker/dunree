@@ -62,6 +62,8 @@ func initCluster() {
 		Actor:           fleetActor,
 		Stats:           fleetNodeStats,
 		HubFingerprint:  func() string { return webUIFingerprint },
+		AdminPort:       func() string { return *webUIPort },
+		FleetPort:       func() string { return *fleetPort },
 		VIP: cluster.VIPOptions{
 			Listener: vipListenerFacts,
 			Audit: func(r *http.Request, event string, detail map[string]string) {
@@ -198,6 +200,11 @@ func RegisterClusterAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc(cluster.VIPRouteScript, clusterMgr.HandleVIPScript)
 	authRouter.HandleFunc(cluster.VIPRouteSuggest, clusterMgr.HandleVIPSuggest)
 	authRouter.HandleFunc(cluster.VIPRouteReset, clusterMgr.HandleVIPReset)
+	// Automatic link of the two servers (docs/cluster/autolink.md)
+	authRouter.HandleFunc(cluster.LinkRouteState, clusterMgr.HandleLinkState)
+	authRouter.HandleFunc(cluster.LinkRouteRestore, clusterMgr.HandleLinkRestore)
+	authRouter.HandleFunc(cluster.LinkRouteProbe, clusterMgr.HandleLinkProbe)
+	authRouter.HandleFunc(cluster.LinkRouteLeave, clusterMgr.HandleLinkLeave)
 	authRouter.HandleFunc(cluster.RouteDashboard, clusterMgr.HandleDashboard)
 	authRouter.HandleFunc(cluster.RouteEvents, clusterMgr.HandleEvents)
 	// Fleet (central management): hub admin API and node side join/leave/info

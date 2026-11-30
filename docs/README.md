@@ -25,6 +25,7 @@ Dunree is a reverse proxy and web gateway, published by Foley IT under AGPL-3.0 
 | [WebSockets](guides/websockets-odoo-cleanslate-domoticz.md) | WebSockets, with Odoo, Hasura and Domoticz as examples |
 | [Export hosts for DNS cleanup](guides/export-hosts-for-dns-cleanup.md) | HTTP Proxy > Export: the host names of all, enabled, disabled, filtered or selected hosts as text, CSV or JSON, to delete old DNS records |
 | [Floating IP (keepalived)](guides/floating-ip-keepalived.md) | Two nodes and a floating IP for Cluster / HA: generated keepalived configuration, checks, verifying failover |
+| [Linking two servers by script](cluster/autolink.md) | The floating IP scripts make the main server the Primary and the backup server a follower with a one time code; what is shared; turning it off |
 | [Error pages and 521](guides/error-pages-and-521.md) | What the error pages mean, "521 Web server is down" |
 | [Customisable error pages](errorpages.md) | Your own texts, theme and HTML for the pages Dunree shows |
 | [CAPTCHA, phones and apps](guides/captcha-and-mobile-apps.md) | Challenge pages and clients that are not browsers |

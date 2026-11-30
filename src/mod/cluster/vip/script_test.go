@@ -276,7 +276,7 @@ func newSandbox(t *testing.T) *sandbox {
 		os.MkdirAll(d, 0o755)
 	}
 	// the only real programs the script may reach
-	for _, n := range []string{"awk", "sed", "grep", "cut", "tr", "head", "tail", "cat", "mkdir", "chmod", "mktemp", "cp", "mv", "rm", "cmp", "date"} {
+	for _, n := range []string{"awk", "sed", "grep", "cut", "tr", "head", "tail", "cat", "mkdir", "chmod", "mktemp", "cp", "mv", "rm", "cmp", "date", "stat", "chown", "sed"} {
 		p, err := exec.LookPath(n)
 		if err != nil {
 			t.Skipf("%s is not installed", n)
@@ -304,6 +304,7 @@ esac
 	stub(b.bin, "useradd", log+`: > "$ST/has-user"`+"\n")
 	stub(b.bin, "chown", log)
 	stub(b.bin, "sleep", ``)
+	stub(b.bin, "od", `echo " aa bb cc dd ee ff"`) // a fixed request id, so a test can answer it
 	stub(b.bin, "sysctl", log)
 	stub(b.bin, "journalctl", log+`echo "keepalived: auth_pass `+testPass+` in a log line"`+"\n")
 	stub(b.bin, "systemctl", log+`case "$1" in
@@ -412,7 +413,7 @@ func (b *sandbox) files() []string {
 
 func (b *sandbox) script(s Shared, host string, member int) string {
 	b.t.Helper()
-	so, err := script(&s, nil, envFor(host), member, nil, b.root)
+	so, err := script(&s, nil, envFor(host), member, nil, b.root, ScriptOpts{})
 	if err != nil {
 		b.t.Fatal(err)
 	}
@@ -740,7 +741,7 @@ func TestSandboxFirewalldAndSysctl(t *testing.T) {
 	}
 	env := envFor("192.0.2.12/24")
 	env.Listener.BoundAddr = "192.0.2.10"
-	so, err := script(&s, nil, env, -1, nil, b.root)
+	so, err := script(&s, nil, env, -1, nil, b.root, ScriptOpts{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -752,7 +753,7 @@ func TestSandboxFirewalldAndSysctl(t *testing.T) {
 
 func TestSandboxWrapper(t *testing.T) {
 	b, s := readyBackup(t)
-	so, err := script(&s, nil, envFor("192.0.2.12/24"), -1, nil, b.root)
+	so, err := script(&s, nil, envFor("192.0.2.12/24"), -1, nil, b.root, ScriptOpts{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -764,7 +765,7 @@ func TestSandboxWrapper(t *testing.T) {
 	// not root and no sudo: a plain instruction, nothing runs
 	b2, s2 := readyBackup(t)
 	os.WriteFile(filepath.Join(b2.st, "uid"), []byte("1000\n"), 0o644)
-	so2, _ := script(&s2, nil, envFor("192.0.2.12/24"), -1, nil, b2.root)
+	so2, _ := script(&s2, nil, envFor("192.0.2.12/24"), -1, nil, b2.root, ScriptOpts{})
 	out, code = b2.run(so2.Script)
 	if code != 0 || !strings.Contains(out, "please log in as root (type: su -)") || hasFile(b2, "etc/keepalived/keepalived.conf") {
 		t.Fatalf("%d\n%s", code, out)

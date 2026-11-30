@@ -70,6 +70,19 @@ type DashNode struct {
 	ID string `json:"id,omitempty"`
 }
 
+// DashLink is the follower's "nothing to set up" view: where it copies from and what is shared.
+type DashLink struct {
+	Primary     string     `json:"primary"`  //host of the main server
+	ByScript    bool       `json:"byScript"` //linked by the floating IP script
+	Interval    int        `json:"interval"`
+	LastSync    int64      `json:"lastSync"`
+	Items       []SyncItem `json:"items"`
+	Differ      int        `json:"differ"`
+	HasBackup   bool       `json:"hasBackup"`
+	KeepsLocal  bool       `json:"keepsLocalListener,omitempty"`
+	CertsShared bool       `json:"certsShared"`
+}
+
 // DashSync is the Sync tile.
 type DashSync struct {
 	Mode              string `json:"mode"`       // primary, follower, fleet, ""
@@ -85,6 +98,8 @@ type DashSync struct {
 	FollowersTotal    int    `json:"followersTotal"`
 	Interval          int    `json:"interval,omitempty"`
 	ManagedBy         string `json:"managedBy,omitempty"`
+	// Items is the follower's table of what is shared with the main server (see DashLink).
+	Items []SyncItem `json:"items,omitempty"`
 }
 
 // DashVIP is the Floating IP tile.
@@ -102,6 +117,12 @@ type DashVIP struct {
 	// Unseen counts the other servers that were not read this time, so
 	// "nobody holds it" cannot be told.
 	Unseen int `json:"unseen,omitempty"`
+	// Fallback explains what this server can tell about a floating IP whose settings are not saved here (the
+	// installer's marker, keepalived and the link). FallbackLevel is ok, attention or unknown; "" = no fallback.
+	Fallback      string `json:"fallback,omitempty"`
+	FallbackLevel string `json:"fallbackLevel,omitempty"`
+	FallbackFix   string `json:"fallbackFix,omitempty"`
+	FallbackLabel string `json:"fallbackLabel,omitempty"`
 }
 
 // VerdictInput is everything ClusterVerdict decides from.
@@ -131,6 +152,8 @@ func syncFailure(raw string) (code, text, fix string) {
 	switch {
 	case strings.Contains(raw, "cannot reach primary"):
 		return "unreachable", "could not reach the primary", "Check that the primary is running and that its address under Settings is right."
+	case strings.Contains(raw, "not found at this address"):
+		return "notfound", "the address does not lead to a main server", "Open Settings and check the address of the main server: it is the page you open in your browser, usually port 8000. It is not the Fleet port."
 	case strings.Contains(raw, "rejected the request"):
 		return "rejected", "the primary refused this server", "Check that both servers use the same cluster secret and that their clocks are within a minute."
 	case strings.Contains(raw, "rate limited"):
@@ -154,7 +177,7 @@ func syncFailure(raw string) (code, text, fix string) {
 // or a look at the details.
 func syncFixButton(code string) (action, label string) {
 	switch code {
-	case "unreachable", "rejected", "secret", "stale":
+	case "unreachable", "rejected", "secret", "stale", "notfound":
 		return FixOpenSettings, "Open Settings"
 	case "rate", "other":
 		return FixSyncNow, "Sync now"
@@ -233,7 +256,13 @@ func ClusterVerdict(in VerdictInput) Verdict {
 	}
 
 	if in.VIP.State == vip.FlowElsewhere {
-		add(LevelUnknown, "This server runs a floating IP, but its settings are not saved here, so Dunree cannot tell how it is doing.", FixOpenVIP, "Open Floating IP")
+		switch in.VIP.FallbackLevel {
+		case "":
+			add(LevelUnknown, "This server runs a floating IP, but its settings are not saved here, so Dunree cannot tell how it is doing.", FixOpenVIP, "Open Floating IP")
+		case LevelOK:
+		default:
+			add(in.VIP.FallbackLevel, in.VIP.Fallback, in.VIP.FallbackFix, in.VIP.FallbackLabel)
+		}
 	}
 
 	// ---- servers ----
@@ -392,6 +421,7 @@ type Dashboard struct {
 	Self    DashSelf   `json:"self"`
 	Nodes   []DashNode `json:"nodes"`
 	Sync    DashSync   `json:"sync"`
+	Link    *DashLink  `json:"link,omitempty"`
 	VIP     DashVIP    `json:"vip"`
 	Flow    *vip.Flow  `json:"flow,omitempty"`
 	Events  []Event    `json:"events"`
@@ -471,6 +501,9 @@ func (m *Manager) BuildDashboard() Dashboard {
 	if d.VIP.Holder != "" {
 		d.VIP.HolderSince = m.vipHolderSince(d.VIP.Holder)
 	}
+	if flow.State == vip.FlowElsewhere {
+		m.vipFallback(&d, cfg, st)
+	}
 
 	// ---- servers ----
 	byAddr := map[string]int{}
@@ -532,6 +565,19 @@ func (m *Manager) BuildDashboard() Dashboard {
 			d.Sync.LastError = fs.LastError
 			_, d.Sync.FailText, d.Sync.Fix = syncFailure(fs.LastError)
 		}
+		items := m.SyncItems()
+		d.Sync.Items = items
+		lk := &DashLink{Primary: hostOf(cfg.PrimaryURL), ByScript: m.loadSaved().JoinedAt > 0, Interval: iv, LastSync: fs.LastSuccessAt,
+			Items: items, HasBackup: m.BackupInfo().Exists, KeepsLocal: cfg.KeepLocalListener}
+		for _, it := range items {
+			if it.State == ItemDiffer {
+				lk.Differ++
+			}
+			if it.ID == "certs" && it.State != ItemNotSent && it.State != ItemWaiting {
+				lk.CertsShared = true
+			}
+		}
+		d.Link = lk
 		pn := DashNode{Name: "Primary", Address: hostOf(cfg.PrimaryURL), Role: RolePrimary, LastSeen: fs.LastSuccessAt}
 		switch {
 		case fs.LastSuccessAt == 0 && fs.LastAttemptAt == 0:
@@ -674,4 +720,74 @@ func (m *Manager) HandleEvents(w http.ResponseWriter, r *http.Request) {
 	beforeSeq, _ := strconv.ParseInt(r.URL.Query().Get("beforeSeq"), 10, 64)
 	evs, more := m.events.listSeq(limit, before, beforeSeq)
 	writeJSON(w, map[string]any{"events": evs, "more": more})
+}
+
+// vipFallbackFacts is what a server can tell about a floating IP that it runs
+// but holds no saved settings for: the installer's marker, whether keepalived
+// runs, whether the address is on this server and how the link stands. Nothing
+// here ends in "cannot tell" unless keepalived itself cannot be read.
+type vipFallbackFacts struct {
+	Level string `json:"level"` //ok, attention, unknown
+	Word  string `json:"word"`  //two or three words for a badge
+	Text  string `json:"text"`
+	Fix   string `json:"fix,omitempty"`
+	Label string `json:"label,omitempty"`
+	Held  bool   `json:"held"`
+	VIP   string `json:"vip,omitempty"`
+}
+
+func (m *Manager) vipFallbackFor(cfg Config, st vip.Status) vipFallbackFacts {
+	mk, hasMk := vip.ReadMarker(m.vipPaths().MarkerFile)
+	f := vipFallbackFacts{VIP: mk.VIP}
+	if ifs, err := m.vipLister().Interfaces(); err == nil && f.VIP != "" {
+		for _, in := range ifs {
+			for _, a := range in.Addrs {
+				if a.Addr().String() == f.VIP {
+					f.Held = true
+				}
+			}
+		}
+	}
+	where := f.VIP
+	if where == "" {
+		where = "the floating IP"
+	}
+	linked := cfg.Role == RoleFollower || cfg.Role == RolePrimary
+	set := func(level, word, text, fix, label string) {
+		f.Level, f.Word, f.Text, f.Fix, f.Label = level, word, text, fix, label
+	}
+	switch {
+	case st.KeepalivedUp == vip.No:
+		set(LevelAttention, "Floating IP service stopped", "keepalived is stopped on this server, so it cannot take over "+where+" if the other server fails.", FixOpenVIP, "Open Floating IP")
+	case st.KeepalivedUp != vip.Yes:
+		set(LevelUnknown, "Cannot tell yet", "Dunree cannot read whether keepalived runs on this server.", FixOpenVIP, "Open Floating IP")
+	case f.Held:
+		set(LevelOK, "This server answers", "This server holds "+where+" right now.", FixNone, "")
+	case cfg.Role == RoleFollower && cfg.PrimaryURL != "":
+		set(LevelOK, "This server stands by", "keepalived runs here and stands ready to take over "+where+". It follows the main server.", FixNone, "")
+	case cfg.Role == RolePrimary:
+		set(LevelOK, "This server stands by", "keepalived runs here and stands by: the other server answers on "+where+" right now.", FixNone, "")
+	case hasMk && mk.Linked == "none" || !linked:
+		set(LevelAttention, "Servers are not linked", "keepalived runs here, but this server and the other one are not linked, so Dunree here cannot see how the other one is doing.", FixOpenSettings, "Set up a cluster")
+	default:
+		set(LevelOK, "This server stands by", "keepalived runs here and stands by.", FixNone, "")
+	}
+	return f
+}
+
+// vipFallback puts the facts into the Dashboard.
+func (m *Manager) vipFallback(d *Dashboard, cfg Config, st vip.Status) {
+	f := m.vipFallbackFor(cfg, st)
+	d.VIP.Known = true
+	d.VIP.FallbackLevel, d.VIP.Fallback, d.VIP.FallbackFix, d.VIP.FallbackLabel = f.Level, f.Text, f.Fix, f.Label
+	if f.VIP != "" && d.VIP.VIP == "" {
+		d.VIP.VIP = f.VIP
+	}
+	if f.Held && f.Level == LevelOK {
+		d.VIP.Holders, d.VIP.Holder = 1, d.Self.Name
+		if d.VIP.Holder == "" {
+			d.VIP.Holder = "This server"
+		}
+		d.VIP.HolderSince = m.vipHolderSince(d.VIP.Holder)
+	}
 }

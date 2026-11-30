@@ -35,7 +35,35 @@ var (
 	reScriptProbe = regexp.MustCompile(`^https?://([0-9]{1,3}(\.[0-9]{1,3}){3}|\[[0-9a-f:]{2,39}\]):[0-9]{1,5}/\.dunree/health$`)
 	reScriptFP    = regexp.MustCompile(`^[0-9a-f]{8}$`)
 	reScriptRoot  = regexp.MustCompile(`^(/[A-Za-z0-9._+-]+)*$`)
+
+	// The link block (autolink): all of them may be empty, none admits a quote, backslash, dollar sign or space outside the dirs list.
+	reLinkMode = regexp.MustCompile(`^(none|primary|follower)$`)
+	reLinkDirs = regexp.MustCompile(`^((/[A-Za-z0-9._+-]+)+( (/[A-Za-z0-9._+-]+)+){0,5})?$`)
+	reLinkURL  = regexp.MustCompile(`^(https://([A-Za-z0-9.-]{1,253}|\[[0-9a-f:]{2,39}\])(:[0-9]{1,5})?)?$`)
+	reLinkFP   = regexp.MustCompile(`^([0-9a-f]{64})?$`)
+	reLinkCode = regexp.MustCompile(`^(DJ1-[0-9A-HJKMNP-TV-Z]{26})?$`)
 )
+
+// Link asks the script to link the servers through Dunree's private request
+// folder (docs/cluster/autolink.md). Mode "primary" makes the server the main
+// (Primary) server; "follower" makes it a Follower of the main server, with
+// the single use join code. The code is the only secret in it and it is not
+// the cluster secret.
+type Link struct {
+	Mode string
+	Dirs []string // request folders to try, in order
+	URL  string   // follower: https://main-server:port
+	FP   string   // follower: SHA-256 of the main server's admin certificate
+	Code string   // follower: the join code
+}
+
+// ScriptOpts are the optional parts of a script.
+type ScriptOpts struct {
+	// Link is called with the role of this script ("Main server" or "Backup
+	// server"), the address of the server it is for and the address of the
+	// main server. It returns nil for a script without a link.
+	Link func(role, source, mainAddr string) *Link
+}
 
 // ScriptOutput is what Script returns. The page shows Script (one block to
 // paste) and offers Inner as a download.
@@ -68,13 +96,18 @@ type Commands struct {
 // Script builds the installer for one member (member < 0 means this node).
 // It is a pure function of its inputs and is built on Generate.
 func Script(s *Shared, l *Local, env *Env, member int, pf *PeerFacts) (*ScriptOutput, error) {
-	return script(s, l, env, member, pf, "")
+	return script(s, l, env, member, pf, "", ScriptOpts{})
+}
+
+// ScriptWith is Script with options (the link).
+func ScriptWith(s *Shared, l *Local, env *Env, member int, pf *PeerFacts, o ScriptOpts) (*ScriptOutput, error) {
+	return script(s, l, env, member, pf, "", o)
 }
 
 // script is Script with the test-only root prefix. Root is "" in production
 // and is not reachable from the API: it lets the tests run the real script
 // against a temporary directory tree.
-func script(s *Shared, l *Local, env *Env, member int, pf *PeerFacts, root string) (*ScriptOutput, error) {
+func script(s *Shared, l *Local, env *Env, member int, pf *PeerFacts, root string, o ScriptOpts) (*ScriptOutput, error) {
 	out, d, err := generate(s, l, env, member, pf)
 	if err != nil {
 		return nil, err
@@ -90,6 +123,18 @@ func script(s *Shared, l *Local, env *Env, member int, pf *PeerFacts, root strin
 		role = "Main server"
 	}
 	vipAddr := netip.MustParseAddr(s.VIP)
+	lk := Link{Mode: "none"}
+	if o.Link != nil {
+		mainAddr, best := "", -1
+		for _, m := range s.Members {
+			if m.Priority > best {
+				mainAddr, best = m.Address, m.Priority
+			}
+		}
+		if got := o.Link(role, d.Source, mainAddr); got != nil {
+			lk = *got
+		}
+	}
 	vars := []scriptVar{
 		{"D_ROOT", root, reScriptRoot},
 		{"D_LABEL", d.Label, reScriptLabel},
@@ -109,6 +154,11 @@ func script(s *Shared, l *Local, env *Env, member int, pf *PeerFacts, root strin
 		{"D_NEED_SYSCTL", b01(out.Sysctl != ""), regexp.MustCompile(`^[01]$`)},
 		{"D_V6", b01(d.V6), regexp.MustCompile(`^[01]$`)},
 		{"D_VERSION", d.Version, regexp.MustCompile(`^[A-Za-z0-9.+_-]{1,40}$`)},
+		{"D_LINK", lk.Mode, reLinkMode},
+		{"D_LINK_DIRS", strings.Join(lk.Dirs, " "), reLinkDirs},
+		{"D_LINK_URL", lk.URL, reLinkURL},
+		{"D_LINK_FP", lk.FP, reLinkFP},
+		{"D_LINK_CODE", lk.Code, reLinkCode},
 	}
 	block, err := renderVars(vars)
 	if err != nil {
@@ -431,6 +481,58 @@ if [ "$UP" != 1 ]; then
 fi
 systemctl enable keepalived >/dev/null 2>&1 || say "Could not enable keepalived at boot. Run: systemctl enable keepalived"
 
+# 10b. Link the two servers (only when this script was made with a link). keepalived already works at this point,
+# so a problem here is a note, not a failure. The code is written to a private file and never printed.
+LINKED=none
+link_servers() {
+  LDIR=''
+  LDIRS=$(printf '%s' "$D_LINK_DIRS")
+  # shellcheck disable=SC2086
+  for d in $LDIRS; do
+    if [ -d "$D_ROOT$d" ]; then LDIR="$D_ROOT$d"; break; fi
+  done
+  if [ -z "$LDIR" ]; then
+    say "NOTE: The floating IP works, but the two servers are not linked: Dunree's folder was not found on this server."
+    say "What to do: make sure Dunree is installed and running here, then paste this script again."
+    return 0
+  fi
+  if [ "$D_LINK" = follower ]; then
+    say "This server will now copy the main server's proxy rules, redirects and access rules and REPLACE its own. Its current settings are saved first."
+  fi
+  RID=$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
+  LTMP="$LDIR/.link.$RID"
+  if [ "$D_LINK" = primary ]; then
+    RQNAME=primary.request
+    printf '{"v":1,"action":"primary","rid":"%s"}\n' "$RID" > "$LTMP"
+  else
+    RQNAME=join.request
+    printf '{"v":1,"action":"join","rid":"%s","url":"%s","fp":"%s","code":"%s"}\n' "$RID" "$D_LINK_URL" "$D_LINK_FP" "$D_LINK_CODE" > "$LTMP"
+  fi
+  chmod 600 "$LTMP"
+  chown "$(stat -c %u:%g "$LDIR" 2>/dev/null || echo 0:0)" "$LTMP" 2>/dev/null || true
+  mv -f "$LTMP" "$LDIR/$RQNAME"
+  i=0
+  GOT=0
+  while [ "$i" -lt 30 ]; do
+    if grep -q "\"rid\":\"$RID\"" "$LDIR/result.json" 2>/dev/null; then GOT=1; break; fi
+    sleep 1
+    i=$((i + 1))
+  done
+  if [ "$GOT" != 1 ]; then
+    say "NOTE: The floating IP works, but Dunree did not answer the link request within 30 seconds."
+    say "What to do: check that Dunree is running on this server. It still picks the request up within 10 minutes. If not, paste this script again."
+    return 0
+  fi
+  MSG=$(sed -n 's/.*"message":"\([^"]*\)".*/\1/p' "$LDIR/result.json" | head -n 1)
+  if grep -q '"status":"ok"' "$LDIR/result.json" 2>/dev/null; then
+    LINKED="$D_LINK"
+    say "Linked: $MSG"
+  else
+    say "NOTE: The floating IP works, but the two servers are not linked. $MSG"
+  fi
+}
+if [ "${D_LINK:-none}" != none ]; then link_servers; fi
+
 # 11. Marker for the Dunree page (no password in it)
 {
   printf 'fingerprint=%s\n' "$D_FP"
@@ -439,6 +541,7 @@ systemctl enable keepalived >/dev/null 2>&1 || say "Could not enable keepalived 
   printf 'version=%s\n' "$D_VERSION"
   printf 'vip=%s\n' "$D_VIP"
   printf 'peers=%s\n' "$D_PEERS"
+  printf 'linked=%s\n' "$LINKED"
   printf 'installedAt=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } > "$TMPD/marker"
 cat "$TMPD/marker" > "$MARK"

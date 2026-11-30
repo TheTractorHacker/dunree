@@ -28,6 +28,11 @@ D_FROM='node-b (192.0.2.12)'
 D_NEED_SYSCTL='0'
 D_V6='0'
 D_VERSION='1.0.0-test'
+D_LINK='none'
+D_LINK_DIRS=''
+D_LINK_URL=''
+D_LINK_FP=''
+D_LINK_CODE=''
 # -------------------------------------------------------------------------------
 
 if [ -z "$D_ROOT" ]; then PATH="$PATH:/usr/sbin:/sbin:/usr/local/sbin"; export PATH; fi
@@ -284,6 +289,58 @@ if [ "$UP" != 1 ]; then
 fi
 systemctl enable keepalived >/dev/null 2>&1 || say "Could not enable keepalived at boot. Run: systemctl enable keepalived"
 
+# 10b. Link the two servers (only when this script was made with a link). keepalived already works at this point,
+# so a problem here is a note, not a failure. The code is written to a private file and never printed.
+LINKED=none
+link_servers() {
+  LDIR=''
+  LDIRS=$(printf '%s' "$D_LINK_DIRS")
+  # shellcheck disable=SC2086
+  for d in $LDIRS; do
+    if [ -d "$D_ROOT$d" ]; then LDIR="$D_ROOT$d"; break; fi
+  done
+  if [ -z "$LDIR" ]; then
+    say "NOTE: The floating IP works, but the two servers are not linked: Dunree's folder was not found on this server."
+    say "What to do: make sure Dunree is installed and running here, then paste this script again."
+    return 0
+  fi
+  if [ "$D_LINK" = follower ]; then
+    say "This server will now copy the main server's proxy rules, redirects and access rules and REPLACE its own. Its current settings are saved first."
+  fi
+  RID=$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
+  LTMP="$LDIR/.link.$RID"
+  if [ "$D_LINK" = primary ]; then
+    RQNAME=primary.request
+    printf '{"v":1,"action":"primary","rid":"%s"}\n' "$RID" > "$LTMP"
+  else
+    RQNAME=join.request
+    printf '{"v":1,"action":"join","rid":"%s","url":"%s","fp":"%s","code":"%s"}\n' "$RID" "$D_LINK_URL" "$D_LINK_FP" "$D_LINK_CODE" > "$LTMP"
+  fi
+  chmod 600 "$LTMP"
+  chown "$(stat -c %u:%g "$LDIR" 2>/dev/null || echo 0:0)" "$LTMP" 2>/dev/null || true
+  mv -f "$LTMP" "$LDIR/$RQNAME"
+  i=0
+  GOT=0
+  while [ "$i" -lt 30 ]; do
+    if grep -q "\"rid\":\"$RID\"" "$LDIR/result.json" 2>/dev/null; then GOT=1; break; fi
+    sleep 1
+    i=$((i + 1))
+  done
+  if [ "$GOT" != 1 ]; then
+    say "NOTE: The floating IP works, but Dunree did not answer the link request within 30 seconds."
+    say "What to do: check that Dunree is running on this server. It still picks the request up within 10 minutes. If not, paste this script again."
+    return 0
+  fi
+  MSG=$(sed -n 's/.*"message":"\([^"]*\)".*/\1/p' "$LDIR/result.json" | head -n 1)
+  if grep -q '"status":"ok"' "$LDIR/result.json" 2>/dev/null; then
+    LINKED="$D_LINK"
+    say "Linked: $MSG"
+  else
+    say "NOTE: The floating IP works, but the two servers are not linked. $MSG"
+  fi
+}
+if [ "${D_LINK:-none}" != none ]; then link_servers; fi
+
 # 11. Marker for the Dunree page (no password in it)
 {
   printf 'fingerprint=%s\n' "$D_FP"
@@ -292,6 +349,7 @@ systemctl enable keepalived >/dev/null 2>&1 || say "Could not enable keepalived 
   printf 'version=%s\n' "$D_VERSION"
   printf 'vip=%s\n' "$D_VIP"
   printf 'peers=%s\n' "$D_PEERS"
+  printf 'linked=%s\n' "$LINKED"
   printf 'installedAt=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } > "$TMPD/marker"
 cat "$TMPD/marker" > "$MARK"

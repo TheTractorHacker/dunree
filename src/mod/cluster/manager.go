@@ -79,6 +79,10 @@ type Options struct {
 	// HubFingerprint returns the SHA-256 fingerprint of this node's own admin
 	// TLS certificate ("" when the admin port is plain http). Optional.
 	HubFingerprint func() string
+	// AdminPort returns the port of the admin page ("8000" or ":8000"), for the address in the backup script. Optional.
+	AdminPort func() string
+	// FleetPort returns the -fleet_port listener ("" when off), so a follower saved with it can be warned. Optional.
+	FleetPort func() string
 	// VIP carries the injectable pieces of the floating IP feature. The zero
 	// value uses the real host.
 	VIP VIPOptions
@@ -111,8 +115,9 @@ type Manager struct {
 	status  followerStatus
 	syncMu  sync.Mutex
 
-	hub   *Hub      //central management (role hub)
-	creds nodeCreds //node key of a fleet node (cached, lives in .cluster/fleet-node.json)
+	link  *linkState //automatic linking (autolink.go)
+	hub   *Hub       //central management (role hub)
+	creds nodeCreds  //node key of a fleet node (cached, lives in .cluster/fleet-node.json)
 }
 
 // NewManager loads conf/cluster.json (missing = standalone).
@@ -153,6 +158,7 @@ func NewManager(opt Options) (*Manager, error) {
 		return nil, fmt.Errorf("cluster.json health allow list: %w", err)
 	}
 	m.primary = newPrimaryState(m)
+	m.link = newLinkState()
 	m.hub = newHub(m)
 	if m.cfg.Role == RoleNode {
 		if _, ok := m.loadCreds(); !ok {
@@ -273,6 +279,8 @@ type ConfigUpdate struct {
 	SharedSSOSessions   *bool
 	HealthDisabled      *bool
 	HealthAllow         *[]string
+	// ClearSecret removes the cluster secret (only for a node that is not primary or follower).
+	ClearSecret bool
 }
 
 // Update validates and applies a configuration change and (re)starts or
@@ -304,6 +312,13 @@ func (m *Manager) Update(u ConfigUpdate) error {
 			return err
 		}
 		next.Secret = *u.Secret
+	}
+	if u.ClearSecret {
+		if m.secretFlag {
+			m.mu.Unlock()
+			return errors.New("the cluster secret is set by -cluster_secret and cannot be changed here")
+		}
+		next.Secret = ""
 	}
 	if u.PrimaryURL != nil {
 		next.PrimaryURL = strings.TrimSpace(*u.PrimaryURL)

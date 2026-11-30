@@ -53,8 +53,11 @@ func (m *Manager) HandleStatus(w http.ResponseWriter, r *http.Request) {
 		out["nodeCount"] = m.hub.NodeCount() //nodes this hub manages (revoked ones are not counted)
 		out["revokedCount"] = m.hub.RevokedCount()
 	}
+	out["backup"] = m.BackupInfo() //the settings saved when a floating IP script linked this server
 	if cfg.Role == RoleFollower {
 		out["follower"] = m.Status()
+		out["items"] = m.SyncItems()
+		out["linkedByScript"] = m.loadSaved().JoinedAt > 0
 	}
 	if cfg.Role == RolePrimary {
 		if v, err := m.CurrentSnapshotVersion(); err == nil {

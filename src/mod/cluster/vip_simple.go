@@ -95,7 +95,15 @@ func (m *Manager) HandleVIPScript(w http.ResponseWriter, r *http.Request) {
 			pf = m.vipPeerFacts(&s, &l, env, member)
 		}
 	}
-	out, err := vip.Script(&s, &l, env, member, pf)
+	var linkInfo VIPLinkInfo
+	var opts vip.ScriptOpts
+	wantLink := r.URL.Query().Get("link") == "1"
+	if wantLink {
+		opts = m.vipLinkOpts(&s, &l, env, &linkInfo)
+	} else {
+		linkInfo = VIPLinkInfo{Mode: "none"}
+	}
+	out, err := vip.ScriptWith(&s, &l, env, member, pf, opts)
 	if err != nil {
 		var be *vip.BlockedError
 		if errors.As(err, &be) {
@@ -114,7 +122,7 @@ func (m *Manager) HandleVIPScript(w http.ResponseWriter, r *http.Request) {
 	if out.Warnings == nil {
 		out.Warnings = []string{}
 	}
-	m.vipAudit(r, "cluster.vip.generate", map[string]string{"member": out.Label, "kind": "script"})
+	m.vipAudit(r, "cluster.vip.generate", map[string]string{"member": out.Label, "kind": "script", "link": linkInfo.Mode})
 	w.Header().Set("Cache-Control", "no-store")
 	if r.URL.Query().Get("download") == "1" {
 		w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
@@ -133,6 +141,7 @@ func (m *Manager) HandleVIPScript(w http.ResponseWriter, r *http.Request) {
 		"guessed":        out.Guessed,
 		"warnings":       out.Warnings,
 		"blockers":       []vipBlocker{},
+		"link":           linkInfo,
 	})
 }
 
@@ -154,6 +163,7 @@ func (m *Manager) handleVIPScriptOff(w http.ResponseWriter, r *http.Request, kin
 		writeErrFix(w, http.StatusConflict, "Dunree does not know a floating IP on this server, so there is nothing to turn off.", "If keepalived runs here anyway, stop it by hand: sudo systemctl disable --now keepalived")
 		return
 	}
+	in.LinkDirs = m.AutolinkDirs()
 	out, err := vip.ScriptOff(kind, in)
 	if err != nil {
 		m.opt.Logf("[cluster] floating IP stop script failed: %v", err)

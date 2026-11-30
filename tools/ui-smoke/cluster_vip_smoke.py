@@ -680,7 +680,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     except Exception as ex:
         print("  (clipboard not readable in this browser, the note was checked)", str(ex).split("\n")[0][:80])
     href = pg.get_attribute("#vipNodes .vipNode[data-i='1'] [data-vip-dl]", "href")
-    if "script?member=1&download=1" not in href:
+    if "script?member=1&link=1&download=1" not in href:
         fail("cluster-vip", f"the download link of proxy2 is wrong: {href}")
     # the way into the terminal and the file way are explained on BOTH cards, behind one "How do I do this?"
     for i, nm, ad in ((0, "proxy1", "192.0.2.11"), (1, "proxy2", "192.0.2.12")):

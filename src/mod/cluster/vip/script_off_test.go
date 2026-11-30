@@ -51,7 +51,7 @@ func installed(t *testing.T, ufw bool) (*sandbox, Shared) {
 	}
 	env := envFor("192.0.2.12/24")
 	env.Listener.BoundAddr = "192.0.2.10"
-	so, err := script(&s, nil, env, -1, nil, b.root)
+	so, err := script(&s, nil, env, -1, nil, b.root, ScriptOpts{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -470,7 +470,7 @@ func TestSandboxInstallerKeepsUnterminatedBlock(t *testing.T) {
 	b.write("etc/ufw/before.rules", broken)
 	env := envFor("192.0.2.12/24")
 	env.Listener.BoundAddr = "192.0.2.10"
-	so, err := script(&s, nil, env, -1, nil, b.root)
+	so, err := script(&s, nil, env, -1, nil, b.root, ScriptOpts{})
 	if err != nil {
 		t.Fatal(err)
 	}

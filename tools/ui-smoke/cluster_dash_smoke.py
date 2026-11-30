@@ -165,6 +165,10 @@ def cluster_dash_ui(pg, ctx):
                   keepalivedInstalled="no" if mine == "waiting" else "yes")
         vstatus.update(exists=exists, enabled=enabled, nodes=ns)
         vstatus["flow"] = flow_for(states, enabled=enabled, editable=editable, marker_only=marker_only, exists=exists)
+        if marker_only:
+            vstatus["fallback"] = {"level": "ok", "word": "This server stands by", "text": "keepalived runs here and stands ready to take over 192.0.2.50. It follows the main server.", "held": False, "vip": "192.0.2.50"}
+        else:
+            vstatus.pop("fallback", None)
         if not exists:
             vstatus["flowDraft"] = {"state": "drafting", "headline": "Set up a floating IP", "steps": [], "secondary": [], "canCancel": True, "canStartOver": False, "canTurnOffHere": False, "primary": {"label": "Save and continue", "action": "save"}}
         else:
@@ -178,7 +182,7 @@ def cluster_dash_ui(pg, ctx):
                     "commands": ["systemctl stop keepalived", "systemctl disable keepalived"] + (["rm /etc/keepalived/dunree-installed"] if kind == "remove" else []), "present": {"marker": True, "keepalivedRunning": True}}
         m = members[i]
         role = "Main server" if m["address"] == shared["main"] else "Backup server"
-        return {"title": {"label": m["label"], "address": m["address"], "role": role}, "script": f"# Dunree floating IP installer for {m['label']} ({m['address']}) - {role}\n# ...\n", "keepalivedConf": "# conf\n",
+        return {"link": ctl.get("link", {}).get(i, {"mode": "none"}), "title": {"label": m["label"], "address": m["address"], "role": role}, "script": f"# Dunree floating IP installer for {m['label']} ({m['address']}) - {role}\n# ...\n", "keepalivedConf": "# conf\n",
                 "commands": {"install": "sudo apt install keepalived\n", "verify": "ip -br addr\n"}, "fingerprint": "3f9a1c2e", "healthUrl": "http://127.0.0.1:8081/.dunree/health", "interface": "ens18", "guessed": [], "warnings": [], "blockers": []}
 
     def vip_handler(route):
@@ -208,6 +212,7 @@ def cluster_dash_ui(pg, ctx):
                     return route.fulfill(status=200, content_type="text/x-shellscript", body="#!/bin/sh\n")
                 return ok(ctl["off_error"], 409) if ctl["off_error"] else ok(script_body(kind.group(1)))
             i = int(re.search(r"member=(\d+)", req.url).group(1))
+            ctl.setdefault("urls", []).append(req.url)
             return ok(script_body("install", i))
         if name == "config":
             return ok(vconf)
@@ -882,4 +887,181 @@ def _cluster_dash_body(pg, L):
         fail("cluster-dash", f"390px: the switch is a full-width control: {sw}")
     layout("phone/dashboard")
     pg.set_viewport_size({"width": 1280, "height": 900})
+
+    # ================= linking the two servers (autolink) =================
+    import time as _time
+    current["page"] = "cluster-dash/autolink-follower-settings"
+    items = [
+        {"id": "proxy", "label": "Proxy rules", "state": "synced", "count": 14, "differ": 0},
+        {"id": "redirect", "label": "Redirects", "state": "synced", "count": 0, "differ": 0, "reason": "None on the main server."},
+        {"id": "access", "label": "Access rules", "state": "different", "count": 6, "differ": 2, "reason": "Changed on this server. The next sync puts the main server's version back."},
+        {"id": "certs", "label": "Certificates", "state": "notsent", "count": 0, "differ": 0, "reason": "The main server keeps its certificates to itself, so this server uses its own."},
+        {"id": "settings", "label": "Settings and sign-in users", "state": "notsent", "count": 0, "differ": 0, "reason": "The main server does not share its settings and sign-in users, so this server keeps its own."},
+        {"id": "ha", "label": "Floating IP settings", "state": "synced", "count": 1, "differ": 0},
+    ]
+    st_f = {"role": "follower", "secretSet": True, "secretFingerprint": "ab12cd34", "secretFromFlag": False, "restartRequired": False, "primaryUrl": "https://192.0.2.11:3000", "primaryFingerprint": "",
+            "syncInterval": 60, "syncCerts": False, "syncSettings": False, "syncSettingsAvail": True, "keepLocalListener": False, "sharedSsoSessions": False, "sharedSsoActive": False,
+            "sharedSsoRestart": False, "healthDisabled": False, "healthAllow": [], "healthPath": "/.dunree/health", "allowLocalEdits": False, "nodeId": "n1", "version": "1.0.0-beta.4",
+            "readOnly": True, "legacyMode": True, "fleet": {}, "follower": {"appliedVersion": 5, "appliedAt": NOW - 120, "lastAttemptAt": NOW - 60, "lastSuccessAt": NOW - 60, "lastError": "", "lastResult": "unchanged", "settingsSynced": False},
+            "items": items, "linkedByScript": True, "backup": {"exists": True, "at": NOW - 3600}}
+    st_s = dict(st_f, role="standalone", primaryUrl="", readOnly=False, legacyMode=False, items=None, linkedByScript=False, follower=None, secretSet=False)
+    cur_status = {"v": st_f}
+    link_posts, probe_reply = [], {"ok": True, "kind": "primary", "text": "This is a main server."}
+    pg.route("**/api/cluster/status", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(cur_status["v"])))
+    pg.route("**/api/cluster/config", lambda r: (link_posts.append(("config", r.request.post_data or "")), r.fulfill(status=200, content_type="application/json", body='"ok"'))[1])
+    pg.route("**/api/cluster/autolink/probe", lambda r: (link_posts.append(("probe", r.request.post_data or "")), r.fulfill(status=200, content_type="application/json", body=json.dumps(probe_reply)))[1])
+    pg.route("**/api/cluster/autolink/leave", lambda r: (link_posts.append(("leave", r.request.post_data or "")), r.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "message": "This server runs on its own again."})))[1])
+    pg.route("**/api/cluster/autolink/restore", lambda r: (link_posts.append(("restore", r.request.post_data or "")), r.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True})))[1])
+    set_vip(("standby", "holding"), exists=False, marker_only=True)
+    open_page("settings")
+    pg.wait_for_selector("#clFollowerCard", state="visible", timeout=6000)
+    ft = text("#clFollowerCard")
+    for want_text in ("Nothing to set up on this server", "https://192.0.2.11:3000", "every 60 seconds", "By the floating IP script", "Its proxy rules, redirects and access rules are the main server's"):
+        if want_text not in ft:
+            fail("cluster-dash", f"follower settings: missing {want_text!r}: {ft!r}")
+    if visible("#clRoleCard") or visible("#clSecretCard") or visible("#clSavedCard"):
+        fail("cluster-dash", "follower settings: the role card and the secret card are behind Show setup options, and nothing is to restore while linked")
+    if "From the main server" in text("#clFollowerFacts dt:has-text('Certificates') + dd"):
+        fail("cluster-dash", "follower settings: the certificates are not shared, the page must not say they are")
+    if "This server stands by" not in text("#clFacts") or "Cannot tell yet" in text("#clFacts"):
+        fail("cluster-dash", f"the status header of a linked backup says what the floating IP does here: {text('#clFacts')!r}")
+    if visible("#clReadOnly"):
+        fail("cluster-dash", "a server linked by the scripts has its plain card, not the technical read-only note")
+    layout("autolink/follower-settings")
+    shots("autolink-follower-settings", (("light", False, 1280), ("dark", True, 1280), ("390", False, 390)))
+    pg.click("#clFollowerAdv")
+    if not visible("#clRoleCard") or pg.get_attribute("#clFollowerAdv", "aria-expanded") != "true" or text("#clFollowerAdv") != "Hide setup options":
+        fail("cluster-dash", "Show setup options must show the role card and say Hide setup options")
+    pg.fill("#clPrimaryUrl", "https://192.0.2.11:8010")
+    pg.dispatch_event("#clPrimaryUrl", "input")
+    if not visible("#clPrimaryUrlWarn") or "Fleet port" not in text("#clPrimaryUrlWarn"):
+        fail("cluster-dash", "an address with port 8010 must warn while typing")
+    pg.fill("#clPrimaryUrl", "https://192.0.2.11:3000")
+    pg.dispatch_event("#clPrimaryUrl", "input")
+    if visible("#clPrimaryUrlWarn"):
+        fail("cluster-dash", "the warning must go away with the right port")
+    pg.fill("#clPrimaryUrl", "https://192.0.2.11:8010")
+    probe_reply.update(ok=False, kind="fleet-port", text="This address uses the Fleet port, which only Fleet nodes use. A follower needs the address of the main server's Dunree page: the one you open in your browser, usually port 8000.", fix="Use the port of the main server's Dunree page instead.")
+    pg.click("#clSaveBtn")
+    toast("Fleet port")
+    if not any(k == "probe" and "8010" in v for k, v in link_posts):
+        fail("cluster-dash", f"saving a follower must ask the address: {link_posts}")
+    if not visible("#clPrimaryUrlWarn") or "Fleet port" not in text("#clPrimaryUrlWarn"):
+        fail("cluster-dash", "the answer of the check stays on the page, next to the address")
+    probe_reply.update(ok=True, kind="primary", text="This is a main server.")
+    pg.fill("#clPrimaryUrl", "https://192.0.2.11:3000")
+    pg.click("#clSaveBtn")
+    toast("main server answered")
+
+    # turn off the link: a plain question, then the call
+    open_page("settings")
+    pg.wait_for_selector("#clFollowerCard", state="visible", timeout=6000)
+    pg.click("#clFollowerOff")
+    pg.wait_for_selector(".zx-dialog", timeout=3000)
+    if "Turn off the link?" not in pg.inner_text(".zx-dialog") or "Your old settings from before the link stay saved" not in pg.inner_text(".zx-dialog"):
+        fail("cluster-dash", f"turn off the link: the question must say the old settings stay saved: {pg.inner_text('.zx-dialog')!r}")
+    pg.click(".zx-dialog [data-zx-cancel]")
+    if any(k == "leave" for k, v in link_posts):
+        fail("cluster-dash", "Cancel must send nothing")
+    pg.click("#clFollowerOff")
+    pg.click(".zx-dialog [data-zx-ok]")
+    toast("runs on its own again")
+    if not any(k == "leave" for k, v in link_posts):
+        fail("cluster-dash", "turn off the link must call the server")
+
+    # a server that is on its own again keeps the saved copy and offers to put it back
+    cur_status["v"] = st_s
+    open_page("settings")
+    pg.wait_for_selector("#clSavedCard", state="visible", timeout=6000)
+    if visible("#clFollowerCard") or not visible("#clRoleCard") or "Put my old settings back" not in text("#clSavedCard"):
+        fail("cluster-dash", "standalone with a saved copy: the saved-settings card, the normal role card, no follower card")
+    layout("autolink/saved")
+    pg.click("#clSavedRestore")
+    pg.wait_for_selector(".zx-dialog", timeout=3000)
+    if "replaced by the ones it had before" not in pg.inner_text(".zx-dialog"):
+        fail("cluster-dash", "the restore question must say what is replaced")
+    pg.click(".zx-dialog [data-zx-ok]")
+    toast("old settings are back")
+    if not any(k == "restore" for k, v in link_posts):
+        fail("cluster-dash", "restore must call the server")
+
+    # ---- the follower's Dashboard: what is shared, what is not ----
+    current["page"] = "cluster-dash/autolink-follower-dashboard"
+    cur_status["v"] = st_f
+    lk = {"primary": "192.0.2.11", "byScript": True, "interval": 60, "lastSync": NOW - 30, "items": items, "differ": 1, "hasBackup": True, "certsShared": False}
+    elsewhere_ok = {"state": "elsewhere", "vip": "192.0.2.50", "holders": 0, "nodesInstalled": 0, "nodesTotal": 0, "enabled": False, "known": True, "fallbackLevel": "ok",
+                    "fallback": "keepalived runs here and stands ready to take over 192.0.2.50. It follows the main server."}
+    cur["dash"] = dash("ok", "Shared settings are up to date.", role="follower",
+                       nodes=[mk_node("proxy2", "follower", self=True, lastSeen=NOW, address="192.0.2.12"), mk_node("Primary", "primary", address="192.0.2.11", ago=30)],
+                       sync={"mode": "follower", "lastResult": "unchanged", "lastAt": NOW - 30, "interval": 60, "appliedVersion": 5, "followersUpToDate": 0, "followersTotal": 0, "items": items}, vip=elsewhere_ok)
+    cur["dash"]["self"] = {"name": "proxy2"}
+    cur["dash"]["link"] = lk
+    open_page("dashboard")
+    pg.wait_for_selector("#cdShared", timeout=6000)
+    sh = text("#cdShared")
+    for want_text in ("Shared with the main server", "Nothing to set up on this server", "Copied from 192.0.2.11", "Last copy", "Proxy rules", "Access rules", "2 items differ from the main server.",
+                      "put back at the next sync", "3 of 4 shared groups are the same", "Not shared", "Synced", "The main server keeps its certificates to itself"):
+        if want_text.lower() not in sh.lower():   # the tile heading is upper case by style
+            fail("cluster-dash", f"follower dashboard: the shared tile lacks {want_text!r}: {sh!r}")
+    badge = lambda g: text(f"#cdShared .cd-item[data-group='{g}'] .zx-badge")
+    if (badge("proxy"), badge("access"), badge("certs")) != ("Synced", "Changed here", "Not shared"):
+        fail("cluster-dash", f"follower dashboard: the badges: {badge('proxy')} {badge('access')} {badge('certs')}")
+    if "Cannot tell yet" in text("#clDash"):
+        fail("cluster-dash", "the backup server must not say Cannot tell yet when keepalived runs and the link works")
+    if "stands ready to take over" not in text("#cdVip") or pg.get_attribute("#cdVerdict", "data-level") != "ok":
+        fail("cluster-dash", f"the floating IP tile of the linked backup says what it knows: {text('#cdVip')!r}")
+    layout("autolink/follower-dashboard")
+    shots("autolink-follower-dashboard", (("light", False, 1280), ("dark", True, 1280), ("390", False, 390)))
+    # a stopped keepalived: attention with the reason, still not 'cannot tell'
+    cur["dash"]["vip"].update(fallbackLevel="attention", fallback="keepalived is stopped on this server, so it cannot take over 192.0.2.50 if the other server fails.")
+    cur["dash"]["verdict"].update(level="attention", title="Working, but one thing needs you", reason="keepalived is stopped on this server, so it cannot take over 192.0.2.50 if the other server fails.", fixAction="open_vip", fixLabel="Open Floating IP")
+    dash_refresh()
+    if "keepalived is stopped" not in text("#cdVip") or "Needs a look" not in text("#cdVip"):
+        fail("cluster-dash", f"stopped keepalived: {text('#cdVip')!r}")
+    # no fallback at all (an older answer): the old wording stays
+    cur["dash"]["vip"].pop("fallbackLevel"); cur["dash"]["vip"].pop("fallback")
+    dash_refresh()
+    if "Cannot tell yet" not in text("#cdVip"):
+        fail("cluster-dash", "without a fallback the tile keeps its old words")
+
+    # ---- the scripts: the link, its warning, and the overwrite question ----
+    current["page"] = "cluster-dash/autolink-scripts"
+    me["i"] = 0
+    exp = int(_time.time()) + 900
+    ctl["link"] = {0: {"mode": "primary"}, 1: {"mode": "none", "reason": "Paste the main server's script on the main server first. It becomes the main server, then come back and copy this script."}}
+    ctl["urls"] = []
+    vip_page(("waiting", "waiting"))
+    pg.evaluate("document.querySelectorAll('#vipNodes [data-act=later], #vipNodes [data-vip-act^=later]').forEach(e => e.click())")
+    pg.wait_for_selector("#vipNodes .vipNode[data-i='0'] [data-vip-act^=copy]", timeout=6000)
+    if "also makes proxy1 the main server" not in text("#vipNodes .vipNode[data-i='0']"):
+        fail("cluster-dash", f"the main script says it makes the server the main server: {text('#vipNodes .vipNode[data-i=0]')!r}")
+    if not any("link=1" in u for u in ctl["urls"]):
+        fail("cluster-dash", f"the page asks for the linked script: {ctl['urls']}")
+    ctl["link"] = {0: {"mode": "primary"}, 1: {"mode": "follower", "expiresAt": exp, "mainUrl": "https://192.0.2.11:3000"}}
+    set_vip(("standby", "waiting"))
+    pg.evaluate("ClusterPage.reload('floating-ip')")
+    settle(pg, 900)
+    vip_poll()
+    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-link=follower]", timeout=8000)
+    wt = text("#vipNodes .vipNode[data-i='1'] [data-vip-link=follower]")
+    for want_text in ("proxy2 will use the main server's settings", "replaced by the main server's", "A copy of what it has now is saved first", "works once, and until"):
+        if want_text not in wt:
+            fail("cluster-dash", f"the backup script's warning lacks {want_text!r}: {wt!r}")
+    layout("autolink/scripts")
+    shots("autolink-scripts", (("light", False, 1280), ("dark", True, 1280), ("390", False, 390)), sel="#vipNodes")
+    pg.click("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]")
+    pg.wait_for_selector(".zx-dialog", timeout=3000)
+    dt = pg.inner_text(".zx-dialog")
+    if "Use the main server's settings?" not in dt or "replace its own" not in dt or "A copy of what it has now is saved first" not in dt:
+        fail("cluster-dash", f"the overwrite question: {dt!r}")
+    pg.click(".zx-dialog [data-zx-cancel]")
+    if visible("#vipNodes .vipNode[data-i='1'] [data-vip-copied]"):
+        fail("cluster-dash", "Cancel must not copy the script")
+    pg.click("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]")
+    pg.click(".zx-dialog [data-zx-ok]")
+    pg.wait_for_selector("#vipNodes .vipNode[data-i='1'] [data-vip-copied]:not([hidden])", timeout=4000)
+    for pat in ("**/api/cluster/status", "**/api/cluster/config", "**/api/cluster/autolink/probe", "**/api/cluster/autolink/leave", "**/api/cluster/autolink/restore"):
+        pg.unroute(pat)
+    ctl.pop("link", None)
+    set_vip(("waiting", "waiting"), exists=False)
     produced = L["produced"]

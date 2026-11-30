@@ -44,6 +44,7 @@ var viewerDeniedPrefixes = []string{
 	"/api/system/dbusage",    //database file path and table sizes
 	"/api/users/",            //account management
 	"/api/cluster/vip/",      //floating IP: internal topology, the generated keepalived.conf holds the VRRP password
+	"/api/cluster/autolink/", //link of the two servers: state, restore of the saved settings, address check
 	"/api/cluster/dashboard", //cluster dashboard: node names, addresses, floating IP holder
 	"/api/cluster/events",    //cluster event history: failovers, sync results, node names
 	"/api/history/",          //configuration history (diffs, restore)

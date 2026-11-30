@@ -26,6 +26,9 @@ type Marker struct {
 	// page what it runs.
 	VIP   string   `json:"vip,omitempty"`
 	Peers []string `json:"peers,omitempty"`
+	// Linked is what the script did about linking the servers: "primary",
+	// "follower" or "none" ("" in a marker of an older version).
+	Linked string `json:"linked,omitempty"`
 }
 
 var reMarkerValue = regexp.MustCompile(`^[A-Za-z0-9 ._:()+/-]{0,80}$`)
@@ -54,6 +57,10 @@ func ParseMarker(b []byte) (m Marker, ok bool) {
 			m.Version = v
 		case "installedAt":
 			m.InstalledAt = v
+		case "linked":
+			if v == "none" || v == "primary" || v == "follower" {
+				m.Linked = v
+			}
 		case "vip":
 			if a, err := netip.ParseAddr(v); err == nil {
 				m.VIP = a.String()

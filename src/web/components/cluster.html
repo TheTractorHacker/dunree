@@ -301,6 +301,12 @@
     #clusterPage .cd-facts { margin: 0; padding-left: 1.2em; line-height: 1.5; overflow-wrap: anywhere; }
     #clusterPage .cd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--zx-space-4); align-items: start; min-width: 0; }
     #clusterPage .cd-tile { min-width: 0; padding: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); background: var(--zx-surface); }
+    #clusterPage .cd-shared { margin-top: var(--zx-space-4); }
+    #clusterPage .cd-items { list-style: none; margin: var(--zx-space-3) 0 0; padding: 0; display: grid; gap: 0; min-width: 0; }
+    #clusterPage .cd-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--zx-space-1) var(--zx-space-3); align-items: center; padding: var(--zx-space-3) 0; border-top: 1px solid var(--zx-border); min-width: 0; overflow-wrap: anywhere; }
+    #clusterPage .cd-item:first-child { border-top: 0; }
+    #clusterPage .cd-item__name { font-weight: var(--zx-weight-medium, 600); min-width: 0; }
+    #clusterPage .cd-item__why { grid-column: 1 / -1; color: var(--zx-text-muted); font-size: var(--zx-text-sm, 0.875rem); }
     #clusterPage .cd-tile[data-tone=danger] { border-color: var(--zx-danger-line); }
     #clusterPage .cd-tile[data-tone=warn] { border-color: var(--zx-warn-line); }
     #clusterPage .cd-tile__head { margin: 0 0 var(--zx-space-2); font-size: var(--zx-fs-sm); font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--zx-text-muted); }
@@ -868,6 +874,29 @@
     </section>
 
     <section class="clSec" id="clSecSettings" role="tabpanel" aria-labelledby="clTabSettings" data-cl-sec="settings" hidden>
+    <!-- A server linked as a follower: nothing to set up. Everything is shown, read only. -->
+    <section class="zx-card" id="clFollowerCard" aria-labelledby="clFollowerTitle" hidden>
+        <div class="zx-card__head"><h3 class="zx-card__title" id="clFollowerTitle">Nothing to set up on this server</h3></div>
+        <p class="zx-card__desc" id="clFollowerDesc"></p>
+        <div class="zx-card__body">
+            <dl class="cx-kvlist" id="clFollowerFacts"></dl>
+            <div class="zx-callout zx-callout--info" role="note">
+                <span class="zx-callout__icon" aria-hidden="true"><i class="info circle icon"></i></span>
+                <div class="zx-callout__body">Its proxy rules, redirects and access rules are the main server's. To change them, open Dunree on the main server. The Dashboard shows what is shared and what is not.</div>
+            </div>
+        </div>
+        <div class="zx-card__foot">
+            <button type="button" class="zx-btn zx-btn--secondary" id="clFollowerDash">Show what is shared</button>
+            <button type="button" class="zx-btn zx-btn--secondary" id="clFollowerOff">Turn off the link</button>
+            <button type="button" class="zx-btn zx-btn--secondary" id="clFollowerAdv" aria-expanded="false" aria-controls="clRoleCard">Show setup options</button>
+        </div>
+    </section>
+    <!-- Settings saved when this server was linked -->
+    <section class="zx-card" id="clSavedCard" aria-labelledby="clSavedTitle" hidden>
+        <div class="zx-card__head"><h3 class="zx-card__title" id="clSavedTitle">Your old settings are saved</h3></div>
+        <p class="zx-card__desc" id="clSavedDesc"></p>
+        <div class="zx-card__foot"><button type="button" class="zx-btn zx-btn--secondary" id="clSavedRestore">Put my old settings back</button></div>
+    </section>
     <!-- Role -->
     <section class="zx-card" id="clRoleCard">
         <div class="zx-card__head"><h3 class="zx-card__title">Role of this node</h3></div>
@@ -900,6 +929,7 @@
                         <label class="zx-field__label" for="clPrimaryUrl">Primary admin URL</label>
                         <input type="text" id="clPrimaryUrl" class="zx-input" placeholder="https://10.0.0.1:8000" autocomplete="off" spellcheck="false">
                         <p class="zx-help">Use HTTPS if possible. The snapshot is encrypted and signed either way.</p>
+                        <p class="zx-help is-warn" id="clPrimaryUrlWarn" role="status" hidden></p>
                     </div>
                     <div class="zx-field">
                         <label class="zx-field__label" for="clPrimaryFp">Primary certificate fingerprint <span class="zx-field__optional">optional</span></label>
@@ -935,7 +965,7 @@
     </section>
 
     <!-- Secret -->
-    <section class="zx-card">
+    <section class="zx-card" id="clSecretCard">
         <div class="zx-card__head"><h3 class="zx-card__title">Cluster secret</h3></div>
         <p class="zx-card__desc">Every node of a cluster needs the same secret of at least 32 characters. It is stored on this server and never shown again after it was generated. Changing it needs a restart of every node before session cookies use it.</p>
         <div class="zx-card__body">
@@ -1168,6 +1198,29 @@
         }, error: fail});
     }
     function role(){ return $("input[name=clRole]:checked").val(); }
+    let advOpen = false;
+    function dateWords(u){ try { return new Date(u * 1000).toLocaleString([], {dateStyle: "medium", timeStyle: "short"}); } catch (e) { return ts(u); } }
+    //A follower: where it copies from, how often, what stays its own. Read only; the one real action is turning the link off.
+    function renderFollowerCard(s){
+        let f = s.role == "follower", items = s.items || [], f2 = s.follower || {};
+        $("#clFollowerCard").prop("hidden", !f);
+        $("#clFollowerAdv").text(advOpen ? t("Hide setup options") : t("Show setup options")).attr("aria-expanded", advOpen ? "true" : "false");
+        if (f) {
+            let certs = items.filter(function(i){ return i.id == "certs"; })[0], sets = items.filter(function(i){ return i.id == "settings"; })[0];
+            function kv(k, v, cls){ return "<dt>" + esc(t(k)) + "</dt><dd" + (cls ? " class='is-" + cls + "'" : "") + ">" + esc(v) + "</dd>"; }
+            $("#clFollowerDesc").text(f2.lastError ? t("This server could not copy the main server's settings the last time. The Dashboard says why.") : f2.lastSuccessAt ? tf("It copies the main server's settings by itself. Last copy: {0}.", dateWords(f2.lastSuccessAt)) : t("It copies the main server's settings by itself. The first copy is on its way."));
+            $("#clFollowerFacts").html(
+                kv("Main server", s.primaryUrl || "-") +
+                kv("Looks for changes", tf("every {0} seconds", s.syncInterval)) +
+                kv("Certificates", certs && certs.state == "notsent" ? t("This server's own") : certs && certs.state != "waiting" ? t("From the main server") : t("Not known yet"), certs && certs.state == "notsent" ? "muted" : "") +
+                kv("Settings and sign-in users", sets && sets.state == "notsent" ? t("This server's own") : sets && sets.state != "waiting" ? t("From the main server") : t("Not known yet"), sets && sets.state == "notsent" ? "muted" : "") +
+                kv("Listening ports", s.keepLocalListener ? t("Kept on this server") : t("This server's own, unless the main server shares its settings"), "muted") +
+                kv("Linked", s.linkedByScript ? t("By the floating IP script") : t("By hand"), "muted"));
+        }
+        let b = s.backup || {};
+        $("#clSavedCard").prop("hidden", !(b.exists && s.role == "standalone"));
+        if (b.exists) $("#clSavedDesc").text(tf("On {0} this server's own proxy rules, redirects and access rules were saved, just before it copied the main server's. Put them back if this server should run as it did before.", dateWords(b.at)));
+    }
     function showRoleFields(){
         $("#clFollowerFields").toggle(role() == "follower");
         $("#clPrimaryFields").toggle(role() == "primary");
@@ -1182,8 +1235,11 @@
         clAutoPick();
         if (window.ZxRole) window.ZxRole.show(s);   //the banners above every page (index.html)
         let fleetManaged = s.role == "hub" || s.role == "node";
-        //Fleet owns the role: no card at all (the callout in the status header says why and has the one button)
-        $("#clRoleCard").prop("hidden", fleetManaged);
+        //Fleet owns the role: no card at all (the callout in the status header says why and has the one button).
+        //A follower has nothing to set up: the role and secret cards wait behind "Show setup options".
+        let simple = s.role == "follower" && !advOpen;
+        $("#clRoleCard").prop("hidden", fleetManaged || simple);
+        $("#clSecretCard").prop("hidden", simple);
         $("#clSyncSettings").prop("disabled", s.syncSettingsAvail === false);
         placeSecretSet(s.role == "node");
         if (!dirtyRole) {
@@ -1207,10 +1263,11 @@
         $("#clSharedSsoRestart").toggle(!!s.sharedSsoRestart);
         if (!sharedBusy) $("#clSharedSso").prop("checked", !!s.sharedSsoSessions).prop("disabled", !s.secretSet && !s.sharedSsoSessions);
         $("#clSharedSsoState").text(s.sharedSsoActive ? t("Active on this node now.") : (s.sharedSsoSessions ? t("Not active yet on this node.") : ""));
-        $("#clReadOnly").toggle(!!s.readOnly);
+        $("#clReadOnly").toggle(!!s.readOnly && !s.linkedByScript);   //a server the scripts linked has its own plain card instead
         $("#clReadOnlySettings").prop("hidden", !(s.follower && s.follower.settingsSynced));
         if (s.secretFromFlag) { $("#clGenBtn, #clSetSecretBtn, #clSecretIn").prop("disabled", true); $("#clSecretFp").append(document.createTextNode(" " + t("Set by the start flag -cluster_secret, so it cannot be changed here."))); }
 
+        renderFollowerCard(s);
         $("#clStatusWrap").toggle(s.role == "follower");
         if (s.role == "follower" && s.follower) {
             let f = s.follower;
@@ -1301,7 +1358,7 @@
             data.syncInterval = $("#clInterval").val();
             data.keepLocalListener = $("#clKeepListener").is(":checked");
         }
-        function save(){ post("./api/cluster/config", data, function(){ dirtyRole = false; msg(t("Role saved")); if (window.ZxRole) window.ZxRole.changed(); else load(); }); }
+        function save(){ post("./api/cluster/config", data, function(){ dirtyRole = false; msg(t("Role saved")); if (data.role == "follower") probeMain(data); if (window.ZxRole) window.ZxRole.changed(); else load(); }); }
         //each switch that sends secrets to the followers is confirmed on its own, then the role is saved once
         function confirmSettings(){
             if (!(data.syncSettings && !(st && st.syncSettings))) { save(); return; }
@@ -1323,6 +1380,34 @@
         confirmSettings();
     });
 
+    $("#clFollowerAdv").on("click", function(){ advOpen = !advOpen; if (st) render(st); });
+    $("#clFollowerDash").on("click", function(){ clSetSection("dashboard"); });
+    $("#clFollowerOff").on("click", function(){
+        let b = st && st.backup && st.backup.exists;
+        function off(restore){
+            post("./api/cluster/autolink/leave", {restore: restore ? "1" : ""}, function(d){ advOpen = false; msg((d && d.message) || t("This server runs on its own again.")); if (window.ZxRole) window.ZxRole.changed(); else load(); });
+        }
+        ZxUI.confirm({title: t("Turn off the link?"), message: b ? t("This server runs on its own again and keeps the settings it copied from the main server. Your old settings from before the link stay saved: you can put them back afterwards.") : t("This server runs on its own again and keeps the settings it copied from the main server."), confirmLabel: t("Turn off the link")}).then(function(ok){ if (ok) off(false); });
+    });
+    $("#clSavedRestore").on("click", function(){
+        ZxUI.confirm({title: t("Put your old settings back?"), message: t("The proxy rules, redirects and access rules this server has now are replaced by the ones it had before it was linked. Dunree restarts."), confirmLabel: t("Put my old settings back"), danger: true}).then(function(ok){
+            if (ok) post("./api/cluster/autolink/restore", {}, function(){ msg(t("Your old settings are back. Dunree restarts now.")); load(); });
+        });
+    });
+    //the Fleet port is the usual wrong address: say so while typing, and ask the address itself when the role is saved
+    function urlPort(v){ let h = String(v || "").replace("://", "/").split("/")[1] || ""; return h.indexOf("]") >= 0 ? h.split("]:")[1] || "" : h.split(":")[1] || ""; }
+    $("#clPrimaryUrl").on("input", function(){
+        let fleet = urlPort($(this).val()) == "8010";
+        $("#clPrimaryUrlWarn").prop("hidden", !fleet).text(fleet ? t("Port 8010 is the Fleet port. Use the address of the main server's Dunree page, the one you open in your browser (usually port 8000).") : "");
+    });
+    function probeMain(data){
+        $.cjax({method: "POST", url: "./api/cluster/autolink/probe", data: {url: data.primaryUrl, fp: data.primaryFingerprint || ""}, global: false, success: function(p){
+            if (!p) return;
+            if (p.ok) { msg(t("The main server answered.")); $("#clPrimaryUrlWarn").prop("hidden", true); return; }
+            $("#clPrimaryUrlWarn").prop("hidden", false).text(t(p.text) + (p.fix ? " " + t(p.fix) : ""));
+            ZxUI.toast(t(p.text), {type: "error"});
+        }, error: function(){}});
+    }
     $("#clGenBtn").on("click", function(){
         function gen(){
             post("./api/cluster/generateSecret", {}, function(d){
@@ -1523,7 +1608,12 @@
     function vipFact(){
         if (!vc) return "";
         let s = vipShared();
-        if (!vc.exists) return vipSetUpElsewhere() ? fact("Floating IP", t("Cannot tell yet"), "muted", vs.status.keepalivedRunning == "no" ? t("its service is stopped") : t("this server runs one, Dunree has no settings for it")) : fact("Floating IP", t("Not set up"), "muted");
+        if (!vc.exists) {
+            if (!vipSetUpElsewhere()) return fact("Floating IP", t("Not set up"), "muted");
+            let fb = vs.fallback;
+            if (fb && fb.level) return fact("Floating IP", t(fb.word), fb.level == "ok" ? "" : fb.level == "attention" ? "warn" : "muted", fb.vip || "");
+            return fact("Floating IP", t("Cannot tell yet"), "muted", vs.status.keepalivedRunning == "no" ? t("its service is stopped") : t("this server runs one, Dunree has no settings for it"));
+        }
         if (!s.enabled) return fact("Floating IP", t("Off"), "muted", s.vip || "");
         let nodes = vipNodeList(), hold = vipHolders(nodes);
         return fact("Floating IP", s.vip, "", hold.length > 1 ? t("more than one server answers on it") : hold.length == 1 ? (hold[0].self ? t("this server answers on it") : tf("{0} answers on it", hold[0].name)) : t("this server does not answer on it"));
@@ -1573,7 +1663,9 @@
         let elsewhere = vipSetUpElsewhere();
         if (elsewhere) {
             //the badge follows the verdict: Dunree has no settings for this script, so it cannot tell how it is doing
-            kind = vs.status.keepalivedRunning == "no" ? "warn" : ""; word = vs.status.keepalivedRunning == "no" ? t("Floating IP service stopped") : t("Cannot tell yet");
+            let fb = vs.fallback;
+            if (fb && fb.level) { kind = fb.level == "ok" ? "ok" : fb.level == "attention" ? "warn" : ""; word = t(fb.word); }
+            else { kind = vs.status.keepalivedRunning == "no" ? "warn" : ""; word = vs.status.keepalivedRunning == "no" ? t("Floating IP service stopped") : t("Cannot tell yet"); }
         } else if (!vc.exists) {
             word = vipEditing ? t("Setting up") : t("Not set up");
             desc += " " + (editable ? t("Off by default.") : t("Nothing is set up yet: do that on the server that manages the settings."));
@@ -2086,17 +2178,32 @@
         if (!vipOn()) { vipScripts = {}; vipScriptKey = ""; return; }
         let ms = vipShared().members || [];
         let key = vc.fingerprint + "|" + JSON.stringify(vc.local || {}) + "|" + JSON.stringify(vc.effective || {}) + "|" + JSON.stringify(ms) + "|" + ((vs && vs.nodes) || []).map(function(n){ return (n.reachable ? 1 : 0) + (n.iface || ""); }).join(",");
-        if (!force && key == vipScriptKey) return;
+        key += "|" + (st ? st.role : "");
+        let soon = Object.keys(vipScripts).some(function(k){ let l = vipScripts[k] && vipScripts[k].link; return l && l.mode == "follower" && l.expiresAt * 1000 - Date.now() < 200000; });
+        if (!force && !soon && key == vipScriptKey) return;
         vipScriptKey = key;
         let seq = ++vipScriptSeq;
         ms.forEach(function(m, i){
-            $.ajax({url: VIP + "script", method: "GET", data: {member: i}, cache: false, global: false, success: function(d){ if (seq == vipScriptSeq) { vipScripts[i] = d || {error: "empty"}; vipRenderNodes(); vipRenderGuide(); } },
+            $.ajax({url: VIP + "script", method: "GET", data: {member: i, link: 1}, cache: false, global: false, success: function(d){ if (seq == vipScriptSeq) { vipScripts[i] = d || {error: "empty"}; vipRenderNodes(); vipRenderGuide(); } },
                 error: function(){ if (seq == vipScriptSeq) { vipScripts[i] = {error: t("The script could not be loaded. Reload the page.")}; vipRenderNodes(); } }});
         });
     }
     function vipCodeBlock(id, label, text, extra){
         return "<div class='vipCodeHead'><span>" + label + "</span>" + (extra || "") + "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-copy='" + id + "'><i class='copy icon' aria-hidden='true'></i> " + esc(t("Copy")) + "</button></div>" +
             "<div class='zx-codeblock'><pre id='" + id + "'>" + esc(text) + "</pre></div>";
+    }
+    //what the script does about linking the two servers, in plain words (the warning is the one the person must read)
+    function vipLinkNote(sc, label){
+        let lk = sc.link || {};
+        if (lk.mode == "primary") return "<p class='vipNode__note'><i class='linkify icon' aria-hidden='true'></i> " + esc(tf("This script also makes {0} the main server, so your other server can copy its settings.", label)) + "</p>";
+        if (lk.mode == "follower") {
+            let until = ""; try { until = new Date(lk.expiresAt * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}); } catch (e) {}
+            return "<div class='zx-callout zx-callout--warn' role='note' data-vip-link='follower'><span class='zx-callout__icon' aria-hidden='true'><i class='exclamation triangle icon'></i></span><div class='zx-callout__body'><span class='zx-callout__title'>" +
+                esc(tf("{0} will use the main server's settings", label)) + "</span>" + esc(t("Its proxy rules, redirects and access rules are replaced by the main server's. A copy of what it has now is saved first, and the Turn off script puts it back.")) +
+                " " + esc(tf("This script works once, and until {0}. Make a new one after that.", until)) + "</div></div>";
+        }
+        if (lk.reason) return "<p class='vipNode__note' data-vip-link='none'><i class='unlink icon' aria-hidden='true'></i> " + esc(t("This script does not link the servers.")) + " " + esc(t(lk.reason)) + "</p>";
+        return "";
     }
     function vipNodeState(n, split){
         let name = n.name;
@@ -2156,13 +2263,13 @@
                         (vc.sharedEditable ? "<div class='vipNode__act'><button type='button' class='zx-btn zx-btn--secondary' data-vip-act='hint:" + i + "'>" + esc(t("Change the settings")) + "</button></div>" : "");
                 } else {
                     let file = "dunree-floating-ip-" + (String(label).replace(/[^A-Za-z0-9_-]/g, "-") || "node") + ".sh";
-                    html += "<div class='vipNode__act'><button type='button' class='zx-btn " + (done || unseen ? "zx-btn--secondary zx-btn--sm" : "zx-btn--primary") + "' data-vip-act='copy:" + i + "' data-label='" + escAttr(done || unseen ? t("Copy script again") : t("Copy script")) + "'><i class='copy icon' aria-hidden='true'></i> " + esc(done || unseen ? t("Copy script again") : t("Copy script")) + "</button></div>" +
+                    html += vipLinkNote(sc, label) + "<div class='vipNode__act'><button type='button' class='zx-btn " + (done || unseen ? "zx-btn--secondary zx-btn--sm" : "zx-btn--primary") + "' data-vip-act='copy:" + i + "' data-label='" + escAttr(done || unseen ? t("Copy script again") : t("Copy script")) + "'><i class='copy icon' aria-hidden='true'></i> " + esc(done || unseen ? t("Copy script again") : t("Copy script")) + "</button></div>" +
                         "<p class='vipNode__note is-live' data-vip-copied role='status' hidden></p>" +
                         "<p class='vipNode__note'>" + esc(unseen ? tf("This page cannot see {0} right now, so it cannot tell whether its script already ran. Run it only if the Dunree page on that server says it is not set up yet.", label) : done ? tf("Nothing to do on {0}. You only need the script again after you change the settings.", label) : tf("Then open a terminal on {0} and paste it. It may ask for your login password for that server.", label)) + "</p>" +
                         "<details class='zx-disclosure vipHow'><summary>" + esc(t("How do I do this?")) + "</summary><div class='zx-disclosure__body'>" +
                         "<p class='vipNote'>" + esc(t("From your PC, open a terminal and type this, with your own user name instead of yourname. Then paste the script.")) + "</p>" +
                         "<div class='vipCmd'><code id='" + id + "Ssh'>ssh yourname@" + esc(addr) + "</code><button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-copy='" + id + "Ssh'><i class='copy icon' aria-hidden='true'></i> " + esc(t("Copy")) + "</button></div>" +
-                        "<p class='vipNote' style='margin-top: var(--zx-space-4);'>" + esc(t("Can't paste? Use a file instead.")) + " <a href='" + VIP + "script?member=" + i + "&download=1' download data-vip-dl='" + i + "'>" + esc(t("Download the script")) + "</a>. " + esc(t("Then, in the folder where it landed, copy it to the server and run it there:")) + "</p>" +
+                        "<p class='vipNote' style='margin-top: var(--zx-space-4);'>" + esc(t("Can't paste? Use a file instead.")) + " <a href='" + VIP + "script?member=" + i + "&link=1&download=1' download data-vip-dl='" + i + "'>" + esc(t("Download the script")) + "</a>. " + esc(t("Then, in the folder where it landed, copy it to the server and run it there:")) + "</p>" +
                         "<div class='vipCmd'><code id='" + id + "Scp'>scp " + esc(file) + " yourname@" + esc(addr) + ":</code><button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-copy='" + id + "Scp'><i class='copy icon' aria-hidden='true'></i> " + esc(t("Copy")) + "</button></div>" +
                         "<div class='vipCmd'><code id='" + id + "Dl'>sudo sh " + esc(file) + "</code><button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-copy='" + id + "Dl'><i class='copy icon' aria-hidden='true'></i> " + esc(t("Copy")) + "</button></div>" +
                         "<p class='vipNote'>" + esc(t("The second command runs on the server itself, after you log in to it.")) + "</p>" +
@@ -2442,6 +2549,7 @@
             dirtyHealth = false; vipScriptKey = ""; load(); vipRunChecks();
         });
     }
+    let vipOverwriteOk = {};   //servers whose "use the main server's settings" question was answered yes on this page
     function vipAct(act, src){
         let p = String(act || "").split(":"), el;
         switch (p[0]) {
@@ -2473,6 +2581,12 @@
         case "copy": {
             let i = parseInt(p[1], 10), sc = vipScripts[i], card = $("#vipNodes .vipNode[data-i=" + i + "]"), name = sc && sc.title ? sc.title.label : "";
             if (!sc || !sc.script) break;
+            if (sc.link && sc.link.mode == "follower" && !vipOverwriteOk[i]) {
+                ZxUI.confirm({title: t("Use the main server's settings?"), message: tf("{0} will copy the proxy rules, redirects and access rules of the main server and replace its own. A copy of what it has now is saved first. Only go on if the main server has the settings you want.", name), confirmLabel: t("Use the main server's settings"), cancelLabel: t("Cancel")}).then(function(ok){
+                    if (ok) { vipOverwriteOk[i] = true; vipAct(act, src); }
+                });
+                break;
+            }
             vipCopyText(sc.script, function(){
                 let btn = card.find("[data-vip-act^=copy]"), note = card.find("[data-vip-copied]");
                 btn.html("<i class='check icon' aria-hidden='true'></i> " + esc(t("Copied")));

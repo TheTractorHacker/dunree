@@ -156,6 +156,10 @@ func (m *Manager) startBackground() {
 		flush := time.NewTicker(eventFlushGap)
 		vipT := time.NewTicker(5 * time.Second)
 		node := time.NewTicker(30 * time.Second)
+		link := time.NewTicker(linkPollEvery)
+		defer link.Stop()
+		m.EnsureAutolinkDir()
+		m.AutolinkTick() //requests left while Dunree was not running
 		defer flush.Stop()
 		defer vipT.Stop()
 		defer node.Stop()
@@ -169,6 +173,8 @@ func (m *Manager) startBackground() {
 				m.events.flush()
 			case <-vipT.C:
 				m.vipWatchTick(w)
+			case <-link.C:
+				m.AutolinkTick()
 			case <-node.C:
 				m.nodeWatchTick()
 			}

@@ -96,6 +96,8 @@ type Status struct {
 	Installed    bool   `json:"installed"`
 	MarkerFinger string `json:"markerFingerprint,omitempty"`
 	MarkerAt     string `json:"installedAt,omitempty"`
+	// MarkerLinked is what the script did about linking ("primary", "follower", "none" or "" for an older script).
+	MarkerLinked string `json:"markerLinked,omitempty"`
 	UFWEnabled   bool   `json:"ufwEnabled"`
 	Error        string `json:"error,omitempty"`
 }
@@ -128,7 +130,7 @@ func ReadStatus(s *Shared, l *Local, lister InterfaceLister, p Paths, env *Env) 
 	}
 	st.KeepalivedUp = readRunning(p)
 	if mk, ok := ReadMarker(p.MarkerFile); ok {
-		st.Installed, st.MarkerFinger, st.MarkerAt = true, mk.Fingerprint, mk.InstalledAt
+		st.Installed, st.MarkerFinger, st.MarkerAt, st.MarkerLinked = true, mk.Fingerprint, mk.InstalledAt, mk.Linked
 	}
 	ifs, err := lister.Interfaces()
 	if err != nil {

@@ -94,6 +94,15 @@ then you are finished.
 - Run a script again only after you change the settings on the page (another floating IP, another main server, a new
   password). The page then says which server still runs the older settings. Running it again without a change is safe: the
   script finds everything in place and changes nothing.
+### The scripts can link the two servers for you
+
+If the Dunree page of the main server uses HTTPS (`-webui_tls`), the two scripts also link the servers, so you do not set up the second server by hand:
+
+1. On the **main server's** page, copy the main server's script and paste it on the main server. It becomes the main server.
+2. On the same page, copy the backup server's script and paste it on the backup server. It follows the main server and shows everything read only.
+
+The backup server's own proxy rules, redirects and access rules are replaced by the main server's. The page asks first ("Use the main server's settings?"), and a copy of what the backup server had is saved before the first sync. The Turn off script puts the backup server back on its own, and Settings > "Your old settings are saved" puts its old settings back. The backup script works once and for 15 minutes; copy it again after that. Details and the security design: [docs/cluster/autolink.md](../cluster/autolink.md).
+
 - If the servers are not linked, the settings probably live on the server where you made the scripts (this server's page only
   knows that it ran a script and has no saved settings). The page then says "This server already ran its floating IP script.
   There is nothing to set up here." Do not start a second setup there. If keepalived is stopped on that server, the header turns

@@ -420,3 +420,58 @@ The ban on {0} is lifted in CrowdSec.
 No supporters listed yet.
 Unable to load the supporters list.
 No plugins installed. Browse Add-ons to add one.
+Synced
+Changed here
+Not shared
+Waiting
+1 item differs from the main server.
+{0} items differ from the main server.
+1 item, the same as on the main server.
+{0} items, the same as on the main server.
+Copied from {0}. Last copy {1}.
+Copied from {0}. The first copy is on its way.
+the main server
+What was changed on this server is put back at the next sync. Make changes on the main server.
+Shared with the main server
+Nothing to set up on this server
+{0} of {1} shared groups are the same as on the main server.
+Running on this server
+Needs a look
+Proxy rules
+Redirects
+Access rules
+Stream proxies
+Path rules and security rules
+Certificate renewal settings
+Settings and sign-in users
+Floating IP settings
+None on the main server.
+Waiting for the first copy from the main server.
+Changed on this server. The next sync puts the main server's version back.
+The main server keeps its certificates to itself, so this server uses its own.
+The main server does not share its settings and sign-in users, so this server keeps its own.
+This is a main server.
+That is not an address Dunree can use.
+Write it like https://10.0.0.1:8000
+Nothing answered at that address.
+Check the address and that the main server is running.
+The main server showed a different certificate than the fingerprint you gave.
+Check the fingerprint on the main server's page, or clear it.
+This server cannot trust the main server's certificate.
+Paste the certificate fingerprint of the main server, or use the link scripts that do this for you.
+This address uses the Fleet port, which only Fleet nodes use. A follower needs the address of the main server's Dunree page: the one you open in your browser, usually port 8000.
+Use the port of the main server's Dunree page instead.
+Something answered, but it is not a main server. The server is not set to Primary yet, or this is the wrong port.
+On the main server, set the role to Primary. Then use the port of its Dunree page.
+Check the address and port.
+Make the backup script on the Dunree page of the main server ({0}): only it can make the one-time link code.
+This server already takes part in a cluster or a Fleet, so the script leaves that alone.
+Paste the main server's script on the main server first. It becomes the main server, then come back and copy this script.
+The Dunree page of the main server is not on https, so the backup server cannot check who it talks to. Start Dunree with -webui_tls, or link the servers by hand under Settings.
+Dunree does not know the port of its own page.
+the address does not lead to a main server
+Open Settings and check the address of the main server: it is the page you open in your browser, usually port 8000. It is not the Fleet port.
+This server answers
+This server stands by
+Servers are not linked
+Floating IP service stopped

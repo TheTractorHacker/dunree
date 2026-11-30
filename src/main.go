@@ -254,6 +254,8 @@ func main() {
 	registerAbuseRemoteAPI(entryMux) //Token authenticated ban/unban API for external tools
 	entryMux.Handle(cluster.SnapshotPath, clusterMgr.SyncHandler())
 	entryMux.Handle(cluster.HeartbeatPath, clusterMgr.SyncHandler())
+	//One-time link code exchange of the floating IP scripts: 404 unless this node is the primary and a code is live
+	entryMux.Handle(cluster.JoinPath, clusterMgr.JoinHandler())
 	//Fleet hub endpoints (join token / per node key authentication, 404 unless role=hub)
 	entryMux.Handle(cluster.FleetJoinPath, clusterMgr.FleetHandler())
 	entryMux.Handle(cluster.FleetConfigPath, clusterMgr.FleetHandler())
