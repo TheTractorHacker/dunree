@@ -557,6 +557,8 @@ func initAPIs(targetMux *http.ServeMux) {
 
 	//Others
 	targetMux.HandleFunc("/api/info/x", HandleDunreeInfo)
+	authRouter.HandleFunc("/api/webui/trust", HandleWebUITrust) //"Make this app installable": what the card shows (webuitrust.go)
+	authRouter.HandleFunc("/api/webui/ca", HandleWebUICA)       //the public CA certificate only, never the key
 	authRouter.HandleFunc("/api/info/geoip", HandleGeoIpLookup)
 	authRouter.HandleFunc("/api/info/ipcheck", HandleIpAccessCheck)
 	authRouter.HandleFunc("/api/info/myaddress", HandleMyAddress) //phone home: "this is your own address" (phonehome_api.go)

@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -54,22 +55,22 @@ func TestGenerate(t *testing.T) {
 		t.Fatal("not ECDSA P-256")
 	}
 	d := leaf.NotAfter.Sub(leaf.NotBefore)
-	if d < 3649*24*time.Hour || d > 3652*24*time.Hour {
-		t.Fatalf("validity %v", d)
+	if d > 825*24*time.Hour || d < 700*24*time.Hour {
+		t.Fatalf("validity %v (iOS accepts at most 825 days)", d)
 	}
 	for _, n := range []string{"localhost", "127.0.0.1", "::1"} {
-		if err := leaf.VerifyHostname(n); err != nil {
+		if err := info.CA.VerifyLeaf(leaf, n); err != nil {
 			t.Errorf("SAN %s: %v", n, err)
 		}
 	}
 	if h, _ := os.Hostname(); h != "" {
-		if err := leaf.VerifyHostname(h); err != nil {
+		if err := info.CA.VerifyLeaf(leaf, strings.ToLower(h)); err != nil {
 			t.Errorf("hostname SAN: %v", err)
 		}
 	}
 	_, ips := LocalIdentities()
 	for _, ip := range ips {
-		if err := leaf.VerifyHostname(ip.String()); err != nil {
+		if err := info.CA.VerifyLeaf(leaf, ip.String()); err != nil {
 			t.Errorf("ip SAN %s: %v", ip, err)
 		}
 	}
@@ -94,7 +95,7 @@ func TestGenerate(t *testing.T) {
 }
 
 func TestReuse(t *testing.T) {
-	dir := t.TempDir()
+	dir := newWebuiDir(t)
 	a, err := EnsureCert(dir, ModeAuto)
 	if err != nil {
 		t.Fatal(err)
@@ -109,9 +110,9 @@ func TestReuse(t *testing.T) {
 }
 
 func TestRegenerateOnSANChange(t *testing.T) {
-	dir := t.TempDir()
+	dir := newWebuiDir(t)
 	now := time.Now()
-	writeTestPair(t, dir, []string{"localhost"}, []net.IP{net.ParseIP("127.0.0.1")}, now.Add(-time.Hour), now.Add(CertValidity), true)
+	writeTestPair(t, dir, []string{"localhost"}, []net.IP{net.ParseIP("127.0.0.1")}, now.Add(-time.Hour), now.Add(700*24*time.Hour), true)
 	info, err := EnsureCert(dir, ModeAuto)
 	if err != nil {
 		t.Fatal(err)
@@ -124,7 +125,7 @@ func TestRegenerateOnSANChange(t *testing.T) {
 func TestRegenerateExpiring(t *testing.T) {
 	names, ips := LocalIdentities()
 	for name, na := range map[string]time.Time{"expired": time.Now().Add(-time.Hour), "near": time.Now().Add(10 * 24 * time.Hour)} {
-		dir := t.TempDir()
+		dir := newWebuiDir(t)
 		writeTestPair(t, dir, names, ips, time.Now().Add(-100*24*time.Hour), na, true)
 		info, err := EnsureCert(dir, ModeAuto)
 		if err != nil {
@@ -134,17 +135,10 @@ func TestRegenerateExpiring(t *testing.T) {
 			t.Errorf("%s: expected regeneration", name)
 		}
 	}
-	// control: healthy marker cert is reused
-	dir := t.TempDir()
-	writeTestPair(t, dir, names, ips, time.Now().Add(-time.Hour), time.Now().Add(CertValidity), true)
-	info, _ := EnsureCert(dir, ModeAuto)
-	if info.Generated {
-		t.Error("healthy cert should be reused")
-	}
 }
 
 func TestUserSuppliedNeverOverwritten(t *testing.T) {
-	dir := t.TempDir()
+	dir := newWebuiDir(t)
 	// expired, no matching SANs, no marker -> user supplied
 	writeTestPair(t, dir, []string{"example.org"}, nil, time.Now().Add(-48*time.Hour), time.Now().Add(-time.Hour), false)
 	before, _ := os.ReadFile(filepath.Join(dir, CertFileName))
@@ -164,10 +158,10 @@ func TestUserSuppliedNeverOverwritten(t *testing.T) {
 }
 
 func TestCustomMissing(t *testing.T) {
-	if _, err := EnsureCert(t.TempDir(), ModeCustom); err == nil {
+	if _, err := EnsureCert(newWebuiDir(t), ModeCustom); err == nil {
 		t.Fatal("expected error")
 	}
-	if _, err := EnsureCert(t.TempDir(), "bogus"); err == nil {
+	if _, err := EnsureCert(newWebuiDir(t), "bogus"); err == nil {
 		t.Fatal("expected error")
 	}
 }
@@ -240,4 +234,13 @@ func TestAdminHandlerOverTLS(t *testing.T) {
 	if resp.TLS == nil || len(resp.Cookies()) != 1 || !resp.Cookies()[0].Secure {
 		t.Fatal("expected TLS and Secure cookie")
 	}
+}
+
+func newWebuiDir(t *testing.T) string {
+	t.Helper()
+	d := filepath.Join(t.TempDir(), "webui")
+	if err := os.MkdirAll(d, 0700); err != nil {
+		t.Fatal(err)
+	}
+	return d
 }

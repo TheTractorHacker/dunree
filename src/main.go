@@ -221,10 +221,11 @@ func main() {
 	//Prepare web UI TLS (if enabled) before modules start, as plugins need the loopback port
 	var webUICert *webuitls.CertInfo
 	if webUITLSEnabled() {
-		webUICert, err = webuitls.EnsureCert(filepath.Join(*path_conf, "webui"), *webUITLSMode)
+		webUICert, err = webuitls.EnsureCertOpts(filepath.Join(*path_conf, "webui"), *webUITLSMode, webuitls.Options{ExtraIPs: floatingIPForCert(*path_conf)})
 		if err != nil {
 			log.Fatal("Unable to prepare web UI TLS certificate: ", err)
 		}
+		webUICertInfo = webUICert
 		fleetTLSCert = webUICert //the Fleet node listener (-fleet_port) uses the same certificate
 		webUILoopbackListener, err = net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
@@ -305,6 +306,9 @@ func main() {
 		}
 		SystemWideLogger.Println(SYSTEM_NAME + " started. Visit control panel at https://" + host + ":" + portOf(*webUIPort))
 		SystemWideLogger.Println("Web UI certificate SHA-256 fingerprint: " + webUICert.Fingerprint)
+		if webUICert.CA != nil {
+			SystemWideLogger.Println("Dunree local CA (trust this once on each device to install the app): SHA-256 " + webUICert.CA.Fingerprint())
+		}
 		//The admin listener is bound and the proxy router is initialised: this start is healthy, so confirm a
 		//pending in-app update. Without this the HTTPS admin path never confirmed it and every update was
 		//rolled back after 90 seconds.
