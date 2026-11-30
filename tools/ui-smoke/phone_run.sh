@@ -9,7 +9,8 @@ PY="${PY:-python3}"
 PORT="${PORT:-18850}"
 tmp="$(mktemp -d)"
 pid=""
-trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+# on a failure the instance log is kept (next to the screenshots, or in the temp folder) so a stopped server can be explained
+trap 'rc=$?; [ -n "$pid" ] && kill "$pid" 2>/dev/null || true; if [ "$rc" -ne 0 ] && [ -f "$tmp/dunree.log" ]; then keep="${OUT:-${TMPDIR:-/tmp}}/phone-run-dunree.log"; cp "$tmp/dunree.log" "$keep" 2>/dev/null && echo "instance log kept: $keep" >&2; fi; rm -rf "$tmp"' EXIT
 (cd "$root/src" && go build -o "$tmp/dunree" .)
 ln -s "$root/src/web" "$tmp/web"
 mkdir -p "$tmp/conf" && echo "seeded by phone_run.sh" >"$tmp/conf/existing-install.txt"

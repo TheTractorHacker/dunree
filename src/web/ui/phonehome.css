@@ -132,6 +132,7 @@
 .ph[data-mode="tablet"], .ph[data-mode="desktop"] { max-width: 72rem; padding-left: var(--zx-space-5); padding-right: var(--zx-space-5); }
 .ph[data-mode="tablet"] .ph-cols, .ph[data-mode="desktop"] .ph-cols { display: grid; align-items: start; gap: 0 var(--zx-space-5); }
 .ph[data-mode="tablet"] .ph-cols { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+@media (max-width: 899px) { .ph[data-mode="tablet"] .ph-cols { grid-template-columns: minmax(0, 1fr); } }   /* narrow: the sites get the whole width, blocked sits below */
 .ph[data-mode="tablet"] .ph-main, .ph[data-mode="desktop"] .ph-main, .ph[data-mode="tablet"] .ph-aside, .ph[data-mode="desktop"] .ph-aside { display: block; min-width: 0; }
 .ph[data-mode="tablet"] .ph-head, .ph[data-mode="desktop"] .ph-head { flex-wrap: wrap; }
 .ph[data-mode="tablet"] .ph-sites, .ph[data-mode="desktop"] .ph-sites { container-type: inline-size; min-width: 0; }
@@ -145,15 +146,28 @@
 }
 
 /* ---- desktop window: a dashboard */
-.ph[data-mode="desktop"] { max-width: 84rem; }
-.ph[data-mode="desktop"] .ph-cols { grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem); gap: 0 var(--zx-space-6); }
+/* no width cap: a big monitor gets more columns, not a wider phone page */
+.ph[data-mode="desktop"] { max-width: none; }
+/* the four blocks are placed on the grid (main and aside dissolve): sites | traffic, blocked, quick links; from 1600px three columns */
+.ph[data-mode="desktop"] .ph-main, .ph[data-mode="desktop"] .ph-aside { display: contents; }
+.ph[data-mode="desktop"] .ph-cols { grid-template-columns: minmax(0, 1fr) minmax(19rem, 25rem); grid-template-rows: auto auto 1fr; gap: 0 var(--zx-space-6); grid-template-areas: "sites traffic" "sites blocked" "sites links"; }
+.ph[data-mode="desktop"] .ph-sites { grid-area: sites; }
+.ph[data-mode="desktop"] #phTraffic { grid-area: traffic; }
+.ph[data-mode="desktop"] .ph-blocked { grid-area: blocked; }
+.ph[data-mode="desktop"] #phLinks { grid-area: links; }
+@media (min-width: 1600px) {
+    .ph[data-mode="desktop"] .ph-cols { grid-template-columns: minmax(0, 1.7fr) minmax(19rem, 1fr) minmax(19rem, 24rem); grid-template-rows: auto 1fr; grid-template-areas: "sites blocked traffic" "sites blocked links"; }
+}
 .ph[data-mode="desktop"] .ph-desk { display: block; }
 .ph[data-mode="desktop"] .ph-h { font-size: var(--zx-fs-lg); }
 .ph[data-mode="desktop"] .ph-head { min-height: 40px; }
 .ph[data-mode="desktop"] .ph-health { padding: var(--zx-space-4) var(--zx-space-5); }
 .ph[data-mode="desktop"] .ph-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--zx-space-3); }
-.ph[data-mode="desktop"] .ph-tiles--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.ph[data-mode="desktop"] .ph-tiles--5 { grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, minmax(0, 1.5fr)); }
+.ph[data-mode="desktop"] .ph-tiles--4 { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2.4fr); }
+.ph[data-mode="desktop"] .ph-tile { min-height: 0; padding: var(--zx-space-2) var(--zx-space-3); gap: 0; }
+.ph[data-mode="desktop"] .ph-tile__num { font-size: 1.5rem; }
+.ph[data-mode="desktop"] .ph-tile__num--text { font-size: var(--zx-fs-md); line-height: 1.3; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph[data-mode="desktop"] .ph-tile__sub { -webkit-line-clamp: 1; font-size: var(--zx-fs-sm); }
 .ph-tile__num--text { font-size: var(--zx-fs-lg); line-height: 1.25; font-weight: 700; }
 .ph-tile__sub { font-size: var(--zx-fs-xs); color: var(--zx-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .ph-tile--warn { background: var(--zx-warn-bg); border-color: var(--zx-warn-line); }
@@ -168,6 +182,11 @@
 }
 
 /* the update banner on a desktop window: a card with the steps it will take, not a coloured slab */
+.ph[data-mode="tablet"] .ph-update { background: var(--zx-surface); color: var(--zx-text); border: 1px solid var(--zx-border); border-left: 4px solid var(--zx-primary); box-shadow: var(--zx-shadow-1); }
+.ph[data-mode="tablet"] .ph-update__sub { color: var(--zx-text-muted); opacity: 1; }
+.ph[data-mode="tablet"] .ph-update .zx-btn--primary { background: var(--zx-primary); color: var(--zx-on-primary); border-color: var(--zx-primary); }
+.ph[data-mode="tablet"] .ph-update .zx-btn--ghost { color: var(--zx-link); }
+.ph[data-mode="tablet"] .ph-update .zx-btn:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
 .ph[data-mode="desktop"] .ph-update { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr) auto; align-items: center; gap: var(--zx-space-3) var(--zx-space-5); background: var(--zx-surface); color: var(--zx-text); border: 1px solid var(--zx-border); border-left: 4px solid var(--zx-primary); box-shadow: var(--zx-shadow-1); }
 .ph[data-mode="desktop"] .ph-update[hidden] { display: none; }
 .ph[data-mode="desktop"] .ph-update__sub { color: var(--zx-text-muted); opacity: 1; }
@@ -214,9 +233,11 @@ html body .ph-table .ph-switch input.zx-switch { width: 42px; height: 24px; min-
 .ph-links__a:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
 
 /* the quick rate-limit editor as a popover beside its button (a window with a mouse); a phone and a touch screen use the sheet */
-.ph-pop { position: fixed; z-index: var(--zx-z-popover, 1200); box-sizing: border-box; width: min(24rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); padding: var(--zx-space-4); background: var(--zx-surface); color: var(--zx-text); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-2); outline: none; }
+.ph-pop { position: fixed; z-index: var(--zx-z-popover, 1200); box-sizing: border-box; display: flex; flex-direction: column; width: min(24rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); padding: var(--zx-space-4); background: var(--zx-surface); color: var(--zx-text); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-2); outline: none; }
 .ph-pop__head { display: flex; align-items: center; justify-content: space-between; gap: var(--zx-space-3); margin: 0 0 var(--zx-space-2); }
 .ph-pop__title { font-size: var(--zx-fs-lg); overflow-wrap: anywhere; }
+.ph-pop__head, .ph-pop__foot { flex: 0 0 auto; }
+.ph-pop__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }   /* a short window: the form scrolls, the title and Save stay in sight */
 .ph-pop__foot { display: flex; gap: var(--zx-space-2); margin-top: var(--zx-space-3); }
 .ph-pop__foot .zx-btn { flex: 1 1 0; }
 .ph-pop .ph-big { min-height: 40px; }

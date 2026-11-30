@@ -222,8 +222,44 @@
         if (!S.update) { toast(t("Dunree is up to date."), "success"); }
     }
 
+    /* ---------------------------------------------------------------- keep the keyboard focus through a redraw */
+    var FOCUS_CLASSES = ["zx-switch", "ph-limit", "ph-site__main", "ph-blk__block", "ph-blk__allow"];
+    function describeFocus() {
+        var a = document.activeElement;
+        if (!a || a === document.body || !root || !root.contains(a)) { return null; }
+        if (a.id) { return { id: a.id }; }
+        var row = a.closest("[data-host], [data-seq]");
+        if (!row) { return null; }
+        var cls = FOCUS_CLASSES.filter(function (c) { return a.classList.contains(c); })[0];
+        if (!cls) { return null; }
+        return { host: row.getAttribute("data-host"), seq: row.getAttribute("data-seq"), cls: cls };
+    }
+    function restoreFocus(d) {
+        if (!d) { return false; }
+        var a = document.activeElement;
+        if (a && a !== document.body && root.contains(a) && a.isConnected) { return false; }   // something already has it
+        var n = null;
+        if (d.id) { n = root.querySelector("#" + d.id); }
+        else {
+            var rows = root.querySelectorAll(d.host !== null ? "[data-host]" : "[data-seq]");
+            for (var i = 0; i < rows.length && !n; i++) {
+                if (d.host !== null ? rows[i].getAttribute("data-host") === d.host : rows[i].getAttribute("data-seq") === d.seq) { n = rows[i].querySelector("." + d.cls); }
+            }
+        }
+        if (!n || n.disabled) { return false; }
+        try { n.focus({ preventScroll: true }); } catch (e) { return false; }
+        return true;
+    }
+    function keepFocus(fn) {
+        var d = describeFocus(), pend = false;
+        if (!d && S.pendingFocus) { d = S.pendingFocus; pend = true; }
+        fn();
+        if (restoreFocus(d) && pend) { S.pendingFocus = null; }
+    }
+
     /* ---------------------------------------------------------------- health strip */
-    function renderHealth() {
+    function renderHealth() { keepFocus(drawHealth); }
+    function drawHealth() {
         var box = refs.health; box.innerHTML = "";
         if (!S.loaded) { var sk = el("div", "ph-skel"); sk.appendChild(el("span", "zx-skeleton zx-skeleton--title")); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); box.appendChild(sk); return; }
         var on = S.sites.filter(function (s) { return !s.Disabled; });
@@ -239,21 +275,18 @@
         row.appendChild(tile(down.length, t("down"), down.length ? "bad" : "mute", function () { S.problemsOnly = true; renderSites(); scrollTo(refs.sitesHead); }, "phTileDown"));
         row.appendChild(tile((S.glance && S.glance.BlockedToday) || 0, t("blocked today"), "info", function () { scrollTo(refs.blockedHead); }, "phTileBlocked"));
         if (S.mode === "desktop") {
-            if (!isViewer()) {
-                var upd = S.update;
-                row.appendChild(upd
-                    ? tile(t("Update ready"), tf("Dunree {0} is available", upd.latest.replace(/^v/, "")), "info", openUpdateSheet, "phTileUpdate", true)
-                    : tile(t("Up to date"), S.running ? tf("Running Dunree {0}", String(S.running).replace(/^v/, "")) : t("No update waiting"), "ok", function () { openTabById("updater"); }, "phTileUpdate", true));
-            }
+            // the update has its own panel below, so there is no update tile here
             var ct = clusterTile(tile);
             if (ct) { row.appendChild(ct); }
             row.classList.add("ph-tiles--" + row.children.length);
         }
         box.appendChild(row);
-        var sum = el("p", "ph-health__sum");
-        sum.id = "phSummary";
-        sum.textContent = down.length ? tf("{0} sites up, {1} down", up, down.length) : (on.length ? tf("All {0} sites are up", on.length) : t("No sites are turned on"));
-        box.appendChild(sum);
+        if (S.mode === "phone") {   // a wider window reads the same from the tiles, so the sentence is only for the phone
+            var sum = el("p", "ph-health__sum");
+            sum.id = "phSummary";
+            sum.textContent = down.length ? tf(up === 1 ? "{0} site up, {1} down" : "{0} sites up, {1} down", up, down.length) : (on.length ? tf("All {0} sites are up", on.length) : t("No sites are turned on"));
+            box.appendChild(sum);
+        }
         var chips = el("div", "ph-chips");
         var certs = (S.glance && S.glance.CertsExpiring) || [];
         if (certs.length) { chips.appendChild(chip("warn", certs.length === 1 ? tf("1 certificate expires soon: {0}", certs[0].Name) : tf("{0} certificates expire soon", certs.length))); }
@@ -267,14 +300,17 @@
         var c = S.cluster;
         if (!c || !CLUSTER_TITLE[c.level]) { return null; }
         var b = tile(t(CLUSTER_TITLE[c.level]), t("Cluster and floating IP"), CLUSTER_TONE[c.level], function () { openTabById("cluster"); }, "phTileCluster", true);
-        if (c.reason && c.level !== "ok") { b.appendChild(el("span", "ph-tile__sub", t(c.reason))); }
+        var full = t(CLUSTER_TITLE[c.level]);
+        if (c.reason && c.level !== "ok") { b.appendChild(el("span", "ph-tile__sub", t(c.reason))); full += ". " + t(c.reason); }
+        b.title = full;   // the tile keeps to one line each; the whole text is here
         return b;
     }
     function chip(tone, text) { var c = el("span", "ph-chip ph-chip--" + tone, text); return c; }
     function scrollTo(node) { if (node && node.scrollIntoView) { node.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); } }
 
     /* ---------------------------------------------------------------- update banner and sheet */
-    function renderUpdate() {
+    function renderUpdate() { keepFocus(drawUpdate); }
+    function drawUpdate() {
         var box = refs.update; box.innerHTML = "";
         if (isViewer() || !S.update) { box.hidden = true; return; }
         box.hidden = false;
@@ -296,8 +332,7 @@
             getJSON("/api/updater/check?force=true").done(function (d) { chk.disabled = false; applyCheck(d && d.result); })
                 .fail(function (x) { chk.disabled = false; toast(x && x.status === 429 ? t("GitHub is limiting requests from this address. Try again later.") : t("Dunree could not check for updates. Check that this server can reach github.com."), "error"); });
         });
-        act.appendChild(go); act.appendChild(chk); box.appendChild(act);
-        if (S.mode === "desktop" && S.loaded) { renderHealth(); }   // the update tile follows the banner
+        chk.id = "phUpdateCheck"; act.appendChild(go); act.appendChild(chk); box.appendChild(act);
     }
 
     function openUpdateSheet() {
@@ -416,9 +451,17 @@
             return true;
         });
     }
+    // A redraw (the 30 s poll) replaces S.sites with new objects, while a popover, sheet or dialog still holds the old one.
+    // A change is applied to both, so what was saved is what the row shows.
+    function patchSite(s, fn) {
+        fn(s);
+        var host = s.RootOrMatchingDomain;
+        S.sites.forEach(function (c) { if (c !== s && c.RootOrMatchingDomain === host) { fn(c); } });
+    }
     function limitLabel(s) { return s.RequireRateLimit ? tf("{0}/s", s.RateLimit) : t("No limit"); }
 
-    function renderSites() {
+    function renderSites() { keepFocus(drawSites); }
+    function drawSites() {
         var list = refs.siteList; list.innerHTML = "";
         refs.sitesFilterNote.hidden = !S.problemsOnly;
         if (!S.loaded) { for (var i = 0; i < 3; i++) { var sk = el("div", "ph-card ph-card--skel"); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); list.appendChild(sk); } return; }
@@ -517,13 +560,14 @@
     }
     function toggleSite(s, cb) {
         var host = s.RootOrMatchingDomain, want = cb.checked;
-        function revert(msg) { cb.checked = !want; s.Disabled = want ? true : false; S.busyToggle[host] = false; cb.disabled = isViewer(); renderSites(); renderHealth(); if (msg) { toast(msg, "error"); } }
+        function revert(msg) { cb.checked = !want; patchSite(s, function (x) { x.Disabled = want ? true : false; }); S.busyToggle[host] = false; cb.disabled = isViewer(); renderSites(); renderHealth(); S.pendingFocus = null; if (msg) { toast(msg, "error"); } }
         function send() {
+            S.pendingFocus = describeFocus();   // a disabled switch drops the focus; it comes back with the redraw
             S.busyToggle[host] = true; cb.disabled = true;
-            s.Disabled = !want; renderHealth();   // optimistic
+            patchSite(s, function (x) { x.Disabled = !want; }); renderHealth();   // optimistic
             $.cjax({ method: "POST", url: "/api/proxy/toggle", data: { ep: host, enable: want ? "true" : "false" }, dataType: "json", success: function (d) {
                 if (d && d.error) { revert(d.error); return; }
-                S.busyToggle[host] = false; renderSites(); renderHealth();
+                S.busyToggle[host] = false; renderSites(); renderHealth(); S.pendingFocus = null;
                 toast(want ? tf("{0} is on", host) : tf("{0} is off", host), "success");
             }, error: function (x) { revert(errText(x)); } });
         }
@@ -594,7 +638,8 @@
             var r = a.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight;
             var left = Math.min(Math.max(8, r.right - pw), vw - pw - 8);
             var top = r.bottom + 6; if (top + ph > vh - 8 && r.top - 6 - ph >= 8) { top = r.top - 6 - ph; }
-            pop.style.left = left + "px"; pop.style.top = Math.max(8, top) + "px";
+            top = Math.max(8, Math.min(top, vh - 8 - ph));   // never below the window: Save stays reachable
+            pop.style.left = left + "px"; pop.style.top = top + "px";
         }
         rec.place = place;
         rec.onKey = function (e) {
@@ -680,7 +725,8 @@
             $.cjax({ method: "POST", url: "/api/proxy/edit", data: data, dataType: "json", success: function (d) {
                 ZxUI.setLoading(save, false);
                 if (d && d.error) { err.textContent = d.error; return; }
-                s.RequireRateLimit = swIn.checked; if (swIn.checked) { s.RateLimit = parse(inp.value); } s.RateLimitBurst = b; s.RateLimitDryRun = dry.checked;
+                var on = swIn.checked, n = parse(inp.value), dr = dry.checked;
+                patchSite(s, function (x) { x.RequireRateLimit = on; if (on) { x.RateLimit = n; } x.RateLimitBurst = b; x.RateLimitDryRun = dr; });
                 close(); renderSites();
                 toast(tf("Limit saved for {0}", host), "success");
             }, error: function (x) { ZxUI.setLoading(save, false); err.textContent = errText(x); } });
@@ -697,7 +743,8 @@
 
     /* ---------------------------------------------------------------- blocked */
     function reasonLabel(k) { return S.reasons[k] || ({ ratelimit: t("Too many requests"), blacklist: t("On the block list"), "auto-ban": t("Blocked automatically"), waf: t("Looked like an attack"), bot: t("Looked like a bot") })[k] || k; }
-    function renderBlocked() {
+    function renderBlocked() { keepFocus(drawBlocked); }
+    function drawBlocked() {
         var list = refs.blockedList; list.innerHTML = "";
         if (!S.loaded) { var sk = el("div", "ph-card ph-card--skel"); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); list.appendChild(sk); return; }
         if (!S.blocked.length) { list.appendChild(el("p", "ph-empty", t("Nothing was blocked in the last 24 hours."))); return; }

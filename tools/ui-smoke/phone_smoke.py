@@ -276,6 +276,8 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
         blk_t = p.inner_text("#phTileBlocked .ph-tile__num")
         summary = p.inner_text("#phSummary")
         on_count = p.evaluate("""() => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => l.filter(s => !s.Disabled).length)""")
+        if up_t == "1" and not summary.startswith("1 site up, "):
+            fail("phone-home", "singular is wrong: %r" % summary)
         if (up_t, down_t, blk_t) != (str(on_count - 1), "1", "37") or "1 down" not in summary:
             fail("phone-home", "health numbers do not match the fixtures: up=%s down=%s blocked=%s summary=%s (sites on: %s)" % (up_t, down_t, blk_t, summary, on_count))
         if "certificate" not in p.inner_text("#phHealth").lower():
@@ -947,9 +949,15 @@ def phone_update_banner(new_phone, open_home, shot, glance_route):
 # ---------------------------------------------------------------------------------------------------------------- Home follows the window size
 HOME_WIDTHS = [(390, "phone"), (820, "tablet"), (1024, "tablet"), (1366, "desktop"), (1920, "desktop"), (2560, "desktop")]
 HOME_LAYOUT = """() => {
+  const vh = innerHeight, tile = document.querySelector('.ph-tile'), ct = document.querySelector('#phTileCluster .ph-tile__num');
+  const bx = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return {top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right)}; };
+  const upd = document.getElementById('phUpdate');
   const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e);
     return {x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), shown: cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0}; };
-  return {mode: document.querySelector('#phPage').dataset.mode, page: r('#phPage'), sites: r('.ph-sites'), aside: r('.ph-aside'), table: r('.ph-table'), cards: document.querySelectorAll('#phSiteList .ph-site:not(.ph-site--root)').length,
+  return {vh: vh, tileH: tile ? Math.round(tile.getBoundingClientRect().height) : 0, clusterH: ct ? Math.round(ct.getBoundingClientRect().height) : 0, clusterFs: ct ? parseFloat(getComputedStyle(ct).fontSize) : 0,
+    summary: !!document.getElementById('phSummary'), blockedBox: bx('.ph-blocked'), trafficBox: bx('#phTraffic'), linksBox: bx('#phLinks'), sitesBox: bx('.ph-sites'), updBorder: upd ? getComputedStyle(upd).borderLeftWidth : '', updBg: upd ? getComputedStyle(upd).backgroundColor : '',
+    primary: getComputedStyle(document.documentElement).getPropertyValue('--zx-primary').trim(), text: document.getElementById('phPage').innerText,
+    mode: document.querySelector('#phPage').dataset.mode, page: r('#phPage'), sites: r('.ph-sites'), aside: r('.ph-blocked'), table: r('.ph-table'), cards: document.querySelectorAll('#phSiteList .ph-site:not(.ph-site--root)').length,
     rows: document.querySelectorAll('#phSiteList tr[data-host]').length, tiles: document.querySelectorAll('.ph-tile').length, cluster: !!document.querySelector('#phTileCluster'), updTile: !!document.querySelector('#phTileUpdate'),
     traffic: r('#phTraffic'), links: r('#phLinks'), steps: document.querySelectorAll('#phUpdate .up-step').length, update: r('#phUpdate'), updShown: !document.getElementById('phUpdate').hidden,
     note: !!document.querySelector('.ph-desktopnote'), search: document.getElementById('phSearch').value, spark: !!document.querySelector('#phSpark svg'), req: document.getElementById('phReqToday').textContent};
@@ -1010,8 +1018,14 @@ def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fi
         if sc:
             fail("home-scroll", "%s: something scrolls inside the page: %s" % (label, sc))
         pw = L["page"]["w"]
-        if pw > 1345:
-            fail("home-width", "%s: the content is %dpx wide (cap is 1344): stretched" % (label, pw))
+        if mode == "desktop" and w >= 1920 and pw < w * 0.8:
+            fail("home-width", "%s: the content is only %dpx of a %dpx window: a narrow column on a big monitor" % (label, pw, w))
+        if re.search(r"\b1 sites\b", L["text"]):
+            fail("home-plural", label + ": '1 sites' is on the page")
+        if mode != "phone" and L["summary"]:
+            fail("home-health", label + ": the sentence that repeats the tiles is still there")
+        if mode != "phone" and L["updShown"] and (L["updBorder"] != "4px" or L["updBg"].replace(" ", "") in ("rgb(0,0,0)",) or "primary" in L["updBg"]):
+            fail("home-update", "%s: the update is not the calm bordered panel (%s %s)" % (label, L["updBorder"], L["updBg"]))
         if mode == "phone":
             if L["table"] or L["rows"] or L["traffic"]["shown"] or L["links"]["shown"] or L["tiles"] != 3 or L["cluster"]:
                 fail("home-phone", "%s: the phone layout changed: %s" % (label, {k: L[k] for k in ("table", "rows", "tiles", "cluster")}))
@@ -1023,10 +1037,23 @@ def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fi
                 fail("home-mode", "%s: table presence wrong for %s" % (label, mode))
             if L["traffic"]["shown"] != (mode == "desktop") or L["links"]["shown"] != (mode == "desktop"):
                 fail("home-mode", "%s: traffic / quick links visibility wrong for %s" % (label, mode))
-            if L["sites"]["x"] >= L["aside"]["x"] or abs(L["sites"]["y"] - L["aside"]["y"]) > 80:
+            if mode == "tablet" and w < 900:
+                if L["aside"]["y"] < L["sites"]["y"] + L["sites"]["h"] - 2 or L["sites"]["w"] < L["page"]["w"] - 70:
+                    fail("home-columns", "%s: at this width blocked should sit below sites, using the full width: %s %s" % (label, L["sites"], L["aside"]))
+            elif L["sites"]["x"] >= L["aside"]["x"] or (mode == "tablet" and abs(L["sites"]["y"] - L["aside"]["y"]) > 80):
                 fail("home-columns", "%s: sites and blocked are not side by side: %s %s" % (label, L["sites"], L["aside"]))
         if mode == "desktop":
-            if L["rows"] < 3 or L["tiles"] != 5 or not L["cluster"] or not L["updTile"] or L["steps"] != 5 or not L["updShown"] or not L["spark"]:
+            if L["updTile"]:
+                fail("home-health", label + ": the update tile is back (the panel below says it)")
+            if L["tileH"] > 90 or L["clusterH"] > L["clusterFs"] * 1.6:
+                fail("home-health", "%s: tiles too tall (%d) or the cluster title wraps (%d)" % (label, L["tileH"], L["clusterH"]))
+            tb, bb, lb, sb = L["trafficBox"], L["blockedBox"], L["linksBox"], L["sitesBox"]
+            if tb["top"] >= L["vh"] - 120:
+                fail("home-fold", "%s: Traffic starts at %d of a %dpx window (below the fold)" % (label, tb["top"], L["vh"]))
+            if w >= 1600:
+                if not (sb["right"] <= bb["left"] + 2 and bb["right"] <= tb["left"] + 2 and abs(tb["left"] - lb["left"]) < 3) or lb["top"] >= L["vh"] - 40:
+                    fail("home-fold", "%s: three columns with Traffic and Quick links in view expected: %s" % (label, {k: L[k] for k in ("sitesBox", "blockedBox", "trafficBox", "linksBox")}))
+            if L["rows"] < 3 or L["tiles"] != 4 or not L["cluster"] or L["steps"] != 5 or not L["updShown"] or not L["spark"]:
                 fail("home-desktop", "%s: dashboard parts missing %s" % (label, {k: L[k] for k in ("rows", "tiles", "cluster", "updTile", "steps", "updShown", "spark")}))
             if "128" not in L["req"]:
                 fail("home-desktop", "%s: requests today not shown (%s)" % (label, L["req"]))
@@ -1134,6 +1161,67 @@ def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fi
         p.wait_for_function("!document.querySelector('.zx-dialog')", timeout=2000)
         if not p.evaluate("document.querySelector(\"%s input.zx-switch\").checked" % row):
             fail("home-dialog", "Cancel still turned the site off")
+        # a redraw while a popover / dialog is open must not lose what was saved (the 30 s poll replaces the site objects)
+        current["page"] = "phone/home-stale"
+        def reload_done():
+            p.evaluate("ZxPhoneHome.reload()")
+            p.wait_for_timeout(200)
+            p.wait_for_function("ZxPhoneHome.state.loading === false", timeout=8000)
+            p.wait_for_timeout(200)
+        p.click(row + " .ph-limit")
+        p.wait_for_selector(".ph-pop #phLimitNum")
+        reload_done()
+        p.fill("#phLimitNum", "7")
+        p.click("#phLimitSave")
+        p.wait_for_function("!document.querySelector('.ph-pop')", timeout=5000)
+        lab = p.inner_text(row + " .ph-limit")
+        if lab.strip() != "7/s":
+            fail("home-stale", "after a reload while the popover was open, the row says %r after Save (server stored 7)" % lab)
+        post(p, "/api/proxy/edit", {"rootname": host_on, "rate": "true", "ratenum": "100"})
+        reload_done()
+        p.click(row + " .ph-switch")
+        p.wait_for_selector(".zx-dialog", timeout=3000)
+        reload_done()
+        p.click(".zx-dialog [data-zx-ok]")
+        p.wait_for_function("!document.querySelector('.zx-dialog')", timeout=3000)
+        p.wait_for_timeout(500)
+        if p.evaluate("document.querySelector(\"%s input.zx-switch\").checked" % row):
+            fail("home-stale", "after a reload while the Turn off dialog was open, the switch still says ON")
+        if p.evaluate("ZxPhoneHome.state.sites.filter(s => s.RootOrMatchingDomain === '%s')[0].Disabled" % host_on) is not True:
+            fail("home-stale", "the current site object is not marked off")
+        post(p, "/api/proxy/toggle", {"ep": host_on, "enable": "true"})
+        reload_done()
+        # keyboard focus survives a redraw and a change of layout
+        current["page"] = "phone/home-focus"
+        for sel in (".zx-switch", ".ph-limit", ".ph-site__main"):
+            p.evaluate("(a) => document.querySelector(a[0] + ' ' + a[1]).focus()", [row, sel])
+            reload_done()
+            ok = p.evaluate("(a) => { const e = document.activeElement; return !!e && e.matches(a[1]) && !!e.closest(a[0]); }", [row, sel])
+            if not ok:
+                fail("home-focus", "focus on %s was lost by a reload (now %s)" % (sel, p.evaluate("document.activeElement && document.activeElement.tagName")))
+        p.evaluate("(a) => document.querySelector(a + ' .ph-limit').focus()", row)
+        p.set_viewport_size({"width": 900, "height": 900})
+        p.wait_for_function("document.querySelector('#phPage').dataset.mode === 'tablet'", timeout=4000)
+        p.wait_for_timeout(300)
+        if not p.evaluate("(h) => { const e = document.activeElement; return !!e && e.classList.contains('ph-limit') && e.closest('[data-host]').dataset.host === h; }", host_on):
+            fail("home-focus", "focus was lost when the window changed from desktop to tablet")
+        p.set_viewport_size({"width": 1366, "height": 900})
+        p.wait_for_function("document.querySelector('#phPage').dataset.mode === 'desktop'", timeout=4000)
+        p.wait_for_timeout(300)
+        p.evaluate("document.activeElement && document.activeElement.blur()")
+        # a short window: Save of the popover stays reachable
+        current["page"] = "phone/home-short"
+        p.set_viewport_size({"width": 1366, "height": 420})
+        p.wait_for_timeout(300)
+        p.click(row + " .ph-limit")
+        p.wait_for_selector(".ph-pop #phLimitSave")
+        sv = p.evaluate("() => { const b = document.querySelector('.ph-pop').getBoundingClientRect(), s = document.querySelector('#phLimitSave').getBoundingClientRect(); return {top: b.top, bottom: b.bottom, saveTop: s.top, saveBottom: s.bottom, vh: innerHeight}; }")
+        if sv["top"] < 0 or sv["bottom"] > sv["vh"] + 1 or sv["saveBottom"] > sv["vh"] + 1 or sv["saveTop"] < 0:
+            fail("home-short", "in a short window the popover leaves the screen or Save is out of reach: %s" % sv)
+        p.keyboard.press("Escape")
+        p.wait_for_function("!document.querySelector('.ph-pop')", timeout=2000)
+        p.set_viewport_size({"width": 1366, "height": 900})
+        p.wait_for_timeout(300)
         # Block asks in a dialog too
         p.click("#phBlockedList .ph-blk__block >> nth=1")
         p.wait_for_selector(".zx-dialog")
