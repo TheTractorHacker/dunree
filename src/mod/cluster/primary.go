@@ -69,10 +69,7 @@ func newPrimaryState(m *Manager) *primaryState {
 	}
 }
 
-func (p *primaryState) stateFile(withCA bool) string {
-	if !withCA {
-		return filepath.Join(p.m.opt.ConfDir, StateDirName, "primary-noca.json")
-	}
+func (p *primaryState) stateFile() string {
 	return filepath.Join(p.m.opt.ConfDir, StateDirName, "primary.json")
 }
 
@@ -96,14 +93,22 @@ func (p *primaryState) currentFor(includeCerts, withCA bool) ([]byte, int64, *Pa
 			return nil, 0, nil, err
 		}
 	}
-	if withCA {
-		if err := addWebUICA(p.m.opt.ConfDir, payload, !p.m.Config().OwnWebUICA); err != nil {
-			return nil, 0, nil, err
-		}
+	//the version follows the snapshot WITH the CA, so it is the same number for every follower; a follower that did not ask
+	//for the CA gets the plain content under that version (its content hash does not change, so it applies nothing)
+	sent := payload
+	full := *payload
+	full.Files = append([]FileEntry(nil), payload.Files...)
+	full.Roots = append([]string(nil), payload.Roots...)
+	if err := addWebUICA(p.m.opt.ConfDir, &full, !p.m.Config().OwnWebUICA); err != nil {
+		return nil, 0, nil, err
 	}
+	if withCA {
+		sent = &full
+	}
+	payload = &full
 	p.mu.Lock()
 	var st primaryFile
-	if b, err := os.ReadFile(p.stateFile(withCA)); err == nil {
+	if b, err := os.ReadFile(p.stateFile()); err == nil {
 		json.Unmarshal(b, &st)
 	}
 	hash := payload.ContentHash
@@ -119,14 +124,14 @@ func (p *primaryState) currentFor(includeCerts, withCA bool) ([]byte, int64, *Pa
 			nv = st.Version + 1
 		}
 		st = primaryFile{Version: nv, Hash: hash}
-		os.MkdirAll(filepath.Dir(p.stateFile(withCA)), 0o700)
+		os.MkdirAll(filepath.Dir(p.stateFile()), 0o700)
 		if b, err := json.Marshal(st); err == nil {
-			os.WriteFile(p.stateFile(withCA), b, 0o600)
+			os.WriteFile(p.stateFile(), b, 0o600)
 		}
 	}
 	p.mu.Unlock()
-	raw, err := Seal(p.m.secret(), st.Version, p.m.opt.Now().Unix(), p.m.opt.NodeID, payload)
-	return raw, st.Version, payload, err
+	raw, err := Seal(p.m.secret(), st.Version, p.m.opt.Now().Unix(), p.m.opt.NodeID, sent)
+	return raw, st.Version, sent, err
 }
 
 func clientIP(r *http.Request) string {
