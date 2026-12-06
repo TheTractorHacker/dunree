@@ -305,7 +305,7 @@ func (r *Router) startRateLimterCounterResetTicker() error {
 		for {
 			select {
 			case <-tickerStopChan:
-				r.rateLimterStop = nil
+				//the field is reset by StopProxyService (a write here raced with it)
 				return
 			case <-counterResetTicker.C:
 				r.flushBurst(ticks%burstPersistEvery == burstPersistEvery-1) //finish the slots that ended before idle buckets are swept
