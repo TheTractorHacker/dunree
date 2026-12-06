@@ -1671,6 +1671,11 @@ makes the rule answer **503 to every request** (fail closed) instead of dropping
   certificate page.
 * Collapsible nav groups with remembered state already existed (`dunree_menu_groups` in localStorage).
 
+### Built-in help and burst analytics
+
+- **Guides** are `src/web/help/*.md`, the one source of the in-app Help page, the `?` popovers and `docs/guides/`. After editing one run `UPDATE_HELP_DOCS=1 go test -run TestHelp ./` (copies it to `docs/guides/`; `TestHelpGuidesMatchDocsAndRegistry` fails when they differ) and `python3 tools/i18n/extract.py` (each heading, paragraph, list item and table cell is an i18n key). A section a `?` button can open starts with its heading followed by the line `<!-- topic: name -->`; the button is `<button type="button" class="zx-helpbtn" data-help="guide#name" aria-label="...">?</button>` or `ZxHelp.button("guide#name", label)`. A new guide is also added to `GUIDES` in `src/web/script/helpkit.js`. `TestHelpTopicsReferencedByThePageExist` checks every `data-help` reference.
+- **Burst analytics** live in `src/mod/dynamicproxy/ratelimit_burst.go` (the per bucket second counters in `ratelimit.go`), API `src/ratelimit_analytics_api.go`, UI `src/web/script/burstpanel.js` (`ZxBurst.mount`). Tests: `go test -race -run Burst ./mod/dynamicproxy/`, `go test -run 'RateLimitAnalytics|APIv1' .`, browser: `tools/ui-smoke/help_run.sh` (`help_smoke.py`: popovers, Help page and search, Help > API, the panel with a real 118 request page load, light and dark, 1366 and 390 px).
+
 ### UI smoke test (`tools/ui-smoke/`)
 
 `smoke.py` drives headless Chromium (Playwright) against a running admin UI. It opens every menu page in light and dark
