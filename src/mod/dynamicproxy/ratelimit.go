@@ -25,6 +25,7 @@ import (
 const (
 	rateLimitMaxBuckets    = 200000 //Hard cap on tracked (endpoint, ip) pairs
 	rateLimitSweepInterval = 10 * time.Second
+	burstPersistEvery      = 6 //write the burst analytics to the database every minute
 )
 
 type tokenBucket struct {
@@ -38,6 +39,43 @@ type tokenBucket struct {
 	//Read by the Status page "Tune" sampler through ClientCounters.
 	allowed uint64
 	denied  uint64
+
+	//Burst analytics (ratelimit_burst.go), only for host level limits. Updated under mu.
+	site       *siteBurst
+	sec        int64  //unix second being counted
+	secCount   uint32 //requests of this client in that second
+	slot       int64  //10 second slot being collected
+	slotPeak   uint32 //most requests in one second of completed seconds of this slot
+	slotReqs   uint32
+	deniedSlot int64 //slot in which this client was last counted as refused
+}
+
+// observe counts one request of the client (mu held)
+func (b *tokenBucket) observe(sec int64) {
+	slot := sec / burstSlotSec
+	if b.slot != slot {
+		b.finishSlot()
+		b.slot = slot
+	}
+	if b.sec != sec {
+		if b.secCount > b.slotPeak {
+			b.slotPeak = b.secCount
+		}
+		b.sec, b.secCount = sec, 0
+	}
+	b.secCount++
+	b.slotReqs++
+}
+
+// finishSlot hands the client's numbers of the slot to the site aggregator (mu held)
+func (b *tokenBucket) finishSlot() {
+	if b.secCount > b.slotPeak {
+		b.slotPeak = b.secCount
+	}
+	if b.site != nil && b.slotReqs > 0 {
+		b.site.client(b.slot, b.slotPeak, b.slotReqs)
+	}
+	b.secCount, b.slotPeak, b.slotReqs = 0, 0, 0
 }
 
 // RequestCountPerIpTable is a set of token buckets keyed by endpoint + client IP.
@@ -46,6 +84,7 @@ type RequestCountPerIpTable struct {
 	table sync.Map //string -> *tokenBucket
 	size  atomic.Int64
 	now   func() time.Time //Test seam, nil means time.Now
+	burst burstSet         //burst analytics of the host level limits (ratelimit_burst.go)
 }
 
 func (t *RequestCountPerIpTable) clock() time.Time {
@@ -62,6 +101,15 @@ func bucketKey(endpointID string, ip string) string {
 // Allow consumes one token from the (endpoint, ip) bucket. It returns false
 // when the bucket is empty. burst <= 0 means burst = rate.
 func (t *RequestCountPerIpTable) Allow(endpointID string, ip string, rate int64, burst int64) bool {
+	return t.allow(endpointID, ip, rate, burst, false, false)
+}
+
+// AllowObserved is Allow for the host level limit of a site: it also feeds the burst analytics
+func (t *RequestCountPerIpTable) AllowObserved(endpointID string, ip string, rate int64, burst int64, dryRun bool) bool {
+	return t.allow(endpointID, ip, rate, burst, true, dryRun)
+}
+
+func (t *RequestCountPerIpTable) allow(endpointID string, ip string, rate int64, burst int64, observe bool, dryRun bool) bool {
 	if rate <= 0 {
 		//Misconfigured limit (the API rejects this). Keep the historic
 		//behaviour of blocking everything
@@ -72,6 +120,12 @@ func (t *RequestCountPerIpTable) Allow(endpointID string, ip string, rate int64,
 	}
 	now := t.clock()
 	key := bucketKey(endpointID, ip)
+	var site *siteBurst
+	if observe {
+		if site = t.burst.site(endpointID); site != nil {
+			site.setLimit(rate, burst, dryRun)
+		}
+	}
 
 	v, ok := t.table.Load(key)
 	if !ok {
@@ -81,6 +135,7 @@ func (t *RequestCountPerIpTable) Allow(endpointID string, ip string, rate int64,
 				//Still full of active buckets. Fall back to one shared
 				//overflow bucket per endpoint instead of growing without bound
 				key = bucketKey(endpointID, "*overflow*")
+				site = nil //one bucket for many clients: no per client numbers
 			}
 		}
 		nb := &tokenBucket{tokens: float64(burst), last: now, rate: float64(rate), burst: float64(burst)}
@@ -96,6 +151,11 @@ func (t *RequestCountPerIpTable) Allow(endpointID string, ip string, rate int64,
 	defer b.mu.Unlock()
 	//Pick up config changes
 	b.rate, b.burst = float64(rate), float64(burst)
+	sec := now.Unix()
+	if site != nil {
+		b.site = site
+		b.observe(sec)
+	}
 	if elapsed := now.Sub(b.last).Seconds(); elapsed > 0 {
 		b.tokens += elapsed * b.rate
 		if b.tokens > b.burst {
@@ -109,6 +169,11 @@ func (t *RequestCountPerIpTable) Allow(endpointID string, ip string, rate int64,
 		return true
 	}
 	b.denied++
+	if site != nil {
+		slot := sec / burstSlotSec
+		site.deny(slot, dryRun, b.deniedSlot != slot)
+		b.deniedSlot = slot
+	}
 	return false
 }
 
@@ -148,6 +213,9 @@ func (t *RequestCountPerIpTable) Sweep() {
 			refill = time.Second
 		}
 		idle := now.Sub(b.last) >= refill
+		if idle && b.site != nil {
+			b.finishSlot() //the idle client's last slot is not lost with the bucket
+		}
 		b.mu.Unlock()
 		if idle {
 			if _, deleted := t.table.LoadAndDelete(key); deleted {
@@ -198,7 +266,7 @@ func (router *Router) handleRateLimit(w http.ResponseWriter, r *http.Request, pe
 	}
 
 	//Each endpoint gets its own bucket per client IP
-	if !router.rateLimitCounter.Allow(pe.RootOrMatchingDomain, ip, pe.RateLimit, pe.RateLimitBurst) {
+	if !router.rateLimitCounter.AllowObserved(pe.RootOrMatchingDomain, ip, pe.RateLimit, pe.RateLimitBurst, pe.RateLimitDryRun) {
 		if pe.RateLimitDryRun {
 			//Dry run: the bucket has already counted this request as denied (shown on the Status page, Tune);
 			//nothing is blocked, logged as blocked or counted as rate limited
@@ -224,16 +292,63 @@ func (r *Router) startRateLimterCounterResetTicker() error {
 
 	counterResetTicker := time.NewTicker(rateLimitSweepInterval)
 	go func() {
+		ticks := 0
 		for {
 			select {
 			case <-tickerStopChan:
 				r.rateLimterStop = nil
 				return
 			case <-counterResetTicker.C:
+				r.flushBurst(ticks%burstPersistEvery == burstPersistEvery-1) //finish the slots that ended before idle buckets are swept
 				r.rateLimitCounter.Sweep()
+				ticks++
 			}
 		}
 	}()
 
 	return nil
+}
+
+// SetBurstStore connects the burst analytics of the host level limits to a database (restart safe history)
+func (router *Router) SetBurstStore(st BurstStore) { router.rateLimitCounter.SetBurstStore(st) }
+
+// FlushBurstAnalytics finishes the open slots and writes the analytics to the database (shutdown)
+func (router *Router) FlushBurstAnalytics() { router.flushBurst(true) }
+
+func (router *Router) flushBurst(persist bool) {
+	router.rateLimitCounter.burstRoll()
+	if !persist {
+		return
+	}
+	var keep map[string]bool //sites that were deleted lose their history (an empty list never deletes: the rules may not be loaded yet)
+	if router.ProxyEndpoints != nil {
+		keep = map[string]bool{}
+		router.ProxyEndpoints.Range(func(k, _ interface{}) bool {
+			if s, ok := k.(string); ok {
+				keep[s] = true
+			}
+			return true
+		})
+		if len(keep) == 0 {
+			keep = nil
+		}
+	}
+	router.rateLimitCounter.burstPersist(keep)
+}
+
+// RateLimitBurstAnalytics returns the burst analytics of a site, false when the site does not exist
+func (router *Router) RateLimitBurstAnalytics(host string) (BurstAnalytics, bool) {
+	ep, err := router.LoadProxy(host)
+	if err != nil || ep == nil {
+		return BurstAnalytics{}, false
+	}
+	router.rateLimitCounter.burstRoll() //slots that ended are in the answer even when the 10 second tick has not run yet
+	out := router.rateLimitCounter.BurstAnalyticsFor(ep.RootOrMatchingDomain, ep.RateLimit, ep.RateLimitBurst, ep.RateLimitDryRun)
+	out.Enabled = ep.RequireRateLimit && ep.RateLimit > 0
+	return out, true
+}
+
+// ForgetBurstAnalyticsExcept drops the analytics of sites that were deleted
+func (router *Router) ForgetBurstAnalyticsExcept(keep map[string]bool) {
+	router.rateLimitCounter.ForgetBurstExcept(keep)
 }

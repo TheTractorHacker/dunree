@@ -80,24 +80,26 @@ type v1Backend struct {
 	StatsBlocked                                             http.HandlerFunc
 	RulesetRules, RulesetLists                               http.HandlerFunc
 	Posture                                                  http.HandlerFunc
+	RateLimitAnalytics                                       http.HandlerFunc
 }
 
 func defaultV1Backend() v1Backend {
 	return v1Backend{
-		ProxyList:    func(w http.ResponseWriter, r *http.Request) { ReverseProxyList(w, r) },
-		ProxyAdd:     func(w http.ResponseWriter, r *http.Request) { ReverseProxyHandleAddEndpoint(w, r) },
-		ProxyEdit:    func(w http.ResponseWriter, r *http.Request) { ReverseProxyHandleEditEndpoint(w, r) },
-		ProxyDelete:  func(w http.ResponseWriter, r *http.Request) { DeleteProxyEndpoint(w, r) },
-		ProxyToggle:  func(w http.ResponseWriter, r *http.Request) { ReverseProxyToggleRuleSet(w, r) },
-		AccessList:   func(w http.ResponseWriter, r *http.Request) { handleListAccessRules(w, r) },
-		RedirectList: func(w http.ResponseWriter, r *http.Request) { handleListRedirectionRules(w, r) },
-		CertList:     func(w http.ResponseWriter, r *http.Request) { tlsCertManager.HandleListCertificate(w, r) },
-		StatsSummary: func(w http.ResponseWriter, r *http.Request) { statisticCollector.HandleTodayStatLoad(w, r) },
-		WAF:          func(w http.ResponseWriter, r *http.Request) { HandleWAFCoverage(w, r) },
-		StatsBlocked: func(w http.ResponseWriter, r *http.Request) { HandleBlockedOverview(w, r) },
-		RulesetRules: func(w http.ResponseWriter, r *http.Request) { HandleRulesetRules(w, r) },
-		RulesetLists: func(w http.ResponseWriter, r *http.Request) { HandleRulesetLists(w, r) },
-		Posture:      func(w http.ResponseWriter, r *http.Request) { HandlePostureGet(w, r) },
+		ProxyList:          func(w http.ResponseWriter, r *http.Request) { ReverseProxyList(w, r) },
+		ProxyAdd:           func(w http.ResponseWriter, r *http.Request) { ReverseProxyHandleAddEndpoint(w, r) },
+		ProxyEdit:          func(w http.ResponseWriter, r *http.Request) { ReverseProxyHandleEditEndpoint(w, r) },
+		ProxyDelete:        func(w http.ResponseWriter, r *http.Request) { DeleteProxyEndpoint(w, r) },
+		ProxyToggle:        func(w http.ResponseWriter, r *http.Request) { ReverseProxyToggleRuleSet(w, r) },
+		AccessList:         func(w http.ResponseWriter, r *http.Request) { handleListAccessRules(w, r) },
+		RedirectList:       func(w http.ResponseWriter, r *http.Request) { handleListRedirectionRules(w, r) },
+		CertList:           func(w http.ResponseWriter, r *http.Request) { tlsCertManager.HandleListCertificate(w, r) },
+		StatsSummary:       func(w http.ResponseWriter, r *http.Request) { statisticCollector.HandleTodayStatLoad(w, r) },
+		WAF:                func(w http.ResponseWriter, r *http.Request) { HandleWAFCoverage(w, r) },
+		StatsBlocked:       func(w http.ResponseWriter, r *http.Request) { HandleBlockedOverview(w, r) },
+		RulesetRules:       func(w http.ResponseWriter, r *http.Request) { HandleRulesetRules(w, r) },
+		RulesetLists:       func(w http.ResponseWriter, r *http.Request) { HandleRulesetLists(w, r) },
+		Posture:            func(w http.ResponseWriter, r *http.Request) { HandlePostureGet(w, r) },
+		RateLimitAnalytics: func(w http.ResponseWriter, r *http.Request) { HandleRateLimitAnalytics(w, r) },
 	}
 }
 
@@ -255,6 +257,7 @@ func v1Routes(b v1Backend, guard func(http.Handler) http.Handler) []v1Route {
 		{"GET /api/v1/waf/coverage", read("/api/waf/coverage", b.WAF, nil)},
 		{"GET /api/v1/ruleset/rules", read("/api/ruleset/rules", b.RulesetRules, nil)},
 		{"GET /api/v1/ruleset/lists", read("/api/ruleset/lists", b.RulesetLists, nil)},
+		{"GET /api/v1/proxy/ratelimit/analytics", read("/api/proxy/ratelimit/analytics", b.RateLimitAnalytics, nil)},
 		{"GET /api/v1/security/posture", read("/api/security/posture", b.Posture, nil)},
 	}
 }

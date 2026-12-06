@@ -599,6 +599,11 @@ func runShutdownSeq(drain, budget time.Duration) {
 			uptimeMonitor.Flush()
 		}
 	})
+	cp.run("checkpoint burst traffic history", func() {
+		if dynamicProxyRouter != nil {
+			dynamicProxyRouter.FlushBurstAnalytics()
+		}
+	})
 	cp.run("checkpoint bandwidth counters", func() { dashboardBandwidth.save() })
 	if drain > 0 && dynamicProxyRouter != nil && dynamicProxyRouter.Running {
 		SystemWideLogger.Println("Closing listeners and draining in-flight requests (up to " + drain.String() + ")")

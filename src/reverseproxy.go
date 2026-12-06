@@ -402,6 +402,9 @@ func ReverseProxyInit() {
 	dprouter.Option.PersistProxyEndpoint = saveReverseProxyConfigQuietly //no proxyRuleEdited event for a hash upgrade
 	initOpsGlobals()
 	dynamicProxyRouter = dprouter
+	if sysdb != nil {
+		dprouter.SetBurstStore(sysdb) //burst traffic history survives a restart (mod/dynamicproxy/ratelimit_burst.go)
+	}
 
 	//Optional logging of default site requests (off unless enabled)
 	logDefaultSite := false

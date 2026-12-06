@@ -285,6 +285,50 @@ paths:
       operationId: listRulesetLists
       responses:
         "200": {description: Array of lists with the rules that use them, content: {application/json: {schema: {type: array, items: {type: object}}}}}
+  /api/v1/proxy/ratelimit/analytics:
+    get:
+      summary: Burst traffic of one site (read only)
+      description: >
+        What the site's rate limit measured: the most requests ONE visitor sent within one second (a page load is
+        about 100 requests), the 95th and 99th percentile of the visitors' busiest second, the requests refused with
+        a 429 (and, in dry run, the ones that would have been), how many visitors were refused, and the rate and burst
+        in force. `hour` has one record per 10 seconds for the last hour, `day` one per minute for the last 24 hours;
+        only periods with traffic have a record. The numbers come from the rate limiter's per visitor buckets, so
+        they exist only while a rate limit (or a dry run) is on for the site, and they are kept across a restart.
+        `advice` is a suggestion for the burst setting; nothing is changed. A follower measures its own traffic.
+        Percentiles above 32 requests are rounded up to the next histogram step (at most 15% too high).
+      operationId: getRateLimitAnalytics
+      parameters:
+        - {name: host, in: query, required: true, description: Matching domain of the proxy rule, schema: {type: string}}
+      responses:
+        "200":
+          description: The burst analytics of the site
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  host: {type: string}
+                  now: {type: integer, description: Unix seconds}
+                  enabled: {type: boolean, description: A rate limit is on for the site}
+                  tracked: {type: boolean, description: The proxy has measured this site since it started}
+                  rate: {type: integer, description: Requests per second per visitor}
+                  burst: {type: integer, description: Burst in force (the rate when the setting is 0)}
+                  dryRun: {type: boolean}
+                  hour: {type: array, items: {$ref: "#/components/schemas/BurstRecord"}}
+                  day: {type: array, items: {$ref: "#/components/schemas/BurstRecord"}}
+                  hourSummary: {type: object}
+                  daySummary: {type: object}
+                  advice:
+                    type: object
+                    properties:
+                      state: {type: string, enum: [nodata, ok, raise]}
+                      suggestedBurst: {type: integer}
+                      basis: {type: integer, description: The busiest second the suggestion is based on}
+        "400": {description: host is missing or the site does not exist}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
   /api/v1/security/posture:
     get:
       summary: Security overview (posture score and checks)
@@ -327,6 +371,21 @@ components:
       description: Rate limited
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
   schemas:
+    BurstRecord:
+      type: object
+      description: One 10 second period (hour) or one minute (day) of burst measurements
+      properties:
+        t: {type: integer, description: Unix seconds of the start}
+        peak: {type: integer, description: Most requests one visitor sent within one second}
+        p95: {type: integer, description: 95th percentile of the visitors' busiest second}
+        p99: {type: integer}
+        reqs: {type: integer}
+        clients: {type: integer, description: Visitors seen}
+        denied: {type: integer, description: Requests refused with a 429}
+        dry: {type: integer, description: Requests a dry run would have refused}
+        refused: {type: integer, description: Visitors that hit the limit}
+        rate: {type: integer}
+        burst: {type: integer}
     Error:
       type: object
       properties:
