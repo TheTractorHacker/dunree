@@ -1179,6 +1179,10 @@ def blocked_view(pg):
         fail("blocked", "the reason link did not open the WAF page")
     pg.evaluate("statsOpenBlocked({reason: 'bot'})")
     settle(pg, 500)
+    try:  # the list is fetched again; a busy machine needs more than the fixed wait
+        pg.wait_for_function("() => document.querySelectorAll('#sbBody tr').length === 2", timeout=8000)
+    except Exception:
+        pass
     if pg.locator("#sbBody tr").count() != 2:
         fail("blocked", "statsOpenBlocked with a reason did not filter")
     # Status page: the KPI card and the legend open the view
