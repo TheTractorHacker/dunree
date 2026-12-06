@@ -225,7 +225,7 @@ def proxy_ux(pg, ctx):
     pg.evaluate("openTabById('status')")
     settle(pg, 400)
     groups = pg.eval_on_selector_all("#mainmenu .menugroup-items", "els => els.map(e => e.id.replace('group-', ''))")
-    if groups != ["overview", "sites", "security", "certs", "traffic", "network", "ha", "system"]:
+    if groups != ["overview", "sites", "security", "certs", "traffic", "network", "ha", "system", "help"]:
         fail("nav", f"unexpected nav groups {groups}")
     missing = pg.evaluate("""() => [...document.querySelectorAll('#mainmenu a.item[tag]')].filter(a => {
         const i = a.querySelector(':scope > i.icon'); if (!i) return true;
@@ -310,8 +310,12 @@ def proxy_ux(pg, ctx):
     was_shown = pg.evaluate("fetch('/api/quickstart').then(r => r.json())").get("show")
     pg.evaluate("setQuickStartDismissed(true)")
     settle(pg, 700)
+    try:  # a busy machine needs more than the fixed wait
+        pg.wait_for_selector("#qstartNavItem", state="hidden", timeout=8000)
+    except Exception:
+        pass
     if pg.is_visible("#qstartNavItem"):
-        fail("quickstart", "Quick Start menu item still visible after dismissing")
+        fail("quickstart", "Quick Start menu item still visible after dismissing: " + str(pg.evaluate("[document.querySelectorAll('#qstartNavItem').length, typeof quickStartState !== 'undefined' && quickStartState, getComputedStyle(document.getElementById('qstartNavItem')).display, location.hash, document.querySelector('.msgbox, .toast, #messageBox') && document.querySelector('.msgbox, .toast, #messageBox').innerText]")))
     if pg.evaluate("fetch('/api/quickstart').then(r => r.json())").get("dismissed") is not True:
         fail("quickstart", "dismissal not stored on the server")
     pg.reload(wait_until="networkidle")
@@ -2019,8 +2023,12 @@ def posture_ui(pg, ctx):
         # the WAF page shows the new mode
         pg.evaluate("openTabById('waf')")
         settle(pg, 1200)
+        try:  # the page loads its state first; a busy machine needs more than the fixed wait
+            pg.wait_for_function("() => document.getElementById('wafStatus').innerText.includes('Detection only')", timeout=10000)
+        except Exception:
+            pass
         if "Detection only" not in pg.inner_text("#wafStatus"):
-            fail("posture", f"the WAF page does not show detection-only: {pg.inner_text('#wafStatus')!r}")
+            fail("posture", f"the WAF page does not show detection-only: {pg.inner_text('#wafStatus')!r} {pg.evaluate('location.hash')} {pg.evaluate('[document.querySelectorAll(\"#wafStatus\").length, typeof S !== \"undefined\" && S.policy && [S.policy.Enabled, S.policy.DefaultMode]]')}")
         # the Status page tile links back
         pg.evaluate("openTabById('status')")
         settle(pg, 1500)
