@@ -85,6 +85,10 @@
             { tag: "utils", label: N_("Utilities"), icon: "paperclip", kw: "password change backup restore logs geoip cidr tools" },
             { tag: "settings", label: N_("Settings"), icon: "cog", kw: "language interface locale error pages preferences" },
             { tag: "kit", label: N_("UI kit"), icon: "paint brush", dev: true, href: "ui/kit.html", kw: "components design tokens styleguide" }
+        ] },
+        { id: "help", label: N_("Help"), icon: "question circle outline", items: [
+            { tag: "help", label: N_("Guides"), icon: "book", kw: "help guide how to explain burst rate limit 429 what does mean documentation manual faq" },
+            { tag: "helpapi", label: N_("API"), icon: "code", kw: "api docs documentation rest curl token openapi swagger developer script automation" }
         ] }
     ];
 

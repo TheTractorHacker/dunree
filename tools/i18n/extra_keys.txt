@@ -475,3 +475,13 @@ This server answers
 This server stands by
 Servers are not linked
 Floating IP service stopped
+# Help > API: the groups of the calls (named at run time from the OpenAPI paths)
+Service
+Sites (proxy rules)
+Access rules
+Redirects
+Certificates
+Statistics
+WAF
+Rules
+Security

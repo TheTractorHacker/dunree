@@ -47,6 +47,7 @@
 
         <link rel="stylesheet" href="ui/zxpages.css"> <!-- ux-consistency: Related box, page tabs, stat row -->
         <link rel="stylesheet" href="ui/updatesteps.css"> <!-- update step circles, shared by the Update page and the phone home -->
+        <link rel="stylesheet" href="ui/help.css"> <!-- built-in help: the ? button, guides, burst panel -->
         <link rel="stylesheet" href="ui/pwa.css"> <!-- phone mode: safe areas, install card, "new version" banner -->
         <link rel="stylesheet" href="ui/phonehome.css"> <!-- phone home page -->
         <link rel="stylesheet" href="ui/phonenav.css"> <!-- bottom bar, More sheet, landscape rail (last: it adjusts the shell for phones) -->
@@ -206,6 +207,10 @@
 
                 <!-- API tokens -->
                 <div id="apitokens" class="functiontab" target="apitokens.html"></div>
+
+                <!-- Help -->
+                <div id="help" class="functiontab" target="help.html"></div>
+                <div id="helpapi" class="functiontab" target="helpapi.html"></div>
 
                 <div id="aiassist" class="functiontab" target="aiassist.html"></div> <!-- AI-ASSISTANT: page container (one line) -->
                 <div id="ruleset" class="functiontab" target="ruleset.html"></div> <!-- RULES-BUILDER: tab container for the Security rules page -->
@@ -1001,6 +1006,8 @@
         <script src="script/palette.js"></script>
         <script src="script/topbar.js"></script>
         <script src="script/zxhistory.js"></script> <!-- ux-history: window.ZxHistory helper -->
+        <script src="script/helpkit.js"></script> <!-- built-in help: ? buttons and the guides (web/help/*.md) -->
+        <script src="script/burstpanel.js"></script> <!-- Burst traffic panel of the rate limit editor and Status > Tune -->
         <script src="script/zxpage.js"></script> <!-- ux-consistency: delegated page helpers (History shortcut) -->
         <script src="script/wafapi.js"></script>
         <script src="script/apppresets.js"></script> <!-- site editor + app presets -->

@@ -1,0 +1,172 @@
+<!-- Help > Guides (tag help). Short guides in plain words from web/help/*.md (script/helpkit.js shows them), searchable.
+     Views: the list of guides, one guide (#help/<guide> or #help/<guide>.<topic>), search results. -->
+<div class="standardContainer" id="helpPage">
+    <style>
+        #helpPage .hp-search { margin: 0 0 var(--zx-space-4); max-width: 40rem; }
+        #helpPage .hp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--zx-space-3); margin: 0; padding: 0; list-style: none; }
+        #helpPage .hp-card { display: flex; gap: var(--zx-space-3); align-items: flex-start; width: 100%; height: 100%; text-align: left; padding: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); background: var(--zx-surface); color: var(--zx-text); cursor: pointer; font: inherit; text-decoration: none; min-height: var(--zx-touch); }
+        #helpPage .hp-card:hover { border-color: var(--zx-primary); background: var(--zx-row-hover); }
+        #helpPage .hp-card:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+        #helpPage .hp-card i.icon { margin: 2px 0 0; color: var(--zx-primary); font-size: 1.4em; height: auto; flex: 0 0 auto; }
+        #helpPage .hp-card b { display: block; font-size: var(--zx-fs-lg); margin-bottom: 2px; }
+        #helpPage .hp-card span { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); display: block; overflow-wrap: anywhere; }
+        #helpPage .hp-guide { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--zx-space-5); align-items: start; }
+        #helpPage .hp-toc { position: sticky; top: calc(var(--zx-topbar-h, 4.6rem) + 12px); }
+        #helpPage .hp-toc summary { cursor: pointer; min-height: var(--zx-touch); display: flex; align-items: center; font-size: var(--zx-fs-sm); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--zx-text-muted); }
+        #helpPage .hp-toc details { margin: 0; }
+        @media (max-width: 860px) { #helpPage .hp-toc details { border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); background: var(--zx-surface); padding: 0 12px; } #helpPage .hp-toc summary { text-transform: none; font-size: var(--zx-fs-md); color: var(--zx-text); } }
+        #helpPage .hp-toc h3 { margin: 0 0 var(--zx-space-2); font-size: var(--zx-fs-sm); text-transform: uppercase; letter-spacing: .05em; color: var(--zx-text-muted); }
+        #helpPage .hp-toc ul { list-style: none; margin: 0; padding: 0; }
+        #helpPage .hp-toc a { display: block; padding: 6px 10px; border-radius: 6px; color: var(--zx-text); text-decoration: none; overflow-wrap: anywhere; }
+        #helpPage .hp-toc a:hover { background: var(--zx-row-hover); }
+        #helpPage .hp-toc a:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+        #helpPage .hp-article { min-width: 0; max-width: 46rem; padding: var(--zx-space-5); background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); font-size: var(--zx-fs-md); line-height: 1.55; }
+        #helpPage .hp-article > .zx-help-h:first-child { margin-top: 0; }
+        #helpPage .hp-back { margin: 0 0 var(--zx-space-3); }
+        #helpPage .hp-article h1 { font-size: var(--zx-fs-title); margin: 0 0 0.4em; }
+        #helpPage .hp-results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--zx-space-2); max-width: 46rem; }
+        #helpPage .hp-result { display: block; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); background: var(--zx-surface); color: var(--zx-text); cursor: pointer; font: inherit; min-height: var(--zx-touch); }
+        #helpPage .hp-result:hover { border-color: var(--zx-primary); background: var(--zx-row-hover); }
+        #helpPage .hp-result:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+        #helpPage .hp-result small { display: block; color: var(--zx-text-muted); }
+        #helpPage .hp-result span { display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); margin-top: 2px; overflow-wrap: anywhere; }
+        #helpPage .hp-empty { color: var(--zx-text-muted); max-width: 40rem; }
+        @media (max-width: 860px) {
+            #helpPage .hp-guide { grid-template-columns: minmax(0, 1fr); }
+            #helpPage .hp-toc { position: static; }
+            #helpPage .hp-article { padding: var(--zx-space-4); }
+        }
+    </style>
+    <header class="zx-page-header">
+        <div class="zx-page-header__main">
+            <div class="zx-page-header__crumbs" data-zx-crumbs></div>
+            <h2 class="zx-page-header__title">Help</h2>
+            <p class="zx-page-header__sub">Short guides in plain words. Look for the small <b>?</b> buttons next to settings that need an explanation.</p>
+        </div>
+        <div class="zx-page-header__actions">
+            <a class="zx-btn zx-btn--secondary" href="#helpapi" data-nav-open="helpapi"><i class="code icon" aria-hidden="true"></i> API</a>
+        </div>
+    </header>
+    <div class="hp-search">
+        <label class="zx-sr-only" for="hpQ">Search the guides</label>
+        <input type="search" id="hpQ" class="zx-input" placeholder="Search the guides, for example burst or 429" autocomplete="off">
+    </div>
+    <div id="hpMain" aria-live="polite"></div>
+
+    <script>
+    (function () {
+        "use strict";
+        var main = document.getElementById("hpMain"), q = document.getElementById("hpQ");
+        if (!main || !q || !window.ZxHelp) { return; }
+        var H = window.ZxHelp;
+        function t(s) { return typeof window.t === "function" ? window.t(s) : s; }
+        function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined) { e.textContent = text; } return e; }
+        function setHash(sub) { try { var pg = document.getElementById("help"); if (!pg || pg.offsetParent === null) { return; }   // only while the page is on screen
+             var h = "help" + (sub ? "/" + sub : ""); if (window.location.hash !== "#" + h) { history.replaceState(null, "", "#" + h); if (typeof _lastOpenedHash !== "undefined") { _lastOpenedHash = "#" + h; } } } catch (e) { /* ignore */ } }
+
+        function home() {
+            main.textContent = "";
+            setHash("");
+            var ul = el("ul", "hp-grid");
+            H.GUIDES.forEach(function (g) {
+                var li = el("li"), b = el("button", "hp-card"); b.type = "button";
+                var ic = el("i", g.icon + " icon"); ic.setAttribute("aria-hidden", "true");
+                var box = el("div"), title = el("b", "", g.id), sum = el("span", "", "");
+                box.appendChild(title); box.appendChild(sum);
+                b.appendChild(ic); b.appendChild(box); li.appendChild(b); ul.appendChild(li);
+                H.guide(g.id).then(function (gd) { title.textContent = t(gd.title); sum.textContent = t(gd.summary); }).catch(function () { title.textContent = g.id; sum.textContent = t("This guide could not be loaded."); });
+                b.addEventListener("click", function () { openGuide(g.id, ""); });
+            });
+            var li = el("li"), a = el("a", "hp-card"); a.href = "#helpapi"; a.setAttribute("data-nav-open", "helpapi");
+            var ic = el("i", "code icon"); ic.setAttribute("aria-hidden", "true");
+            var box = el("div"); box.appendChild(el("b", "", t("API"))); box.appendChild(el("span", "", t("Every call of the Dunree REST API, with examples you can copy.")));
+            a.appendChild(ic); a.appendChild(box); li.appendChild(a); ul.appendChild(li);
+            main.appendChild(ul);
+        }
+
+        function openGuide(id, topic) {
+            main.textContent = "";
+            setHash(id + (topic ? "." + topic : ""));
+            H.guide(id).then(function (gd) {
+                main.textContent = "";
+                var back = el("button", "zx-btn zx-btn--secondary hp-back"); back.type = "button";
+                var bi = el("i", "arrow left icon"); bi.setAttribute("aria-hidden", "true"); back.appendChild(bi); back.appendChild(document.createTextNode(" " + t("All guides")));
+                back.addEventListener("click", function () { q.value = ""; home(); });
+                main.appendChild(back);
+                var wrap = el("div", "hp-guide"), toc = el("nav", "hp-toc"), art = el("article", "hp-article zx-guide");
+                toc.setAttribute("aria-label", t("On this page"));
+                var secs = H.sections(gd);
+                if (secs.length > 1) {
+                    var ul = el("ul");
+                    secs.forEach(function (s) {
+                        var li = el("li"), a = el("a", "", t(s.heading)); a.href = "#help-" + s.topic;
+                        a.addEventListener("click", function (e) { e.preventDefault(); jump(s.topic); });
+                        li.appendChild(a); ul.appendChild(li);
+                    });
+                    var d = el("details"), sm = el("summary", "", t("On this page")), narrow = window.matchMedia ? window.matchMedia("(max-width: 860px)") : null;
+                    d.open = !(narrow && narrow.matches);
+                    d.appendChild(sm); d.appendChild(ul); toc.appendChild(d);
+                    if (narrow && narrow.addEventListener) { narrow.addEventListener("change", function () { d.open = !narrow.matches; }); }
+                    wrap.appendChild(toc);
+                } else { wrap.style.gridTemplateColumns = "minmax(0, 1fr)"; }
+                H.render(gd.blocks, art, { idPrefix: "help" });
+                wrap.appendChild(art);
+                main.appendChild(wrap);
+                if (topic) { setTimeout(function () { jump(topic); }, 60); }
+                else { window.scrollTo(0, 0); }
+            }).catch(function () { main.textContent = ""; main.appendChild(el("p", "hp-empty", t("This guide could not be loaded."))); });
+        }
+        function jump(topic) {
+            var h = document.getElementById("help-" + topic);
+            if (!h) { return; }
+            h.scrollIntoView({ block: "start", behavior: "auto" });
+            h.classList.remove("is-target"); void h.offsetWidth; h.classList.add("is-target");
+            h.tabIndex = -1; h.focus({ preventScroll: true });
+        }
+
+        var qt = null;
+        function doSearch() {
+            var v = q.value.trim();
+            if (!v) { home(); return; }
+            H.search(v).then(function (res) {
+                if (q.value.trim() !== v) { return; }
+                main.textContent = ""; setHash("");
+                if (!res.length) { main.appendChild(el("p", "hp-empty", t("Nothing found. Try a shorter word, for example burst, 429 or token."))); return; }
+                var ul = el("ul", "hp-results");
+                res.forEach(function (r) {
+                    var li = el("li"), b = el("button", "hp-result"); b.type = "button";
+                    b.appendChild(el("small", "", t(r.guideTitle)));
+                    b.appendChild(el("b", "", t(r.heading)));
+                    var sn = r.snippet.length > 160 ? r.snippet.slice(0, 157) + "..." : r.snippet;
+                    b.appendChild(el("span", "", t(r.snippet) === r.snippet ? sn : t(r.snippet)));
+                    b.addEventListener("click", function () { openGuide(r.guide, r.topic); });
+                    li.appendChild(b); ul.appendChild(li);
+                });
+                main.appendChild(ul);
+            });
+        }
+        q.addEventListener("input", function () { clearTimeout(qt); qt = setTimeout(doSearch, 150); });
+        q.addEventListener("keydown", function (e) { if (e.key === "Escape" && q.value) { q.value = ""; home(); } });
+
+        function route(sub) {
+            q.value = "";
+            if (!sub) { home(); return; }
+            var p = sub.split(".");
+            if (H.GUIDES.some(function (g) { return g.id === p[0]; })) { openGuide(p[0], p[1] || ""); } else { home(); }
+        }
+        function fromSubRoute() {
+            var r = window.__zxSubRoute;
+            if (r && r.tab === "help") { window.__zxSubRoute = null; return r.sub; }
+            return null;
+        }
+        // the first time the component is loaded: a #help/<guide> link can already be waiting
+        route(fromSubRoute());
+        if (typeof tabSwitchEventBind !== "undefined") {
+            tabSwitchEventBind["help"] = function () { var s = fromSubRoute(); if (s) { route(s); } };
+        }
+        if (window.jQuery) {
+            window.jQuery(document).off("zx:subroute.helpPage").on("zx:subroute.helpPage", function (e, tab, sub) { if (tab === "help" && document.getElementById("hpMain")) { window.__zxSubRoute = null; route(sub); } });
+        }
+    })();
+    </script>
+</div>

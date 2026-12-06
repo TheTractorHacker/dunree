@@ -1,0 +1,184 @@
+<!-- Help > API (tag helpapi). The API documentation inside the admin page: how to get a token, how to use it, and every call of
+     /api/v1/openapi.json with a copyable curl example that uses this page's own address. No token is ever shown here: the
+     examples carry the placeholder YOUR_TOKEN. -->
+<div class="standardContainer" id="helpApiPage">
+    <style>
+        #helpApiPage > .zx-card { margin-bottom: var(--zx-space-4); }
+        #helpApiPage .ha-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--zx-space-4); counter-reset: ha; }
+        #helpApiPage .ha-steps > li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: var(--zx-space-3); counter-increment: ha; }
+        #helpApiPage .ha-steps > li::before { content: counter(ha); width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); }
+        #helpApiPage .ha-steps h4 { margin: 4px 0 4px; font-size: var(--zx-fs-lg); }
+        #helpApiPage .ha-steps p { margin: 0 0 var(--zx-space-2); color: var(--zx-text-muted); max-width: 46rem; }
+        #helpApiPage .ha-code { position: relative; margin: var(--zx-space-2) 0; }
+        #helpApiPage .ha-code pre { margin: 0; padding: 12px 96px 12px 14px; background: var(--zx-neutral-bg); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); overflow-x: auto; font-family: var(--zx-font-mono); font-size: 0.93em; line-height: 1.5; color: var(--zx-text); white-space: pre; }
+        #helpApiPage .ha-code button { position: absolute; top: 6px; right: 6px; }
+        #helpApiPage .ha-search { margin: 0 0 var(--zx-space-3); max-width: 36rem; }
+        #helpApiPage .ha-group { margin: var(--zx-space-4) 0 var(--zx-space-2); font-size: var(--zx-fs-lg); }
+        #helpApiPage .ha-op { border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); background: var(--zx-surface); margin: 0 0 var(--zx-space-2); }
+        #helpApiPage .ha-op > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 14px; cursor: pointer; min-height: var(--zx-touch); list-style: none; }
+        #helpApiPage .ha-op > summary::-webkit-details-marker { display: none; }
+        #helpApiPage .ha-op > summary:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); border-radius: var(--zx-radius-md); }
+        #helpApiPage .ha-m { display: inline-block; min-width: 4.4rem; text-align: center; font: 700 0.8rem/1 var(--zx-font-mono); padding: 5px 8px; border-radius: 6px; border: 1px solid transparent; }
+        #helpApiPage .ha-m.GET { background: var(--zx-ok-bg); color: var(--zx-ok-text); border-color: var(--zx-ok-line); }
+        #helpApiPage .ha-m.POST, #helpApiPage .ha-m.PUT { background: var(--zx-info-bg); color: var(--zx-info-text); border-color: var(--zx-info-line); }
+        #helpApiPage .ha-m.PATCH { background: var(--zx-warn-bg); color: var(--zx-warn-text); border-color: var(--zx-warn-line); }
+        #helpApiPage .ha-m.DELETE { background: var(--zx-danger-bg); color: var(--zx-danger-text); border-color: var(--zx-danger-line); }
+        #helpApiPage .ha-path { font-family: var(--zx-font-mono); font-size: 0.93em; overflow-wrap: anywhere; min-width: 0; }
+        #helpApiPage .ha-sum { color: var(--zx-text-muted); flex: 1 1 14rem; min-width: 0; }
+        #helpApiPage .ha-body { padding: 0 14px 14px; }
+        #helpApiPage .ha-body p { margin: 0 0 var(--zx-space-2); max-width: 50rem; overflow-wrap: anywhere; }
+        #helpApiPage .ha-body h5 { margin: var(--zx-space-3) 0 4px; font-size: var(--zx-fs-sm); text-transform: uppercase; letter-spacing: .05em; color: var(--zx-text-muted); }
+        #helpApiPage .ha-params { margin: 0; padding-left: 1.2em; }
+        #helpApiPage .ha-params code { font-family: var(--zx-font-mono); font-size: 0.93em; }
+        #helpApiPage .ha-need { margin: 0; font-size: var(--zx-fs-sm); color: var(--zx-text-muted); }
+        #helpApiPage .ha-files { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); margin-top: var(--zx-space-2); }
+        #helpApiPage .ha-files a.zx-btn { text-decoration: none; }
+        #helpApiPage .ha-files a.zx-btn--secondary { color: var(--zx-text); }
+        @media (max-width: 640px) {
+            #helpApiPage .ha-code pre { padding: 12px 14px; }
+            #helpApiPage .ha-code button { position: static; margin-top: 6px; min-height: var(--zx-touch); }
+            #helpApiPage .ha-op > summary { padding: 10px; }
+            #helpApiPage .ha-body { padding: 0 10px 12px; }
+        }
+    </style>
+    <header class="zx-page-header">
+        <div class="zx-page-header__main">
+            <div class="zx-page-header__crumbs" data-zx-crumbs></div>
+            <h2 class="zx-page-header__title">API</h2>
+            <p class="zx-page-header__sub">Everything here can be done from a script. Follow the two steps, then pick a call below.</p>
+        </div>
+        <div class="zx-page-header__actions">
+            <a class="zx-btn zx-btn--secondary" href="#help/api-and-tokens" data-help-guide="api-and-tokens" data-help-topic=""><i class="book icon" aria-hidden="true"></i> Read the guide</a>
+        </div>
+    </header>
+
+    <section class="zx-card" aria-labelledby="haStartTitle">
+        <div class="zx-card__head"><h3 class="zx-card__title" id="haStartTitle">Get started</h3></div>
+        <div class="zx-card__body">
+            <ol class="ha-steps">
+                <li>
+                    <div>
+                        <h4>Create a token</h4>
+                        <p>A script does not use your password. It uses a token. Create one on the API tokens page, copy it when it is shown (it is shown only once), and keep it secret.
+                            <button type="button" class="zx-helpbtn" data-help="api-and-tokens#api-token" aria-label="What is an API token?">?</button></p>
+                        <a class="zx-btn zx-btn--secondary" href="#apitokens" data-nav-open="apitokens"><i class="key icon" aria-hidden="true"></i> Open API tokens</a>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <h4>Use it like this</h4>
+                        <p>Send the token in the <code>Authorization</code> header. Replace <code>YOUR_TOKEN</code> with your token. This page never shows or stores a token.</p>
+                        <div class="ha-code"><pre id="haFirst" tabindex="0" data-i18n-skip></pre><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ha-copy="haFirst"><i class="copy icon" aria-hidden="true"></i> <span>Copy</span></button></div>
+                        <p class="ha-need">If the call says the certificate is not trusted, install the Dunree certificate on this computer first (see Install as an app in the guides). For a quick test only, add <code>-k</code> to the command.</p>
+                    </div>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="zx-card" aria-labelledby="haCallsTitle">
+        <div class="zx-card__head">
+            <h3 class="zx-card__title" id="haCallsTitle">All calls</h3>
+            <p class="zx-card__desc">Open a call to see what it needs and a command to copy. A read only token can use the calls marked GET; the others need a token that may change things. The call descriptions are in English.</p>
+        </div>
+        <div class="zx-card__body">
+            <div class="ha-search"><label class="zx-sr-only" for="haQ">Search the calls</label><input type="search" id="haQ" class="zx-input" placeholder="Search the calls, for example proxy or certificates" autocomplete="off"></div>
+            <div id="haOps" aria-live="polite"><p class="zx-help">Loading...</p></div>
+            <div class="ha-files">
+                <a class="zx-btn zx-btn--secondary" href="./api/v1/openapi.yaml" target="_blank" rel="noopener"><i class="file code outline icon" aria-hidden="true"></i> OpenAPI file</a>
+                <a class="zx-btn zx-btn--secondary" href="./api/v1/docs" target="_blank" rel="noopener"><i class="book icon" aria-hidden="true"></i> Plain documentation page</a>
+            </div>
+        </div>
+    </section>
+
+    <script>
+    (function () {
+        "use strict";
+        var root = document.getElementById("helpApiPage"), box = document.getElementById("haOps"), first = document.getElementById("haFirst");
+        if (!root || !box) { return; }
+        function t(s) { return typeof window.t === "function" ? window.t(s) : s; }
+        function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined) { e.textContent = text; } return e; }
+        var ORIGIN = location.origin;
+        first.textContent = 'curl -H "Authorization: Bearer YOUR_TOKEN" \\\n  ' + ORIGIN + "/api/v1/health";
+
+        var GROUPS = { "health": "Service", "proxy-rules": "Sites (proxy rules)", "proxy": "Sites (proxy rules)", "access-rules": "Access rules", "redirects": "Redirects", "certificates": "Certificates",
+            "stats": "Statistics", "waf": "WAF", "ruleset": "Rules", "security": "Security" };
+        function groupOf(path) { var seg = path.replace(/^\/api\/v1\//, "").split("/")[0]; return GROUPS[seg] || seg; }
+        function sample(name, p) { if (/rootname|host|domain|ep$/i.test(name)) { return "app.example.com"; } if (p && p.type === "boolean") { return "false"; } return "VALUE"; }
+        function curl(method, path, op) {
+            var url = ORIGIN + path.replace(/\{([^}]+)\}/g, function (m, n) { return encodeURIComponent(sample(n)); }), q = [];
+            (op.parameters || []).forEach(function (p) { if (p.in === "query" && p.required) { q.push(encodeURIComponent(p.name) + "=" + encodeURIComponent(sample(p.name, p.schema))); } });
+            if (q.length) { url += "?" + q.join("&"); }
+            var s = "curl " + (method === "GET" ? "" : "-X " + method + " ") + '-H "Authorization: Bearer YOUR_TOKEN"';
+            var rb = op.requestBody && op.requestBody.content && op.requestBody.content["application/json"];
+            if (rb) {
+                var body = {}, sc = rb.schema || {};
+                (sc.required || []).forEach(function (k) { var pr = (sc.properties || {})[k] || {}; body[k] = pr.type === "boolean" ? false : pr.type === "integer" ? 1 : sample(k, pr).replace("VALUE", k === "ep" ? "127.0.0.1:8080" : "VALUE"); });
+                s += " \\\n  -H \"Content-Type: application/json\" \\\n  -d '" + JSON.stringify(body) + "'";
+            }
+            return s + " \\\n  " + (url.indexOf("?") >= 0 ? '"' + url + '"' : url);
+        }
+        function copy(text, btn) {
+            function done() { var s = btn.querySelector("span"); if (s) { var o = s.textContent; s.textContent = t("Copied"); setTimeout(function () { s.textContent = o; }, 1500); } }
+            function fallback() { var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { /* the text is visible: select it by hand */ } ta.remove(); }
+            if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+        }
+        root.addEventListener("click", function (e) {
+            var b = e.target.closest && e.target.closest("[data-ha-copy]");
+            if (!b) { return; }
+            var pre = document.getElementById(b.getAttribute("data-ha-copy"));
+            if (pre) { copy(pre.textContent, b); }
+        });
+
+        var ops = [];
+        function build(spec) {
+            var groups = {}, order = [];
+            Object.keys(spec.paths).forEach(function (path) {
+                Object.keys(spec.paths[path]).forEach(function (m) {
+                    if (["get", "post", "put", "patch", "delete"].indexOf(m) < 0) { return; }
+                    var op = spec.paths[path][m], g = groupOf(path);
+                    if (!groups[g]) { groups[g] = []; order.push(g); }
+                    groups[g].push({ method: m.toUpperCase(), path: path, op: op, hay: (m + " " + path + " " + (op.summary || "") + " " + (op.description || "") + " " + g + " " + t(g)).toLowerCase() });
+                });
+            });
+            ops = []; box.textContent = "";
+            var n = 0;
+            order.forEach(function (g) {
+                var h = el("h4", "ha-group", t(g)); box.appendChild(h);
+                var holder = el("div"); box.appendChild(holder);
+                groups[g].forEach(function (o) {
+                    var d = el("details", "ha-op"), sm = el("summary");
+                    sm.appendChild(el("span", "ha-m " + o.method, o.method)); sm.appendChild(el("span", "ha-path", o.path)); sm.appendChild(el("span", "ha-sum", o.op.summary || ""));
+                    d.appendChild(sm);
+                    var body = el("div", "ha-body");
+                    if (o.op.description) { var p = el("p", "", String(o.op.description).replace(/\s*\n\s*/g, " ").replace(/\x60/g, "").trim()); body.appendChild(p); }
+                    body.appendChild(el("p", "ha-need", o.method === "GET" ? t("A read only token is enough.") : t("Needs a token that may change things.")));
+                    var params = o.op.parameters || [];
+                    if (params.length) {
+                        body.appendChild(el("h5", "", t("Parameters")));
+                        var ul = el("ul", "ha-params");
+                        params.forEach(function (pp) { var li = el("li"); li.appendChild(el("code", "", pp.name)); li.appendChild(document.createTextNode(" (" + pp.in + (pp.required ? ", " + t("required") : "") + ")" + (pp.description ? ": " + pp.description : ""))); ul.appendChild(li); });
+                        body.appendChild(ul);
+                    }
+                    body.appendChild(el("h5", "", t("Example")));
+                    var id = "haC" + (n++), cw = el("div", "ha-code"), pre = el("pre"); pre.id = id; pre.tabIndex = 0; pre.setAttribute("data-i18n-skip", ""); pre.textContent = curl(o.method, o.path, o.op);
+                    var cb = el("button", "zx-btn zx-btn--secondary zx-btn--sm"); cb.type = "button"; cb.setAttribute("data-ha-copy", id);
+                    var ci = el("i", "copy icon"); ci.setAttribute("aria-hidden", "true"); cb.appendChild(ci); cb.appendChild(document.createTextNode(" ")); cb.appendChild(el("span", "", t("Copy")));
+                    cw.appendChild(pre); cw.appendChild(cb); body.appendChild(cw);
+                    d.appendChild(body); holder.appendChild(d);
+                    ops.push({ el: d, hay: o.hay, group: h, holder: holder });
+                });
+            });
+        }
+        function filter() {
+            var words = document.getElementById("haQ").value.trim().toLowerCase().split(/\s+/).filter(Boolean), shown = {};
+            ops.forEach(function (o) { var ok = words.every(function (w) { return o.hay.indexOf(w) >= 0; }); o.el.hidden = !ok; if (ok) { shown[o.group.textContent] = true; } });
+            ops.forEach(function (o) { var on = !!shown[o.group.textContent]; o.group.hidden = !on; });
+        }
+        document.getElementById("haQ").addEventListener("input", filter);
+        fetch("api/v1/openapi.json", { credentials: "same-origin" }).then(function (r) { if (!r.ok) { throw new Error("HTTP " + r.status); } return r.json(); }).then(build).catch(function () {
+            box.textContent = ""; box.appendChild(el("p", "zx-help", t("The list of calls could not be loaded. The OpenAPI file link below may still work.")));
+        });
+    })();
+    </script>
+</div>

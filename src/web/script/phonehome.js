@@ -664,6 +664,7 @@
 
         var fld = el("div", "ph-field");
         var lab = el("label", "ph-field__label", t("Limit per second")); lab.setAttribute("for", "phLimitNum");
+        if (window.ZxHelp) { lab.appendChild(ZxHelp.button("rate-limiting#rate", t("What are requests per second?"))); }
         var hint = el("p", "ph-field__hint", t("How many requests one visitor can make per second"));
         var row = el("div", "ph-stepper");
         var inp = el("input", "zx-input ph-stepper__in"); inp.type = "text"; inp.id = "phLimitNum"; inp.inputMode = "numeric"; inp.setAttribute("pattern", "[0-9]*"); inp.autocomplete = "off"; inp.value = String(orig.n);
@@ -683,9 +684,11 @@
         var more = el("details", "zx-disclosure ph-more"); more.appendChild(el("summary", "", t("More")));
         var mb = el("div", "zx-disclosure__body");
         var bl = el("label", "ph-field__label", t("Burst (extra requests allowed at once)")); bl.setAttribute("for", "phBurst");
+        if (window.ZxHelp) { bl.appendChild(ZxHelp.button("rate-limiting#burst", t("What does burst mean?"))); }
         var burst = el("input", "zx-input"); burst.type = "text"; burst.id = "phBurst"; burst.inputMode = "numeric"; burst.setAttribute("pattern", "[0-9]*"); burst.value = String(orig.burst);
         var dryRow = el("label", "ph-switchrow");
         var dryT = el("span", "ph-switchrow__t"); dryT.appendChild(el("b", "", t("Test run (count but do not block)"))); dryT.appendChild(el("span", "", t("Dunree only counts how often the limit would apply. Nobody is blocked.")));
+        if (window.ZxHelp) { dryT.firstChild.appendChild(ZxHelp.button("rate-limiting#dry-run", t("What is a dry run?"))); }
         var dry = el("input", "zx-switch"); dry.type = "checkbox"; dry.checked = orig.dry; dry.id = "phLimitDry";
         dryRow.appendChild(dryT); dryRow.appendChild(dry);
         mb.appendChild(bl); mb.appendChild(burst); mb.appendChild(dryRow); more.appendChild(mb); body.appendChild(more);

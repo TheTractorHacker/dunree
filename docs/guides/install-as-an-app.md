@@ -5,6 +5,7 @@ Dunree can be installed like an app on a phone, a tablet or a computer (it opens
 You need the Dunree page to run on HTTPS with `-webui_tls auto` (the default of the install scripts). Everything here uses internal addresses only (for example `https://10.1.0.25:8000`). No public name, no Let's Encrypt, no DNS.
 
 ## The short version
+<!-- topic: short -->
 
 1. Open **Settings**. If your device does not trust Dunree yet, the card **Make this app installable** is at the top. (On a phone it is also behind **Show how** in the install card on Home.)
 2. Press **Download certificate**.

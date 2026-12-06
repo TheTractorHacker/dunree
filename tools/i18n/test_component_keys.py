@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 import extract  # noqa: E402
 
 # Files kept clean. Add a page here once all of its t()/tf() literals are extracted.
-CHECKED = ["components/cluster.html"]
+CHECKED = ["components/cluster.html", "script/helpkit.js", "script/burstpanel.js", "components/help.html", "components/helpapi.html"]
 
 LIT = re.compile(r"""(?<![\w$.])tf?\(\s*(["'])((?:(?!\1)[^\\\n]|\\.)*)\1\s*[,)]""")
 

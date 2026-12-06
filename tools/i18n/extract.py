@@ -248,6 +248,93 @@ class P(HTMLParser):
         self.add(data)
 
 
+# ---- help guides (src/web/help/*.md) ------------------------------------------------
+# One key per heading, paragraph, quote, list item and table cell, as the raw markdown text with whitespace collapsed.
+# This is the same split as parse() / keys() in src/web/script/helpkit.js (the UI smoke test compares both).
+
+def md_keys(src):
+    lines = src.replace("\r", "").split("\n")
+    out, i = [], 0
+
+    def starts_block(l):
+        return bool(re.match(r"^(#{1,4}\s|```|>|\s*[-*]\s+|\s*\d+\.\s+|---+\s*$|<!--)", l) or re.match(r"^\s*\|", l))
+
+    def row(l):
+        s_ = l.strip()
+        if s_.startswith("|"):
+            s_ = s_[1:]
+        if s_.endswith("|"):
+            s_ = s_[:-1]
+        return [norm(c) for c in s_.split("|")]
+
+    while i < len(lines):
+        l = lines[i]
+        if not l.strip():
+            i += 1
+            continue
+        if l.startswith("```"):
+            i += 1
+            while i < len(lines) and not lines[i].startswith("```"):
+                i += 1
+            i += 1
+            continue
+        if re.match(r"^<!--\s*topic:\s*[a-z0-9-]+\s*-->\s*$", l):
+            i += 1
+            continue
+        if l.startswith("<!--"):
+            while i < len(lines) and "-->" not in lines[i]:
+                i += 1
+            i += 1
+            continue
+        m = re.match(r"^(#{1,4})\s+(.*?)\s*#*\s*$", l)
+        if m:
+            out.append(norm(m.group(2)))
+            i += 1
+            continue
+        if re.match(r"^---+\s*$", l):
+            i += 1
+            continue
+        if re.match(r"^\s*\|", l) and i + 1 < len(lines) and re.match(r"^\s*\|?\s*:?-{2,}", lines[i + 1]):
+            out.extend(row(l))
+            i += 2
+            while i < len(lines) and re.match(r"^\s*\|", lines[i]):
+                out.extend(row(lines[i]))
+                i += 1
+            continue
+        if l.startswith(">"):
+            q = []
+            while i < len(lines) and lines[i].startswith(">"):
+                q.append(re.sub(r"^>\s?", "", lines[i]))
+                i += 1
+            out.append(norm(" ".join(q)))
+            continue
+        m = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)$", l)
+        if m:
+            ordered = m.group(2)[0].isdigit()
+            items = []
+            while i < len(lines):
+                mm = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)$", lines[i])
+                if mm and mm.group(2)[0].isdigit() == ordered:
+                    items.append(mm.group(3))
+                    i += 1
+                    continue
+                if mm or not lines[i].strip() or starts_block(lines[i]):
+                    break
+                items[-1] += " " + lines[i].strip()
+                i += 1
+            out.extend(norm(x) for x in items)
+            continue
+        para = []
+        while i < len(lines) and lines[i].strip() and not starts_block(lines[i]):
+            para.append(lines[i].strip())
+            i += 1
+        if not para:
+            para.append(l.strip())
+            i += 1
+        out.append(norm(" ".join(para)))
+    return [k for k in out if k]
+
+
 def collect():
     """returns {key: set(files)}"""
     keys = {}
@@ -276,6 +363,15 @@ def collect():
                 continue
             if fn.endswith(".html") or (fn.endswith(".js") and os.path.basename(base) == "script"):
                 run(rel, os.path.join(base, fn))
+    helpdir = os.path.join(WEB, "help")
+    if os.path.isdir(helpdir):
+        for fn in sorted(os.listdir(helpdir)):
+            if fn.endswith(".md"):
+                with open(os.path.join(helpdir, fn), encoding="utf-8") as f:
+                    for k in md_keys(f.read()):
+                        # a guide text is long: it is kept whole, whatever the usual length / shape filters say
+                        if len(k) <= 2000:
+                            keys.setdefault(k, set()).add("help/" + fn)
     if os.path.exists(EXTRA):
         for line in open(EXTRA, encoding="utf-8"):
             k = norm(line)

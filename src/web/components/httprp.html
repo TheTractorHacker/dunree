@@ -1,5 +1,9 @@
 <div class="standardContainer" id="httprpPage">
     <style>
+        .hrp-ratefield { display: flex; align-items: center; gap: 6px; }
+        .hrp-ratefield > .ui.input { flex: 1 1 auto; min-width: 0; }
+        .hrp-burstpanel { margin-top: var(--zx-space-4, 16px); }
+
         /* ---------- HTTP Proxy: the host list (design v2). The shared pieces (list card, chips, health, row menu, bulk bar)
            are the zxs- classes in ui/zxpages.css, block "area: sites". Only the table itself is styled here. ---------- */
         #httpProxyTableWrapper{ width:100%; }   /* no overflow: the table always fits, columns fold away instead of scrolling */
@@ -543,7 +547,7 @@
 </div>
 </section>
 <section class="zx-card hrp-card" data-hrp-card="ratelimit" rpcfg="security" data-hrp-nd="ratelimit" aria-labelledby="hrpc-ratelimit">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ratelimit">Rate limit</h3></div>
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ratelimit">Rate limit <button type="button" class="zx-helpbtn" data-help="rate-limiting#rate-limit" aria-label="What is a rate limit?">?</button></h3></div>
 <p class="zx-card__desc">Slow down visitors that send too many requests.</p>
 <div class="zx-card__body">
                             <div class="ui checkbox" style="margin-top: 0.4em;">
@@ -551,23 +555,30 @@
                                 <label>Limit requests<br>
                                 <small>Turn on a rate limit for this site</small></label>
                             </div><br>
+                            <div class="hrp-ratefield">
                             <div class="ui small right labeled fluid input" style="margin-top: 0.4em;">
-                                <input type="number" class="RateLimit" value="0" min="1" >
+                                <input type="number" class="RateLimit" value="0" min="1" aria-label="Requests per second per IP">
                                 <label class="ui basic label">
                                     requests per second per IP
                                 </label>
                             </div>
+                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#rate" aria-label="What are requests per second?">?</button>
+                            </div>
+                            <div class="hrp-ratefield">
                             <div class="ui small right labeled fluid input" style="margin-top: 0.4em;">
-                                <input type="number" class="RateLimitBurst" value="0" min="0" >
+                                <input type="number" class="RateLimitBurst" value="0" min="0" aria-label="Burst">
                                 <label class="ui basic label">
                                     burst (0 = same as the rate)
                                 </label>
                             </div>
+                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#burst" aria-label="What does burst mean?">?</button>
+                            </div>
                             <div class="ui checkbox" style="margin-top: 0.8em;">
                                 <input type="checkbox" class="RateLimitDryRun">
-                                <label>Dry run: count only, do not block<br>
+                                <label>Dry run: count only, do not block <button type="button" class="zx-helpbtn" data-help="rate-limiting#dry-run" aria-label="What is a dry run?">?</button><br>
                                 <small>Requests that would be limited are let through and counted. See "Tune" on the Status page for how many, from how many clients, then turn this off to enforce the limit.</small></label>
                             </div>
+                            <div class="hrp-burstpanel" data-hrp-burst></div>
 </div>
 </section>
 <section class="zx-card hrp-card" data-hrp-card="hardenedheaders" rpcfg="security" data-hrp-nd="hardenedheaders" aria-labelledby="hrpc-hardenedheaders">
@@ -2589,6 +2600,24 @@
         editor.find(".RequireRateLimit").on("change", function() {
             editor.find(".RateLimitBurst").parent().toggleClass("disabled", !$(this).is(":checked"));
         });
+
+        // Burst traffic: what visitors really sent in one second (script/burstpanel.js). "Use ..." only fills the burst field
+        // (the editor then shows the usual unsaved changes); nothing is saved until Save.
+        (function () {
+            let bbox = editor.find("[data-hrp-burst]")[0];
+            if (!bbox || !window.ZxBurst || !subd.RootOrMatchingDomain) { return; }
+            if (bbox._zxBurst) { bbox._zxBurst.destroy(); }
+            function fieldBurst() {
+                let b = parseInt(String(editor.find(".RateLimitBurst").val()).trim(), 10), r = parseInt(String(editor.find(".RateLimit").val()).trim(), 10);
+                return b > 0 ? b : (r > 0 ? r : 0);
+            }
+            let panel = ZxBurst.mount(bbox, subd.RootOrMatchingDomain, {
+                getBurst: fieldBurst,
+                onApply: function (n) { editor.find(".RateLimitBurst").val(n).trigger("change"); }
+            });
+            bbox._zxBurst = panel;
+            editor.find(".RateLimitBurst, .RateLimit").off("input.burstpanel change.burstpanel").on("input.burstpanel change.burstpanel", function () { panel.setBurst(fieldBurst()); });
+        })();
 
         // CAPTCHA Gating
         if (subd.RequireCaptcha) {

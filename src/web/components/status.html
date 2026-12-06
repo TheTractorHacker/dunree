@@ -473,6 +473,10 @@
     #status .tuneBarFill.bad{ background: #db2828; }
     #status .tuneHint{ margin-top: 0.25em; font-size: 0.86em; color: var(--text_color_secondary); line-height: 1.4; }
     #status .tuneAct{ display: flex; justify-content: flex-end; }
+    #status .tuneAct{ gap: 6px; }
+    #status .tuneBurstWrap{ grid-column: 1 / -1; min-width: 0; }
+    #status .tuneBurstWrap .zx-burst{ margin-top: 0.2em; }
+    #status .tuneBurstChange{ margin-top: 0.6em; }
     #status .tuneEdit{ width: 32px; height: 32px; padding: 0; margin: 0; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--divider_color); border-radius: 8px; background: transparent; color: var(--text_color_secondary); cursor: pointer; }
     #status .tuneEdit:hover{ color: var(--text_color); border-color: var(--text_color_secondary); background: rgba(120,130,150,.1); }
     #status .tuneEdit:focus-visible{ outline: 2px solid var(--theme_highlight, #4b75ff); outline-offset: 2px; }
@@ -2039,8 +2043,34 @@
         lk.title = label; lk.setAttribute("aria-label", label + ": " + r.domain);
         var ic = document.createElement("i"); ic.className = "sliders horizontal icon"; ic.setAttribute("aria-hidden", "true"); lk.appendChild(ic);
         lk.addEventListener("click", function(){ openRateLimitEditor(r.domain); });
+        // Burst traffic of this site: the panel (script/burstpanel.js) opens under the row and stays open while the table refreshes
+        var bt = el("button", "tuneEdit"); bt.type = "button";
+        var blabel = t("Burst traffic");
+        bt.title = blabel; bt.setAttribute("aria-label", blabel + ": " + r.domain);
+        bt.setAttribute("aria-expanded", tuneBurst[r.domain] ? "true" : "false");
+        var bic = document.createElement("i"); bic.className = "chart bar outline icon"; bic.setAttribute("aria-hidden", "true"); bt.appendChild(bic);
+        bt.addEventListener("click", function(){
+            if (tuneBurst[r.domain]) { tuneBurst[r.domain].panel.destroy(); delete tuneBurst[r.domain]; }
+            else if (window.ZxBurst) { tuneBurst[r.domain] = {wrap: null, panel: null, host: r.domain}; }
+            tuneLast && renderTune(tuneLast);
+        });
+        cell.appendChild(bt);
         cell.appendChild(lk);
         return cell;
+    }
+    var tuneBurst = {};   // host -> {wrap, panel}: the Burst traffic panels that are open (kept across the 5 second refresh)
+    function tuneBurstWrap(host){
+        var b = tuneBurst[host];
+        if (!b.wrap) {
+            b.wrap = el("div", "tuneBurstWrap");
+            var box = el("div"); b.wrap.appendChild(box);
+            b.panel = ZxBurst.mount(box, host, {});
+            var go = el("button", "zx-btn zx-btn--secondary zx-btn--sm tuneBurstChange"); go.type = "button";
+            go.textContent = t("Change the burst");
+            go.addEventListener("click", function(){ openRateLimitEditor(host); });
+            b.wrap.appendChild(go);
+        }
+        return b.wrap;
     }
     function renderTune(d){
         var P = document.getElementById("tunePanel");
@@ -2057,6 +2087,7 @@
         if (d.stale) note.push(t("The sampler has not reported for a while."));
         else if (tot.coveredSeconds < ws) note.push(tf("Only the last {0} are measured so far (sampling started at {1}).", dur(tot.coveredSeconds || 0), d.started ? clock(d.started) : "-"));
         if (note.length) { sum.appendChild(document.createElement("br")); sum.appendChild(el("span", "tuneMuted", note.join(" "))); }
+        if (window.ZxHelp) { sum.appendChild(ZxHelp.button("rate-limiting#numbers", t("Help: which rate limit numbers to use"))); }
         bar.appendChild(sum);
         var sw = el("span", "tuneWin"); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", t("Window"));
         TUNE_WINDOWS.forEach(function(w){
@@ -2084,6 +2115,7 @@
             if (!(r.limiter && r.limiter.enabled)) anyNoLimit = true;
             row.appendChild(tuneClientCell(r));
             row.appendChild(tuneEditCell(r));
+            if (tuneBurst[r.domain]) { row.appendChild(tuneBurstWrap(r.domain)); }
             tbl.appendChild(row);
         });
         P.appendChild(tbl);
