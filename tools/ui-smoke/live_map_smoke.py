@@ -251,8 +251,9 @@ def live_map_ui(pg, ctx):
         card.screenshot(path=os.path.join(args.out, "livemap-tune-dark.png"))
         pg.set_viewport_size({"width": 390, "height": 844})
         pg.wait_for_timeout(1500)
-        card.scroll_into_view_if_needed()
-        card.screenshot(path=os.path.join(args.out, "livemap-tune-390.png"))
+        # status.html hides the whole traffic card (map and Tune) below 748 px on purpose: phones get the status cards instead
+        if card.is_visible():
+            fail("livemap", "at 390px the Status traffic card is hidden by design (status.html, max-width 748px)")
         if pg.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth") > 2:
             fail("livemap", "tune panel at 390px makes the page overflow horizontally")
         pg.set_viewport_size({"width": 1366, "height": 900})

@@ -159,9 +159,23 @@ func TestRefusals(t *testing.T) {
 // fakeUpstream answers every A query with 9.9.9.9 and "big.*" TXT queries with a large answer
 func fakeUpstream(t *testing.T) (string, func() int) {
 	t.Helper()
-	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	//the same port must be free for UDP and TCP: a random UDP port can already be used by a TCP listener of another process,
+	//then the TCP retry after a truncated answer fails and the test sees a SERVFAIL (flaky). Pick again until both bind.
+	var pc net.PacketConn
+	var ln net.Listener
+	for try := 0; ; try++ {
+		var err error
+		pc, err = net.ListenPacket("udp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ln, err = net.Listen("tcp", pc.LocalAddr().String()); err == nil {
+			break
+		}
+		pc.Close()
+		if try > 50 {
+			t.Fatal("no port free for both UDP and TCP")
+		}
 	}
 	hits := make(chan struct{}, 1000)
 	ready := make(chan struct{})
@@ -186,11 +200,9 @@ func fakeUpstream(t *testing.T) (string, func() int) {
 	<-ready
 	t.Cleanup(func() { srv.Shutdown() })
 	//same handler over TCP on the same port
-	if ln, err := net.Listen("tcp", pc.LocalAddr().String()); err == nil {
-		tcp := &dns.Server{Listener: ln, Handler: srv.Handler}
-		go tcp.ActivateAndServe()
-		t.Cleanup(func() { tcp.Shutdown() })
-	}
+	tcp := &dns.Server{Listener: ln, Handler: srv.Handler}
+	go tcp.ActivateAndServe()
+	t.Cleanup(func() { tcp.Shutdown() })
 	return pc.LocalAddr().String(), func() int { return len(hits) }
 }
 

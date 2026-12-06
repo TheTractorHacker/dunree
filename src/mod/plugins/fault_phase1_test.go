@@ -842,6 +842,15 @@ func TestFaultLogFloodIntoASizeLimitedFile(t *testing.T) {
 	if !strings.HasPrefix(path, m.Options.PluginLogDir) || filepath.Base(path) != p.Spec.ID+".log" {
 		t.Fatalf("unexpected log path %q", path)
 	}
+	//The plugin keeps writing while this test looks at the files: wait until the first rotation happened, then stop it,
+	//so the files are read in a settled state (a rotation in progress made this test flaky).
+	eventually(t, 5*time.Second, "the first rotation of the log file", func() bool {
+		_, err := os.Stat(path + ".1")
+		return err == nil
+	})
+	if err := m.StopPlugin(p.Spec.ID); err != nil {
+		t.Fatal(err)
+	}
 	total := int64(0)
 	for _, f := range []string{path, path + ".1"} {
 		fi, err := os.Stat(f)
