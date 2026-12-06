@@ -72,6 +72,10 @@ def errorpages_ui(pg, ctx):
 
     def layout(label):
         check_horizontal(pg, label)
+        try:  # the preview frame is resized to its document after it loaded; a busy machine can need a moment
+            pg.wait_for_function("() => { const f = document.getElementById('epPreview'); try { const d = f && f.contentDocument; return !d || !d.documentElement || d.documentElement.scrollHeight <= f.clientHeight + 4; } catch (e) { return true; } }", timeout=5000)
+        except Exception:
+            pass
         bad = pg.evaluate("""() => {
             const page = document.getElementById('errorPagesPage'), pr = page.getBoundingClientRect(), msgs = [];
             page.querySelectorAll('.zx-card, .zx-callout, textarea, iframe, .zx-tabs, .ep-toolbar, select, input[type=text]').forEach(el => {
