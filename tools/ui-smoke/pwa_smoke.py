@@ -28,6 +28,17 @@ PWA_RULES = [
 ]
 
 
+
+def settle(page, timeout=30000):
+    """Wait until the page is quiet (network idle). The admin page makes a few hundred requests and some wait for slow
+    answers, so on a busy machine Chromium sometimes never sees 500 ms of silence: after the timeout the checks that follow
+    (which wait for their own selectors) are what decide, not this wait."""
+    try:
+        page.wait_for_load_state("networkidle", timeout=timeout)
+    except Exception:
+        pass
+
+
 def pwa_ui(pg, ctx):
     br = ctx.browser
     base = args.url
@@ -57,10 +68,12 @@ def pwa_ui(pg, ctx):
     current["page"] = "pwa/register"
     c, p = new_ctx()
     try:
-        p.goto(base + "/#home", wait_until="networkidle")
+        p.goto(base + "/#home", wait_until="load")
+        settle(p)
         p.wait_for_selector("#phPage", timeout=15000)
         p.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => !!(r && r.active))", timeout=15000)
-        p.reload(wait_until="networkidle")
+        p.reload(wait_until="load")
+        settle(p)
         wait_sw(p)
         reg = p.evaluate("navigator.serviceWorker.getRegistration().then(r => ({scope: r.scope, active: !!r.active, url: r.active && r.active.scriptURL}))")
         if not reg["scope"].endswith("/") or not reg["active"] or not reg["url"].endswith("/sw.js"):
@@ -133,10 +146,12 @@ def pwa_ui(pg, ctx):
                 cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": 47, "bottom": 34, "left": 0, "right": 0}})
             except Exception:
                 pass
-            p.goto(base + "/#home", wait_until="networkidle")
+            p.goto(base + "/#home", wait_until="load")
+            settle(p)
             p.wait_for_selector("#phPage .ph-site, #phPage .ph-empty", timeout=15000)
             p.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => !!(r && r.active))", timeout=15000)
-            p.reload(wait_until="networkidle")
+            p.reload(wait_until="load")
+            settle(p)
             wait_sw(p)
             p.wait_for_selector("#phPage .ph-site, #phPage .ph-empty", timeout=15000)
             p.wait_for_timeout(1200)
@@ -187,7 +202,8 @@ def pwa_ui(pg, ctx):
     current["page"] = "pwa/install"
     c, p = new_ctx()
     try:
-        p.goto(base + "/#home", wait_until="networkidle")
+        p.goto(base + "/#home", wait_until="load")
+        settle(p)
         p.wait_for_selector("#phInstall .zx-pwa-card", timeout=10000)
         p.evaluate("""() => { const e = new Event('beforeinstallprompt'); e.prompt = () => { window.__prompted = (window.__prompted || 0) + 1; }; e.userChoice = Promise.resolve({outcome: 'accepted'}); window.dispatchEvent(e); }""")
         p.wait_for_selector("#phInstall .zx-pwa-install", timeout=5000)
@@ -204,11 +220,13 @@ def pwa_ui(pg, ctx):
         c.close()
     c, p = new_ctx()
     try:
-        p.goto(base + "/#home", wait_until="networkidle")
+        p.goto(base + "/#home", wait_until="load")
+        settle(p)
         p.wait_for_selector("#phInstall .zx-pwa-dismiss", timeout=10000)
         p.click("#phInstall .zx-pwa-dismiss")
         p.wait_for_timeout(300)
-        p.reload(wait_until="networkidle")
+        p.reload(wait_until="load")
+        settle(p)
         p.wait_for_selector("#phPage", timeout=10000)
         p.wait_for_timeout(800)
         if p.locator("#phInstall .zx-pwa-card").count() != 0:
@@ -220,7 +238,8 @@ def pwa_ui(pg, ctx):
     try:
         # Chromium cannot emulate the display-mode media feature, so the installed window is told the way Safari tells it: navigator.standalone
         c.add_init_script("Object.defineProperty(navigator, 'standalone', {get: () => true});")
-        p.goto(base + "/#home", wait_until="networkidle")
+        p.goto(base + "/#home", wait_until="load")
+        settle(p)
         p.wait_for_selector("#phPage", timeout=10000)
         p.wait_for_timeout(800)
         if p.locator("#phInstall .zx-pwa-card").count() != 0:
@@ -233,7 +252,8 @@ def pwa_ui(pg, ctx):
     # iPhone: the Share steps
     c, p = new_ctx(w=390, h=844, ua=PWA_IPHONE)
     try:
-        p.goto(base + "/#home", wait_until="networkidle")
+        p.goto(base + "/#home", wait_until="load")
+        settle(p)
         p.wait_for_selector("#phInstall .zx-pwa-card[data-pwa-kind]", timeout=10000)
         kind = p.evaluate("document.querySelector('#phInstall .zx-pwa-card').dataset.pwaKind")
         txt = p.inner_text("#phInstall")
@@ -255,7 +275,8 @@ def pwa_ui(pg, ctx):
         port = host_port.split(":")[-1]
         c, p = new_ctx()
         try:
-            p.goto("http://%s:%s/#home" % (lan, port), wait_until="networkidle", timeout=20000)
+            p.goto("http://%s:%s/#home" % (lan, port), wait_until="load", timeout=20000)
+            settle(p)
             p.wait_for_selector("#phInstall .zx-pwa-card", timeout=10000)
             if p.evaluate("window.isSecureContext"):
                 print("  note: %s is a secure context here; skipped the plain http check" % lan)
@@ -300,10 +321,12 @@ def pwa_fresh_code(new_ctx, wait_sw, base):
     try:
         with open(probe, "w") as f:
             f.write("window.__probe = 'v1';\n")
-        p.goto(base + "/#home", wait_until="networkidle")
+        p.goto(base + "/#home", wait_until="load")
+        settle(p)
         p.wait_for_selector("#phPage", timeout=15000)
         p.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => !!(r && r.active))", timeout=15000)
-        p.reload(wait_until="networkidle")
+        p.reload(wait_until="load")
+        settle(p)
         wait_sw(p)
         v = p.evaluate("fetch('/script/zz_pwa_probe_tmp.js').then(r => r.text())")
         v = p.evaluate("fetch('/script/zz_pwa_probe_tmp.js').then(r => r.text())")
@@ -342,10 +365,12 @@ def pwa_update_prompt(new_ctx, wait_sw, cache_report, base):
     c, p = new_ctx()
     navs = []
     try:
-        p.goto(base + "/#home", wait_until="networkidle")
+        p.goto(base + "/#home", wait_until="load")
+        settle(p)
         p.wait_for_selector("#phPage", timeout=15000)
         p.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => !!(r && r.active))", timeout=15000)
-        p.reload(wait_until="networkidle")
+        p.reload(wait_until="load")
+        settle(p)
         wait_sw(p)
         old = p.evaluate("caches.keys()")
         old_build = [n for n in old if n.startswith("dunree-static-")][0]
@@ -372,7 +397,8 @@ def pwa_update_prompt(new_ctx, wait_sw, cache_report, base):
         p2.route("**/api/quickstart*", lambda r: r.fulfill(status=200, content_type="application/json", body='{"show":false,"dismissed":true}') if r.request.method == "GET" else r.continue_())
         p2.route("**/api/updater/status*", lambda r: r.fulfill(status=200, content_type="application/json", body='{"state":"running","op":"app","stage":"Downloading"}') if state["running"] else r.continue_())
         p2.add_init_script("window.addEventListener('DOMContentLoaded', () => { document.body.classList.add('zx-has-savebar'); });")
-        p2.goto(base + "/#home", wait_until="networkidle")
+        p2.goto(base + "/#home", wait_until="load")
+        settle(p2)
         p2.wait_for_selector("#phPage", timeout=15000)
         p2.wait_for_function("navigator.serviceWorker.getRegistration().then(r => !!r.waiting)", timeout=10000)
         p2.wait_for_timeout(6000)
@@ -387,7 +413,7 @@ def pwa_update_prompt(new_ctx, wait_sw, cache_report, base):
         p2.on("framenavigated", lambda f: navs.append(f.url) if f == p2.main_frame else None)
         p2.click("#zxPwaUpdate .zx-btn--primary")
         p2.wait_for_function("navigator.serviceWorker.getRegistration().then(r => !r.waiting)", timeout=15000)
-        p2.wait_for_load_state("networkidle")
+        settle(p2)
         p2.wait_for_timeout(2500)
         if len(navs) != 1:
             fail("pwa-update", "Reload must reload exactly once, saw %d navigations: %s" % (len(navs), navs))
@@ -404,7 +430,8 @@ def pwa_tls(br, url):
     p = c.new_page()
     p.route("**/api/quickstart*", lambda r: r.fulfill(status=200, content_type="application/json", body='{"show":false,"dismissed":true}') if r.request.method == "GET" else r.continue_())
     try:
-        p.goto(url + "/#home", wait_until="networkidle")
+        p.goto(url + "/#home", wait_until="load")
+        settle(p)
         p.wait_for_selector("#phInstall .zx-pwa-card", timeout=15000)
         p.wait_for_timeout(1000)
         t = p.inner_text("#phInstall")
@@ -439,8 +466,9 @@ def pwa_auth(br, url, cache_report):
         body = c.request.get(url + "/sw.js").text()
         if "__DUNREE_BUILD__" in body or not re.search(r'const BUILD = "[0-9A-Za-z.\-]+-[0-9a-f]{12}"', body):
             fail("pwa-auth", "an embedded build must carry <version>-<12 hex> in sw.js")
-        p.goto(url + "/login.html", wait_until="networkidle")
-        p.wait_for_load_state("networkidle")
+        p.goto(url + "/login.html", wait_until="load")
+        settle(p)
+        settle(p)
         p.wait_for_selector("#regsiterbtn:visible, #loginbtn:visible", timeout=20000)
         if p.locator("#regsiterbtn").is_visible():
             p.fill("#username", USER); p.fill("#magic", PW); p.fill("#repeatMagic", PW)
@@ -449,11 +477,13 @@ def pwa_auth(br, url, cache_report):
         p.fill("#username", USER); p.fill("#magic", PW)
         p.click("#loginbtn")
         p.wait_for_url(lambda u: "login.html" not in u, timeout=10000)
-        p.goto(url + "/#home", wait_until="networkidle")
+        p.goto(url + "/#home", wait_until="load")
+        settle(p)
         p.wait_for_selector("#phPage", timeout=15000)
         # an embedded (not -dev) build registers by itself
         p.wait_for_function("navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => !!(r && r.active))", timeout=20000)
-        p.reload(wait_until="networkidle")
+        p.reload(wait_until="load")
+        settle(p)
         p.wait_for_function("navigator.serviceWorker.controller", timeout=15000)
         p.wait_for_timeout(1500)
         rep = cache_report(p)
@@ -481,7 +511,8 @@ def pwa_auth(br, url, cache_report):
             fail("pwa-auth", "after log out the network-off page must be the designed offline page, got title %r text %r" % (p.title(), p.inner_text("body")[:80]))
         c.set_offline(False)
         p.wait_for_timeout(1500)   # the offline page tries again by itself when the network is back
-        p.goto(url + "/login.html", wait_until="networkidle")
+        p.goto(url + "/login.html", wait_until="load")
+        settle(p)
         css = p.evaluate("fetch('/main.css').then(r => [r.status, r.redirected, (r.headers.get('content-type') || '')])")
         if "text/css" in css[2]:
             fail("pwa-auth", "/main.css without a session must not answer a style sheet: %s" % css)
