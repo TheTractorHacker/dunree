@@ -260,6 +260,10 @@ func TestBurstPersistenceRoundTrip(t *testing.T) {
 	}
 	//a deleted site loses its history
 	tb2.burstPersist(map[string]bool{"other": true})
+	if _, ok := st.data["site"]; !ok {
+		t.Fatal("history removed after one partial list")
+	}
+	tb2.burstPersist(map[string]bool{"other": true})
 	if _, ok := st.data["site"]; ok {
 		t.Fatal("history of a deleted site is still stored")
 	}
@@ -273,7 +277,7 @@ func TestBurstRestoreDropsOldAndFutureRecords(t *testing.T) {
 	tb := &RequestCountPerIpTable{now: func() time.Time { return now }}
 	tb.SetBurstStore(st)
 	a := tb.BurstAnalyticsFor("site", 10, 10, false)
-	if len(a.Hour) != 1 || a.Hour[0].Peak != 7 || len(a.Day) != 0 {
+	if len(a.Hour) != 1 || a.Hour[0].Peak != 7 || len(a.Day) != 1 || a.Day[0].Peak != 7 {
 		t.Fatalf("%+v", a)
 	}
 	//garbage never panics
@@ -309,7 +313,7 @@ func TestBurstSweepKeepsTheLastSlotOfIdleClients(t *testing.T) {
 	for i := 0; i < 12; i++ {
 		tb.AllowObserved("site", "5.5.5.5", 100, 100, false)
 	}
-	clk.add(5 * time.Second)
+	clk.add(15 * time.Second)
 	tb.Sweep() //the idle bucket goes away, its numbers must not
 	if tb.Len() != 0 {
 		t.Fatal("bucket not swept")
@@ -360,5 +364,30 @@ func TestBurstPlainAllowIsNotObserved(t *testing.T) {
 	tb.burstRoll()
 	if tb.burst.count.Load() != 0 {
 		t.Fatal("path / ruleset limits must not create host analytics")
+	}
+}
+
+func TestBurstPeakAcrossSecondBoundaryAndRestore(t *testing.T) {
+	tb, clk := burstTable10()
+	clk.add(900 * time.Millisecond)
+	for i := 0; i < 106; i++ {
+		tb.AllowObserved("site", "1.1.1.1", 1000, 1000, false)
+		clk.add(2 * time.Millisecond)
+	}
+	clk.add(20 * time.Second)
+	tb.burstRoll()
+	if a := tb.BurstAnalyticsFor("site", 1000, 1000, false); a.HourSummary.Peak != 106 {
+		t.Fatalf("peak %d, want 106", a.HourSummary.Peak)
+	}
+	//restoring twice gives the same records, and the open minute survives a restart
+	st := newBurstMemStore()
+	tb.SetBurstStore(st)
+	tb.burstPersist(nil)
+	tb2 := &RequestCountPerIpTable{now: tb.clock}
+	tb2.SetBurstStore(st)
+	tb2.SetBurstStore(st)
+	a := tb2.BurstAnalyticsFor("site", 1000, 1000, false)
+	if len(a.Hour) != 1 || a.DaySummary.Peak != 106 || a.DaySummary.Requests != 106 {
+		t.Fatalf("%+v", a)
 	}
 }

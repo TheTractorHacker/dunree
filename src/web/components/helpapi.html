@@ -11,6 +11,7 @@
         #helpApiPage .ha-steps p { margin: 0 0 var(--zx-space-2); color: var(--zx-text-muted); max-width: 46rem; }
         #helpApiPage .ha-code { position: relative; margin: var(--zx-space-2) 0; }
         #helpApiPage .ha-code pre { margin: 0; padding: 12px 96px 12px 14px; background: var(--zx-neutral-bg); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); overflow-x: auto; font-family: var(--zx-font-mono); font-size: 0.93em; line-height: 1.5; color: var(--zx-text); white-space: pre; }
+        @media (max-width: 640px) { #helpApiPage .ha-code pre { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; } }
         #helpApiPage .ha-code button { position: absolute; top: 6px; right: 6px; }
         #helpApiPage .ha-search { margin: 0 0 var(--zx-space-3); max-width: 36rem; }
         #helpApiPage .ha-group { margin: var(--zx-space-4) 0 var(--zx-space-2); font-size: var(--zx-fs-lg); }
@@ -113,7 +114,7 @@
             var rb = op.requestBody && op.requestBody.content && op.requestBody.content["application/json"];
             if (rb) {
                 var body = {}, sc = rb.schema || {};
-                (sc.required || []).forEach(function (k) { var pr = (sc.properties || {})[k] || {}; body[k] = pr.type === "boolean" ? false : pr.type === "integer" ? 1 : sample(k, pr).replace("VALUE", k === "ep" ? "127.0.0.1:8080" : "VALUE"); });
+                (sc.required || []).forEach(function (k) { var pr = (sc.properties || {})[k] || {}; body[k] = pr.type === "boolean" ? false : pr.type === "integer" ? 1 : (k === "ep" ? "127.0.0.1:8080" : sample(k, pr).replace("VALUE", k)); });
                 s += " \\\n  -H \"Content-Type: application/json\" \\\n  -d '" + JSON.stringify(body) + "'";
             }
             return s + " \\\n  " + (url.indexOf("?") >= 0 ? '"' + url + '"' : url);

@@ -42,40 +42,45 @@ type tokenBucket struct {
 
 	//Burst analytics (ratelimit_burst.go), only for host level limits. Updated under mu.
 	site       *siteBurst
-	sec        int64  //unix second being counted
-	secCount   uint32 //requests of this client in that second
+	half       int64  //half second being counted (unix nanoseconds / 500 ms)
+	prevCount  uint32 //requests of this client in the half second before
+	curCount   uint32 //requests of this client in the current half second
 	slot       int64  //10 second slot being collected
 	slotPeak   uint32 //most requests in one second of completed seconds of this slot
 	slotReqs   uint32
 	deniedSlot int64 //slot in which this client was last counted as refused
 }
 
-// observe counts one request of the client (mu held)
-func (b *tokenBucket) observe(sec int64) {
-	slot := sec / burstSlotSec
+// observe counts one request of the client (mu held). The busiest second is measured on a sliding window of two
+// half seconds, so a page load that straddles a second boundary is not split in two.
+func (b *tokenBucket) observe(now time.Time) {
+	slot := now.Unix() / burstSlotSec
 	if b.slot != slot {
 		b.finishSlot()
 		b.slot = slot
 	}
-	if b.sec != sec {
-		if b.secCount > b.slotPeak {
-			b.slotPeak = b.secCount
+	half := now.UnixNano() / int64(500*time.Millisecond)
+	if b.half != half {
+		if half == b.half+1 {
+			b.prevCount = b.curCount
+		} else {
+			b.prevCount = 0
 		}
-		b.sec, b.secCount = sec, 0
+		b.curCount, b.half = 0, half
 	}
-	b.secCount++
+	b.curCount++
 	b.slotReqs++
+	if w := b.prevCount + b.curCount; w > b.slotPeak {
+		b.slotPeak = w
+	}
 }
 
 // finishSlot hands the client's numbers of the slot to the site aggregator (mu held)
 func (b *tokenBucket) finishSlot() {
-	if b.secCount > b.slotPeak {
-		b.slotPeak = b.secCount
-	}
 	if b.site != nil && b.slotReqs > 0 {
 		b.site.client(b.slot, b.slotPeak, b.slotReqs)
 	}
-	b.secCount, b.slotPeak, b.slotReqs = 0, 0, 0
+	b.slotPeak, b.slotReqs = 0, 0
 }
 
 // RequestCountPerIpTable is a set of token buckets keyed by endpoint + client IP.
@@ -154,7 +159,7 @@ func (t *RequestCountPerIpTable) allow(endpointID string, ip string, rate int64,
 	sec := now.Unix()
 	if site != nil {
 		b.site = site
-		b.observe(sec)
+		b.observe(now)
 	}
 	if elapsed := now.Sub(b.last).Seconds(); elapsed > 0 {
 		b.tokens += elapsed * b.rate
@@ -213,8 +218,12 @@ func (t *RequestCountPerIpTable) Sweep() {
 			refill = time.Second
 		}
 		idle := now.Sub(b.last) >= refill
-		if idle && b.site != nil {
-			b.finishSlot() //the idle client's last slot is not lost with the bucket
+		if idle && b.site != nil && b.slotReqs > 0 {
+			if b.slot >= now.Unix()/burstSlotSec {
+				idle = false //its slot is still open: keep the bucket so the visitor is not counted twice
+			} else {
+				b.finishSlot() //the idle client's last slot is not lost with the bucket
+			}
 		}
 		b.mu.Unlock()
 		if idle {
@@ -333,6 +342,7 @@ func (router *Router) flushBurst(persist bool) {
 			keep = nil
 		}
 	}
+	//a site missing from the list is only forgotten when it is missing twice in a row (a reload may show a partial list)
 	router.rateLimitCounter.burstPersist(keep)
 }
 

@@ -202,6 +202,13 @@ def help_ui(pg, ctx):
                 for want in ("rate-limiting#rate-limit", "rate-limiting#rate", "rate-limiting#burst", "rate-limiting#dry-run"):
                     if want not in buttons:
                         fail("help", f"{tag}: the rate limit card needs a ? button for {want}, has {buttons}")
+                # the ? must really show: on a phone it is drawn by ::after, whose font size must not be 0
+                glyph = js("""() => [...document.querySelectorAll('#httprpEditModal [data-hrp-card="ratelimit"] .zx-helpbtn')].map(b => { const a = getComputedStyle(b, '::after'), r = getComputedStyle(b); return (a.content && a.content !== 'none' && a.content !== 'normal') ? parseFloat(a.fontSize) : parseFloat(r.fontSize); })""")
+                if not glyph or min(glyph) < 10:
+                    fail("help", f"{tag}: the ? glyph must be visible (font sizes {glyph})")
+                lw = js("() => { const l = document.querySelector('#httprpEditModal .hrp-dryrow .ui.checkbox label'); return l ? l.getBoundingClientRect().width : 0; }")
+                if w <= 748 and lw < 200:
+                    fail("help", f"{tag}: the dry run label is only {lw}px wide on a phone")
                 # the burst button opens the explanation
                 sel = '#httprpEditModal [data-help="rate-limiting#burst"]'
                 pg.click(sel)

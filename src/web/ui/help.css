@@ -5,7 +5,7 @@
     display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; margin: 0 0 0 var(--zx-space-1, 4px);
     border-radius: 50%; flex: 0 0 auto; vertical-align: middle; position: relative;
     border: 1px solid var(--zx-border-strong); background: var(--zx-surface); color: var(--zx-text-muted);
-    font: 700 12px/1 var(--zx-font, inherit); cursor: pointer;
+    font-weight: 700; font-size: 12px; line-height: 1; font-family: var(--zx-font, inherit); cursor: pointer;
 }
 .zx-helpbtn::before { content: ""; position: absolute; inset: -11px; border-radius: 50%; }   /* a 44 px touch target without changing the layout */
 .zx-helpbtn:hover { color: var(--zx-primary); border-color: var(--zx-primary); }
@@ -56,7 +56,7 @@
 @media (max-width: 748px), (pointer: coarse) {
     .zx-helpbtn { width: 44px; height: 44px; margin: -11px -9px; border: 0; background: transparent; border-radius: 0; font-size: 0; }
     .zx-helpbtn::before { display: none; }
-    .zx-helpbtn::after { content: "?"; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--zx-border-strong); background: var(--zx-surface); color: var(--zx-text-muted); font: 700 13px/1 var(--zx-font, inherit); }
+    .zx-helpbtn::after { content: "?"; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--zx-border-strong); background: var(--zx-surface); color: var(--zx-text-muted); font-weight: 700; font-size: 13px; line-height: 1; font-family: var(--zx-font, inherit); }
     .zx-helpbtn[aria-expanded="true"] { background: transparent; }
     .zx-helpbtn[aria-expanded="true"]::after { background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); border-color: var(--zx-primary); }
     .zx-helpbtn:focus-visible { box-shadow: none; }

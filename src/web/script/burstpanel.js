@@ -143,7 +143,7 @@
             st.appendChild(stat(t("Highest burst seen"), num(sum.peak), t("requests in 1 s")));
             st.appendChild(stat(t("Typical page load"), num(sum.typical), t("requests in 1 s")));
             st.appendChild(stat(dry ? t("Would have been refused") : t("Requests refused"), num(dry ? sum.wouldBeRefused : sum.refused)));
-            st.appendChild(stat(t("Visitors refused"), num(sum.visitorsRefused), t("at most in 1 min")));
+            st.appendChild(stat(t("Visitors refused"), num(sum.visitorsRefused), t("in the worst minute")));
             root.appendChild(st);
 
             var chartBox = el("div", "zx-burst__chart");

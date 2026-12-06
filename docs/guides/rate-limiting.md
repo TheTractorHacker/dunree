@@ -30,7 +30,7 @@ Example: loading one page needs about 100 requests, so a burst of **200** lets a
 
 A web page is not one request. Every script, style sheet, picture and font is a request of its own, and the browser sends them in the first second or two. A normal page has 50 to 150 of them, and a busy web app (a signing portal, a dashboard) can have more.
 
-Example: a site with a limit of 30 and a burst of 30 loads a page of 106 requests. The first 30 go through, the other 76 get a 429, and the visitor sees a broken page. The visitor did nothing wrong: the page is just heavy.
+Example: a site with a limit of 30 and a burst of 30 loads a page of 106 requests. Roughly the first 30 to 60 go through (the bucket refills a little while the page loads), the rest get a 429, and the visitor sees a broken page. The visitor did nothing wrong: the page is just heavy.
 
 The fix is a bigger **burst**, not a bigger rate. See [Which numbers should I use?](rate-limiting.md#numbers).
 
@@ -67,6 +67,6 @@ You can show your own page for a 429 on the Error pages page.
 
 ## Where do I set it?
 
-- Open a site on **HTTP Proxy**, then **Security**, then **Rate limit**.
+- Open a site on **HTTP Proxy**, then **Security**, then **Rate limit**. This is the way on a phone too, and the Burst traffic panel is right there.
 - On **Home**, on a computer, the small limit button next to a site.
 - For many sites at once, use the bulk action **Set rate limit** on the sites list.

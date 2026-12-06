@@ -1,6 +1,10 @@
 <div class="standardContainer" id="httprpPage">
     <style>
         .hrp-ratefield { display: flex; align-items: center; gap: 6px; }
+        .hrp-dryrow { display: flex; align-items: flex-start; gap: 6px; margin-top: 0.8em; }
+        .hrp-dryrow > .ui.checkbox { flex: 1 1 auto; min-width: 0; }
+        .hrp-dryrow > .zx-helpbtn { margin-top: -2px; }
+        [data-hrp-card="ratelimit"] .ui.checkbox > label > small { display: block; margin-top: 2px; line-height: 1.4; }
         .hrp-ratefield > .ui.input { flex: 1 1 auto; min-width: 0; }
         .hrp-burstpanel { margin-top: var(--zx-space-4, 16px); }
 
@@ -573,10 +577,13 @@
                             </div>
                             <button type="button" class="zx-helpbtn" data-help="rate-limiting#burst" aria-label="What does burst mean?">?</button>
                             </div>
-                            <div class="ui checkbox" style="margin-top: 0.8em;">
+                            <div class="hrp-dryrow">
+                            <div class="ui checkbox">
                                 <input type="checkbox" class="RateLimitDryRun">
-                                <label>Dry run: count only, do not block <button type="button" class="zx-helpbtn" data-help="rate-limiting#dry-run" aria-label="What is a dry run?">?</button><br>
-                                <small>Requests that would be limited are let through and counted. See "Tune" on the Status page for how many, from how many clients, then turn this off to enforce the limit.</small></label>
+                                <label>Dry run: count only, do not block<br>
+                                <small>Requests that would be limited are let through and counted. The Burst traffic panel below shows how many, then turn this off to enforce the limit.</small></label>
+                            </div>
+                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#dry-run" aria-label="What is a dry run?">?</button>
                             </div>
                             <div class="hrp-burstpanel" data-hrp-burst></div>
 </div>

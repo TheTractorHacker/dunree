@@ -205,6 +205,7 @@ type siteBurst struct {
 	hour     []BurstRec
 	day      []BurstRec
 	dirty    bool
+	missed   int //persists in a row in which the site was not in the rule list
 }
 
 func newSiteBurst(host string) *siteBurst {
@@ -417,6 +418,7 @@ func (s *siteBurst) restore(raw []byte, now time.Time) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.hour, s.day, s.minAcc, s.minIdx = nil, nil, nil, 0 //loading twice gives the same result
 	hc, dc, fut := now.Unix()-3600, now.Unix()-86400, now.Unix()+3600
 	for _, a := range st.Hour {
 		if r := burstRecFrom(a); r.T >= hc && r.T <= fut {
@@ -437,6 +439,35 @@ func (s *siteBurst) restore(raw []byte, now time.Time) {
 	//new slots continue after the restored data
 	if n := len(s.hour); n > 0 {
 		s.closedTo = s.hour[n-1].T/burstSlotSec + 1
+	}
+	//the minute that was open at shutdown is not in the day list yet: rebuild it from the stored slots
+	lastDay := int64(-1)
+	if n := len(s.day); n > 0 {
+		lastDay = s.day[n-1].T / 60
+	}
+	for _, r := range s.hour {
+		min := r.T / 60
+		if min <= lastDay {
+			continue
+		}
+		if s.minAcc != nil && s.minIdx != min { //an older minute that never got closed
+			s.flushMinuteLocked(int64(r.Rate), int64(r.Burst))
+		}
+		if s.minAcc == nil {
+			s.minAcc, s.minIdx = newBurstAcc(), min
+		}
+		m := s.minAcc
+		if r.Clients > 0 {
+			m.hist.add(r.P95)
+		}
+		if r.Peak > m.peak {
+			m.peak = r.Peak
+		}
+		m.reqs, m.denied, m.dry = addSat(m.reqs, r.Reqs), addSat(m.denied, r.Denied), addSat(m.dry, r.Dry)
+		m.clients = addSat(m.clients, r.Clients)
+		if r.Refused > m.refd {
+			m.refd = r.Refused
+		}
 	}
 }
 
@@ -501,7 +532,19 @@ func (t *RequestCountPerIpTable) burstPersist(keep map[string]bool) {
 	}
 	t.burst.sites.Range(func(k, v interface{}) bool {
 		s := v.(*siteBurst)
+		if keep != nil && keep[k.(string)] {
+			s.mu.Lock()
+			s.missed = 0
+			s.mu.Unlock()
+		}
 		if keep != nil && !keep[k.(string)] {
+			s.mu.Lock()
+			s.missed++
+			gone := s.missed >= 2
+			s.mu.Unlock()
+			if !gone {
+				return true
+			}
 			st.Delete(burstTable, k.(string))
 			t.burst.sites.Delete(k)
 			t.burst.count.Add(-1)
