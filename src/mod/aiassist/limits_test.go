@@ -25,7 +25,9 @@ func TestLimiterBudgetRateAndMonth(t *testing.T) {
 		t.Fatalf("budget: %v", err)
 	}
 	// persisted
-	if u := NewLimiter(dir).Usage(); u.Tokens != 300 {
+	l2 := NewLimiter(dir)
+	l2.now = func() time.Time { return now } // the real month may differ from the fixed test date (this test failed in December 2026)
+	if u := l2.Usage(); u.Tokens != 300 {
 		t.Fatalf("persist: %+v", u)
 	}
 	// a new month resets the counter lazily
