@@ -555,6 +555,16 @@ func (p *ReverseProxy) ProxyHTTP(rw http.ResponseWriter, req *http.Request, rrr 
 		}
 	}
 
+	// On HTTP/1 the server side closes the client request body as soon as the first
+	// response bytes are written, unless full duplex is enabled. A backend that answers
+	// and starts streaming while the transport is still finishing the upload (it closes
+	// the body after the last byte) then makes that close fail, and the transport tears
+	// down the upstream connection mid-response. Not supported on HTTP/2 or HTTP/3,
+	// where it is already the behaviour, so the error is ignored.
+	if outreq.Body != nil && outreq.Body != http.NoBody {
+		_ = http.NewResponseController(rw).EnableFullDuplex()
+	}
+
 	// Perform the request to the backend server
 	res, err := transport.RoundTrip(outreq)
 	if err != nil {
