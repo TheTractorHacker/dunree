@@ -35,7 +35,10 @@ func newSablierFixture(t *testing.T) *sablierFixture {
 		}
 	}))
 	t.Cleanup(sab.Close)
-	be := opsBackend(t, func(w http.ResponseWriter, r *http.Request) { f.upstream.Add(1); w.Write([]byte("upstream:" + r.URL.Path)) })
+	be := opsBackend(t, func(w http.ResponseWriter, r *http.Request) {
+		f.upstream.Add(1)
+		w.Write([]byte("upstream:" + r.URL.Path))
+	})
 	f.router, f.sep = newOpsTestRouter(t, be)
 	f.sep.Sablier = &SablierConfig{Config: sablier.Config{Enabled: true, URL: sab.URL, Names: []string{"app"}}}
 	return f
