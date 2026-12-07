@@ -169,9 +169,10 @@ func TestGuardHugeNestedPayloadBounded(t *testing.T) {
 	if d := time.Since(start); d > 2*time.Second {
 		t.Errorf("took %v", d)
 	}
-	// The body buffer (10 MiB) is allowed; building a tree would cost far more
-	if alloc := ms2.TotalAlloc - ms1.TotalAlloc; alloc > 40<<20 {
-		t.Errorf("allocated %d MiB", alloc>>20)
+	// One body buffer (10 MiB) is allowed; building a tree, or growing the buffer a
+	// second time (it used to double once full), would cost far more
+	if alloc := ms2.TotalAlloc - ms1.TotalAlloc; alloc > 12<<20 {
+		t.Errorf("allocated %d bytes, want about one 10 MiB body buffer", alloc)
 	}
 	// The scanner alone touches almost nothing
 	allocs := testing.AllocsPerRun(3, func() { checkJSON([]byte(payload), DefaultAPILimits()) })

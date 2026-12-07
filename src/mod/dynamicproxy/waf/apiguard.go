@@ -493,7 +493,10 @@ func (g *Guard) bufferBody(r *http.Request) (buf []byte, tooBig bool) {
 	orig := r.Body
 	size := int64(512)
 	if r.ContentLength > 0 && r.ContentLength < limit {
-		size = r.ContentLength + 1
+		// Room for the body, the limit+1 probe byte and the headroom bytes.Buffer.ReadFrom
+		// insists on before every read. Without the headroom it doubles the buffer once the
+		// body fills it, transiently allocating about twice the body size for every request.
+		size = r.ContentLength + 1 + bytes.MinRead
 	}
 	b := bytes.NewBuffer(make([]byte, 0, size))
 	_, err := io.Copy(b, io.LimitReader(orig, limit+1))
