@@ -254,6 +254,13 @@ func (i *Instance) createWinTTYConnection(listenPort int, username string, remot
 	return nil
 }
 
+// sshCommandArgs is the command gotty runs: ssh with its own argument list, no
+// shell in between, and "--" before the target so that nothing in it can be read
+// as an ssh option.
+func sshCommandArgs(connAddr string, remotePort int) []string {
+	return []string{"ssh", "-t", "-p", strconv.Itoa(remotePort), "--", connAddr}
+}
+
 // createGottyConnection creates a connection using gotty binary (Unix)
 func (i *Instance) createGottyConnection(listenPort int, username string, remoteIpAddr string, remotePort int) error {
 	//Create a gotty instance
@@ -268,8 +275,8 @@ func (i *Instance) createGottyConnection(listenPort int, username string, remote
 		title = title + ":" + strconv.Itoa(remotePort)
 	}
 
-	sshCommand := []string{"ssh", "-t", connAddr, "-p", strconv.Itoa(remotePort)}
-	cmd := exec.Command(i.ExecPath, "-w", "-p", strconv.Itoa(listenPort), "--once", "--config", configPath, "--title-format", title, "bash", "-c", strings.Join(sshCommand, " "))
+	gottyArgs := append([]string{"-w", "-p", strconv.Itoa(listenPort), "--once", "--config", configPath, "--title-format", title}, sshCommandArgs(connAddr, remotePort)...)
+	cmd := exec.Command(i.ExecPath, gottyArgs...)
 	cmd.Dir = filepath.Dir(i.ExecPath)
 	cmd.Env = append(os.Environ(), "TERM=xterm")
 	cmd.Stdout = os.Stdout

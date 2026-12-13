@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/TheTractorHacker/dunree/mod/destguard"
 )
@@ -99,8 +100,32 @@ func IsSSHConnectable(ipOrDomain string, port int) bool {
 	return string(buf[:7]) == "SSH-2.0"
 }
 
+// rejectOptionLike refuses a value that ssh could read as an option or that holds
+// whitespace or control characters
+func rejectOptionLike(what string, v string) error {
+	if strings.HasPrefix(v, "-") {
+		return errors.New("invalid " + what + ", it must not start with a dash")
+	}
+	for _, r := range v {
+		if unicode.IsSpace(r) || unicode.IsControl(r) {
+			return errors.New("invalid " + what + ", spaces and control characters are not allowed")
+		}
+	}
+	return nil
+}
+
 // Validate the username and remote address to prevent injection
 func ValidateUsernameAndRemoteAddr(username string, remoteIpAddr string) error {
+	// A name or host that starts with "-" would be read by ssh as an option
+	// ("-F file", "-oProxyCommand=..."), whitespace and control characters split or
+	// end the argument. Both are refused before the character check below.
+	if err := rejectOptionLike("username", username); err != nil {
+		return err
+	}
+	if err := rejectOptionLike("remote address", remoteIpAddr); err != nil {
+		return err
+	}
+
 	// Validate and sanitize the username to prevent ssh injection
 	validUsername := regexp.MustCompile(`^[a-zA-Z0-9._-]+$`)
 	if !validUsername.MatchString(username) {

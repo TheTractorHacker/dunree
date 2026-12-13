@@ -100,3 +100,48 @@ func TestIsSSHConnectableHonoursDestinationGuard(t *testing.T) {
 		t.Fatal("metadata address probed")
 	}
 }
+
+func TestValidateRefusesOptionInjection(t *testing.T) {
+	bad := []struct{ user, host string }{
+		{"-F", "example.com"},
+		{"-oProxyCommand=touch_x", "example.com"},
+		{"-o", "127.0.0.1"},
+		{"user", "-oProxyCommand=touch_x"},
+		{"user", "-F"},
+		{"user", "-"},
+		{"user", "exa\tmple.com"},
+		{"user", "example.com\n"},
+		{"us\ner", "example.com"},
+		{"user\x00", "example.com"},
+		{"user", "example.com\x1b"},
+		{"user", " example.com"},
+		{"user ", "example.com"},
+	}
+	for _, c := range bad {
+		if err := ValidateUsernameAndRemoteAddr(c.user, c.host); err == nil {
+			t.Errorf("%q@%q must be refused", c.user, c.host)
+		}
+	}
+	// a dash inside a name is fine
+	if err := ValidateUsernameAndRemoteAddr("deploy-bot", "my-host.example.com"); err != nil {
+		t.Errorf("dashes inside a name are fine: %v", err)
+	}
+}
+
+func TestSSHCommandIsAnArgvWithDoubleDashBeforeTheTarget(t *testing.T) {
+	got := sshCommandArgs("user@host", 2222)
+	want := []string{"ssh", "-t", "-p", "2222", "--", "user@host"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("got %v want %v", got, want)
+		}
+	}
+	for _, a := range got {
+		if a == "bash" || a == "-c" {
+			t.Fatalf("no shell may be involved: %v", got)
+		}
+	}
+}
