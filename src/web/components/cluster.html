@@ -957,7 +957,7 @@
                 </div>
                 <div class="zx-toggle-row">
                     <span class="zx-toggle-row__text"><span class="zx-toggle-row__title">Share the admin page's trust certificate</span>
-                        <span class="zx-toggle-row__desc">On by default. Copies the local certificate authority of the Dunree page (with its key) to every follower, so a phone or computer trusts it once and both servers and the floating IP work. It can only vouch for private addresses (10.x, 172.16-31.x, 192.168.x) and this machine's own. Turn it off to keep a separate one per server.</span></span>
+                        <span class="zx-toggle-row__desc">On by default. Copies the local certificate authority of the Dunree page (with its secret key) to every follower, so a phone or computer trusts it once and both servers and the floating IP work. Every follower then holds that key, so only keep this on when you trust all of your followers. It can only vouch for private addresses (10.x, 172.16-31.x, 192.168.x) and this machine's own. Turn it off to keep a separate one per server.</span></span>
                     <div class="ui toggle checkbox"><input type="checkbox" id="clShareWebUICA" aria-label="Share the admin page's trust certificate"><label></label></div>
                 </div>
                 <div class="zx-toggle-row">
