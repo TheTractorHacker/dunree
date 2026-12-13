@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,7 +42,9 @@ type Manager struct {
 	path            string
 	commandsAllowed bool
 	offline         func() bool
-	logf            func(format string, args ...any)
+	// IsViewer tells whether the request comes from a read-only account (set by the caller, may be nil)
+	IsViewer func(r *http.Request) bool
+	logf     func(format string, args ...any)
 
 	mu  sync.RWMutex
 	cfg Config
@@ -275,6 +278,43 @@ func (m *Manager) SendTest(id string) error {
 	return sink.Deliver(ctx, Event{Event: EventTest, Time: time.Now().UTC(), Source: "test", Subject: "test event from Dunree"})
 }
 
+// RedactedURL keeps only the scheme and host of a webhook address. Chat and incident services put the
+// secret in the path (Slack, Discord, Teams), so anyone who can read the address can post as the proxy.
+func RedactedURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "(hidden)"
+	}
+	return u.Scheme + "://" + u.Host + "/..."
+}
+
+// ViewForViewer is View for a read-only account: it sees which channels exist, not the addresses,
+// templates or command lines that can carry credentials.
+func (m *Manager) ViewForViewer() map[string]any {
+	v := m.View()
+	if hooks, ok := v["webhooks"].([]WebhookConfig); ok {
+		red := make([]WebhookConfig, len(hooks))
+		for i, h := range hooks {
+			h.URL = RedactedURL(h.URL)
+			if h.Template != "" {
+				h.Template = "(hidden)"
+			}
+			red[i] = h
+		}
+		v["webhooks"] = red
+	}
+	if c, ok := v["command"].(CommandConfig); ok {
+		if c.Path != "" {
+			c.Path = "(hidden)"
+		}
+		if len(c.Args) > 0 {
+			c.Args = []string{"(hidden)"}
+		}
+		v["command"] = c
+	}
+	return v
+}
+
 func jsonOut(w http.ResponseWriter, v any) {
 	js, _ := json.Marshal(v)
 	utils.SendJSONResponse(w, string(js))
@@ -283,6 +323,10 @@ func jsonOut(w http.ResponseWriter, v any) {
 // HandleHooks serves GET (config view) and POST op=saveWebhook|deleteWebhook|testWebhook|saveCommand|setOptions.
 func (m *Manager) HandleHooks(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
+		if m.IsViewer != nil && m.IsViewer(r) {
+			jsonOut(w, m.ViewForViewer())
+			return
+		}
 		jsonOut(w, m.View())
 		return
 	}

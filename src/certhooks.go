@@ -31,6 +31,7 @@ func initCertHooks() {
 		SystemWideLogger.PrintAndLog("notify", "Unable to load notification config, hooks disabled", err)
 		notifyManager, _ = notify.NewManager("", *allowHookCommands, offline.Enabled, nil)
 	}
+	notifyManager.IsViewer = blockViewer //read-only accounts see the channels without addresses, templates or command lines
 	if *allowHookCommands {
 		SystemWideLogger.PrintAndLog("notify", "Command hooks are ENABLED (-allow_hook_commands): an administrator can make Dunree execute a program", nil)
 	}
