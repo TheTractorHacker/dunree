@@ -171,6 +171,13 @@ func ParseSumsHeader(sums []byte) (SumsHeader, error) {
 	return h, nil
 }
 
+// FloorBuild is the signed build number below which no release may be installed
+// when the build of the installed release is not known. Signed build numbers are
+// the Unix time of the release build, so any release made after this Dunree was
+// written is above it; a validly signed older release is not. Raise it when a
+// release is made (it is a lower bound, not the exact number).
+const FloorBuild = 1796000000
+
 // CheckSumsHeader verifies the signed header against the release that was
 // fetched and the build number of the currently installed release (0 when
 // unknown).

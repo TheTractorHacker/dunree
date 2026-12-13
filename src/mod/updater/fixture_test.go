@@ -253,7 +253,8 @@ func newFixture(t *testing.T) *fixture {
 func (f *fixture) build(mut func(*Config)) {
 	cfg := Config{
 		Repo: "o/r", APIBase: f.gh.srv.URL, Client: f.gh.srv.Client(), AllowHTTP: true,
-		ConfDir: f.conf, DBPath: filepath.Join(f.root, "sys.db"), UUIDPath: filepath.Join(f.root, "sys.uuid"),
+		MinBuild: -1, //the fixture signs small build numbers; the floor has tests of its own
+		ConfDir:  f.conf, DBPath: filepath.Join(f.root, "sys.db"), UUIDPath: filepath.Join(f.root, "sys.uuid"),
 		CurrentVersion: "1.0.0", Executable: f.exe, Args: []string{"-port=:8000", "-noauth"},
 		GOOS: "linux", GOARCH: "amd64", PubKey: f.gh.pub, DockerEnvFile: filepath.Join(f.root, "no-dockerenv"),
 		Getenv: func(k string) string { f.mu.Lock(); defer f.mu.Unlock(); return f.env[k] },

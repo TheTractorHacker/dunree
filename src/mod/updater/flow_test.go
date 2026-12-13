@@ -704,3 +704,48 @@ func TestSumForIgnoresExtraLines(t *testing.T) {
 		t.Fatalf("asset selection: %+v %v", a, ok)
 	}
 }
+
+// With no update record (the installed build number is unknown) the build check
+// must not switch off: an old validly signed release is refused by the floor, a
+// build above the floor installs, and the semantic version check still applies.
+func TestUnknownInstalledBuildStillRefusesOldSignedRelease(t *testing.T) {
+	f := newFixture(t)
+	f.build(func(c *Config) { c.MinBuild = 0 }) //the real default: FloorBuild
+	if f.m.cfg.MinBuild != FloorBuild {
+		t.Fatalf("the default floor must be FloorBuild, got %d", f.m.cfg.MinBuild)
+	}
+	if f.m.st.installed() != nil {
+		t.Fatal("test setup: there must be no update record")
+	}
+	r := f.release("v1.1.0", false, time.Hour, "NEW")
+	r.Build = 1000 //validly signed, but from before this Dunree
+	f.gh.set(r)
+	err := f.m.RunApp(context.Background(), RunOptions{})
+	if err == nil || !strings.Contains(err.Error(), "downgrade") {
+		t.Fatalf("expected the floor to refuse an old signed build, got %v", err)
+	}
+	if f.readExe() == "NEW" {
+		t.Fatal("binary must be untouched")
+	}
+	f.unbusy()
+	r.Build = FloorBuild + 1
+	f.gh.set(r)
+	must(t, f.m.RunApp(context.Background(), RunOptions{}))
+	if f.readExe() != "NEW" {
+		t.Fatal("a build above the floor must install")
+	}
+}
+
+func TestSemanticVersionStillRefusedWithUnknownBuild(t *testing.T) {
+	f := newFixture(t)
+	f.build(func(c *Config) { c.MinBuild = 0 })
+	r := f.release("v0.9.0", false, time.Hour, "OLD")
+	r.Build = FloorBuild + 5
+	f.gh.set(r)
+	if err := f.m.RunApp(context.Background(), RunOptions{}); err == nil {
+		t.Fatal("an older version must still be refused")
+	}
+	if f.readExe() == "OLD" {
+		t.Fatal("binary must be untouched")
+	}
+}

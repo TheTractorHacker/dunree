@@ -40,9 +40,13 @@ type Config struct {
 	AllowHTTP bool // tests only: permit http:// release URLs
 
 	ConfDir, DBPath, UUIDPath string
-	CurrentVersion            string // PRODUCT_VERSION (the Dunree version), never the version of the base
-	InDocker                  bool
-	DockerEnvFile             string // default /.dockerenv
+	// MinBuild is the lowest signed build number that may be installed when the build
+	// number of the installed release is not known (no update record). 0 = FloorBuild,
+	// negative = no floor (tests only).
+	MinBuild       int
+	CurrentVersion string // PRODUCT_VERSION (the Dunree version), never the version of the base
+	InDocker       bool
+	DockerEnvFile  string // default /.dockerenv
 
 	Executable string   // override os.Executable (tests)
 	Args       []string // arguments the process was started with (default os.Args[1:])
@@ -116,6 +120,11 @@ func New(cfg Config) *Manager {
 	}
 	if cfg.HealthyTimeout == 0 {
 		cfg.HealthyTimeout = 90 * time.Second
+	}
+	if cfg.MinBuild == 0 {
+		cfg.MinBuild = FloorBuild
+	} else if cfg.MinBuild < 0 {
+		cfg.MinBuild = 0
 	}
 	if cfg.KeepPrev == 0 {
 		cfg.KeepPrev = 3

@@ -155,14 +155,22 @@ func (m *Manager) runApp(ctx context.Context, opts RunOptions, reserved bool) (e
 		return err
 	}
 	m.logf(a, "SHA256SUMS signature is valid")
-	installedBuild := 0
+	// The build number of what is installed is only known from the record of an
+	// earlier update. When it is not known the check must not switch off: the
+	// signed build has to be newer than the floor built into this Dunree
+	// (FloorBuild), so a validly signed old release cannot be replayed.
+	installedBuild := m.cfg.MinBuild
+	fromRecord := false
 	if cur.Known {
-		if inst := m.st.installed(); inst != nil {
-			installedBuild = inst.Build
+		if inst := m.st.installed(); inst != nil && inst.Build > installedBuild {
+			installedBuild, fromRecord = inst.Build, true
 		}
 	}
 	hdr, err := CheckSumsHeader(sums, r.rel.Tag, installedBuild)
 	if err != nil {
+		if !fromRecord && hdr.Build > 0 && hdr.Build <= installedBuild {
+			return fmt.Errorf("signed build %d is older than this Dunree itself (build %d or newer is required); refusing downgrade", hdr.Build, installedBuild+1)
+		}
 		return err
 	}
 	m.logf(a, "Signed release header: tag %s build %d", hdr.Tag, hdr.Build)
