@@ -525,9 +525,9 @@ BINARY="$(cd "$(dirname "$BINARY")" && pwd -P)/$(basename "$BINARY")"
 [ "$BINARY" != "$OLD_BIN" ] || refuse "--binary is the old program file"
 if [ -d "$NEW_BIN" ] || [ -L "$NEW_BIN" ]; then refuse "$NEW_BIN is a folder or a link: move it away first"; fi
 GOT_SHA="$(sha_of "$BINARY")"
-VERIFIED=""
+VERIFIED=""; CHECKSUM_OK=0
 if [ -n "$WANT_SHA" ]; then
-  if [ "$GOT_SHA" = "$WANT_SHA" ]; then ok "SHA-256 of $(basename "$BINARY") is the one given with --sha256"; VERIFIED="checksum given on the command line"
+  if [ "$GOT_SHA" = "$WANT_SHA" ]; then ok "SHA-256 of $(basename "$BINARY") is the one given with --sha256"; VERIFIED="checksum given on the command line"; CHECKSUM_OK=1
   else pre_fail "SHA-256 of $BINARY is $GOT_SHA, not the $WANT_SHA given with --sha256"; fi
 fi
 [ -n "$SUMS" ] || { [ -f "$(dirname "$BINARY")/SHA256SUMS" ] && SUMS="$(dirname "$BINARY")/SHA256SUMS"; } || true
@@ -544,7 +544,7 @@ if [ -n "$SUMS" ]; then
     listed="$(awk -v n="$name" 'NF == 2 { f = $2; sub(/^\*/, "", f); if (f == n) print tolower($1) }' "$SUMS" | tr -d '\r')"
     if [ -z "$listed" ]; then pre_fail "$name is not listed in $SUMS (keep the file name of the release)"
     elif [ "$(printf '%s\n' "$listed" | wc -l)" -ne 1 ]; then pre_fail "$name is listed more than once in $SUMS"
-    elif [ "$listed" = "$GOT_SHA" ]; then ok "SHA-256 of $name is the one in SHA256SUMS"
+    elif [ "$listed" = "$GOT_SHA" ]; then ok "SHA-256 of $name is the one in SHA256SUMS"; CHECKSUM_OK=1
     else pre_fail "SHA-256 of $name is $GOT_SHA, SHA256SUMS says $listed"; fi
     SIG="$SUMS.sig"
     if [ ! -f "$SIG" ]; then
@@ -577,16 +577,48 @@ if [ -z "$VERIFIED" ] && [ "$PRE_FAIL" -eq 0 ]; then
 fi
 # it must run here and say that it is Dunree (run in an empty folder: -version writes nothing).
 # A file whose checksum or signature was just found wrong is never run, not even with -version.
+# As root, a file that no checksum vouches for is not run at all, and one that a checksum vouches for
+# is run as the user "nobody" (on a copy in a folder everyone can read), never with root's rights.
+IS_ROOT=0
+if [ "$TEST_MODE" -eq 1 ]; then [ "${SWAP_TEST_EUID:-}" != "0" ] || IS_ROOT=1; elif [ "$(id -u)" -eq 0 ]; then IS_ROOT=1; fi
+# run_unprivileged CMD...: CMD as "nobody" (15 seconds at most); status 126 when this machine has no way to do that
+run_unprivileged() {
+  if [ "$TEST_MODE" -eq 1 ] && [ -n "${SWAP_DROP_CMD:-}" ]; then timeout 15 "$SWAP_DROP_CMD" "$@"; return; fi
+  if command -v setpriv >/dev/null 2>&1 && id nobody >/dev/null 2>&1; then
+    timeout 15 setpriv --reuid=nobody --regid="$(id -g nobody)" --clear-groups --no-new-privs "$@"
+  elif command -v runuser >/dev/null 2>&1 && id nobody >/dev/null 2>&1; then
+    timeout 15 runuser -u nobody -- "$@"
+  else
+    return 126
+  fi
+}
 if [ "$PRE_FAIL" -ne 0 ]; then
   fail "$BINARY was not run (-version): its checksum or signature is wrong"
+elif [ "$IS_ROOT" -eq 1 ] && [ "$CHECKSUM_OK" -ne 1 ]; then
+  pre_fail "$BINARY is not verified (no --sha256 and no SHA256SUMS that lists it), so it is not run as root, not even with -version. Give --sha256 HEX or put the release SHA256SUMS next to it (see --sums)"
 else
   vdir="$(mktemp -d)"
-  ver="$(cd "$vdir" && { [ -x "$BINARY" ] || chmod u+x "$BINARY" 2>/dev/null || true; } && timeout 15 "$BINARY" -version 2>&1 | head -n 1 || true)"
+  runner=(timeout 15)
+  if [ "$IS_ROOT" -eq 1 ]; then
+    # a copy that "nobody" can reach (the file may sit in a folder only root can enter)
+    chmod 755 "$vdir"; cp "$BINARY" "$vdir/dunree-version-check"; chmod 755 "$vdir/dunree-version-check"
+    runner=(run_unprivileged)   # has its own timeout
+    target="$vdir/dunree-version-check"
+  else
+    target="$BINARY"
+    [ -x "$BINARY" ] || chmod u+x "$BINARY" 2>/dev/null || true
+  fi
+  rc_=0
+  ver="$(cd "$vdir" && "${runner[@]}" "$target" -version 2>&1 | head -n 1; exit "${PIPESTATUS[0]}")" || rc_=$?
   rm -rf "$vdir"
-  case "$ver" in
-    Dunree*) ok "new program file runs on this machine: $ver" ;;
-    *) pre_fail "$BINARY -version did not answer as Dunree (answer: ${ver:-none}). Wrong file or wrong processor type?" ;;
-  esac
+  if [ "$IS_ROOT" -eq 1 ] && [ "$rc_" -eq 126 ] && [ -z "$ver" ]; then
+    warn "cannot run $(basename "$BINARY") without root's rights here (no setpriv or runuser, or no user nobody): the check that it runs (-version) was skipped"
+  else
+    case "$ver" in
+      Dunree*) ok "new program file runs on this machine: $ver" ;;
+      *) pre_fail "$BINARY -version did not answer as Dunree (answer: ${ver:-none}). Wrong file or wrong processor type?" ;;
+    esac
+  fi
 fi
 
 # --- disk

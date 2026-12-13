@@ -694,6 +694,36 @@ t_hash_mismatch_never_runs_the_file() {
   want_out "^FAIL  SHA-256 of"
 }
 
+t_root_never_runs_an_unverified_file() {
+  # as root a program file that no checksum vouches for is not even run with -version
+  printf '#!/bin/sh\n: >"%s/ran"\necho "Dunree - Version 1"\n' "$T" >"$T/stage/probe"; chmod 755 "$T/stage/probe"
+  SWAP_TEST_EUID=0 swap --role dev --dry-run --binary "$T/stage/probe"
+  want_rc 2
+  want_not "an unverified program file was run as root" test -e "$T/ran"
+  want_out "^FAIL  .*is not verified .*not run as root"
+}
+
+t_root_runs_a_checksummed_file_only_as_nobody() {
+  # a stand-in for setpriv/runuser: records that it was used and what it ran
+  printf '#!/bin/sh\necho "$*" >>"%s/dropped"\nexec "$@"\n' "$T" >"$T/bin/drop"; chmod 755 "$T/bin/drop"
+  printf '#!/bin/sh\n: >"%s/ran"\necho "Dunree - Version 1"\n' "$T" >"$T/stage/probe"; chmod 755 "$T/stage/probe"
+  SWAP_TEST_EUID=0 SWAP_DROP_CMD="$T/bin/drop" swap --role dev --dry-run --binary "$T/stage/probe" --sha256 "$(sha256sum "$T/stage/probe" | cut -d' ' -f1)"
+  want_rc 0
+  want_out "^OK    new program file runs on this machine: Dunree"
+  want "the version check was not run through the unprivileged runner" test -e "$T/dropped"
+  want "the version check ran the file in the stage folder instead of a copy" grep -q "dunree-version-check -version" "$T/dropped"
+  want_not "the version check ran the original file" grep -q "$T/stage/probe" "$T/dropped"
+}
+
+t_root_without_a_way_to_drop_privileges_skips_the_check() {
+  printf '#!/bin/sh\nexit 126\n' >"$T/bin/drop"; chmod 755 "$T/bin/drop"
+  printf '#!/bin/sh\n: >"%s/ran"\necho "Dunree - Version 1"\n' "$T" >"$T/stage/probe"; chmod 755 "$T/stage/probe"
+  SWAP_TEST_EUID=0 SWAP_DROP_CMD="$T/bin/drop" swap --role dev --dry-run --binary "$T/stage/probe" --sha256 "$(sha256sum "$T/stage/probe" | cut -d' ' -f1)"
+  want_rc 0
+  want_not "the file was run with root's rights" test -e "$T/ran"
+  want_out "^WARN  cannot run .* without root's rights here"
+}
+
 t_disk_full_during_the_data_backup() {
   # tar fails while writing data.tgz (as with a full disk) and leaves a part of the file behind
   printf '#!/bin/sh\nfor a in "$@"; do case "$a" in *data.tgz) case "$*" in *-czf*) echo part >"$a"; echo "tar: write error: No space left on device" >&2; exit 2 ;; esac ;; esac; done\nexec %s "$@"\n' "$(command -v tar)" >"$T/bin/tar"
