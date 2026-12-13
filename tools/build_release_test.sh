@@ -38,6 +38,10 @@ export HOME="$tmp/home"
 mkdir -p "$HOME"
 unset DUNREE_RELEASE_KEY ZORAXY_RELEASE_KEY DUNREE_RELEASE_PUB ZORAXY_RELEASE_PUB
 
+# The checks below are about the build steps, not about which Go is installed here: they run with the Go
+# version check relaxed (the check itself is tested in section 4 with a stand-in "go").
+export DUNREE_ALLOW_OLD_GO=1
+
 # 1. dry run: the full default matrix, nothing written
 out="$("$script" -t "$tag" -b 5 -o "$tmp/never" --dry-run 2>&1)" || bad "dry run failed: $out"
 [ ! -e "$tmp/never" ] && ok "dry run does not create the output folder" || bad "dry run created the output folder"
@@ -88,6 +92,26 @@ refuse "a build number that is not a number" -t "$tag" -b abc --dry-run
 refuse "an unknown option" -t "$tag" --publish --dry-run
 refuse "a missing private key" -t "$tag" -o "$tmp/nokey" --targets linux/amd64
 [ ! -e "$tmp/nokey" ] && ok "nothing is built without a key" || bad "output folder created without a key"
+
+# 4. the Go version: a Go older than the first patched release of its series is refused, a patched or newer one is not
+fakego="$tmp/fakego"
+printf '#!/bin/sh\nif [ "$1" = env ] && [ "$2" = GOVERSION ]; then echo "$FAKE_GOVERSION"; exit 0; fi\nexec %s "$@"\n' "${gocmd[0]}" >"$fakego"
+chmod 755 "$fakego"
+gocheck() { # gocheck GOVERSION -> status of a dry run with a Go that reports that version and no override
+  FAKE_GOVERSION="$1" GO="$fakego" DUNREE_ALLOW_OLD_GO= "$script" -t "$tag" --targets linux/amd64 --dry-run 2>&1
+}
+for v in go1.26.10 go1.26.11 go1.27.0 go1.27.4 go1.25.9 go1.24.0 go1.27rc1; do
+  if out="$(gocheck "$v")"; then bad "Go $v was accepted"; else
+    printf '%s\n' "$out" | grep -q "^$v is older than the first patched Go" && ok "Go $v is refused with a message" || bad "Go $v: refused without the expected message: $out"
+  fi
+done
+for v in go1.26.12 go1.26.13 go1.27.5 go1.27.9 go1.28.0 go1.30.2; do
+  if out="$(gocheck "$v")"; then ok "Go $v is accepted"; else bad "Go $v was refused: $out"; fi
+done
+out="$(gocheck go1.27.5)" && printf '%s\n' "$out" | grep -q "^building with go1.27.5 " && ok "the Go version in use is printed" || bad "no 'building with' line: $out"
+if out="$(FAKE_GOVERSION=go1.26.10 GO="$fakego" DUNREE_ALLOW_OLD_GO=1 "$script" -t "$tag" --targets linux/amd64 --dry-run 2>&1)"; then
+  printf '%s\n' "$out" | grep -q "^WARNING: go1.26.10 is older" && ok "DUNREE_ALLOW_OLD_GO=1 goes on, with a warning" || bad "no warning with the override: $out"
+else bad "the override did not allow an old Go: $out"; fi
 
 if [ "$real_build" = 1 ]; then
   # 4. a real build of two targets with a throwaway key
