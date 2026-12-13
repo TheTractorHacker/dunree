@@ -185,7 +185,7 @@ def help_ui(pg, ctx):
             js("HrpEditor.setMode('advanced')")
             pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=security]")
             pg.wait_for_timeout(700)
-            js("""() => { const c = document.querySelector('#httprpEditModal [data-hrp-card="ratelimit"]'); if (c) c.scrollIntoView({block: 'center'}); }""")
+            js("""() => { const c = document.querySelector('#httprpEditModal [data-hrp-card="ratelimit"]'); if (c) c.scrollIntoView({block: 'start'}); }""")
             pg.wait_for_timeout(600)
 
         def close_editor():
@@ -350,11 +350,11 @@ def help_ui(pg, ctx):
                     fail("help", f"{tag}: the token step is missing")
                 overflow(tag)
                 # an example uses this host and the copy button works
-                pg.fill("#haQ", "ratelimit")
+                pg.fill("#haQ", "ratelimit/analytics")
                 pg.wait_for_timeout(300)
                 vis = js("[...document.querySelectorAll('#helpApiPage .ha-op')].filter(d => !d.hidden).length")
                 if vis != 1:
-                    fail("help", f"{tag}: searching ratelimit must leave one call, {vis} shown")
+                    fail("help", f"{tag}: searching ratelimit/analytics must leave one call, {vis} shown")
                 js("document.querySelector('#helpApiPage .ha-op:not([hidden])').open = true")
                 ex = js("document.querySelector('#helpApiPage .ha-op:not([hidden]) pre').textContent")
                 if api["origin"] not in ex or "host=app.example.com" not in ex or "YOUR_TOKEN" not in ex:

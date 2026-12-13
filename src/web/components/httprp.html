@@ -586,6 +586,7 @@
                             <button type="button" class="zx-helpbtn" data-help="rate-limiting#dry-run" aria-label="What is a dry run?">?</button>
                             </div>
                             <div class="hrp-burstpanel" data-hrp-burst></div>
+                            <div class="hrp-burstpanel" data-hrp-exempt></div>
 </div>
 </section>
 <section class="zx-card hrp-card" data-hrp-card="hardenedheaders" rpcfg="security" data-hrp-nd="hardenedheaders" aria-labelledby="hrpc-hardenedheaders">
@@ -2624,6 +2625,13 @@
             });
             bbox._zxBurst = panel;
             editor.find(".RateLimitBurst, .RateLimit").off("input.burstpanel change.burstpanel").on("input.burstpanel change.burstpanel", function () { panel.setBurst(fieldBurst()); });
+        })();
+
+        // Never rate limit these visitors (script/ratelimitexempt.js): every change has its own button and saves at once
+        (function () {
+            let xbox = editor.find("[data-hrp-exempt]")[0];
+            if (!xbox || !window.ZxExempt || !subd.RootOrMatchingDomain) { return; }
+            ZxExempt.mountEditor(xbox, subd.RootOrMatchingDomain);
         })();
 
         // CAPTCHA Gating

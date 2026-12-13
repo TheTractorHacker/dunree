@@ -111,6 +111,11 @@
         d.login = (p && LOGIN[p.AuthMethod]) || "none";
         d.waf = r.WAFSource || (r.WAF ? "custom" : "");
         d.rateLimitPerSecond = r.RequireRateLimit ? (Number(r.RateLimit) || 0) : 0;
+        // Rate limit exemptions: only what is safe to share. Never the secret header value and never the visitors' addresses (a count only).
+        var ex = r.RateLimitExempt;
+        d.rateLimitExemptPaths = ex && ex.Paths ? ex.Paths.map(String) : [];
+        d.rateLimitExemptStreams = !!(ex && ex.SkipStreams);
+        d.rateLimitExemptVisitors = ex && ex.Entries ? ex.Entries.length : 0;
         d.captcha = !!r.RequireCaptcha;
         d.accessRule = r.AccessFilterUUID ? String(r.AccessFilterUUID) : "";
         d.extraPorts = (r.ListeningPorts || []).map(String);
@@ -137,6 +142,8 @@
             upstreams: d.upstreams.join("; "), inactive_upstreams: d.inactiveUpstreams.join("; "),
             tags: d.tags.join("; "), login: d.login, waf: d.waf,
             rate_limit_per_second: d.rateLimitPerSecond ? String(d.rateLimitPerSecond) : "",
+            rate_limit_exempt_paths: d.rateLimitExemptPaths.join("; "), rate_limit_exempt_streams: yn(d.rateLimitExemptStreams),
+            rate_limit_exempt_visitors: d.rateLimitExemptVisitors ? String(d.rateLimitExemptVisitors) : "",
             captcha: yn(d.captcha), access_rule: d.accessRule, extra_ports: d.extraPorts.join("; "),
             path_routes: d.pathRoutes.map(function (v) { return v.path + " -> " + v.target + (v.enabled ? "" : " (off)"); }).join("; ")
         };
@@ -172,7 +179,7 @@
             if (format === "json") {
                 text = JSON.stringify({ generator: "Dunree", exportedAt: now.toISOString(), scope: o.scope || "", includesAliases: withAliases, count: ds.length, rules: ds }, null, 2) + "\n";
             } else if (format === "csv") {
-                var keys = ["hostname", "status"].concat(withAliases ? ["aliases"] : [], ["upstreams", "inactive_upstreams", "tags", "login", "waf", "rate_limit_per_second", "captcha", "access_rule", "extra_ports", "path_routes"]);
+                var keys = ["hostname", "status"].concat(withAliases ? ["aliases"] : [], ["upstreams", "inactive_upstreams", "tags", "login", "waf", "rate_limit_per_second", "rate_limit_exempt_paths", "rate_limit_exempt_streams", "rate_limit_exempt_visitors", "captcha", "access_rule", "extra_ports", "path_routes"]);
                 text = csv([keys].concat(ds.map(function (d) { var f = flatDetails(d); return keys.map(function (k) { return f[k]; }); })));
             } else {
                 text = ds.map(function (d) {

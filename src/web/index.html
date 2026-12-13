@@ -600,55 +600,33 @@
                 
                 var progressBar = $("#confirmBox .bar");
                 var questionElement = $("#confirmBox .questionToConfirm");
+                var buttons = $("#confirmBox .ui.green.button, #confirmBox .ui.red.button");
                 
-                //Just to make sure there are no animation runnings
+                //Just to make sure there are no animation runnings, and no answer handler left over from a question
+                //that was closed in another way (a leftover Yes handler would run the OLD question's action)
                 progressBar.stop();
+                buttons.off("click");
 
                 // Update the question to confirm
                 questionElement.text(question_to_confirm);
 
+                //Close the box first, then report the answer, so a callback may ask the next question
+                function finish(answer) {
+                    progressBar.stop();
+                    buttons.off("click");
+                    $("#confirmBox").hide();
+                    callback(answer);
+                }
+
                 // Start the progress bar animation
                 progressBar.css("width", "100%");
                 progressBar.animate({ width: "0%", easing: "linear" }, delaytime * 1000, function() {
-                    // Animation complete, invoke the callback with undefined
-                    callback(undefined);
-
-                    //Unset the event listener
-                    $("#confirmBox .ui.green.button").off("click");
-
-                    // Hide the confirm box
-                    $("#confirmBox").hide();
+                    finish(undefined);
                 });
 
-                // Bind click event to "Yes" button
-                $("#confirmBox .ui.green.button").on("click", function() {
-                    // Stop the progress bar animation
-                    progressBar.stop();
-
-                    // Invoke the callback with true
-                    callback(true);
-
-                    // Hide the confirm box
-                    $("#confirmBox").hide();
-
-                    //Unset the event listener
-                    $("#confirmBox .ui.green.button").off("click");
-                });
-
-                // Bind click event to "No" button
-                $("#confirmBox .ui.red.button").on("click", function() {
-                    // Stop the progress bar animation
-                    progressBar.stop();
-
-                    // Invoke the callback with false
-                    callback(false);
-
-                    // Hide the confirm box
-                    $("#confirmBox").hide();
-
-                     //Unset the event listener
-                    $("#confirmBox .ui.red.button").off("click");
-                });
+                // Bind click events to "Yes" and "No"
+                $("#confirmBox .ui.green.button").on("click", function() { finish(true); });
+                $("#confirmBox .ui.red.button").on("click", function() { finish(false); });
 
                 // Show the confirm box
                 $("#confirmBox").show().transition('jiggle');
@@ -1008,6 +986,7 @@
         <script src="script/topbar.js"></script>
         <script src="script/zxhistory.js"></script> <!-- ux-history: window.ZxHistory helper -->
         <script src="script/helpkit.js"></script> <!-- built-in help: ? buttons and the guides (web/help/*.md) -->
+        <script src="script/ratelimitexempt.js"></script> <!-- Never rate limit these visitors: refused visitors list and exemption list -->
         <script src="script/burstpanel.js"></script> <!-- Burst traffic panel of the rate limit editor and Status > Tune -->
         <script src="script/zxpage.js"></script> <!-- ux-consistency: delegated page helpers (History shortcut) -->
         <script src="script/wafapi.js"></script>

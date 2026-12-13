@@ -46,6 +46,7 @@ ap.add_argument("--brand-only", action="store_true", help="run only the brand sc
 ap.add_argument("--topnav-auth-url", default="", help="with --topnav-only: URL of a second throw-away instance WITH authentication; adds the account menu / Log out checks (see topnav_run.sh)")
 ap.add_argument("--ech-fallback-only", action="store_true", help="run only the fallback-certificate diagnostics scenario (ech_fallback_smoke.py; real handshakes, needs a fresh instance)")
 ap.add_argument("--helpkit-only", action="store_true", help="run only the built-in help scenario (help_smoke.py: ? popovers, Help page, Help > API, Burst traffic panel; see help_run.sh)")
+ap.add_argument("--exempt-only", action="store_true", help="run only the Never rate limit these visitors scenario (exempt_smoke.py: refused visitors list, one click exemptions, exemption list, NetBird paths, secret header, preset; see exempt_run.sh; seeds and removes one rule, proxy port must be UI port + 1, UI port + 2 free)")
 ap.add_argument("--live-map-only", action="store_true", help="run only the Status page Traffic map Live mode scenario (live_map_smoke.py; proxy port must be UI port + 1, ports + 2 and + 3 free)")
 ap.add_argument("--live-sites-only", action="store_true", help="run only the Sites table Live column scenario (live_sites_smoke.py; proxy port must be UI port + 1, UI port + 2 free)")
 ap.add_argument("--newrule-cert-only", action="store_true", help="run only the New proxy rule certificate choice scenario (newrule_cert_smoke.py)")
@@ -3252,6 +3253,7 @@ exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "topn
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "brand_smoke.py")).read(), "brand_smoke.py", "exec"))  # defines brand_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ech_fallback_smoke.py")).read(), "ech_fallback_smoke.py", "exec"))  # defines ech_fallback_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "help_smoke.py")).read(), "help_smoke.py", "exec"))  # defines help_ui
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "exempt_smoke.py")).read(), "exempt_smoke.py", "exec"))  # defines exempt_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "live_map_smoke.py")).read(), "live_map_smoke.py", "exec"))  # defines live_map_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "live_sites_smoke.py")).read(), "live_sites_smoke.py", "exec"))  # defines live_sites_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "enterprise_smoke.py")).read(), "enterprise_smoke.py", "exec"))  # defines enterprise_ui
@@ -3396,6 +3398,10 @@ def main():
             return
         if args.helpkit_only:
             help_ui(pg, ctx)
+            b.close()
+            return
+        if args.exempt_only:
+            exempt_ui(pg, ctx)
             b.close()
             return
         if args.live_map_only:

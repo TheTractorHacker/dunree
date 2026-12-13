@@ -25,6 +25,7 @@
     // The guides, in the order of the Help page. Title and summary come from the markdown (first heading, first paragraph).
     var GUIDES = [
         { id: "rate-limiting", icon: "tachometer alternate", kw: "rate limit burst requests per second 429 too many requests token bucket dry run page load" },
+        { id: "netbird-and-streaming-apps", icon: "random", kw: "netbird vpn wireguard mesh streaming grpc websocket relay signal management phone mobile data exempt never rate limit roaming" },
         { id: "burst-traffic", icon: "chart bar outline", kw: "burst analytics chart peak p95 busiest visitor refused 429 suggestion tune" },
         { id: "cluster-and-floating-ip", icon: "server", kw: "cluster follower primary floating ip vip keepalived high availability failover backup" },
         { id: "install-as-an-app", icon: "download", kw: "install app pwa certificate trust phone home screen ca" },

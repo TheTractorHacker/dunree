@@ -73,6 +73,10 @@
         var root = el("section", "zx-burst");
         root.setAttribute("aria-label", t("Burst traffic"));
         container.appendChild(root);
+        // the visitors that were refused recently, with one click exemptions (script/ratelimitexempt.js). Its own box: the chart redraws, this does not.
+        var exBox = el("div", "zx-burst__refused");
+        container.appendChild(exBox);
+        if (window.ZxExempt) { window.ZxExempt.mountRefused(exBox, host); }
 
         function effBurst() {
             if (state.burst !== null) { return state.burst; }

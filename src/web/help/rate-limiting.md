@@ -65,6 +65,24 @@ If you see 429 on a site that is not under attack, the limit is too low for how 
 
 You can show your own page for a 429 on the Error pages page.
 
+## Never rate limit a visitor (exempt)
+<!-- topic: exempt -->
+
+Sometimes one visitor you trust, such as your own phone, is refused by the limit, and you do not want to switch the limit off for everybody. Then **exempt** that visitor: it skips the rate limit on this one site, and every other visitor is still limited. Only the rate limit is skipped. Logins, access rules, the web application firewall and blocks still apply.
+
+There are four ways, from the narrowest to the widest:
+
+- **A visitor** (one IP address). Under **Burst traffic**, the list **Visitors that were refused recently** has a button **Exempt this visitor** next to each address. Dunree asks you to confirm first, and never adds anyone by itself.
+- **For 24 hours**. The same list has **Exempt for 24 hours**. After a day the limit applies again by itself. This is the right choice for a phone on mobile data, because its address changes all the time.
+- **A network** (a range such as 203.0.113.0/24). **Exempt their network** asks twice, because everyone on that network, not only you, gets through. It lasts 24 hours. You can add a range for longer yourself, in the box **Never rate limit these visitors**.
+- **A path**. Requests to a path that starts with, for example, `/relay` skip the limit for everyone. This lowers the protection on that path, so keep paths as narrow as you can.
+
+You can have up to 256 visitors and 64 paths per site. The list is saved with the site, so a cluster copies it to the followers. The Burst traffic panel counts how many requests skipped the limit.
+
+Dunree decides who a visitor is in the same careful way as the limit does. Only the proxies you trust (for example Cloudflare) may tell Dunree the real address, so nobody can make themselves exempt by sending a made-up `X-Forwarded-For` header.
+
+See [NetBird and other streaming apps](netbird-and-streaming-apps.md) for apps that hold a connection open.
+
 ## Where do I set it?
 
 - Open a site on **HTTP Proxy**, then **Security**, then **Rate limit**. This is the way on a phone too, and the Burst traffic panel is right there.
