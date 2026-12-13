@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/TheTractorHacker/dunree/mod/auth"
 	"github.com/TheTractorHacker/dunree/mod/database"
@@ -22,6 +23,13 @@ import (
 
 	This module host a static web server
 */
+
+// Limits of the http servers of this package. Body and write timeouts are not set
+// on purpose: WebDAV uploads and downloads of big files take as long as they take.
+var (
+	readHeaderTimeout = 10 * time.Second
+	idleTimeout       = 2 * time.Minute
+)
 
 //go:embed templates/*
 var templates embed.FS
@@ -205,8 +213,10 @@ func (ws *WebServer) Start() error {
 		listenAddr = "127.0.0.1:" + ws.option.Port
 	}
 	ws.server = &http.Server{
-		Addr:    listenAddr,
-		Handler: ws.mux,
+		Addr:              listenAddr,
+		Handler:           ws.mux,
+		ReadHeaderTimeout: readHeaderTimeout, //a client that never finishes its request headers is cut off (Slowloris)
+		IdleTimeout:       idleTimeout,
 	}
 
 	go func() {

@@ -72,6 +72,13 @@ type SSHClient struct {
 	stderr  io.Reader
 }
 
+// Limits of the terminal web server. The terminal itself is a hijacked websocket,
+// which these do not touch.
+var (
+	readHeaderTimeout = 10 * time.Second
+	idleTimeout       = 2 * time.Minute
+)
+
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  1024,
 	WriteBufferSize: 1024,
@@ -126,7 +133,9 @@ func (s *Server) Start() error {
 	debugLog("Start: listener bound successfully on %s", addr)
 
 	s.server = &http.Server{
-		Handler: mux,
+		Handler:           mux,
+		ReadHeaderTimeout: readHeaderTimeout, //a client that never finishes its request headers is cut off (Slowloris)
+		IdleTimeout:       idleTimeout,
 	}
 
 	s.running = true

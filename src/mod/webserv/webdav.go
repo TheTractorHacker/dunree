@@ -127,8 +127,10 @@ func (wd *WebDAVServer) Start(port string) error {
 	mux.Handle("/", wd.basicAuthMiddleware(wd.handler))
 
 	wd.server = &http.Server{
-		Addr:    "127.0.0.1:" + port,
-		Handler: mux,
+		Addr:              "127.0.0.1:" + port,
+		Handler:           mux,
+		ReadHeaderTimeout: readHeaderTimeout,
+		IdleTimeout:       idleTimeout,
 	}
 
 	go func() {
