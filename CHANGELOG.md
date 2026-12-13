@@ -7,6 +7,13 @@ This file has two parts. The first part is the Dunree version line, which starts
 # Dunree v1.0.0-beta.8 (unreleased)
 
 - The admin page now signs you out by itself when your session ends. It shows a short notice, takes you to the sign-in page with a plain explanation, and brings you back to the page you were on after you sign in. If you have unsaved changes it stays put and offers a Sign-in button instead.
+- **Error pages no longer use other websites**: the pages your visitors see when a site is down (521) or a host is not found no longer load scripts, styles or fonts from CDNs (jQuery, Fomantic UI, Google Fonts). They look the same, load faster, and a CDN no longer learns the address of your visitors. The File Manager and Port scan tools and the log viewer also use the files that come with Dunree, and the File Manager's zip library is updated from 3.6.0 to 3.10.1 (fixes CVE-2021-23413). A test fails if a page ever names a public CDN again.
+- **Container runs as a normal user**: the image now runs Dunree as the user `dunree` (uid 10001) instead of root, and ports 80 and 443 still work. The first start takes over the files of an older root container once. Set `RUN_AS=root` for the old behaviour (for example with a directly mounted Docker socket); ZeroTier keeps root. Base images and the ZeroTier source are pinned and checked, and the older `docker/docker-compose.yml` now publishes the admin page on 127.0.0.1 only (change it back to `8000:8000` to reach it from the network). Not built or run on the machine that made this change: test the image before you rely on it.
+- **Security scan in CI**: a new workflow runs govulncheck on every push to `dev` and `prod` and every week, and fails when Dunree really calls a vulnerable function. gosec runs as a log only. The other workflows take the Go version from `src/go.mod`.
+- **Release script checks the Go version**: `tools/build_release.sh` prints the Go it builds with and refuses a Go older than 1.26.12 or 1.27.5 (their standard library has known vulnerabilities).
+- **Safer update from Zoraxy**: `swap-to-dunree.sh` run as root no longer runs a new program file that has neither `--sha256` nor a matching `SHA256SUMS`; a checked file is tried as the user `nobody`.
+- **GeoIP update tool checks what it downloads**: `tools/update_geodb.sh` checks the file shape and size, prints the SHA-256, can pin a hash, and keeps the old files if anything is wrong.
+- **Help examples use documentation addresses** (10.0.0.x) instead of the lab addresses. The audit notes are in `docs/security/audit-2026-12.md`.
 
 # Dunree v1.0.0-beta.7 (2026-12-06)
 
