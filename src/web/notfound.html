@@ -3,11 +3,13 @@
         <!-- Dunree Not Found Template -->
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0 user-scalable=no">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.5.0/semantic.min.css">
-        <script type="text/javascript" src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
-        <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.5.0/semantic.min.js"></script>
         <title>Not Found</title>
         <style>
+            /* Self-contained: no script, font or style is loaded from another site */
+            body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif; font-size: 14px; color: rgba(0,0,0,.87); }
+            h1, h3 { margin: 0 0 1rem; line-height: 1.28em; }
+            .divider { margin: 1rem 0; border-top: 1px solid rgba(34,36,38,.15); }
+            .qicon { display: inline-block; width: .8em; height: .8em; line-height: .8em; border-radius: 50%; background: #2185d0; color: #fff; font-size: .8em; font-weight: 700; }
             #msg{
                 position: absolute;
                 top: calc(50% - 150px);
@@ -34,13 +36,13 @@
     </head>
     <body>
         <div id="msg">
-            <h1 style="font-size: 6em; margin-bottom: 0px;"><i class="blue small question circle icon"></i></h1>
+            <h1 style="font-size: 6em; margin-bottom: 0px;"><span class="qicon" aria-hidden="true">?</span></h1>
             <div>
                 <h3 style="margin-top: 1em;">404 - Not Found</h3>
-                <div class="ui divider"></div>
+                <div class="divider"></div>
                 <p>The requested URL was not found on this server<br>
                     </p>
-                <div class="ui divider"></div>
+                <div class="divider"></div>
                 <div style="text-align: left;">
                     <small>Request time: <span id="reqtime"></span></small><br>
                     <small id="reqURLDisplay">Request URI: <span id="requrl"></span></small>
@@ -48,8 +50,8 @@
             </div>
         </div>
         <script>
-            $("#reqtime").text(new Date().toLocaleString(undefined, {year: 'numeric', month: '2-digit', day: '2-digit', weekday:"long", hour: '2-digit', hour12: false, minute:'2-digit', second:'2-digit'}));
-            $("#requrl").text(window.location.href);
+            document.getElementById("reqtime").textContent = new Date().toLocaleString(undefined, {year: 'numeric', month: '2-digit', day: '2-digit', weekday:"long", hour: '2-digit', hour12: false, minute:'2-digit', second:'2-digit'});
+            document.getElementById("requrl").textContent = window.location.href;
         </script>
     </body>
 </html>

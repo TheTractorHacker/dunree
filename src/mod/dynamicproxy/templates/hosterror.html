@@ -6,16 +6,29 @@
         <meta charset="UTF-8">
         <meta name="theme-color" content="#4b75ff">
         <link rel="icon" type="image/png" href="img/small_icon.png"/>
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.2/semantic.min.css">
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
-        <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/fomantic-ui/2.9.2/semantic.min.js"></script>
         <title>404 - Host Not Found</title>
         <style>
+            /* Self-contained: this page is shown to public visitors, so it loads no script, font or style from another site */
+            *, *::before, *::after { box-sizing: border-box; }
+            body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans TC", "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.4285em; color: rgba(0,0,0,.87); background: #fff; }
+            h1, h2, h3, h4, h5 { line-height: 1.28em; margin: calc(2rem - .14em) 0 1rem; font-weight: 700; }
+            h1 { font-size: 2rem; } h2 { font-size: 1.714rem; } h5 { font-size: 1.071rem; }
+            h1:first-child, h2:first-child, h5:first-child { margin-top: 0; }
+            p { margin: 0 0 1em; line-height: 1.4285em; }
+            .ui.container { width: auto; max-width: 1127px; margin-left: auto !important; margin-right: auto !important; padding: 0 1rem; }
+            .ui.text.container { max-width: 700px !important; }
+            .ui.grid { display: flex; flex-flow: row wrap; align-items: stretch; margin: -1rem; }
+            .ui.grid > .column { padding: 1rem; width: 6.25%; }
+            .ui.grid > .two.wide.column { width: 12.5%; }
+            .ui.grid > .four.wide.column { width: 25%; }
+            .ui.grid > .eight.wide.column { width: 50%; }
+            .ui.divider { margin: 1rem 0; border-top: 1px solid rgba(34,36,38,.15); border-bottom: 1px solid rgba(255,255,255,.1); height: 0; }
+            .ui.bulleted.list { margin: 1em 0; padding: 0; list-style: none; }
+            .ui.bulleted.list .item { position: relative; padding: .21428571em 0 .21428571em 1.25rem; line-height: 1em; }
+            .ui.bulleted.list .item::before { content: "\2022"; position: absolute; left: 0; top: .2em; opacity: .8; }
+            small { word-break: break-all; }
+            .swap { font-size: 2.6rem; line-height: 1; color: rgb(167, 167, 167); }
             h1, h2, h3, h4, h5, p, a, span, .ui.list .item{
-                font-family: 'Noto Sans TC', sans-serif;
                 font-weight: 300;
                 color: rgb(88, 88, 88)
             }
@@ -27,6 +40,11 @@
 
             .diagramHeader{
                 margin-top: 0.2em;
+            }
+
+            @media (max-width: 767px) {
+                .ui.stackable.grid { display: block; margin: 0; }
+                .ui.stackable.grid > .column { width: 100% !important; padding: 1rem 0; }
             }
 
             @media (max-width:512px) { 
@@ -77,7 +95,7 @@
                         <p style="font-weight: 500; color: #9bca3e;">Working</p>
                     </div>  
                     <div class="two wide column widescreenOnly" style="margin-top: 8em; text-align: center;">
-                        <i class="ui big grey exchange alternate icon" style="color:rgb(167, 167, 167) !important;"></i>
+                        <span class="swap" aria-hidden="true">&#8644;</span>
                     </div>
                     <div class="four wide column widescreenOnly" align="center">
                         <svg version="1.1" id="cloud_svg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
@@ -98,7 +116,7 @@
                         <p style="font-weight: 500; color: #9bca3e;">Working</p>
                     </div>  
                     <div class="two wide column widescreenOnly" style="margin-top: 8em; text-align: center;">
-                        <i class="ui big grey exchange alternate icon" style="color:rgb(167, 167, 167) !important;"></i>
+                        <span class="swap" aria-hidden="true">&#8644;</span>
                     </div>
                     <div class="four wide column" align="center">
                         <svg version="1.1" id="host_svg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
@@ -147,8 +165,8 @@
         <br><br>
 
         <script>
-            $("#timestamp").text(new Date());
-            $("#host").text(location.href);
+            document.getElementById("timestamp").textContent = new Date();
+            document.getElementById("host").textContent = location.href;
         </script>
     </body>
 </html>
