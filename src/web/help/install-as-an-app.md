@@ -2,7 +2,7 @@
 
 Dunree can be installed like an app on a phone, a tablet or a computer (it opens in its own window, starts fast and says "Can't reach Dunree" when the network is off). A browser only offers this for a page whose certificate it **trusts**. Dunree makes its own certificate, so you tell each device **once** that it can trust it. This page shows how.
 
-You need the Dunree page to run on HTTPS with `-webui_tls auto` (the default of the install scripts). Everything here uses internal addresses only (for example `https://10.1.0.25:8000`). No public name, no Let's Encrypt, no DNS.
+You need the Dunree page to run on HTTPS with `-webui_tls auto` (the default of the install scripts). Everything here uses internal addresses only (for example `https://10.0.0.11:8000`). No public name, no Let's Encrypt, no DNS.
 
 ## The short version
 <!-- topic: short -->
@@ -78,7 +78,7 @@ Firefox on a computer cannot install web apps at all, whatever the certificate. 
 
 ## Two servers and the floating IP
 
-If you run two Dunree servers behind a floating IP (for example `10.1.0.25`, `10.1.0.31` and `10.1.0.9`), the card says what applies:
+If you run two Dunree servers behind a floating IP (for example `10.0.0.11`, `10.0.0.12` and `10.0.0.10`), the card says what applies:
 
 - **The two servers are linked (Cluster / HA) and share the CA** (the default). The main server copies the Dunree local CA to the backup server together with the other settings. Both servers then sign their certificate with the same CA, so **one trust on a device covers both servers and the floating IP**. The fingerprint is the same on both pages. After the first sync the backup server restarts (as it does for any synced change) and makes a new server certificate from the shared CA. The certificate lists the floating IP.
 - **Each server keeps its own CA.** Turn off **Share the admin page's trust certificate** in **Cluster / HA > Settings**, or when the servers are not linked. A device then has to trust each server's CA. Open the other server's own page and do the steps there as well, because the floating IP shows whichever server holds it at that moment.

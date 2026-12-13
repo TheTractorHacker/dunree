@@ -74,7 +74,7 @@
    "id": "bind",
    "title": "Listens on the loopback address only",
    "status": "pass",
-   "detail": "Not reachable on 10.1.0.25.",
+   "detail": "Not reachable on 10.0.0.11.",
    "ms": 0
   },
   {
