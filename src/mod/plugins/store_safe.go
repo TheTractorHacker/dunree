@@ -122,7 +122,7 @@ func (m *Manager) stageDownload(entry *DownloadablePlugin, pluginID string, binN
 		m.Log("plugin "+pluginID+": the download does not match its index: "+problem+". It is installed anyway (signature checking: warn)", nil)
 	}
 	if mode != VerifyOff && entry.Signature != SigSigned && entry.Signature != SigUnsigned {
-		m.Log("plugin "+pluginID+": installing from an index whose signature could not be confirmed ("+entry.Signature+") (signature checking: warn)", nil)
+		m.Log("plugin "+pluginID+": installing from an index whose signature could not be confirmed ("+entry.Signature+") (signature checking: "+mode+")", nil)
 	}
 
 	// The first run of a downloaded binary: as the plugin user when one is configured

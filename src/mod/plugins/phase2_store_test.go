@@ -283,10 +283,10 @@ func goodV2(t testing.TB, name string) idxPlugin {
 /* 2.4 Signed index */
 
 func TestStoreDefaultsChangeNothing(t *testing.T) {
-	m := newFaultManager(t)
+	m := newDefaultsManager(t)
 	s := m.Settings()
-	if s.VerifyMode != VerifyWarn || s.AutoRollback || s.IsolatePluginUI || s.IndexPublicKey != "" {
-		t.Fatalf("defaults: signature checking warn, no key, no automatic rollback, plugin pages not isolated; got %+v", s)
+	if s.VerifyMode != VerifyEnforce || s.AllowUnsignedSources || s.VerifyModeChosen || s.AutoRollback || s.IsolatePluginUI || s.IndexPublicKey != "" {
+		t.Fatalf("defaults: signature checking enforce, unsigned sources not allowed, no key, no automatic rollback, plugin pages not isolated; got %+v", s)
 	}
 	if st := m.uiIsolationState(); st.Enabled || st.Listening {
 		t.Fatalf("no listener for isolated plugin pages by default: %+v", st)
@@ -490,7 +490,7 @@ func TestSignedIndexBadSignaturePerMode(t *testing.T) {
 				}
 				err := installByID(m, p1.id())
 				if mode == VerifyEnforce {
-					if err == nil || !strings.Contains(err.Error(), "enforce") {
+					if err == nil || err.Error() != m.installBlockedReason(m.installCandidate(p1.id(), "")) || err.Error() == "" {
 						t.Fatalf("enforce must refuse to install from this index, got %v", err)
 					}
 					if _, statErr := os.Stat(filepath.Join(m.Options.PluginDir, "badsig")); !os.IsNotExist(statErr) {
@@ -561,7 +561,7 @@ func TestSignedIndexReplayPerMode(t *testing.T) {
 				t.Fatalf("after a restart: %+v", st)
 			}
 			if mode == VerifyEnforce {
-				if err := installByID(m2, old.id()); err == nil || !strings.Contains(err.Error(), "old one") {
+				if err := installByID(m2, old.id()); err == nil || !strings.Contains(err.Error(), "old copy") {
 					t.Fatalf("enforce must refuse to install from a replayed index, got %v", err)
 				}
 			}

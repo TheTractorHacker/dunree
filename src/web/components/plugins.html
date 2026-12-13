@@ -343,16 +343,23 @@
           <p class="zx-help" id="pluginContractInfo" style="margin: 0;"></p>
 
           <p class="pm-safety__group">Signed plugin index</p>
-          <p class="zx-help" style="margin: 0 0 var(--zx-space-3);">A signed index lists the exact download, checksum and size of every plugin and is signed with a plugin key. The index that ships with Dunree is not signed, so its plugins show as "Unsigned". Whatever you choose, a plugin is only updated from the index it was installed from.</p>
+          <p class="zx-help" style="margin: 0 0 var(--zx-space-3);">Add-ons are programs that run on this server. A signed source proves that an add-on is the one its publisher released and was not changed on the way. The Dunree add-on store is signed. By default Dunree only installs and updates add-ons from signed sources. Add-ons you already have keep running as they are. Whatever you choose, an add-on is only updated from the source it was installed from.</p>
+          <div class="zx-callout" id="pluginVerifyNotice" style="display:none; margin: 0 0 var(--zx-space-3);">
+            <p style="margin: 0 0 var(--zx-space-2);"><strong>New installs and updates are now checked.</strong> Dunree now only installs and updates add-ons from sources that are signed. Add-ons you already have are not affected and keep running. If you need to install from a source that is not signed, you can allow it below.</p>
+            <button type="button" class="ui basic button" id="pluginVerifyNoticeOk">Got it</button>
+          </div>
           <div class="zx-field">
             <div class="zx-field__label-row"><label class="zx-field__label" for="pluginVerifyMode">Signature checking</label></div>
             <select class="zx-select" id="pluginVerifyMode">
+              <option value="enforce">On (recommended): only install what a signed source describes</option>
+              <option value="warn">Warn only: report problems, install anyway</option>
               <option value="off">Off: check nothing</option>
-              <option value="warn">Warn (default): report problems, install anyway</option>
-              <option value="enforce">Enforce: only install what a signed index describes</option>
             </select>
             <p class="zx-help" id="pluginVerifyModeHelp"></p>
           </div>
+          <label class="pm-check"><input type="checkbox" id="pluginAllowUnsigned"> <span><strong>Allow add-ons from sources that are not signed</strong><br>
+            Off (recommended): add-ons from a source that is not signed cannot be installed or updated, because Dunree cannot tell whether they are genuine.
+            Warning: when this is on, a source that is not signed can give you a program that nobody has checked, and that program runs on this proxy. Only turn it on for a source you fully trust.</span></label>
           <div class="zx-field zx-field--wide">
             <div class="zx-field__label-row"><label class="zx-field__label" for="pluginIndexKey">Public key of the plugin index</label></div>
             <textarea class="zx-textarea" id="pluginIndexKey" rows="3" spellcheck="false" autocomplete="off" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
@@ -1938,11 +1945,13 @@ function uninstallPlugin(pluginId, pluginName, btn=undefined) {
   }
   //Signed index, automatic rollback and isolated plugin pages
   function renderPluginStoreSafety(data){
-    $("#pluginVerifyMode").val(data.VerifyMode || "warn");
+    $("#pluginVerifyMode").val(data.VerifyMode || "enforce");
+    $("#pluginAllowUnsigned").prop("checked", !!data.AllowUnsigned);
+    $("#pluginVerifyNotice").toggle(!!data.VerifyNotice);
     $("#pluginVerifyModeHelp").text({
-      off: t("Now: nothing is checked. Indexes and downloads are taken as they come."),
-      warn: t("Now: a signature or checksum that does not match is logged, written to the security audit log and shown here. The plugin is installed anyway."),
-      enforce: t("Now: a plugin is only installed or updated when its index is validly signed and the download matches it. Plugins of an unsigned index cannot be installed or updated. A plugin whose program file was changed after the install is not started, and at a start or reload of Dunree the changed file is not run or loaded.")
+      off: t("Now: nothing is checked. Sources and downloads are taken as they come."),
+      warn: t("Now: a signature or checksum that does not match is logged, written to the security audit log and shown here. The add-on is installed anyway."),
+      enforce: t("Now: an add-on is only installed or updated when its source is signed and the download matches it. Add-ons you already have keep running. If you set this yourself, an add-on whose program file was changed after the install is not started either.")
     }[data.VerifyMode] || "");
     const keyBox = $("#pluginIndexKey");
     if (!keyBox.is(":focus")){ keyBox.val(data.IndexPublicKey || ""); }
@@ -2008,7 +2017,14 @@ function uninstallPlugin(pluginId, pluginName, btn=undefined) {
       this.checked ? t("Plugins built for a newer plugin contract are no longer started") : t("Plugins built for a newer plugin contract are started with a warning"));
   });
   $("#pluginVerifyMode").on("change", function(){
-    savePluginSafetySetting({verify_mode: this.value}, tf("Signature checking is now: {0}", this.value));
+    savePluginSafetySetting({verify_mode: this.value}, tf("Signature checking is now: {0}", {enforce: t("on"), warn: t("warn only"), off: t("off")}[this.value] || this.value));
+  });
+  $("#pluginAllowUnsigned").on("change", function(){
+    savePluginSafetySetting({allow_unsigned_sources: this.checked ? "true" : "false"},
+      this.checked ? t("Add-ons from sources that are not signed can now be installed") : t("Add-ons from sources that are not signed can no longer be installed"));
+  });
+  $("#pluginVerifyNoticeOk").on("click", function(){
+    savePluginSafetySetting({dismiss_verify_notice: "true"}, t("Notice dismissed"));
   });
   $("#pluginIndexKeySave").on("click", function(){
     savePluginSafetySetting({index_public_key: $("#pluginIndexKey").val().trim()}, t("Public key of the plugin index saved"));

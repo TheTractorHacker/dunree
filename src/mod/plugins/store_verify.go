@@ -492,7 +492,7 @@ func compactPlugins(list []*DownloadablePlugin) []*DownloadablePlugin {
 // serial number. It returns the state, one sentence about it and, for a valid
 // signature, the fingerprint of the key it was verified with.
 func (m *Manager) checkIndexSignature(indexURL string, raw []byte, serial int64) (string, string, string) {
-	pk, _, err := m.indexPublicKey()
+	pk, err := m.sourceKeyFor(indexURL)
 	if err != nil {
 		return SigNoKey, "The configured plugin index public key cannot be used: " + err.Error() + ".", ""
 	}
@@ -590,38 +590,67 @@ func validSHA256(s string) bool {
 	return err == nil
 }
 
+// sourceKeyFor is the public key an index is checked with. The Dunree add-on
+// store always uses the key that is built into Dunree; every other index uses
+// the key the administrator configured (nil = none).
+func (m *Manager) sourceKeyFor(indexURL string) (ed25519.PublicKey, error) {
+	if DunreeAddonStoreIndexURL != "" && indexURL == DunreeAddonStoreIndexURL && strings.TrimSpace(DunreeAddonStorePublicKey) != "" {
+		if pk, err := parseIndexPublicKey(DunreeAddonStorePublicKey); err == nil {
+			return pk, nil
+		}
+	}
+	pk, _, err := m.indexPublicKey()
+	return pk, err
+}
+
+func (m *Manager) sourceKeyFingerprint(indexURL string) string {
+	pk, err := m.sourceKeyFor(indexURL)
+	if err != nil || pk == nil {
+		return ""
+	}
+	return publicKeyFingerprint(pk)
+}
+
+// unsignedHint is the sentence that tells the administrator what can be done
+const unsignedHint = " If you trust this source, you can allow it under Plugin safety settings (\"Allow add-ons from sources that are not signed\"). Be aware that this can run a program on this server that nobody has verified."
+
 // installBlockedReason says why a plugin of the store may not be installed or
-// updated under the current verification mode. Empty: it may.
+// updated under the current verification mode. Empty: it may. The text is shown
+// to the administrator as it is.
 func (m *Manager) installBlockedReason(p *DownloadablePlugin) string {
-	if m.Settings().VerifyMode != VerifyEnforce {
+	s := m.Settings()
+	if s.VerifyMode != VerifyEnforce {
 		return ""
 	}
 	switch p.Signature {
 	case SigSigned:
 		// Signed counts for the key it was verified with. After a change of the key
 		// an entry that is still in the list from before is not signed any more.
-		if now := m.indexKeyFingerprint(); now == "" || p.verifiedKey != now {
-			return "signature checking is set to enforce and this plugin was listed by an index that was checked with another plugin index public key than the one configured now"
+		if now := m.sourceKeyFingerprint(p.Source); now == "" || p.verifiedKey != now {
+			return "This add-on was listed by a source that was checked with a different signing key than the one set now, so it is not trusted any more. Refresh the store, or check the public key under Plugin safety settings."
 		}
 	case SigDowngraded:
-		return "signature checking is set to enforce and the index of this plugin, which was signed before, is now served without a signature"
-	case SigUnsigned, SigUnchecked, "":
-		return "signature checking is set to enforce and this plugin comes from an index that is not signed"
+		return "This source used to be signed and is now served without a signature. That can mean someone has tampered with it, so nothing from it can be installed."
 	case SigNoKey:
-		return "signature checking is set to enforce and no usable plugin index public key is configured"
+		return "This source is signed, but no public key is set to check it with, so Dunree cannot tell that it is genuine. Add the public key of the source under Plugin safety settings."
+	case SigUnsigned, SigUnchecked, "":
+		if s.AllowUnsignedSources {
+			return "" //the administrator accepted unsigned sources: there is nothing to check
+		}
+		return "This add-on comes from a source that is not signed, so Dunree cannot tell that it is genuine." + unsignedHint
 	case SigMissing:
-		return "signature checking is set to enforce and the signature of the index could not be fetched"
+		return "The signature file of this source could not be fetched, so Dunree cannot tell that the add-on is genuine. Try again later."
 	case SigReplayed:
-		return "signature checking is set to enforce and the index is an old one that is being served again"
+		return "This source is serving an old copy of its list again, so nothing from it can be installed. Try again later or tell the publisher."
 	default:
-		return "signature checking is set to enforce and the signature of the index is not valid"
+		return "The signature of this source does not match the signing key, so the add-on may have been changed by someone else. Nothing from it can be installed."
 	}
 	d, ok := p.Downloads[platformKey()]
 	if !ok {
 		return "" //no download for this platform at all: the install says so
 	}
 	if !validSHA256(d.SHA256) || d.Size <= 0 {
-		return "signature checking is set to enforce and the index has no checksum and size for this download"
+		return "The source does not give a checksum and size for this download, so Dunree cannot check that it is genuine."
 	}
 	return ""
 }
@@ -907,7 +936,7 @@ func (e *errBinaryChanged) Error() string { return e.msg }
 // match; the caller loads it as before and calls noteChangedBinaryLoaded. off, or
 // no record, or the installed file: "", nil.
 func (m *Manager) checkBinaryBeforeLoad(folder string, pluginPath string) (recordID string, err error) {
-	mode := m.Settings().VerifyMode
+	mode := m.startVerifyMode()
 	if mode == VerifyOff {
 		return "", nil
 	}
@@ -1054,7 +1083,7 @@ func (m *Manager) installInfoOf(p *Plugin) PluginInstallInfo {
 // (only for plugins with an install record, and not with verification off). warn:
 // a changed binary is logged and shown. enforce: it is not started.
 func (m *Manager) checkBinaryForStart(p *Plugin, entryPoint string) error {
-	mode := m.Settings().VerifyMode
+	mode := m.startVerifyMode()
 	rec := m.installRecord(p.Spec.ID)
 	if mode == VerifyOff || rec == nil || rec.Current.SHA256 == "" {
 		p.mu.Lock()

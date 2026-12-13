@@ -178,6 +178,20 @@ func (b *memBackend) Delete(table string, key string) error {
 // newFaultManager returns a manager wired like the real one, with an empty plugin directory
 func newFaultManager(t testing.TB) *Manager {
 	t.Helper()
+	m := newDefaultsManager(t)
+	// These tests are about install, update and start mechanics with plain local
+	// test indexes. They pick signature checking "warn" explicitly, which is what
+	// they were written against; the default (enforce) has tests of its own
+	// (store_enforce_default_test.go).
+	// (stored, not preloaded: a second manager over the same database reads it)
+	m.Options.Database.NewTable(settingsDBTable)
+	m.Options.Database.Write(settingsDBTable, settingsDBKey, ManagerSettings{VerifyMode: VerifyWarn, VerifyModeChosen: true})
+	return m
+}
+
+// newDefaultsManager is a manager with the real defaults of the settings
+func newDefaultsManager(t testing.TB) *Manager {
+	t.Helper()
 	lg, err := logger.NewFmtLogger()
 	if err != nil {
 		t.Fatal(err)

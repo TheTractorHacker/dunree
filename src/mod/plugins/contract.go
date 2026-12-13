@@ -135,6 +135,10 @@ func (m *Manager) checkContractForStart(p *Plugin) error {
 
 /* Plugin manager settings */
 
+// VerifyNoticeEnforce is the pending one-time notice that signature checking was
+// moved from the old default (warn) to enforce
+const VerifyNoticeEnforce = "moved_to_enforce"
+
 // ManagerSettings are the settings of the plugin manager that are not per plugin.
 // The zero value is the behaviour from before these settings existed.
 type ManagerSettings struct {
@@ -142,7 +146,16 @@ type ManagerSettings struct {
 	RequirePermissionApproval bool   //default false: every endpoint a plugin asks for in its manifest is granted, new ones are only reported. true: only endpoints the administrator approved are granted
 
 	//Signed plugin index and safe update (store_verify.go, store_safe.go)
-	VerifyMode     string //off | warn (default) | enforce
+	VerifyMode string //off | warn | enforce (default)
+	// VerifyModeChosen is true once the administrator picked VerifyMode. A stored
+	// "warn" without it is the old default and is moved to enforce (see Settings).
+	VerifyModeChosen bool
+	// AllowUnsignedSources lets enforce install add-ons from sources that are not
+	// signed ("Allow add-ons from sources that are not signed"). Off by default.
+	AllowUnsignedSources bool
+	// VerifyNotice is set once when the mode was moved to enforce by the migration
+	// and cleared when the administrator has read the notice.
+	VerifyNotice   string
 	IndexPublicKey string //ed25519 public key of the plugin index: PEM, or the 32 bytes in base64 or hex. Empty = none. The start flag -plugin_index_pubkey wins over it
 	AutoRollback   bool   //default false: a new version that fails its health check after an update is left in place and reported. true: the previous version is put back and started
 	MaxDownloadMB  int    //size cap of one plugin download, 0 = 256
@@ -157,8 +170,8 @@ func (s ManagerSettings) normalized() ManagerSettings {
 	if s.ContractMode != ContractModeRefuse {
 		s.ContractMode = ContractModeWarn
 	}
-	if s.VerifyMode != VerifyOff && s.VerifyMode != VerifyEnforce {
-		s.VerifyMode = VerifyWarn
+	if s.VerifyMode != VerifyOff && s.VerifyMode != VerifyWarn {
+		s.VerifyMode = VerifyEnforce
 	}
 	if s.MaxDownloadMB < 0 {
 		s.MaxDownloadMB = 0
@@ -177,6 +190,20 @@ func (m *Manager) hasDB() bool {
 	return m.Options != nil && m.Options.Database != nil && m.Options.Database.Backend != nil
 }
 
+// startVerifyMode is the signature checking mode for plugins that are already
+// installed (the check of the program file before it is loaded or started).
+// Enforce that nobody chose (the default, or the migration of the old default)
+// only applies to new installs and updates: an installed plugin keeps running,
+// a changed program file is reported as in warn. Only an explicit choice of
+// enforce stops a changed program file from running.
+func (m *Manager) startVerifyMode() string {
+	s := m.Settings()
+	if s.VerifyMode == VerifyEnforce && !s.VerifyModeChosen {
+		return VerifyWarn
+	}
+	return s.VerifyMode
+}
+
 // Settings returns the plugin manager settings with defaults filled in
 func (m *Manager) Settings() ManagerSettings {
 	m.settings.mu.RLock()
@@ -191,11 +218,30 @@ func (m *Manager) Settings() ManagerSettings {
 	defer m.settings.mu.Unlock()
 	if !m.settings.loaded {
 		var rec ManagerSettings
-		if m.hasDB() && m.Options.Database.KeyExists(settingsDBTable, settingsDBKey) {
+		hadRecord := m.hasDB() && m.Options.Database.KeyExists(settingsDBTable, settingsDBKey)
+		if hadRecord {
 			m.Options.Database.Read(settingsDBTable, settingsDBKey, &rec)
+		}
+		migrate := false
+		if hadRecord && !rec.VerifyModeChosen && (rec.VerifyMode == VerifyWarn || rec.VerifyMode == "") {
+			// The old default (warn) that nobody picked: new installs and updates
+			// are now checked. An explicit choice (also "off" and "warn") stays.
+			rec.VerifyMode = VerifyEnforce
+			migrate = true
+		} else if !hadRecord && m.Options != nil && m.Options.ExistingInstall {
+			migrate = true
+		}
+		if migrate {
+			rec.VerifyNotice = VerifyNoticeEnforce
 		}
 		m.settings.val = rec.normalized()
 		m.settings.loaded = true
+		if migrate && m.hasDB() {
+			m.Options.Database.NewTable(settingsDBTable)
+			if err := m.Options.Database.Write(settingsDBTable, settingsDBKey, m.settings.val); err != nil {
+				m.settings.val.VerifyNotice = rec.VerifyNotice
+			}
+		}
 	}
 	return m.settings.val
 }
@@ -221,6 +267,9 @@ func (m *Manager) SetSettings(change func(s *ManagerSettings)) error {
 	}
 	if next.VerifyMode != VerifyOff && next.VerifyMode != VerifyWarn && next.VerifyMode != VerifyEnforce {
 		return fail(errors.New("signature checking must be off, warn or enforce"))
+	}
+	if next.VerifyMode != before.VerifyMode {
+		next.VerifyModeChosen = true
 	}
 	next.IndexPublicKey = strings.TrimSpace(next.IndexPublicKey)
 	if next.IndexPublicKey != "" && next.IndexPublicKey != before.IndexPublicKey {
@@ -273,6 +322,14 @@ func (m *Manager) SetSettings(change func(s *ManagerSettings)) error {
 	if before.VerifyMode != next.VerifyMode {
 		m.Log("Signature checking of plugin indexes and downloads is now: "+next.VerifyMode, nil)
 	}
+	if before.AllowUnsignedSources != next.AllowUnsignedSources {
+		if next.AllowUnsignedSources {
+			m.Log("Add-ons from sources that are not signed may now be installed (signature checking: "+next.VerifyMode+")", nil)
+		} else {
+			m.Log("Add-ons from sources that are not signed can no longer be installed", nil)
+		}
+		m.audit("plugins.store.allow_unsigned", "plugin store", map[string]string{"allowed": strconv.FormatBool(next.AllowUnsignedSources)})
+	}
 	if before.RequirePermissionApproval != next.RequirePermissionApproval {
 		if next.RequirePermissionApproval {
 			m.Log("API permissions of plugins now need an approval: only approved endpoints are granted", nil)
@@ -316,9 +373,14 @@ func (m *Manager) HandlePluginSettings(w http.ResponseWriter, r *http.Request) {
 			}
 			boolPara("require_permission_approval", &s.RequirePermissionApproval)
 			boolPara("auto_rollback", &s.AutoRollback)
+			boolPara("allow_unsigned_sources", &s.AllowUnsignedSources)
 			boolPara("isolate_plugin_ui", &s.IsolatePluginUI)
 			if v, err := utils.PostPara(r, "verify_mode"); err == nil {
 				s.VerifyMode = v
+				s.VerifyModeChosen = true
+			}
+			if v, err := utils.PostPara(r, "dismiss_verify_notice"); err == nil && v == "true" {
+				s.VerifyNotice = ""
 			}
 			if _, has := r.PostForm["index_public_key"]; has {
 				s.IndexPublicKey = r.PostForm.Get("index_public_key")
@@ -371,6 +433,8 @@ func (m *Manager) HandlePluginSettings(w http.ResponseWriter, r *http.Request) {
 		SDKVersion                string
 
 		VerifyMode           string
+		AllowUnsigned        bool
+		VerifyNotice         string
 		IndexPublicKey       string //the key of the settings (a public key, not a secret)
 		IndexKeyFromFlag     bool   //the start flag -plugin_index_pubkey is set and wins over the setting
 		IndexKeyFingerprint  string //of the key in use, empty = none or unusable
@@ -387,7 +451,7 @@ func (m *Manager) HandlePluginSettings(w http.ResponseWriter, r *http.Request) {
 	}{
 		ContractMode: s.ContractMode, RequirePermissionApproval: s.RequirePermissionApproval,
 		ContractVersionMin: ContractVersionMin, ContractVersionMax: ContractVersionMax, SDKVersion: dunreePlugin.SDKVersion,
-		VerifyMode: s.VerifyMode, IndexPublicKey: s.IndexPublicKey, AutoRollback: s.AutoRollback,
+		VerifyMode: s.VerifyMode, AllowUnsigned: s.AllowUnsignedSources, VerifyNotice: s.VerifyNotice, IndexPublicKey: s.IndexPublicKey, AutoRollback: s.AutoRollback,
 		MaxDownloadMB: s.MaxDownloadMB, DefaultMaxDownloadMB: defaultMaxDownloadMB,
 		IsolatePluginUI: s.IsolatePluginUI, PluginUIListen: s.PluginUIListen, PluginUIOrigin: s.PluginUIOrigin,
 		UIIsolation: m.uiIsolationState(),

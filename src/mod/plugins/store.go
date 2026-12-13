@@ -51,7 +51,6 @@ func (m *Manager) UpdateDownloadablePluginList() error {
 	var lastErr error
 	succCount := 0
 	enforce := m.Settings().VerifyMode == VerifyEnforce
-	keyNow := m.indexKeyFingerprint()
 	for _, url := range m.GetAllStoreURLs() {
 		pluginList, st, err := m.fetchIndex(url)
 		if err != nil {
@@ -80,6 +79,7 @@ func (m *Manager) UpdateDownloadablePluginList() error {
 				// signed and newer than what is being served now. Only entries that
 				// were verified with the key that is configured now: after a change of
 				// the key nothing the old key signed stays on offer.
+				keyNow := m.sourceKeyFingerprint(url)
 				kept := []*DownloadablePlugin{}
 				for _, old := range m.Options.DownloadablePluginCache {
 					if old != nil && old.Source == url && old.Signature == SigSigned && keyNow != "" && old.verifiedKey == keyNow {
