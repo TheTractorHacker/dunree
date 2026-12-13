@@ -485,3 +485,6 @@ Statistics
 WAF
 Rules
 Security
+Your session ended. Work on this page that is not saved may be lost.
+Your session ended. Taking you to sign in...
+Sign in again

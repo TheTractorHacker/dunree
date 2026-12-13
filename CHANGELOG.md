@@ -4,6 +4,10 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.8 (unreleased)
+
+- The admin page now signs you out by itself when your session ends. It shows a short notice, takes you to the sign-in page with a plain explanation, and brings you back to the page you were on after you sign in. If you have unsaved changes it stays put and offers a Sign-in button instead.
+
 # Dunree v1.0.0-beta.7 (2026-12-06)
 
 + **Upgrade notes**: update the followers first, then the main server. A follower that was linked before the upgrade may say it needs linking again; re-link it from Cluster. The first start on this version replaces the self-signed admin certificate with one signed by a new Dunree local CA, so each device must trust it once (Settings > Make this app installable).

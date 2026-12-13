@@ -60,7 +60,7 @@ with sync_playwright() as p:
     # ---- register + default lifetimes
     ctx = br.new_context()
     pg = ctx.new_page()
-    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("pageerror", lambda e: errors.append(str(e) + " @ " + str(getattr(e, "stack", ""))[:300]))
     pg.goto(args.url + "/login.html")
     pg.wait_for_selector("#regsiterbtn", state="visible", timeout=8000)
     pg.fill("#username", USER)
@@ -81,7 +81,7 @@ with sync_playwright() as p:
     for label, vp, dark in (("light", {"width": 1366, "height": 900}, False), ("dark", {"width": 1366, "height": 900}, True), ("mobile", {"width": 390, "height": 844}, False)):
         ctx = br.new_context(viewport=vp)
         pg = ctx.new_page()
-        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.on("pageerror", lambda e: errors.append(str(e) + " @ " + str(getattr(e, "stack", ""))[:300]))
         login(pg)
         pg.wait_for_load_state("networkidle")
         if dark and not pg.evaluate("document.body.classList.contains('darkTheme')"):
@@ -117,7 +117,7 @@ with sync_playwright() as p:
     # ---- new login uses 5 minutes without restart
     ctx = br.new_context()
     pg = ctx.new_page()
-    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("pageerror", lambda e: errors.append(str(e) + " @ " + str(getattr(e, "stack", ""))[:300]))
     login(pg)
     l = lifetime(ctx)
     check(l and 250 < l <= 301, "next login lifetime is 5 minutes (no restart)", f"{l}")
@@ -130,27 +130,11 @@ with sync_playwright() as p:
     pg.goto(args.url + "/")
     pg.wait_for_load_state("networkidle")
     ctx.clear_cookies()  # what an expired cookie looks like to the server: no session
-    for _ in range(3):
-        pg.evaluate("() => new Promise(r => $.get('/api/proxy/list').always(r))")
-        pg.evaluate("() => new Promise(r => $.get('/components/status.html').always(r))")
-    pg.wait_for_selector(".zx-session-banner", timeout=4000)
-    n = pg.locator(".zx-session-banner").count()
-    check(n == 1, "exactly one session-expired banner after several failing calls", str(n))
-    href = pg.get_attribute(".zx-session-banner a", "href")
-    check(href == "/login.html", "banner links to the login page", str(href))
-    pg.wait_for_timeout(600)
-    bad = pg.evaluate("document.body.innerText").count("Request failed")
-    check(bad == 0, "no stream of 'Request failed' toasts", str(bad))
-    for label, vp, dark in (("light", {"width": 1366, "height": 800}, False), ("dark", {"width": 1366, "height": 800}, True), ("mobile", {"width": 390, "height": 800}, False)):
-        pg.set_viewport_size(vp)
-        if pg.evaluate("document.body.classList.contains('darkTheme')") != dark:
-            pg.evaluate("toggleTheme()")
-        pg.wait_for_timeout(300)
-        pg.screenshot(path=f"{args.out}/session-expired-{label}.png")
-        check(not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"), f"expired banner {label}: no sideways scroll")
-    # the link works: the login page opens, signing in again works
-    pg.click(".zx-session-banner a")
-    pg.wait_for_url("**/login.html")
+    pg.evaluate("() => { $.get('/api/proxy/list'); $.get('/components/status.html'); }")
+    # the page signs the person out by itself (details: session_end_smoke.py)
+    pg.wait_for_url("**/login.html**", timeout=6000)
+    check("ended=1" in pg.url, "session ended: the page moved to the login page with the notice", pg.url)
+    pg.wait_for_selector("#endnote", state="visible", timeout=4000)
     login(pg)
     pg.wait_for_load_state("networkidle")
     n = pg.locator(".zx-session-banner").count()

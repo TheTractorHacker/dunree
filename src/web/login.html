@@ -150,6 +150,8 @@
         @keyframes lgSpin { to { transform: rotate(360deg); } }
         .lg-btn i.icon { margin: 0; }
 
+        #endnote { display: none; margin: 1em 0 0; padding: .65em .9em; border-radius: 11px; text-align: left; font-size: .95em; color: #1b4a6b; background: rgba(40,130,200,.12); border: 1px solid rgba(40,130,200,.35); }
+        body.night #endnote { color: #bfe0f7; background: rgba(90,170,230,.16); border-color: rgba(120,190,240,.4); }
         #errmsg { display: none; margin: 1em 0 0; padding: .65em .9em; border-radius: 11px; text-align: left; font-size: .95em;
             color: #8d2523; background: rgba(219,40,40,.12); border: 1px solid rgba(219,40,40,.35); }
         body.night #errmsg { color: #ffb4b0; background: rgba(255,90,90,.14); border-color: rgba(255,120,120,.4); }
@@ -235,6 +237,7 @@
                 </div>
                 <button type="button" id="loginbtn" class="lg-btn loginOnly"><i class="sign-in icon"></i> <span class="lg-btn__label">Login</span></button>
                 <button type="button" id="regsiterbtn" class="lg-btn registerOnly"><i class="checkmark icon"></i> Confirm</button>
+                <div id="endnote" role="status">You were signed out because your session ended. Please sign in again.</div>
                 <div id="errmsg" role="alert"></div>
             </form>
         </main>
@@ -316,6 +319,19 @@
         var registerMode = false;
         $(".checkbox").checkbox();
         var redirectionAddress = "/";
+        //Came here because the session ended: explain it, and return to where the person was after signing in.
+        //The return path must be a same-origin relative path (no //host, no scheme, not this page): anything else is ignored.
+        (function(){
+            var q = new URLSearchParams(location.search);
+            if (q.get("ended") === "1") { document.getElementById("endnote").style.display = "block"; }
+            var v = q.get("next") || "";
+            if (v && v.charAt(0) === "/" && !/^\/[\/\\]/.test(v) && !/[\u0000-\u001f\\]/.test(v)) {
+                try {
+                    var u = new URL(v, location.origin);
+                    if (u.origin === location.origin && !/\/(login|reset)\.html$/.test(u.pathname)) { redirectionAddress = u.pathname + u.search + u.hash; }
+                } catch (e) { }
+            }
+        })();
         var loginAddress = "/api/auth/login";
         
         $(document).ready(function(){
