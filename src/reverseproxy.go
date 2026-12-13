@@ -1231,6 +1231,10 @@ func ReverseProxyHandleEditEndpoint(w http.ResponseWriter, r *http.Request) {
 	if proxyRateLimitBurst >= 0 {
 		newProxyEndpoint.RateLimitBurst = proxyRateLimitBurst
 	}
+	if err := applyRateExemptForm(r, newProxyEndpoint); err != nil {
+		utils.SendErrorResponse(w, err.Error())
+		return
+	}
 	newProxyEndpoint.RequireCaptcha = requireCaptcha
 	//The form does not carry the CAPTCHA exception rules, keep the stored ones
 	if targetProxyEntry != nil {

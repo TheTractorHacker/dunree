@@ -197,6 +197,9 @@ type siteBurst struct {
 
 	rate, burst atomic.Int64
 	dry         atomic.Bool
+	exempt      atomic.Uint64 //requests that skipped the limit through an exemption since the proxy started
+
+	refused map[string]*RefusedVisitor //visitors refused recently (mu), bounded by burstMaxRefused
 
 	open     map[int64]*burstAcc //slot index -> accumulator (slots not closed yet, normally 1 or 2)
 	closedTo int64               //slots below this are closed
@@ -253,8 +256,9 @@ func (s *siteBurst) client(slot int64, peak, reqs uint32) {
 }
 
 // deny records one refused request; firstForClient says this client was not counted as refused in this slot yet
-func (s *siteBurst) deny(slot int64, dry, firstForClient bool) {
+func (s *siteBurst) deny(slot int64, dry, firstForClient bool, ip string, nowSec int64) {
 	s.mu.Lock()
+	s.noteRefused(ip, nowSec, dry)
 	a := s.accFor(slot)
 	if dry {
 		a.dry = addSat(a.dry, 1)
@@ -612,6 +616,7 @@ type BurstAnalytics struct {
 	HourSummary BurstWindow `json:"hourSummary"`
 	DaySummary  BurstWindow `json:"daySummary"`
 	Advice      BurstAdvice `json:"advice"`
+	Exempt      uint64      `json:"exempt"` //requests that skipped the limit through an exemption since the proxy started
 }
 
 func summarize(recs []BurstRec, secs int64) BurstWindow {
@@ -701,5 +706,91 @@ func (t *RequestCountPerIpTable) BurstAnalyticsFor(host string, rate, burst int6
 	out.DaySummary = summarize(out.Day, 86400)
 	basis := out.DaySummary
 	out.Advice = adviseBurst(basis.Peak, burst, basis.HasTraffic)
+	out.Exempt = t.ExemptCount(host)
 	return out
+}
+
+// ---- visitors that were refused recently ------------------------------------------------
+
+const (
+	burstMaxRefused  = 200       //visitors remembered per site
+	burstRefusedKeep = 24 * 3600 //seconds a refused visitor stays in the list
+)
+
+// RefusedVisitor is a visitor the rate limit refused (or, in dry run, would have refused) recently
+type RefusedVisitor struct {
+	IP    string `json:"ip"`
+	Count uint64 `json:"count"`
+	Last  int64  `json:"last"`  //unix seconds of the last refused request
+	First int64  `json:"first"` //unix seconds of the first one still remembered
+	Dry   bool   `json:"dryRun,omitempty"`
+}
+
+// noteRefused remembers a refused visitor (mu held). The list is bounded: when it is full the visitor that was
+// refused longest ago is forgotten.
+func (s *siteBurst) noteRefused(ip string, nowSec int64, dry bool) {
+	if ip == "" {
+		return
+	}
+	if s.refused == nil {
+		s.refused = map[string]*RefusedVisitor{}
+	}
+	if v, ok := s.refused[ip]; ok {
+		if nowSec-v.Last > burstRefusedKeep {
+			v.Count, v.First = 0, nowSec
+		}
+		v.Count++
+		v.Last, v.Dry = nowSec, dry
+		return
+	}
+	if len(s.refused) >= burstMaxRefused {
+		var oldest string
+		var ot int64 = 1<<63 - 1
+		for k, v := range s.refused {
+			if v.Last < ot {
+				oldest, ot = k, v.Last
+			}
+		}
+		delete(s.refused, oldest)
+	}
+	s.refused[ip] = &RefusedVisitor{IP: ip, Count: 1, Last: nowSec, First: nowSec, Dry: dry}
+}
+
+// RefusedVisitors lists the visitors refused within the last 24 hours, most refused requests first
+func (t *RequestCountPerIpTable) RefusedVisitors(host string) []RefusedVisitor {
+	out := []RefusedVisitor{}
+	v, ok := t.burst.sites.Load(host)
+	if !ok {
+		return out
+	}
+	s := v.(*siteBurst)
+	now := t.clock().Unix()
+	s.mu.Lock()
+	for _, r := range s.refused {
+		if now-r.Last <= burstRefusedKeep {
+			out = append(out, *r)
+		}
+	}
+	s.mu.Unlock()
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Count != out[j].Count {
+			return out[i].Count > out[j].Count
+		}
+		return out[i].Last > out[j].Last
+	})
+	return out
+}
+
+// ExemptCount is the number of requests of the site that skipped the limit through an exemption since the proxy started
+func (t *RequestCountPerIpTable) ExemptCount(host string) uint64 {
+	if v, ok := t.burst.sites.Load(host); ok {
+		return v.(*siteBurst).exempt.Load()
+	}
+	return 0
+}
+
+func (t *RequestCountPerIpTable) countExempt(host string) {
+	if s := t.burst.site(host); s != nil {
+		s.exempt.Add(1)
+	}
 }

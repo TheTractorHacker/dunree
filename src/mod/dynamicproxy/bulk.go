@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/TheTractorHacker/dunree/mod/tlscert"
 )
@@ -44,6 +45,8 @@ type BulkParams struct {
 	RateLimitEnabled bool  `json:",omitempty"`
 	RateLimit        int64 `json:",omitempty"`
 	RateLimitBurst   int64 `json:",omitempty"`
+	//set_ratelimit: paths, streams and visitors to ADD to the exemption list (nothing is ever removed in bulk)
+	RateLimitExempt *RateLimitExempt `json:",omitempty"`
 
 	AuthMethod string `json:",omitempty"` //"none", "oauth2" or "zorxauth"; basic and forward auth need per rule data and are refused
 
@@ -116,6 +119,14 @@ func (r *BulkRequest) Validate() error {
 		}
 		if p.RateLimit < 0 || p.RateLimitBurst < 0 || p.RateLimit > 1000000 || p.RateLimitBurst > 10000000 {
 			return errors.New("invalid rate limit values")
+		}
+		if p.RateLimitExempt != nil {
+			if p.RateLimitExempt.Secret != "" {
+				return errors.New("the exemption secret is per site and cannot be set in bulk")
+			}
+			if _, err := NormalizeRateLimitExempt(p.RateLimitExempt, time.Now()); err != nil {
+				return err
+			}
 		}
 	case BulkSetAuth:
 		switch p.AuthMethod {
@@ -280,6 +291,14 @@ func (router *Router) bulkOne(name string, req *BulkRequest, hooks BulkHooks) ([
 		updated.RequireRateLimit = p.RateLimitEnabled
 		if p.RateLimitEnabled {
 			updated.RateLimit, updated.RateLimitBurst = p.RateLimit, p.RateLimitBurst
+		}
+		if p.RateLimitExempt != nil {
+			merged, err := MergeRateLimitExempt(updated.RateLimitExempt, p.RateLimitExempt, time.Now())
+			if err != nil {
+				return nil, err
+			}
+			note("Rate limit exemptions", exemptSummary(updated.RateLimitExempt), exemptSummary(merged))
+			updated.RateLimitExempt = merged
 		}
 	case BulkSetAuth:
 		if updated.AuthenticationProvider == nil {

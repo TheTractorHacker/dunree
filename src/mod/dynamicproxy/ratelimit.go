@@ -176,7 +176,7 @@ func (t *RequestCountPerIpTable) allow(endpointID string, ip string, rate int64,
 	b.denied++
 	if site != nil {
 		slot := sec / burstSlotSec
-		site.deny(slot, dryRun, b.deniedSlot != slot)
+		site.deny(slot, dryRun, b.deniedSlot != slot, ip, sec)
 		b.deniedSlot = slot
 	}
 	return false
@@ -274,6 +274,14 @@ func (router *Router) handleRateLimit(w http.ResponseWriter, r *http.Request, pe
 		return nil
 	}
 
+	//Exempt visitors, paths and streams skip the limiter (ratelimit_exempt.go). An empty list costs a nil check
+	if ex := pe.RateLimitExempt; ex != nil {
+		if ex.match(r, ip, router.rateLimitCounter.clock()) != "" {
+			router.rateLimitCounter.countExempt(pe.RootOrMatchingDomain)
+			return nil
+		}
+	}
+
 	//Each endpoint gets its own bucket per client IP
 	if !router.rateLimitCounter.AllowObserved(pe.RootOrMatchingDomain, ip, pe.RateLimit, pe.RateLimitBurst, pe.RateLimitDryRun) {
 		if pe.RateLimitDryRun {
@@ -316,6 +324,16 @@ func (r *Router) startRateLimterCounterResetTicker() error {
 	}()
 
 	return nil
+}
+
+// RateLimitRefusedVisitors lists the visitors the host level limit of a site refused within the last 24 hours (most first)
+func (router *Router) RateLimitRefusedVisitors(host string) []RefusedVisitor {
+	return router.rateLimitCounter.RefusedVisitors(host)
+}
+
+// RateLimitExemptCount is the number of requests of a site that skipped the limit through an exemption since the proxy started
+func (router *Router) RateLimitExemptCount(host string) uint64 {
+	return router.rateLimitCounter.ExemptCount(host)
 }
 
 // SetBurstStore connects the burst analytics of the host level limits to a database (restart safe history)

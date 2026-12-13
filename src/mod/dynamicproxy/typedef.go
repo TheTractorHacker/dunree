@@ -378,6 +378,9 @@ type ProxyEndpoint struct {
 	RateLimitBurst   int64 // Max burst size in requests, 0 = same as RateLimit
 	RateLimitDryRun  bool  // Dry run: count the requests the limit would reject but let them through (nothing is blocked)
 
+	//Visitors, paths and streams that never get rate limited (ratelimit_exempt.go), nil = nobody
+	RateLimitExempt *RateLimitExempt `json:",omitempty"`
+
 	// CAPTCHA Gating
 	RequireCaptcha bool           // Enable CAPTCHA gating for this endpoint
 	CaptchaConfig  *CaptchaConfig // CAPTCHA provider configuration

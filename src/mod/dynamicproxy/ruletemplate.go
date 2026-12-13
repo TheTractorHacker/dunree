@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/TheTractorHacker/dunree/mod/dynamicproxy/rewrite"
 )
@@ -39,6 +40,7 @@ type RuleTemplate struct {
 	WAFProfile       *string                     `json:",omitempty"`
 	RateLimit        *int64                      `json:",omitempty"` //Requests per second, 0 turns the limit off
 	RateLimitBurst   *int64                      `json:",omitempty"`
+	RateLimitExempt  *RateLimitExempt            `json:",omitempty"` //Paths and streams that skip the rate limit (never visitors: a template is not about one visitor), added to the rule's list
 	Tags             []string                    `json:",omitempty"` //Added to the rule's tags
 	BlockExploits    *bool                       `json:",omitempty"`
 	DisableWebSocket *bool                       `json:",omitempty"`
@@ -110,6 +112,14 @@ func (t *RuleTemplate) Validate() error {
 	}
 	if t.RateLimitBurst != nil && (*t.RateLimitBurst < 0 || *t.RateLimitBurst > 10000000) {
 		return errors.New("invalid rate limit burst")
+	}
+	if t.RateLimitExempt != nil {
+		if len(t.RateLimitExempt.Entries) > 0 || t.RateLimitExempt.Secret != "" {
+			return errors.New("a template can exempt paths and streams, not single visitors")
+		}
+		if _, err := NormalizeRateLimitExempt(t.RateLimitExempt, time.Now()); err != nil {
+			return err
+		}
 	}
 	if t.WebsocketTimeout != nil && (*t.WebsocketTimeout < 0 || *t.WebsocketTimeout > 604800) {
 		return errors.New("invalid WebSocket timeout")
@@ -233,6 +243,14 @@ func ApplyRuleTemplateIn(ep *ProxyEndpoint, t *RuleTemplate, inheritedWAF string
 		add("Rate limit burst", fmt.Sprint(ep.RateLimitBurst), fmt.Sprint(*t.RateLimitBurst))
 		ep.RateLimitBurst = *t.RateLimitBurst
 	}
+	if t.RateLimitExempt != nil {
+		merged, err := MergeRateLimitExempt(ep.RateLimitExempt, t.RateLimitExempt, time.Now())
+		if err != nil {
+			return nil, err
+		}
+		add("Rate limit exempt paths", exemptSummary(ep.RateLimitExempt), exemptSummary(merged))
+		ep.RateLimitExempt = merged
+	}
 	if t.BlockExploits != nil && !(t.NoDowngrade && !*t.BlockExploits) {
 		add("Block common exploits", yesNo(ep.BlockCommonExploits), yesNo(*t.BlockExploits))
 		ep.BlockCommonExploits = *t.BlockExploits
@@ -304,4 +322,25 @@ func rateString(ep *ProxyEndpoint) string {
 		return "off"
 	}
 	return fmt.Sprint(ep.RateLimit)
+}
+
+// exemptSummary is a one line description of an exemption list for the template preview
+func exemptSummary(e *RateLimitExempt) string {
+	if e.IsEmpty() {
+		return "none"
+	}
+	parts := []string{}
+	if len(e.Paths) > 0 {
+		parts = append(parts, fmt.Sprintf("%d paths", len(e.Paths)))
+	}
+	if len(e.Entries) > 0 {
+		parts = append(parts, fmt.Sprintf("%d visitors", len(e.Entries)))
+	}
+	if e.SkipStreams {
+		parts = append(parts, "websocket and gRPC streams")
+	}
+	if e.Secret != "" {
+		parts = append(parts, "secret header")
+	}
+	return strings.Join(parts, ", ")
 }

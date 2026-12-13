@@ -263,6 +263,7 @@ func RegisterStatisticalAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/stats/livemap", HandleLiveMapData)
 	authRouter.HandleFunc("/api/stats/livetune", HandleLiveTune)
 	authRouter.HandleFunc("/api/proxy/ratelimit/analytics", HandleRateLimitAnalytics) //burst traffic of one site, read only (ratelimit_analytics_api.go)
+	authRouter.HandleFunc("/api/proxy/ratelimit/exempt", HandleRateLimitExempt)       //never rate limit these visitors (ratelimit_exempt_api.go)
 	authRouter.HandleFunc("/api/stats/countries", HandleCountryDistrSummary)
 	authRouter.HandleFunc("/api/stats/netstat", netstatBuffers.HandleGetNetworkInterfaceStats)
 	authRouter.HandleFunc("/api/stats/netstatgraph", netstatBuffers.HandleGetBufferedNetworkInterfaceStats)
@@ -560,7 +561,7 @@ func initAPIs(targetMux *http.ServeMux) {
 	targetMux.HandleFunc("/api/info/x", HandleDunreeInfo)
 	authRouter.HandleFunc("/api/webui/trust", HandleWebUITrust) //"Make this app installable": what the card shows (webuitrust.go)
 	authRouter.HandleFunc("/api/webui/ca/replace", HandleWebUICAReplace)
-	authRouter.HandleFunc("/api/webui/ca", HandleWebUICA)       //the public CA certificate only, never the key
+	authRouter.HandleFunc("/api/webui/ca", HandleWebUICA) //the public CA certificate only, never the key
 	authRouter.HandleFunc("/api/info/geoip", HandleGeoIpLookup)
 	authRouter.HandleFunc("/api/info/ipcheck", HandleIpAccessCheck)
 	authRouter.HandleFunc("/api/info/myaddress", HandleMyAddress) //phone home: "this is your own address" (phonehome_api.go)

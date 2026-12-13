@@ -319,6 +319,7 @@ paths:
                   day: {type: array, items: {$ref: "#/components/schemas/BurstRecord"}}
                   hourSummary: {type: object}
                   daySummary: {type: object}
+                  exempt: {type: integer, description: Requests that skipped the limit through an exemption since the proxy started}
                   advice:
                     type: object
                     properties:
@@ -326,6 +327,58 @@ paths:
                       suggestedBurst: {type: integer}
                       basis: {type: integer, description: The busiest second the suggestion is based on}
         "400": {description: host is missing or the site does not exist}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+  /api/v1/proxy/ratelimit/exempt:
+    get:
+      summary: Rate limit exemptions of one site, and the visitors refused recently
+      description: >
+        "Never rate limit these visitors": the visitors (addresses and ranges, some for a limited time), paths and
+        long lived streams (websocket upgrades, gRPC calls) that skip the site's rate limit, the visitors the limit
+        refused within the last 24 hours (up to 50, most refused first, with the /24 or /64 they sit in), and how many
+        requests skipped the limit since the proxy started. The secret is never returned, only `hasSecret`.
+        Visitors are matched on the client address the limiter itself uses, so a forwarded header from an untrusted
+        peer cannot grant an exemption. The list is part of the proxy rule: it is saved with it, copied by the
+        cluster sync and can be changed with PATCH /proxy-rules/{rootname} (`rateexempt`, a JSON text).
+      operationId: getRateLimitExempt
+      parameters:
+        - {name: host, in: query, required: true, description: Matching domain of the proxy rule, schema: {type: string}}
+      responses:
+        "200": {description: The exemption list and the refused visitors, content: {application/json: {schema: {type: object}}}}
+        "400": {description: host is missing or the site does not exist}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+    post:
+      summary: Change the rate limit exemptions of one site
+      description: >
+        Needs a read-write token. `action` is `add` (network = an address or CIDR range of at least /8 for IPv4 or /32
+        for IPv6, optional note, `hours` 0 or empty = always, at most 8760), `remove` (network), `paths` (paths = one
+        per line or comma separated, each starting with /, replaces the list; skipstreams true/false) or `secret`
+        (mode = generate or clear; generate returns the new secret once, a request that sends it in the
+        X-Dunree-Exempt header skips the limit). At most 256 visitors and 64 paths per site. Lowers the protection of
+        the exempted visitors and paths: use the narrowest entry that works.
+      operationId: changeRateLimitExempt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [host, action]
+              properties:
+                host: {type: string}
+                action: {type: string, enum: [add, remove, paths, secret]}
+                network: {type: string}
+                note: {type: string}
+                hours: {type: integer}
+                paths: {type: string}
+                skipstreams: {type: boolean}
+                mode: {type: string, enum: [generate, clear]}
+      responses:
+        "200": {description: Changed. A generated secret is returned once as `secret`}
+        "400": {description: A value is not valid or a limit is reached}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "429": {$ref: "#/components/responses/TooManyRequests"}

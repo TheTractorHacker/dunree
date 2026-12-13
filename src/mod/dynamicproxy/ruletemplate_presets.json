@@ -231,5 +231,29 @@
   "SecurityHeaders": true,
   "WAFSource": "block",
   "RequiresAuth": true
+ },
+ {
+  "Name": "NetBird and streaming apps",
+  "Category": "app",
+  "Description": "Rate limit 50 req/s per IP (burst 200), long lived streams (websocket and gRPC) and the NetBird connection paths are never rate limited, WebSocket on, uptime monitor",
+  "Note": "A starting point, review it before use. VPN and streaming apps keep connections open and reconnect in bursts, so a normal rate limit cuts them off. Websocket and gRPC connections and the NetBird management, signal and relay paths skip the limit here; the rest of the site is still limited. Anyone can send a request that looks like a stream, so keep logins and access rules on. To let one phone through always, use Never rate limit these visitors.",
+  "NoDowngrade": true,
+  "UptimeMonitor": true,
+  "Tags": [
+   "netbird",
+   "vpn"
+  ],
+  "RateLimit": 50,
+  "RateLimitBurst": 200,
+  "DisableWebSocket": false,
+  "RateLimitExempt": {
+   "Paths": [
+    "/management.ManagementService/",
+    "/signalexchange.SignalExchange/",
+    "/relay",
+    "/ws-proxy/"
+   ],
+   "SkipStreams": true
+  }
  }
 ]
