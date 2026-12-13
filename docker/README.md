@@ -28,7 +28,7 @@ If you are attempting to access your service from outside your network, make sur
 
 In the examples below, make sure to update `/path/to/dunree/config/`. If a path is not provided, an anonymous Docker volume will be created instead to prevent data loss, but it is recommended to store the data at a defined host location or a named Docker volume.
 
-Once set up, open the admin interface at `http://<host-ip>:8000` to configure Dunree. Change the port in the URL if you changed the management port. The examples publish port 8000 on every address of the host, as the image always did; `127.0.0.1:8000:8000` publishes it on the host only (`packaging/container/compose.yaml` does that).
+Once set up, open the admin interface at `http://<host-ip>:8000` to configure Dunree. Change the port in the URL if you changed the management port. The examples publish port 8000 on the host only (`127.0.0.1:8000:8000`, as `packaging/container/compose.yaml` does); use `8000:8000` to reach the admin page from the network.
 
 ### Docker Run
 
@@ -41,7 +41,7 @@ docker run -d \
   -p 80:80 \
   -p 443:443 \
   -p 443:443/udp \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   -v /path/to/dunree/config/:/opt/dunree/config/ \
   -v /path/to/dunree/plugin/:/opt/dunree/plugin/ \
   -e FASTGEOIP="true" \
@@ -62,7 +62,7 @@ services:
       - 80:80
       - 443:443
       - 443:443/udp
-      - 8000:8000
+      - "127.0.0.1:8000:8000"
     volumes:
       - /path/to/dunree/config/:/opt/dunree/config/
       - /path/to/dunree/plugin/:/opt/dunree/plugin/
@@ -148,6 +148,7 @@ Legacy (not recommended): to restore the previous behaviour, add the mount back 
 | `UPDATE_GEOIP` | `false` (Boolean) | Download the latest GeoIP data and exit. |
 | `VERSION` | `false` (Boolean) | Show version of this server. |
 | `WEBROOT` | `./www` (String) | Static web server root folder. Only allow change in start parameters. |
+| `RUN_AS` | `dunree` (String) | The user Dunree runs as. The container starts as root only to refresh the CA certificates and, once, to give an older root-owned config or plugin folder to this user (uid 10001); then Dunree runs unprivileged and binds ports 80 and 443 through a file capability (a compose file that drops all capabilities must add `NET_BIND_SERVICE`). `root` keeps the old behaviour, for example when a directly mounted `/var/run/docker.sock` can only be opened by root. `ZEROTIER=true` also keeps root. |
 | `ZEROTIER` | `false` (Boolean) | Enable ZeroTier functionality for GAN. |
 
 > [!IMPORTANT]

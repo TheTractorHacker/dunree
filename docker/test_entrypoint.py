@@ -21,5 +21,53 @@ class Layout(unittest.TestCase):
         self.assertEqual(ep.program(lambda n: None), "zoraxy")
 
 
+class Pw:
+    pw_uid, pw_gid, pw_dir = 10001, 10001, "/opt/dunree"
+
+
+class RunAs(unittest.TestCase):
+    def test_default_drops_to_dunree(self):
+        self.assertEqual(ep.run_as({}, 0, lambda n: Pw if n == "dunree" else (_ for _ in ()).throw(KeyError(n))), (10001, 10001, "/opt/dunree"))
+
+    def test_root_is_kept_on_request(self):
+        for v in ("root", "0"):
+            self.assertIsNone(ep.run_as({"RUN_AS": v}, 0, lambda n: Pw))
+
+    def test_zerotier_keeps_root(self):
+        self.assertIsNone(ep.run_as({"ZEROTIER": "true"}, 0, lambda n: Pw))
+
+    def test_already_unprivileged_is_left_alone(self):
+        self.assertIsNone(ep.run_as({}, 1000, lambda n: Pw))
+
+    def test_missing_user_stays_root_instead_of_failing(self):
+        def nope(n):
+            raise KeyError(n)
+        self.assertIsNone(ep.run_as({}, 0, nope))
+
+
+class TakeOver(unittest.TestCase):
+    class St:
+        def __init__(self, uid, gid):
+            self.st_uid, self.st_gid = uid, gid
+
+    def test_owned_folder_is_not_walked(self):
+        calls = []
+        ep.take_over("/v", 10001, 10001, chown=lambda *a, **k: calls.append(a), walk=lambda p: calls.append("walk") or [], stat=lambda p: self.St(10001, 10001))
+        self.assertEqual(calls, [])
+
+    def test_root_folder_is_taken_over_with_its_files(self):
+        calls = []
+        ep.take_over("/v", 10001, 10001, chown=lambda p, u, g, **k: calls.append(p), walk=lambda p: [("/v", ["conf"], ["sys.db"])], stat=lambda p: self.St(0, 0))
+        self.assertEqual(calls, ["/v", "/v/conf", "/v/sys.db"])
+
+    def test_missing_folder_and_failed_chown_do_not_stop_the_start(self):
+        def gone(p):
+            raise FileNotFoundError(p)
+        ep.take_over("/v", 1, 1, stat=gone)
+        def denied(*a, **k):
+            raise PermissionError("read-only volume")
+        ep.take_over("/v", 1, 1, chown=denied, stat=lambda p: self.St(0, 0))
+
+
 if __name__ == "__main__":
     unittest.main()

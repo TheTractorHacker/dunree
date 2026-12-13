@@ -18,14 +18,16 @@
 #                             ZEROTIER=true then fails at start with a clear message)
 #   DUNREE_VERSION, DUNREE_REVISION, DUNREE_SOURCE_URL
 #                             recorded in the image labels; the source address is also shown in About
-#   GO_IMAGE, RUNTIME_IMAGE         base images (pin them by digest for a reproducible build)
+#   GO_IMAGE, RUNTIME_IMAGE         base images (pinned by digest below; give another digest to change them)
 #
 # Compatible with the image this one replaces: same environment variables (docker/entrypoint.py),
 # same ports, and the old paths /opt/zoraxy/config and /opt/zoraxy/plugin still work because
 # /opt/zoraxy is a link to /opt/dunree. Volumes of an existing container can be mounted unchanged.
 
-ARG GO_IMAGE=docker.io/library/golang:1.27-alpine
-ARG RUNTIME_IMAGE=docker.io/library/alpine:3
+# Base images are pinned by digest (tag kept for people; looked up 2026-12-13 with the registry API).
+# To update: fetch the digest of the new tag, change both, and rebuild.
+ARG GO_IMAGE=docker.io/library/golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1
+ARG RUNTIME_IMAGE=docker.io/library/alpine:3@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 ARG WITH_ZEROTIER=true
 
 ## Build Dunree (runs on the build machine's own architecture)
@@ -48,11 +50,14 @@ RUN set -eu; \
       go build -trimpath -ldflags "$ldflags" -o /out/dunree .
 
 ## Build ZeroTier (optional, runs on the target architecture)
-FROM docker.io/library/rust:1.79-alpine AS zerotier-true
+FROM docker.io/library/rust:1.79-alpine@sha256:cc9b42c44d37caccb8f7c366f19f5a41ca0f20f826fb043be073167308b6073d AS zerotier-true
 RUN apk add --update --no-cache curl make gcc g++ linux-headers openssl-dev
 WORKDIR /opt/zerotier/source/
 # Version is pinned because newer versions do not work with this build recipe
+# The tarball must match this SHA-256 (computed from the 1.10.6 tag download on 2026-12-13; the same bytes came
+# from codeload.github.com and github.com/.../archive).
 RUN curl -Lo ZeroTierOne.tar.gz https://codeload.github.com/zerotier/ZeroTierOne/tar.gz/refs/tags/1.10.6 &&\
+    echo "3f0b59e0c290b18b93fddee1f7b927209538d84a88343b2f3ac61a6bf3c87910  ZeroTierOne.tar.gz" | sha256sum -c - &&\
     tar -xzf ZeroTierOne.tar.gz &&\
     cd ZeroTierOne-*/zeroidc &&\
     cargo update -p getrandom &&\
@@ -90,6 +95,17 @@ RUN mkdir -p /opt/dunree/config /opt/dunree/plugin &&\
     rm -f /.without-zerotier &&\
     echo "tun" | tee -a /etc/modules
 
+# Unprivileged user. The entry script starts as root only to update the CA certificates and to give an
+# older root-owned volume to this user once, then runs Dunree as "dunree" (RUN_AS=root keeps the old way).
+# The file capability lets the program bind ports 80 and 443 without root (the default Docker
+# capability set includes NET_BIND_SERVICE; a compose file that drops ALL capabilities must add it back).
+RUN apk add --no-cache libcap-setcap &&\
+    addgroup -S -g 10001 dunree &&\
+    adduser -S -D -H -u 10001 -G dunree -h /opt/dunree dunree &&\
+    setcap cap_net_bind_service=+ep /usr/local/bin/dunree &&\
+    apk del libcap-setcap
+RUN chown -R dunree:dunree /opt/dunree/config /opt/dunree/plugin
+
 WORKDIR /opt/dunree/config/
 
 ENV TZ="Etc/UTC"
@@ -107,6 +123,7 @@ ENV MDNSNAME="''"
 ENV NOAUTH="false"
 ENV PLUGIN="/opt/dunree/plugin/"
 ENV PORT="8000"
+ENV RUN_AS="dunree"
 ENV SSHLB="false"
 ENV UPDATE_GEOIP="false"
 ENV VERSION="false"

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import os
+import pwd
 import shutil
 import signal
 import subprocess
@@ -22,15 +23,67 @@ def base_dir(exists=os.path.isdir):
 def program(which=shutil.which):
   return "dunree" if which("dunree") else "zoraxy"
 
-def run(command):
+def run(command, drop=None):
+  extra = {}
+  if drop:
+    extra = {"user": drop[0], "group": drop[1], "extra_groups": [], "env": dict(os.environ, HOME=drop[2])}
   try:
-    subprocess.run(command, check=True)
+    subprocess.run(command, check=True, **extra)
   except subprocess.CalledProcessError as e:
     print(f"Command failed: {command} - {e}")
     sys.exit(1)
 
-def popen(command):
-  proc = subprocess.Popen(command)
+# The proxy runs as the unprivileged user "dunree" (the image creates it and gives the program the
+# right to bind ports 80 and 443). The script itself starts as root only for what needs it:
+# update-ca-certificates, taking over the config and plugin folders of a volume that an older
+# (root) container filled, and ZeroTier. RUN_AS=root keeps the old behaviour (for example for a
+# directly mounted Docker socket that only root can open). ZEROTIER=true also keeps root, because
+# ZeroTier's control token in the config folder is only readable by root.
+def run_as(env=None, euid=None, lookup=pwd.getpwnam):
+  """(uid, gid, home) the proxy should run as, or None to stay as the current user."""
+  env = os.environ if env is None else env
+  euid = os.geteuid() if euid is None else euid
+  if euid != 0:
+    return None  # started with `user:` or `--user`: already unprivileged, nothing to switch
+  name = env.get("RUN_AS", "dunree").strip() or "dunree"
+  if name in ("root", "0"):
+    return None
+  if env.get("ZEROTIER", "false") == "true":
+    print("ZEROTIER=true: Dunree keeps running as root (ZeroTier needs it).")
+    return None
+  try:
+    pw = lookup(name)
+  except KeyError:
+    print(f"RUN_AS user {name!r} does not exist in this image, staying root.")
+    return None
+  return pw.pw_uid, pw.pw_gid, pw.pw_dir
+
+def take_over(path, uid, gid, chown=os.chown, walk=os.walk, stat=os.stat):
+  """Give a volume folder to uid:gid. The whole tree is only walked when the folder itself belongs to
+  someone else (the first start after switching from a root container), so a normal start is instant."""
+  try:
+    top = stat(path)
+  except FileNotFoundError:
+    return
+  if top.st_uid == uid and top.st_gid == gid:
+    return
+  print(f"Giving {path} to uid {uid} (one time, files of an older root container)...")
+  try:
+    chown(path, uid, gid)
+    for root, dirs, files in walk(path):
+      for n in dirs + files:
+        try:
+          chown(os.path.join(root, n), uid, gid, follow_symlinks=False)
+        except OSError as e:
+          print(f"  could not change {os.path.join(root, n)}: {e}")
+  except OSError as e:
+    print(f"  could not take over {path} ({e}); if Dunree cannot write there, run the container with RUN_AS=root or fix the volume owner.")
+
+def popen(command, drop=None):
+  extra = {}
+  if drop:
+    extra = {"user": drop[0], "group": drop[1], "extra_groups": [], "env": dict(os.environ, HOME=drop[2])}
+  proc = subprocess.Popen(command, **extra)
   time.sleep(1)
   # Check for early exits which may indicate crashes or other failures
   if proc.poll() is not None:
@@ -93,7 +146,7 @@ def start_zerotier():
 
   zerotier_proc = popen(["zerotier-one"])
 
-def start_dunree():
+def start_dunree(drop=None):
   print("Starting Dunree...")
 
   global dunree_proc
@@ -117,7 +170,7 @@ def start_dunree():
     f"-webroot={ getenv('WEBROOT', './www') }",
   ]
 
-  dunree_proc = popen(dunree_args)
+  dunree_proc = popen(dunree_args, drop)
 
 def main():
   # Register signal handlers to allow clean shutdowns
@@ -127,16 +180,21 @@ def main():
   print("Updating CA certificates...")
   run(["update-ca-certificates"])
 
+  drop = run_as()
+  if drop:
+    for d in ("config", "plugin"):
+      take_over(base_dir() + "/" + d, drop[0], drop[1])
+
   if getenv("UPDATE_GEOIP", "false").lower() == "true":
     print("Updating GeoIP data...")
-    run([program(), "-update_geoip=true"])
+    run([program(), "-update_geoip=true"], drop)
 
   os.chdir(base_dir() + "/config/")
 
   if getenv("ZEROTIER", "false") == "true":
     start_zerotier()
 
-  start_dunree()
+  start_dunree(drop)
 
   signal.pause()
 

@@ -268,7 +268,7 @@ class Docker(unittest.TestCase):
 
     def test_dockerfile_layout_labels_and_healthcheck(self):
         df = self.df
-        for want in ('go build -o /usr/local/bin/dunree', 'ln -s /opt/dunree /opt/zoraxy', 'ln -s dunree /usr/local/bin/zoraxy',
+        for want in ('go build -trimpath -o /usr/local/bin/dunree', 'ln -s /opt/dunree /opt/zoraxy', 'ln -s dunree /usr/local/bin/zoraxy',
                      'WORKDIR /opt/dunree/config/', 'ENV PLUGIN="/opt/dunree/plugin/"', 'VOLUME [ "/opt/dunree/config/" ]',
                      'ENTRYPOINT [ "python3", "-u", "/opt/dunree/entrypoint.py" ]', 'EXPOSE 80 443 443/udp 8000',
                      'org.opencontainers.image.title="Dunree"', 'org.opencontainers.image.vendor="Foley IT"',
@@ -317,7 +317,8 @@ class Docker(unittest.TestCase):
         self.assertEqual(svc["stop_grace_period"], "30s")
         self.assertEqual([v.split(":")[1] for v in svc["volumes"]], ["/opt/dunree/config/", "/opt/dunree/plugin/"])
         self.assertNotIn("docker.sock", str(svc), "the Docker socket must not be mounted by default")
-        self.assertTrue({"80:80", "443:443", "443:443/udp", "8000:8000"} <= set(map(str, svc["ports"])))
+        # the admin port is published on the host only (the packaging compose file does the same)
+        self.assertTrue({"80:80", "443:443", "443:443/udp", "127.0.0.1:8000:8000"} <= set(map(str, svc["ports"])))
         sp = yaml.safe_load(read("docker", "docker-compose.socket-proxy.yml"))
         self.assertEqual(set(sp["services"]), {"dunree", "docker-socket-proxy"})
         self.assertEqual(sp["services"]["docker-socket-proxy"]["environment"]["POST"], "0")
