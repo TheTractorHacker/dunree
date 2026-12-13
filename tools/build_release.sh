@@ -164,6 +164,9 @@ read -r -a gocmd <<<"${GO:-go}"
 # reported on 2026-12-13 (GO-2026-7037, -7038, -7039, -7049: net/http, mime/multipart, encoding/json): raise
 # it when a newer standard library advisory appears. A series not listed here (older than the first entry)
 # is refused; a newer one is accepted.
+# The installed Go does not have to be new: without sudo, GOTOOLCHAIN=go1.27.5 (any patched release) makes
+# the go command download that toolchain into the module cache and use it for this script and the build,
+# for example:  GOTOOLCHAIN=go1.27.5 tools/build_release.sh -t v<version>
 min_go_series="1.26.12 1.27.5"
 go_version_ok() { # go_version_ok 1.27.4 -> 1 when too old
   local v="${1#go}" want maj min pat wmaj wmin wpat first
@@ -186,7 +189,7 @@ if ! go_version_ok "$go_ver"; then
   if [ "${DUNREE_ALLOW_OLD_GO:-}" = 1 ]; then
     echo "WARNING: $go_ver is older than the patched releases (${min_go_series// /, }); DUNREE_ALLOW_OLD_GO=1 lets this build go on. Do not publish it." >&2
   else
-    echo "$go_ver is older than the first patched Go of its series (${min_go_series// /, }): its standard library has known vulnerabilities that would ship in every program file. Install a newer Go (or set GO to one) and run this again." >&2
+    echo "$go_ver is older than the first patched Go of its series (${min_go_series// /, }): its standard library has known vulnerabilities that would ship in every program file. Install a newer Go, or run this again with GOTOOLCHAIN=go1.27.5 in the environment (the go command downloads that toolchain)." >&2
     exit 2
   fi
 fi
