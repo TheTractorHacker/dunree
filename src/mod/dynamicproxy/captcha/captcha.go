@@ -355,6 +355,9 @@ func (c *Config) ChallengeAllowedOnPath(requestPath string) bool {
 	return ShouldEnforcePath(requestPath, c)
 }
 
+// MaxVerificationBodyBytes is the largest body HandleVerification reads.
+const MaxVerificationBodyBytes = 64 << 10
+
 // HandleVerification processes CAPTCHA verification requests. clientIP is
 // forwarded to the provider as remoteip and must be resolved by the caller
 // with the endpoint's trusted proxy policy, same as CheckException.
@@ -364,18 +367,32 @@ func HandleVerification(w http.ResponseWriter, r *http.Request, config *Config, 
 		return errors.New("invalid method")
 	}
 
-	// Parse form data - handle both regular forms and multipart forms
+	// A challenge form only carries a token and a few small fields. Cap the body
+	// so a public client cannot make the proxy buffer or spill a huge upload.
+	r.Body = http.MaxBytesReader(w, r.Body, MaxVerificationBodyBytes)
 	contentType := r.Header.Get("Content-Type")
+	var parseErr error
 	if strings.Contains(contentType, "multipart/form-data") {
-		if err := r.ParseMultipartForm(1 << 20); err != nil { // 1 MB max
-			http.Error(w, "Bad request", http.StatusBadRequest)
-			return err
+		// maxMemory equals the body cap, so no part can ever spill to a temp file.
+		parseErr = r.ParseMultipartForm(MaxVerificationBodyBytes)
+		if r.MultipartForm != nil {
+			defer r.MultipartForm.RemoveAll()
+			if parseErr == nil && len(r.MultipartForm.File) > 0 {
+				http.Error(w, "File uploads are not accepted here", http.StatusBadRequest)
+				return errors.New("file parts not allowed")
+			}
 		}
 	} else {
-		if err := r.ParseForm(); err != nil {
+		parseErr = r.ParseForm()
+	}
+	if parseErr != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(parseErr, &tooBig) {
+			http.Error(w, "Request too large", http.StatusRequestEntityTooLarge)
+		} else {
 			http.Error(w, "Bad request", http.StatusBadRequest)
-			return err
 		}
+		return parseErr
 	}
 
 	// Try to get token from POST form first, then from regular form
