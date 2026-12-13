@@ -5,7 +5,21 @@ import (
 	"time"
 )
 
+// resetUpstreamErrorLogLimiter clears the process wide limiter so a test starts
+// (and, with -count=N, repeats) from the state of a fresh process
+func resetUpstreamErrorLogLimiter(t *testing.T) {
+	t.Helper()
+	clear := func() {
+		upstreamErrorLogLimiter.Lock()
+		upstreamErrorLogLimiter.last = map[string]time.Time{}
+		upstreamErrorLogLimiter.Unlock()
+	}
+	clear()
+	t.Cleanup(clear)
+}
+
 func TestShouldLogUpstreamFailureRateLimit(t *testing.T) {
+	resetUpstreamErrorLogLimiter(t)
 	now := time.Now()
 	key := "10.0.0.1:9091|dial tcp 10.0.0.1:9091: connect: connection refused"
 	if !shouldLogUpstreamFailure(key, now) {

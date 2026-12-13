@@ -29,10 +29,13 @@ func newCentralWAFTestProxy(t testing.TB, st *waf.State, customise func(*ProxyEn
 	t.Helper()
 	var hits int32
 	var lastBody []byte
+	var bodyMu sync.Mutex //requests from several goroutines reach this handler at once
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		atomic.AddInt32(&hits, 1)
 		b, _ := io.ReadAll(r.Body)
+		bodyMu.Lock()
 		lastBody = b
+		bodyMu.Unlock()
 		w.WriteHeader(200)
 		w.Write([]byte("upstream-ok"))
 	}))
