@@ -24,7 +24,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
         with:
-          go-version: 'stable'
+          go-version-file: src/go.mod
           cache-dependency-path: src/go.sum
 
       - name: Verify dependencies
@@ -92,7 +92,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
         with:
-          go-version: 'stable'
+          go-version-file: src/go.mod
           cache-dependency-path: src/go.sum
 
       - name: Build every package
@@ -121,7 +121,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
         with:
-          go-version: 'stable'
+          go-version-file: src/go.mod
           cache-dependency-path: src/go.sum
 
       - name: Build
@@ -184,7 +184,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
         with:
-          go-version: 'stable'
+          go-version-file: src/go.mod
           cache-dependency-path: src/go.sum
 
       - name: Build both architectures
@@ -233,7 +233,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
         with:
-          go-version: 'stable'
+          go-version-file: src/go.mod
           cache-dependency-path: src/go.sum
 
       - name: Install nfpm (pinned)
@@ -274,7 +274,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
         with:
-          go-version: 'stable'
+          go-version-file: src/go.mod
           cache-dependency-path: src/go.sum
 
       - name: Verify dependencies (for Dunree)

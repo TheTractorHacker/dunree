@@ -1,0 +1,65 @@
+name: Security scan (govulncheck, gosec)
+
+on:
+  push:
+    branches: [dev, prod]
+  schedule:
+    - cron: "41 5 * * 1" # weekly, Monday 05:41 UTC: a new advisory can appear with no code change
+  workflow_dispatch:
+
+# Least privilege: the jobs only read the code. Nothing is uploaded or published.
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  govulncheck:
+    name: govulncheck (fails on a reachable vulnerability)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # The newest Go, on purpose: releases are built with the newest Go (tools/build_release.sh refuses one
+      # that is too old), so this is the standard library that ships. go.mod only names the minimum Go.
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
+        with:
+          go-version: 'stable'
+          cache-dependency-path: src/go.sum
+
+      - name: Install govulncheck (pinned)
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+
+      # Exit code 3 when a vulnerable function is actually called by Dunree; vulnerabilities in code that is
+      # only imported (not called) are printed but do not fail the job.
+      - name: Scan
+        run: govulncheck ./...
+        working-directory: src
+
+  gosec:
+    name: gosec (report only, never fails)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: Install gosec (pinned)
+        run: go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
+
+      # High severity, medium or better confidence only: the full rule set is mostly noise for a proxy
+      # (it reports every outgoing request and every file path). -no-fail keeps this a log to read, not a gate.
+      - name: Scan (log only)
+        run: gosec -no-fail -severity high -confidence medium -exclude-dir=example ./...
+        working-directory: src
