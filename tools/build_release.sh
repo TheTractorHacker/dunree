@@ -159,7 +159,7 @@ printf '%s' "$tag" | grep -Eq "$semver" || { echo "tag '$tag' is not a Dunree re
 read -r -a gocmd <<<"${GO:-go}"
 
 # The Go that builds a release is part of what ships (its standard library is inside every program file).
-# src/go.mod only names the minimum Go the code compiles with (1.26.10); releases are built with the newest
+# src/go.mod only names the minimum Go the code compiles with (1.26.12); releases are built with the newest
 # Go. A Go older than the first patched release of its series is refused. This list is what govulncheck
 # reported on 2026-12-13 (GO-2026-7037, -7038, -7039, -7049: net/http, mime/multipart, encoding/json): raise
 # it when a newer standard library advisory appears. A series not listed here (older than the first entry)
