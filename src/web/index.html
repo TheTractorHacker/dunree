@@ -821,6 +821,7 @@
                 var states = getMenuGroupStates();
                 var $items   = $('#group-' + groupId);
                 var $chevron = $('#chevron-' + groupId);
+                $items.stop(true, true); //a slide that is still running (another page was opened a moment ago) must finish first, else :hidden is wrong
                 if ($items.is(':hidden')) {
                     $items.slideDown(180);
                     $chevron.removeClass('collapsed');
