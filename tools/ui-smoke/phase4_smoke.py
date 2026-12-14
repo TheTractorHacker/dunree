@@ -199,6 +199,9 @@ def phase4_ui(pg, ctx):
             fail("phase4-setup", "a throw-away instance must start without a network plan (the scenario needs a fresh one)")
         # the uptime monitor probes new rules right away; wait until it knows the unreachable one
         wait_for(lambda: (lambda b: b and b.get("down", 0) >= 1)(get("/api/security/overview").get("backends")), 40, "the uptime monitor to report the unreachable upstream as down", 2)
+        # the answer of /api/security/overview is cached for 5 seconds: wait until it knows the rules and the certificate seeded above
+        wait_for(lambda: (lambda o: bool(o) and (o.get("routes") or {}).get("total", 0) >= 4 and P4_CERT in json.dumps(o) and P4_DOWN in json.dumps(o))(get("/api/security/overview")),
+                 40, "the overview to include the seeded rules, the unreachable upstream and the certificate", 1)
 
         # ---------------------------------------------------------------- Overview: cards with real data
         current["page"] = "phase4-overview"
@@ -234,8 +237,10 @@ def phase4_ui(pg, ctx):
         back = card_text("Backend health")
         if P4_DOWN not in back or "Down" not in back:
             fail("phase4-overview", f"the Backend health card must list the unreachable upstream {P4_DOWN} as down: {back[:200]!r}")
-        if js("""() => { const li = [...document.querySelectorAll('#ovGrid .zx-card')].find(c => c.querySelector('.zx-card__title').innerText.trim() === 'Backend health'); const first = li && li.querySelector('.ov-list li'); return first ? first.innerText : ''; }""").find(P4_DOWN) < 0:
-            fail("phase4-overview", "the down backend must be listed first (worst first)")
+        first_row = js("""() => { const li = [...document.querySelectorAll('#ovGrid .zx-card')].find(c => c.querySelector('.zx-card__title').innerText.trim() === 'Backend health'); const first = li && li.querySelector('.ov-list li'); return first ? first.innerText : ''; }""")
+        # worst first: the first row is a down backend. run.sh also seeds one more unreachable rule (the hostile-name fixture), which sorts before ours.
+        if P4_DOWN not in first_row and "smoke-xss" not in first_row:
+            fail("phase4-overview", f"the down backend must be listed first (worst first): {first_row!r}")
         if (data.get("status") or {}).get("version") not in card_text("Deployment and status"):
             fail("phase4-overview", "the status card does not show this build's version")
         if "Standalone" not in card_text("Deployment and status"):
