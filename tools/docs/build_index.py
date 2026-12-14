@@ -40,7 +40,7 @@ SECTIONS = [
         ("guides/error-pages-and-521.md", "Error pages and 521", "What the error pages mean, \"521 Web server is down\""),
         ("errorpages.md", "Customisable error pages", "Your own texts, theme and HTML for the pages Dunree shows"),
         ("guides/captcha-and-mobile-apps.md", "CAPTCHA, phones and apps", "Challenge pages and clients that are not browsers"),
-        ("guides/crowdsec.md", "CrowdSec", "Using Dunree as a CrowdSec bouncer"),
+        ("guides/crowdsec.md", "CrowdSec", "One-click setup and removal, installer script, Docker, and Dunree as a CrowdSec bouncer"),
         ("guides/uptime-history.md", "Uptime Monitor history", "What the Uptime Monitor keeps in the database and how long"),
         ("guides/api-and-tokens.md", "API tokens and API docs", "Create a token, call the API, the built-in API docs"),
         ("guides/burst-traffic.md", "Burst traffic", "The burst panel and tuning for short traffic peaks"),
@@ -51,6 +51,7 @@ SECTIONS = [
         ("guides/use-on-your-phone.md", "Use on your phone", "Open the admin page from a phone"),
         ("guides/performance-tuning.md", "Performance", "High CPU under load: measure first, then tune"),
         ("guides/netbird.md", "NetBird", "A self-hosted NetBird behind the proxy (gRPC over h2c)"),
+        ("guides/netbird-and-streaming-apps.md", "NetBird and streaming apps", "Keep a phone usable on NetBird while rate limiting is on"),
         ("guides/enterprise-dual-proxy.md", "Two proxies in a segmented network", "Modes, trust, failure and recovery"),
     ]),
     ("Sign-in", "", [

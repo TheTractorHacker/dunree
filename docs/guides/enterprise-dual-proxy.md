@@ -12,8 +12,10 @@ real two-VLAN network, Cloudflare, a UDM Pro, a Proxmox host, high availability,
 addresses, mutual TLS combined with the spoofing check, passive ejection, expired certificates, the updater's binary rollback, websockets combined with an upstream client certificate, and several upstreams. Full list:
 [../enterprise-assessment.md](../enterprise-assessment.md).
 
-**Dunree applies nothing outside itself.** It does not configure UniFi, Proxmox, Cloudflare or CrowdSec. The firewall
-sections only recommend rules for you to create.
+**Dunree applies nothing outside itself.** It does not configure UniFi, Proxmox or Cloudflare. The firewall
+sections only recommend rules for you to create. The one exception is CrowdSec, and only when you ask for it: the button
+**Set up CrowdSec** (Security Center > CrowdSec), the installer script `tools/install/install-crowdsec.sh` and the compose file
+install and connect CrowdSec **on the server they are run on**, nothing else, and never by themselves ([crowdsec.md](crowdsec.md)).
 
 ## 0. Architecture
 

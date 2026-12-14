@@ -8,8 +8,9 @@ In the release these files are named `crowdsec-setup.sh`, `crowdsec-docker-compo
 Dunree can ask it for that list (Security Center > CrowdSec) and refuse those visitors.
 CrowdSec cannot be built into Dunree, so it has to be installed on its own, on this machine or another one.
 
-These files only help you install CrowdSec. **Nothing here touches Dunree**, and **Dunree never installs software**
-(not from the web page, not from the updater). You run these yourself.
+These files only help you install CrowdSec. **Nothing here touches Dunree.** Dunree installs software only when you press
+**Set up CrowdSec** in Security Center > CrowdSec (as root, after showing the commands), never from the updater and never by itself;
+the files here are the manual route. You run these yourself.
 
 ## Which one should I use?
 

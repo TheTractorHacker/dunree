@@ -91,6 +91,22 @@ def popen(command, drop=None):
     raise RuntimeError(f"Failed to start {command}")
   return proc
 
+# CrowdSec is wired by Dunree itself on the first start from DUNREE_CROWDSEC_LAPI, DUNREE_CROWDSEC_KEY and DUNREE_CROWDSEC_MODE
+# (the compose file sets them). The container only says what it found, and never prints the key.
+def crowdsec_notice(env=None):
+  env = os.environ if env is None else env
+  key = (env.get("DUNREE_CROWDSEC_KEY") or "").strip()
+  lapi = (env.get("DUNREE_CROWDSEC_LAPI") or "").strip()
+  mode = (env.get("DUNREE_CROWDSEC_MODE") or "log").strip().lower() or "log"
+  if not key:
+    if lapi:
+      return ["CrowdSec: DUNREE_CROWDSEC_LAPI is set but DUNREE_CROWDSEC_KEY is not, so CrowdSec is not connected."]
+    return []
+  if mode not in ("log", "enforce"):
+    return [f"CrowdSec: DUNREE_CROWDSEC_MODE={mode!r} is not log or enforce; CrowdSec will not be connected until it is fixed."]
+  word = "blocking bad addresses" if mode == "enforce" else "watching only, blocking nobody"
+  return [f"CrowdSec: connecting to {lapi or 'http://127.0.0.1:8080'}, {word} (applied on the first start only; later changes are made in the admin page)."]
+
 def cleanup(_signum, _frame):
   print("Shutdown signal received. Cleaning up...")
 
@@ -176,6 +192,9 @@ def main():
   # Register signal handlers to allow clean shutdowns
   signal.signal(signal.SIGTERM, cleanup)
   signal.signal(signal.SIGINT, cleanup)
+
+  for line in crowdsec_notice():
+    print(line)
 
   print("Updating CA certificates...")
   run(["update-ca-certificates"])

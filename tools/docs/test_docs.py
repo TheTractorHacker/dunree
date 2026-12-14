@@ -311,7 +311,16 @@ class Docker(unittest.TestCase):
             self.skipTest("PyYAML is not installed")
         main = yaml.safe_load(read("docker", "docker-compose.yml"))
         svc = main["services"]["dunree"]
-        self.assertEqual(list(main["services"]), ["dunree"])
+        self.assertEqual(list(main["services"]), ["dunree", "crowdsec"])
+        cs = main["services"]["crowdsec"]
+        self.assertRegex(cs["image"], r"^crowdsecurity/crowdsec:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$", "the CrowdSec image is pinned by tag and digest")
+        self.assertNotIn("ports", cs, "the CrowdSec Local API must never be published on the host")
+        self.assertTrue(cs["environment"]["BOUNCER_KEY_dunree"].startswith("${DUNREE_CROWDSEC_KEY:?"), "the shared key has no default")
+        env = svc["environment"]
+        self.assertEqual(env["DUNREE_CROWDSEC_LAPI"], "http://crowdsec:8080")
+        self.assertTrue(env["DUNREE_CROWDSEC_KEY"].startswith("${DUNREE_CROWDSEC_KEY:?"), "the shared key has no default")
+        self.assertEqual(env["DUNREE_CROWDSEC_MODE"], "${DUNREE_CROWDSEC_MODE:-log}", "the safe mode is the default")
+        self.assertEqual(svc["depends_on"], ["crowdsec"])
         self.assertTrue(svc["image"].startswith("${DUNREE_IMAGE:?"), "the image must be a variable without a default")
         self.assertEqual(svc["container_name"], "dunree")
         self.assertEqual(svc["stop_grace_period"], "30s")

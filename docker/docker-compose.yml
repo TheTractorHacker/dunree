@@ -4,6 +4,14 @@
 #   docker buildx build -f packaging/container/Dockerfile -t dunree:local .     (from the repository root)
 # and run:  DUNREE_IMAGE=dunree:local docker compose up -d
 #
+# CrowdSec (a free service that shares lists of attacking addresses) is part of this file and starts with it. Before the first
+# `docker compose up -d` create the key Dunree and CrowdSec share, once (it goes into a file called .env next to this one):
+#   echo "DUNREE_CROWDSEC_KEY=$(openssl rand -hex 32)" >> .env
+# Dunree starts in "log" mode: it counts what it would block and blocks nobody. Switch to blocking in the admin page
+# (Security Center > CrowdSec) or put DUNREE_CROWDSEC_MODE=enforce in .env before the FIRST start. The CrowdSec port is
+# not published: only Dunree, through the compose network, can reach it. To run without CrowdSec, delete the `crowdsec`
+# service, its two volumes and the DUNREE_CROWDSEC_* lines. See README.md ("CrowdSec").
+#
 # Coming from a container of the Zoraxy image: keep your two folders and your mount paths       # rebrand:keep
 # (/opt/zoraxy/config/ and /opt/zoraxy/plugin/ still work, they are links); only the image changes.
 services:
@@ -32,3 +40,26 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       FASTGEOIP: "true"
+      # CrowdSec, wired on the FIRST start only (afterwards the settings of the admin page win, a change here is ignored)
+      DUNREE_CROWDSEC_LAPI: "http://crowdsec:8080"
+      DUNREE_CROWDSEC_KEY: "${DUNREE_CROWDSEC_KEY:?run: echo DUNREE_CROWDSEC_KEY=$$(openssl rand -hex 32) >> .env}"
+      DUNREE_CROWDSEC_MODE: "${DUNREE_CROWDSEC_MODE:-log}"
+    depends_on:
+      - crowdsec
+
+  crowdsec:
+    # v1.8.3, pinned by digest (looked up 2026-12-14 with the registry API); to update, fetch the digest of the new tag and change both
+    image: crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+    container_name: dunree-crowdsec
+    restart: unless-stopped
+    environment:
+      # registers a bouncer called "dunree" with the shared key at start (documented for the CrowdSec image)
+      BOUNCER_KEY_dunree: "${DUNREE_CROWDSEC_KEY:?run: echo DUNREE_CROWDSEC_KEY=$$(openssl rand -hex 32) >> .env}"
+    volumes:
+      - crowdsec-db:/var/lib/crowdsec/data/
+      - crowdsec-config:/etc/crowdsec/
+    # No "ports:" on purpose: the Local API must never be published on the host.
+
+volumes:
+  crowdsec-db:
+  crowdsec-config:

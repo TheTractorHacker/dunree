@@ -122,6 +122,6 @@ settings, which `-doctor` does not read.
 
 Every release ships `crowdsec-setup.sh` (Debian/Ubuntu helper), `crowdsec-docker-compose.yml` and `CROWDSEC-README.md`
 (sources in `contrib/crowdsec/`). CrowdSec is a separate program that Dunree can use as a block list
-(Security Center > CrowdSec); Dunree does not install it and these files do not touch Dunree. Try
+(Security Center > CrowdSec); these files do not touch Dunree (the button "Set up CrowdSec" in that page, or `tools/install/install-crowdsec.sh`, can install it for you). Try
 `bash crowdsec-setup.sh --dry-run` first (no root, changes nothing), then `sudo bash crowdsec-setup.sh`. See
 [the CrowdSec guide](../guides/crowdsec.md).

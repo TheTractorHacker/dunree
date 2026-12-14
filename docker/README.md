@@ -150,9 +150,30 @@ Legacy (not recommended): to restore the previous behaviour, add the mount back 
 | `WEBROOT` | `./www` (String) | Static web server root folder. Only allow change in start parameters. |
 | `RUN_AS` | `dunree` (String) | The user Dunree runs as. The container starts as root only to refresh the CA certificates and, once, to give an older root-owned config or plugin folder to this user (uid 10001); then Dunree runs unprivileged and binds ports 80 and 443 through a file capability (a compose file that drops all capabilities must add `NET_BIND_SERVICE`). `root` keeps the old behaviour, for example when a directly mounted `/var/run/docker.sock` can only be opened by root. `ZEROTIER=true` also keeps root. |
 | `ZEROTIER` | `false` (Boolean) | Enable ZeroTier functionality for GAN. |
+| `DUNREE_CROWDSEC_LAPI` | `http://crowdsec:8080` in the compose file (String) | Address of the CrowdSec Local API. Read by Dunree itself, on the first start only. |
+| `DUNREE_CROWDSEC_KEY` | none (String) | The key shared with CrowdSec. Empty: CrowdSec is not connected. First start only. |
+| `DUNREE_CROWDSEC_MODE` | `log` (String) | `log` (only watch) or `enforce` (block). First start only. |
 
 > [!IMPORTANT]
 > Unlike the `-port` start parameter (`-port=:8000`), the `PORT` variable is the number only, without the colon: `-e PORT="8000"` for Docker run and `PORT: "8000"` for Docker Compose.
+
+### CrowdSec
+
+`docker-compose.yml` starts a `crowdsec` container beside Dunree. CrowdSec is a free service that shares lists of internet addresses known to attack websites; Dunree asks it which visitors to refuse.
+
+* The CrowdSec image is pinned by tag and digest (looked up with the registry API on 2026-12-14; to update, fetch the digest of the new tag and change both).
+* Its Local API is **not published** on the host: only Dunree, over the compose network, can reach it.
+* Before the first `docker compose up -d` create the key both containers share, once: `echo "DUNREE_CROWDSEC_KEY=$(openssl rand -hex 32)" >> .env`. Compose refuses to start without it (there is no default key).
+  CrowdSec registers a bouncer called `dunree` with that key at start (`BOUNCER_KEY_dunree`, documented for the CrowdSec image).
+* Dunree connects itself, on its **first start only**, from `DUNREE_CROWDSEC_LAPI` (`http://crowdsec:8080`), `DUNREE_CROWDSEC_KEY` and `DUNREE_CROWDSEC_MODE`. Mode `log` (the default) counts what it would
+  block and blocks nobody; put `DUNREE_CROWDSEC_MODE=enforce` in `.env` before the first start to block right away. After the first start the settings in the admin page (Security Center > CrowdSec) decide and a
+  change of these variables is ignored, so a leftover variable can never undo what you saved.
+* The entrypoint only prints what it found (never the key). If `DUNREE_CROWDSEC_KEY` is empty nothing is connected.
+* Remove it: `docker compose rm -sf crowdsec`, delete the `crowdsec` service, its two volumes and the `DUNREE_CROWDSEC_*` lines from the compose file, `docker volume rm <project>_crowdsec-db <project>_crowdsec-config`
+  to also delete CrowdSec's data, then switch CrowdSec off in Dunree (Security Center > CrowdSec).
+* Not run: this machine has no Docker. The file is checked as YAML and text only, and the CrowdSec image's own behaviour is taken from its documentation.
+
+In a container the admin button "Set up CrowdSec" cannot install anything (Dunree does not run as root there, and a container has no package manager to use); use this compose service instead.
 
 ### ZeroTier
 

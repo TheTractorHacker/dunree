@@ -34,9 +34,10 @@ Dunree is a reverse proxy and web gateway, published by Foley IT under AGPL-3.0 
 | [Error pages and 521](guides/error-pages-and-521.md) | What the error pages mean, "521 Web server is down" |
 | [Customisable error pages](errorpages.md) | Your own texts, theme and HTML for the pages Dunree shows |
 | [CAPTCHA, phones and apps](guides/captcha-and-mobile-apps.md) | Challenge pages and clients that are not browsers |
-| [CrowdSec](guides/crowdsec.md) | Using Dunree as a CrowdSec bouncer |
+| [CrowdSec](guides/crowdsec.md) | One-click setup and removal, installer script, Docker, and Dunree as a CrowdSec bouncer |
 | [Performance](guides/performance-tuning.md) | High CPU under load: measure first, then tune |
 | [NetBird](guides/netbird.md) | A self-hosted NetBird behind the proxy (gRPC over h2c) |
+| [NetBird and streaming apps](guides/netbird-and-streaming-apps.md) | Keep a phone usable on NetBird while rate limiting is on |
 | [Two proxies in a segmented network](guides/enterprise-dual-proxy.md) | Modes, trust, failure and recovery |
 
 ## Sign-in

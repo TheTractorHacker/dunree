@@ -69,5 +69,25 @@ class TakeOver(unittest.TestCase):
         ep.take_over("/v", 1, 1, chown=denied, stat=lambda p: self.St(0, 0))
 
 
+class CrowdSecNotice(unittest.TestCase):
+    def test_nothing_without_a_key(self):
+        self.assertEqual(ep.crowdsec_notice({}), [])
+
+    def test_lapi_without_key_is_called_out(self):
+        self.assertIn("not connected", ep.crowdsec_notice({"DUNREE_CROWDSEC_LAPI": "http://crowdsec:8080"})[0])
+
+    def test_default_is_watching_only_and_the_key_is_never_printed(self):
+        out = ep.crowdsec_notice({"DUNREE_CROWDSEC_KEY": "s3cret-key", "DUNREE_CROWDSEC_LAPI": "http://crowdsec:8080"})
+        self.assertIn("watching only", out[0])
+        self.assertIn("http://crowdsec:8080", out[0])
+        self.assertNotIn("s3cret", " ".join(out))
+
+    def test_enforce(self):
+        self.assertIn("blocking bad addresses", ep.crowdsec_notice({"DUNREE_CROWDSEC_KEY": "k", "DUNREE_CROWDSEC_MODE": "Enforce"})[0])
+
+    def test_bad_mode_is_called_out(self):
+        self.assertIn("not log or enforce", ep.crowdsec_notice({"DUNREE_CROWDSEC_KEY": "k", "DUNREE_CROWDSEC_MODE": "kill"})[0])
+
+
 if __name__ == "__main__":
     unittest.main()

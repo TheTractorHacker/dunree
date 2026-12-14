@@ -37,10 +37,77 @@ instance; the CrowdSec configuration itself was **not** run (no CrowdSec here), 
   uri, status`), configured in the logging settings; easier to parse with CrowdSec's JSON helpers (not tested here).
   They default to *off*.
 
-## Setting CrowdSec up (the "Set up CrowdSec" panel)
+## Let Dunree set it up (one click)
 
-Dunree only *talks to* CrowdSec; it never installs it or runs a package manager (that would need root and is a supply-chain risk).
-Security Center > CrowdSec has a collapsible **Set up CrowdSec** panel (open until a LAPI address is saved) with copy buttons for the steps:
+Security Center > CrowdSec shows a card **Turn on CrowdSec protection** while CrowdSec is not set up. Pressing **Set up CrowdSec** does, in this order,
+and shows each step as it happens:
+
+1. **Check this server**: Linux, and Dunree started as root. Without root nothing is touched: the card says why and points to the installer script below.
+2. **Install CrowdSec**, only when `crowdsec` and `cscli` are not on the server yet: `apt-get update` and `apt-get install -y crowdsec` (Debian, Ubuntu),
+   `dnf install -y crowdsec` or `yum install -y crowdsec` (Red Hat family). The exact commands are shown on the card and again in the confirmation dialog before
+   anything runs. Dunree uses the package sources the server **already has**: it adds no repository and downloads nothing itself. If the package is not
+   in those sources (or the server is offline) the step fails with a plain message; add CrowdSec's own package source (see "Official sources" below) or
+   install it by hand, then press the button again: it skips what is done.
+3. **Start CrowdSec** (`systemctl enable --now crowdsec`) and wait until its Local API answers. The address comes from `cscli config show --key Config.API.Server.ListenURI`
+   (a wildcard address becomes `127.0.0.1`; a host name is not trusted, the default `http://127.0.0.1:8080` is used).
+4. **Create a key for Dunree**: a bouncer called `dunree-<host name>` (host name reduced to a-z, 0-9 and `-`). An older bouncer of that name is replaced; other bouncers
+   are never touched. The key is read from the output of `cscli bouncers add <name> -o raw`, sealed in Dunree's vault and never shown, logged or returned by any API.
+5. **Connect Dunree** (address, key, the mode you chose) and 6. **Test the connection**.
+
+**Mode is your choice at this point.** *Only watch* (preselected) counts what would be blocked and blocks nobody; *Block them right away* enforces from the first minute.
+You can change it later under "What happens on a match".
+
+Everything runs on the server in the background, so closing the page does not stop it and a second browser tab shows the same progress. Only one run at a time.
+**Undo** ("Switch off and remove Dunree's key", also offered after a failed run) switches CrowdSec off in Dunree, removes the stored key and deletes Dunree's bouncer in CrowdSec.
+It never uninstalls the package.
+
+API (all admin only, POSTs need the usual CSRF token and are recorded in the security audit log as `crowdsec.setup.*`): `GET /api/crowdsec/setup/detect`, `GET .../setup/status`,
+`POST .../setup/start` (`mode=log|enforce`, `confirm=true`), `POST .../setup/undo`, `POST .../setup/uninstall`.
+
+**Two Dunree servers (a main and a follower):** run the setup on each one; each gets its own CrowdSec, its own key and its own copy of the community blocklist. CrowdSec settings are not part of
+the cluster sync. To use one shared CrowdSec instead, connect the second server by hand (below) to the first one's Local API, which then has to listen on an address the second server can reach and be protected by your firewall.
+
+## Remove CrowdSec
+
+The group **Remove CrowdSec from this server** (shown while CrowdSec is installed and Dunree runs as root) takes the program off the server. It is the heavy path and asks a lot:
+
+* you type the words **remove crowdsec**, and **your Dunree password** again (the same check as at sign-in; five wrong passwords lock the check for 10 minutes, every try is recorded in the audit log, an API token or a
+  `-noauth` instance cannot pass it because there is no signed-in account);
+* you choose what happens to CrowdSec's own **settings and data**: *keep* (default) or *delete* (`/etc/crowdsec` and `/var/lib/crowdsec`, no way back);
+* if other programs use the same CrowdSec (other bouncers are registered, for example a firewall bouncer) the form says how many; they stop working.
+
+Dunree then switches CrowdSec off, removes its key and bouncer, runs `systemctl disable --now crowdsec`, `apt-get remove -y crowdsec` (`purge` when you chose to delete; `dnf remove -y` / `yum remove -y` on the
+Red Hat family, where the two folders are then deleted by Dunree itself) and shows each step. If the package manager fails, nothing of the settings and data is deleted.
+
+## Installer script (Dunree not running as root, or you prefer a terminal)
+
+`tools/install/install-crowdsec.sh` does the same on the command line and ends in the same place:
+
+```
+sudo tools/install/install-crowdsec.sh --dry-run --conf /home/sysadmin/conf        # shows what would happen, changes nothing, needs no root
+sudo tools/install/install-crowdsec.sh --conf /home/sysadmin/conf --mode log       # install, start, create the key, hand it to Dunree
+sudo systemctl restart dunree                                                      # Dunree connects at its next start
+sudo tools/install/install-crowdsec.sh --uninstall                                 # remove the program, keep CrowdSec's settings and data
+sudo tools/install/install-crowdsec.sh --uninstall --purge                         # ... and delete /etc/crowdsec and /var/lib/crowdsec
+```
+
+Options: `--mode log|enforce`, `--conf DIR` (Dunree's conf folder; without it CrowdSec is installed but **no key is created**, use the button instead), `--lapi-url`, `--name`,
+`--no-install`, `--yes` (no questions), `--dry-run`. Every line starts with `OK`, `WARN`, `FAIL` or `PLAN`. The hand-off is `<conf>/crowdsec/provision.json` (mode 0600, owned like the conf folder, excluded
+from configuration exports); Dunree seals the key in its vault and deletes the file. It is only applied while CrowdSec was **never configured** in that Dunree: a file or variable left behind never
+overrides what you saved later. `--uninstall` asks you to type `remove crowdsec` unless `--yes` is given; the script runs as root, so the sign-in password check of the button does not apply.
+Tested with stand-ins only (`tools/install/test_crowdsec_install.sh`, 20 cases); **not** run against a real package manager or a real CrowdSec.
+
+## CrowdSec in Docker (the compose file)
+
+`docker/docker-compose.yml` starts a `crowdsec` container (image pinned by tag and digest) next to Dunree and wires them: its Local API is **not published** on the host (only the compose network reaches it), the
+shared key comes from your `.env` (`echo "DUNREE_CROWDSEC_KEY=$(openssl rand -hex 32)" >> .env`; compose refuses to start without it), CrowdSec registers a bouncer `dunree` with that key at start
+(`BOUNCER_KEY_dunree`, documented for the image) and Dunree connects from `DUNREE_CROWDSEC_LAPI`, `DUNREE_CROWDSEC_KEY`, `DUNREE_CROWDSEC_MODE` (`log` by default; `enforce` blocks). The variables apply on the
+**first start only**; afterwards the admin page decides. To remove it the Docker way: stop and delete the service (`docker compose rm -sf crowdsec`), delete the `crowdsec` service and the `DUNREE_CROWDSEC_*` lines
+from the file and, to also delete CrowdSec's data, `docker volume rm <project>_crowdsec-db <project>_crowdsec-config`; then switch CrowdSec off (or press Undo) in Dunree. Not run here: this machine has no Docker.
+
+## Setting CrowdSec up by hand (the "Prefer to do it yourself" panel)
+
+Use this when CrowdSec runs on another machine, or you want to install it yourself. Security Center > CrowdSec has a collapsible panel (closed once CrowdSec is on) with copy buttons for the steps:
 
 1. Install CrowdSec on a server. Debian/Ubuntu: `curl -s https://install.crowdsec.net | sudo sh` then `sudo apt install crowdsec`. Docker: the compose
    example (image `crowdsecurity/crowdsec`, port published on `127.0.0.1:8080`, data and config volumes, `./crowdsec/acquis.yaml` mounted at `/etc/crowdsec/acquis.yaml`, Dunree's log folder mounted read-only at `/var/log/dunree`).
@@ -55,18 +122,17 @@ Security Center > CrowdSec has a collapsible **Set up CrowdSec** panel (open unt
 
 ### Setup files shipped with every release
 
-Each release carries three extra assets (signed in `SHA256SUMS` like the binaries; the in-app updater ignores them):
+Each release carries three extra assets (signed in `SHA256SUMS` like the binaries; the in-app updater ignores them). They are the manual route; the button, `tools/install/install-crowdsec.sh` and the compose file above are the automatic ones:
 `crowdsec-setup.sh` (Debian/Ubuntu helper: downloads the official repository installer to a temp file, shows its sha256 and asks before running it,
 `apt install crowdsec`, optional acquis file with `--log-dir`, creates the key `dunree-<hostname>` only if that name is not registered, prints the address
 and key once; `--dry-run` changes nothing and needs no root; it never calls sudo and stores no secret), `crowdsec-docker-compose.yml` (the compose file of the panel)
-and `CROWDSEC-README.md`. Sources are in `contrib/crowdsec/`. Dunree itself still installs nothing. They were checked with `bash -n` and `--dry-run` only, not against a real CrowdSec install.
+and `CROWDSEC-README.md`. Sources are in `contrib/crowdsec/`. These three do not touch Dunree. They were checked with `bash -n` and `--dry-run` only, not against a real CrowdSec install.
 
 Official sources used: <https://docs.crowdsec.net/u/getting_started/installation/linux>, <https://docs.crowdsec.net/u/getting_started/installation/docker>,
 <https://docs.crowdsec.net/docs/local_api/bouncers>, <https://docs.crowdsec.net/u/getting_started/post_installation/acquisition_new>,
 <https://docs.crowdsec.net/docs/log_processor/data_sources/intro>.
 
-Left out on purpose: a "Detect local CrowdSec" button (no unauthenticated health/version path of the Local API is documented, so there is nothing safe to call without a key),
-`systemctl enable`, a docker-exec form of `cscli`, and the default Local API port as a claim (the docs' examples use 8080 and the Docker docs list a default listen address of `0.0.0.0:8080`).
+Left out on purpose in the manual panel: a docker-exec form of `cscli`, and the default Local API port as a claim (the docs' examples use 8080 and the Docker docs list a default listen address of `0.0.0.0:8080`).
 The commands were taken from the documentation and were **not run** here.
 
 ## Built-in bouncer (Security Center > CrowdSec)

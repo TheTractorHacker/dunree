@@ -130,15 +130,15 @@ func TestLegacyStoreMigrationDoesNotAllowUnsignedInstalls(t *testing.T) {
 	m.migrateStoreSources()
 	found := false
 	for _, u := range m.getCustomStoreURLs() {
-		found = found || u == LegacyZoraxyStoreIndexURL
+		found = found || u == LegacyZoraxyStoreIndexURL // legacy-compat
 	}
-	if LegacyZoraxyStoreIndexURL != "" && !found {
+	if LegacyZoraxyStoreIndexURL != "" && !found { // legacy-compat
 		t.Fatal("test setup: the legacy source should have been migrated")
 	}
 	if m.Settings().AllowUnsignedSources {
 		t.Fatal("the migration must not switch unsigned sources on")
 	}
-	e := &DownloadablePlugin{Signature: SigUnsigned, Source: LegacyZoraxyStoreIndexURL}
+	e := &DownloadablePlugin{Signature: SigUnsigned, Source: LegacyZoraxyStoreIndexURL} // legacy-compat
 	if m.installBlockedReason(e) == "" {
 		t.Fatal("an add-on of the migrated legacy store must be refused until the administrator allows unsigned sources")
 	}
