@@ -164,6 +164,41 @@
     #secPane .cs-filter input { width: 100%; }
     #csPanelTools { display: flex; align-items: center; gap: var(--zx-space-3); flex-wrap: wrap; margin: 0 0 var(--zx-space-4); }
     #csMgPanel .zx-subhead { font-size: 1.071rem; }
+
+    /* one-click setup and removal */
+    #csWizard[hidden], #csWizard [hidden] { display: none; }
+    #csWizard .cs-wz__lead { margin: 0 0 var(--zx-space-3); max-width: 62rem; color: var(--zx-text); }
+    #csWizard ol.cs-wz__list { margin: 0 0 var(--zx-space-4); padding-left: 1.3em; max-width: 62rem; }
+    #csWizard ol.cs-wz__list li { margin: 0 0 var(--zx-space-1); }
+    #csWizard .cs-wz__modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zx-space-3); margin: 0 0 var(--zx-space-4); padding: 0; border: 0; min-width: 0; }
+    #csWizard .cs-wz__modes legend { grid-column: 1 / -1; padding: 0; margin: 0 0 var(--zx-space-1); font-weight: 700; }
+    #csWizard .cs-choice, #csGrpRemove .cs-choice { display: flex; gap: var(--zx-space-3); align-items: flex-start; padding: var(--zx-space-3) var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); background: var(--zx-surface); cursor: pointer; }
+    #csWizard .cs-choice:has(input:checked), #csGrpRemove .cs-choice:has(input:checked) { border-color: var(--zx-link); box-shadow: 0 0 0 1px var(--zx-link); }
+    #csWizard .cs-choice:has(input:focus-visible), #csGrpRemove .cs-choice:has(input:focus-visible) { box-shadow: var(--zx-focus-ring); }
+    #csWizard .cs-choice input, #csGrpRemove .cs-choice input { margin-top: 4px; flex: none; }
+    #csWizard .cs-choice b, #csGrpRemove .cs-choice b { display: block; color: var(--zx-text); }
+    #csWizard .cs-choice small, #csGrpRemove .cs-choice small { display: block; margin-top: 2px; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #csWizard .cs-wz__cmds { margin: 0 0 var(--zx-space-4); }
+    #csWizard .cs-wz__cmds pre { margin: var(--zx-space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #csWizard .cs-wz__actions, #csGrpRemove .cs-wz__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-3); margin-top: var(--zx-space-4); }
+    .cs-wz__steps { list-style: none; margin: 0 0 var(--zx-space-4); padding: 0; }
+    .cs-wz__steps li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0 var(--zx-space-2); padding: 6px 0; border-top: 1px solid var(--zx-border); }
+    .cs-wz__steps li:first-child { border-top: 0; }
+    .cs-wz__steps .cs-st { text-align: center; color: var(--zx-text-muted); }
+    .cs-wz__steps li[data-s="ok"] .cs-st { color: var(--zx-ok-solid); }
+    .cs-wz__steps li[data-s="warn"] .cs-st { color: var(--zx-warn-solid); }
+    .cs-wz__steps li[data-s="failed"] .cs-st { color: var(--zx-danger-solid); }
+    .cs-wz__steps li[data-s="pending"] { color: var(--zx-text-muted); }
+    .cs-wz__steps .cs-sd { display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); overflow-wrap: anywhere; }
+    #csWizard .zx-callout, #csGrpRemove .zx-callout { margin: 0 0 var(--zx-space-4); }
+    #csGrpRemove .cs-rm__form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zx-space-3) var(--zx-space-4); margin: var(--zx-space-3) 0; }
+    #csGrpRemove .cs-rm__form label.cs-lbl { display: block; margin-bottom: var(--zx-space-1); font-weight: 700; }
+    #csGrpRemove .cs-rm__form input[type="text"], #csGrpRemove .cs-rm__form input[type="password"] { width: 100%; max-width: none; box-sizing: border-box; }
+    #csGrpRemove .cs-rm__keep { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--zx-space-2); }
+    @media (max-width: 760px) {
+        #csWizard .cs-wz__modes, #csGrpRemove .cs-rm__form { grid-template-columns: minmax(0, 1fr); }
+        #csWizard .cs-wz__actions .zx-btn, #csGrpRemove .cs-wz__actions .zx-btn { flex: 1 1 100%; }
+    }
 </style>
 
 <div id="csForm">
@@ -173,7 +208,7 @@
                 <span class="sx-status__icon" aria-hidden="true"><i class="crosshairs icon"></i></span>
                 <div class="sx-status__text">
                     <h4 class="sx-status__title"><span class="sx-status__name">CrowdSec</span> <span class="sx-status__badge zx-badge zx-badge--dot" hidden></span></h4>
-                    <p class="sx-status__desc">Dunree asks a <a href="https://docs.crowdsec.net/" target="_blank" rel="noopener noreferrer">CrowdSec</a> server you run which addresses to refuse. Off until you switch it on, and it starts in log-only mode: matches are counted, nobody is blocked.</p>
+                    <p class="sx-status__desc">Dunree asks a <a href="https://docs.crowdsec.net/" target="_blank" rel="noopener noreferrer">CrowdSec</a> server which addresses to refuse. Off until you set it up or switch it on, and it starts in log-only mode: matches are counted, nobody is blocked.</p>
                 </div>
                 <div class="sx-status__action">
                     <label class="sx-switch" for="csEnabled"><span>Use CrowdSec</span><input type="checkbox" class="zx-switch" role="switch" id="csEnabled" data-zx-label="Use CrowdSec"></label>
@@ -187,6 +222,44 @@
                 <div class="sx-fact"><dt id="csFCheckedL">Requests checked today</dt><dd id="csFChecked">-</dd></div>
             </dl>
             <div id="csWarnBox"></div>
+        </div>
+    </section>
+
+    <!-- one-click setup: installs CrowdSec if needed, creates a key, connects Dunree. Nothing in here is a setting. -->
+    <section class="zx-card cs-wz" id="csWizard" data-zx-ignore hidden>
+        <div class="zx-card__head">
+            <h3 class="zx-card__title" id="csWzTitle">Turn on CrowdSec protection</h3>
+            <p class="zx-card__desc" id="csWzDesc">CrowdSec is a free service that shares lists of internet addresses known to attack websites. Dunree can set it up on this server in one click.</p>
+        </div>
+        <div class="zx-card__body">
+            <div id="csWzIntro">
+                <p class="cs-wz__lead">When you press the button, Dunree will:</p>
+                <ol class="cs-wz__list" id="csWzList">
+                    <li id="csWzLiInstall">Install CrowdSec on this server.</li>
+                    <li>Create a private key that only Dunree uses.</li>
+                    <li>Connect Dunree to CrowdSec and test the connection.</li>
+                </ol>
+                <div id="csWzBlock"></div>
+                <fieldset class="cs-wz__modes" id="csWzModes">
+                    <legend>What should Dunree do with bad addresses?</legend>
+                    <label class="cs-choice"><input type="radio" name="csWzMode" value="log" checked> <span><b>Only watch (recommended)</b><small>Dunree counts what it would block, but blocks nobody. Look at the results for a few days, then switch to blocking.</small></span></label>
+                    <label class="cs-choice"><input type="radio" name="csWzMode" value="enforce"> <span><b>Block them right away</b><small>Visitors from addresses on CrowdSec's lists get a "refused" page. Choose this only if you are sure.</small></span></label>
+                </fieldset>
+                <details class="zx-disclosure cs-wz__cmds" id="csWzCmds" hidden><summary>The commands Dunree will run to install it</summary><div class="zx-disclosure__body">
+                    <p class="zx-help">Dunree uses the software sources this server already has. It adds no source and downloads nothing else. If your server does not have CrowdSec in its sources, the setup stops and tells you.</p>
+                    <pre id="csWzCmdText"></pre>
+                </div></details>
+                <div class="cs-wz__actions">
+                    <button type="button" class="zx-btn zx-btn--primary" id="csWzGo"><i class="shield alternate icon" aria-hidden="true"></i> Set up CrowdSec</button>
+                    <button type="button" class="zx-btn zx-btn--ghost" id="csWzManual">I already have CrowdSec, connect it by hand</button>
+                </div>
+                <p class="zx-help" id="csWzTwo">Two Dunree servers? Run this on each one. Every server gets its own key.</p>
+            </div>
+            <div id="csWzProgress" hidden aria-live="polite">
+                <div id="csWzResult"></div>
+                <ul class="cs-wz__steps" id="csWzSteps"></ul>
+                <div class="cs-wz__actions" id="csWzDoneActions"></div>
+            </div>
         </div>
     </section>
 
@@ -293,15 +366,15 @@
     <h4 class="sx-label" id="csSetLabel">Settings</h4>
     <div class="ui form" id="csSettings">
     <details id="csSetup" class="sx-group">
-        <summary><span class="sx-group__title">New to CrowdSec? Set it up in three steps</span><span class="sx-group__desc">Install CrowdSec, create a key for this Dunree, paste address and key below. Dunree never installs or runs it for you.</span></summary>
+        <summary><span class="sx-group__title">Prefer to do it yourself? Set it up in three steps</span><span class="sx-group__desc">Install CrowdSec on any server, create a key for this Dunree, paste address and key below. Dunree does all of this for you with the "Set up CrowdSec" button above.</span></summary>
         <div class="sx-group__body">
-<p>Dunree only <b>asks</b> a CrowdSec server (its Local API) which addresses to refuse. It does not install or run CrowdSec for you. Three steps:</p>
+<p>Dunree only <b>asks</b> a CrowdSec server (its Local API) which addresses to refuse. Use these steps when CrowdSec runs on another machine, or when you would rather install it yourself. Three steps:</p>
 <ol class="cs-steps">
     <li><b>Install CrowdSec</b> on a server (see 1a and 1b). It can be this machine or another one.</li>
     <li><b>Create a bouncer key</b> for this Dunree on that server.</li>
     <li><b>Paste the address and the key</b> in the Connection card below, press <b>Test connection</b>, and start in <b>Log only</b> mode.</li>
 </ol>
-<p class="zx-help">Use one key per Dunree instance, and make sure Dunree can reach the server address. The commands come from the CrowdSec documentation; read them before you run them. Every release also ships a helper script, a Docker file and a README (<a id="csRelLink" href="https://github.com/TheTractorHacker/zoraxy/releases" target="_blank" rel="noopener noreferrer">release page of your version</a>); Dunree never runs them.</p>
+<p class="zx-help">Use one key per Dunree instance, and make sure Dunree can reach the server address. The commands come from the CrowdSec documentation; read them before you run them. Every release also ships a helper script, a Docker file and a README (<a id="csRelLink" href="https://github.com/TheTractorHacker/zoraxy/releases" target="_blank" rel="noopener noreferrer">release page of your version</a>); Dunree runs the setup itself only when you press "Set up CrowdSec".</p>
 <h5>1a. Install on Debian or Ubuntu</h5>
 <p class="zx-help"><b>Careful:</b> the first command downloads a script from the internet and runs it as root (<code>curl | sh</code>). Read it first if you can: open <code>https://install.crowdsec.net</code> in a browser, or add the repository by hand as the CrowdSec documentation describes.</p>
 <div class="cs-cmd"><pre id="csCmdDeb">curl -s https://install.crowdsec.net | sudo sh
@@ -504,6 +577,32 @@ labels:
     <div id="csMsg" class="ui negative message" style="display:none" role="alert"></div>
     <p class="cs-saveline">Changes to the switch and to the settings are saved together: a bar with <b>Save changes</b> appears at the bottom of the page as soon as you change something.</p>
     </div>
+
+<h4 class="sx-label" id="csRemoveLabel" hidden>Remove CrowdSec</h4>
+<div data-zx-ignore id="csRemoveWrap" hidden>
+<details class="sx-group" id="csGrpRemove">
+    <summary><span class="sx-group__title">Remove CrowdSec from this server</span><span class="sx-group__desc">Takes the CrowdSec program off this server. Dunree stops using it. To only switch it off, use the switch at the top.</span></summary>
+    <div class="sx-group__body">
+        <div id="csRmWarn"></div>
+        <div id="csRmForm">
+            <p>This uninstalls the CrowdSec program from this server. Dunree switches CrowdSec off first and removes its own key. You can install CrowdSec again later.</p>
+            <div class="cs-rm__form">
+                <div class="cs-rm__keep" role="radiogroup" aria-label="What happens to CrowdSec's settings and data">
+                    <label class="cs-choice"><input type="radio" name="csRmData" value="keep" checked> <span><b>Keep CrowdSec's settings and data</b><small>Recommended. Its configuration and database stay on the disk, so a later install picks up where this one stopped.</small></span></label>
+                    <label class="cs-choice"><input type="radio" name="csRmData" value="purge"> <span><b>Delete them too</b><small>Removes /etc/crowdsec and /var/lib/crowdsec: your own CrowdSec rules, its database and its history. This cannot be undone.</small></span></label>
+                </div>
+                <div class="zx-field"><label class="cs-lbl" for="csRmPhrase">Type <b>remove crowdsec</b> to confirm</label><input type="text" id="csRmPhrase" class="zx-input" autocomplete="off" spellcheck="false"></div>
+                <div class="zx-field"><label class="cs-lbl" for="csRmPw">Your Dunree password</label><input type="password" id="csRmPw" class="zx-input" autocomplete="current-password"></div>
+            </div>
+            <div id="csRmMsg" class="ui negative message" style="display:none" role="alert"></div>
+            <div class="cs-wz__actions"><button type="button" class="zx-btn zx-btn--danger" id="csRmGo" disabled><i class="trash alternate icon" aria-hidden="true"></i> Remove CrowdSec</button></div>
+        </div>
+        <div id="csRmProgress" hidden aria-live="polite"><div id="csRmResult"></div><ul class="cs-wz__steps" id="csRmSteps"></ul></div>
+        <div id="csRmUndo" hidden><p class="zx-help">Only want Dunree to stop using CrowdSec, and keep the program installed?</p>
+            <div class="cs-wz__actions"><button type="button" class="zx-btn zx-btn--secondary" id="csUndoGo"><i class="undo icon" aria-hidden="true"></i> Switch off and remove Dunree's key</button></div></div>
+    </div>
+</details>
+</div>
 
 <h4 class="sx-label">The CrowdSec server</h4>
 <div data-zx-ignore>
@@ -817,7 +916,7 @@ labels:
         // the same state in the navigation of the Security Center (also after a change made through the API or on another device)
         if (window.ZxSec && typeof ZxSec.navOnOff === "function") { ZxSec.navOnOff("crowdsec", !!s.enabled, s.enabled && s.mode === "log" ? t("Log only") : ""); }
         if (!s.enabled) {
-            st.title = t("CrowdSec is off"); st.desc = t("CrowdSec is switched off. Nothing is checked.") + " " + (keySet ? t("Switch it on and save to start in log-only mode.") : t("Paste the server address and a bouncer key below, test the connection, then switch it on."));
+            st.title = t("CrowdSec is off"); st.desc = t("CrowdSec is switched off. Nothing is checked.") + " " + (keySet ? t("Switch it on and save to start in log-only mode.") : t("Press \"Set up CrowdSec\" below, or paste the server address and a bouncer key, test the connection, then switch it on."));
         } else if (s.state === "down" || s.state === "degraded") {
             var since = s.lastSuccess ? span((Date.now() - new Date(s.lastSuccess).getTime()) / 1000) : "";
             st.title = rejected ? (since ? t("The CrowdSec server has rejected the API key for {0}").replace("{0}", since) : t("The CrowdSec server rejects the API key")) :
@@ -1245,6 +1344,7 @@ labels:
     });
     mgLoad(); loadSites();
     loadSettings().then(function () { loadStatus(); loadActivity(); loadFeed(); });
+    window.zxCsReload = function () { if (here()) { loadSettings().then(function () { loadStatus(); loadActivity(); loadFeed(); }); } };
     // refresh while this section is on screen: the feed every 5 s (unless paused), status and activity every 10 s.
     // Nothing is requested while the browser tab is in the background or another page of the admin UI is open.
     var tick = 0;
@@ -1257,5 +1357,178 @@ labels:
         if (on && live) { loadFeed(); }
         if (tick % 2 === 0) { loadStatus(); if (on) { loadActivity(); } }
     }, 5000);
+})();
+</script>
+<script>
+/* One-click setup and removal of CrowdSec (card #csWizard, group #csGrpRemove). Server: /api/crowdsec/setup/*.
+   Long steps run on the server; this polls the progress. Nothing here touches the settings form. */
+(function () {
+    var det = null, timer = null, keepOpen = false, tracking = "";
+    function N_(s) { return s; }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function here() { return !!document.getElementById("csWizard"); }
+    function toast(m, ok) { if (window.msgbox) { msgbox(m, ok); } }
+    var LABEL = { check: N_("Check this server"), install: N_("Install CrowdSec"), start: N_("Start CrowdSec"), key: N_("Create a key for Dunree"),
+        connect: N_("Connect Dunree"), test: N_("Test the connection"), undo: N_("Switch CrowdSec off in Dunree"), stop: N_("Stop CrowdSec"),
+        remove: N_("Remove the CrowdSec package"), data: N_("Remove CrowdSec's settings and data") };
+    var ICON = { pending: "circle outline", running: "spinner loading", ok: "check circle", skipped: "minus circle", warn: "exclamation triangle", failed: "times circle" };
+    function steps(list) {
+        return (list || []).map(function (st) {
+            var run = st.status === "running";
+            return '<li data-s="' + esc(st.status) + '"><span class="cs-st"><i class="' + (ICON[st.status] || "circle outline") + ' icon" aria-hidden="true"></i></span><span><span>' + esc(t(LABEL[st.id] || st.label)) + "</span>" +
+                (st.detail ? '<span class="cs-sd">' + esc(st.detail) + "</span>" : "") + (run ? '<span class="zx-sr-only">' + esc(t("Working...")) + "</span>" : "") + "</span></li>";
+        }).join("");
+    }
+    function callout(kind, icon, html) {
+        return '<div class="zx-callout zx-callout--' + kind + '" role="' + (kind === "danger" ? "alert" : "note") + '"><span class="zx-callout__icon" aria-hidden="true"><i class="' + icon + ' icon"></i></span><div class="zx-callout__body">' + html + "</div></div>";
+    }
+    function mode() { return $("input[name=csWzMode]:checked").val() === "enforce" ? "enforce" : "log"; }
+
+    /* ---------- intro / state of this server */
+    function detect() {
+        $.get("/api/crowdsec/setup/detect", function (d) {
+            if (!here() || !d || d.error) { return; }
+            det = d; render();
+        });
+    }
+    function render() {
+        var d = det; if (!d) { return; }
+        var on = d.enabled && d.keySet;
+        $("#csWizard").prop("hidden", !(keepOpen || !on));
+        // what happens
+        $("#csWzLiInstall").text(d.installed ? t("Use the CrowdSec that is already installed on this server.") : t("Install CrowdSec on this server."));
+        var block = "";
+        if (!d.canStart && !d.running) {
+            block = callout("warn", "exclamation triangle", "<p>" + esc(t(d.blocker)) + "</p>" + (d.hint ? "<p>" + esc(t(d.hint)) + "</p>" : ""));
+        } else if (d.handoff) {
+            block = callout("info", "info circle", "<p>" + esc(t("The installer script already created a key for Dunree. Dunree will use it.")) + "</p>");
+        } else if (d.bouncerExists) {
+            block = callout("info", "info circle", "<p>" + esc(t("A key from an earlier setup exists in CrowdSec. Dunree replaces it with a new one.")) + "</p>");
+        }
+        $("#csWzBlock").html(block);
+        $("#csWzGo").prop("hidden", !d.canStart);
+        $("#csWzModes").prop("hidden", !d.canStart);
+        var cmds = d.commands || [];
+        $("#csWzCmds").prop("hidden", !(d.canStart && cmds.length)); $("#csWzCmdText").text(cmds.join("\n"));
+        // removal
+        var showRm = !!d.canUninstall, showUndo = !!(d.bouncerExists || on);
+        $("#csRemoveLabel").prop("hidden", !(showRm || showUndo)); $("#csRemoveWrap").prop("hidden", !(showRm || showUndo));
+        $("#csRmForm").prop("hidden", !showRm || tracking === "uninstall");
+        $("#csRmUndo").prop("hidden", !showUndo || tracking === "uninstall");
+        var others = d.otherBouncers || 0;
+        $("#csRmWarn").html(others > 0 ? callout("warn", "exclamation triangle", "<p>" + esc((others === 1 ? t("Something else on this server also uses CrowdSec (1 more key is registered, for example a firewall bouncer). It stops working when CrowdSec is removed.") : t("Other programs on this server also use CrowdSec ({0} more keys are registered, for example firewall bouncers). They stop working when CrowdSec is removed.").replace("{0}", others))) + "</p>") : "");
+        rmReady();
+    }
+
+    /* ---------- progress */
+    function track(kind) {
+        tracking = kind; clearInterval(timer);
+        var tick = function () {
+            $.get("/api/crowdsec/setup/status", function (st) {
+                if (!here() || !st || !st.state) { return; }   // an error answer has no state (the status itself has an error field)
+                showProgress(st);
+                if (st.state !== "running") { clearInterval(timer); tracking = ""; finish(st); }
+            });
+        };
+        tick(); timer = setInterval(function () { if (!here()) { clearInterval(timer); return; } tick(); }, 1500);
+    }
+    function showProgress(st) {
+        if (st.kind === "uninstall") {
+            $("#csRmProgress").prop("hidden", false); $("#csRmForm").prop("hidden", true); $("#csRmUndo").prop("hidden", true);
+            $("#csRmSteps").html(steps(st.steps));
+        } else {
+            $("#csWizard").prop("hidden", false); $("#csWzIntro").prop("hidden", true); $("#csWzProgress").prop("hidden", false);
+            $("#csWzSteps").html(steps(st.steps));
+            $("#csWzTitle").text(st.state === "done" ? t("CrowdSec is set up") : t("Setting up CrowdSec"));
+        }
+    }
+    function finish(st) {
+        var failed = st.state === "failed", msg = "";
+        if (failed) {
+            msg = callout("danger", "times circle", "<p><b>" + esc(t("It did not work.")) + "</b> " + esc(st.error || "") + "</p>" + (st.hint ? "<p>" + esc(st.hint) + "</p>" : ""));
+        }
+        if (st.kind === "uninstall") {
+            if (!failed) { msg = callout(st.steps.some(function (x) { return x.status === "warn"; }) ? "warn" : "success", "check circle", "<p><b>" + esc(t("CrowdSec was removed from this server.")) + "</b> " + esc(st.purge ? t("Its settings and data were deleted too.") : t("Its settings and data were kept.")) + "</p>"); }
+            $("#csRmResult").html(msg);
+            if (window.zxCsReload) { window.zxCsReload(); }
+            detect();
+            return;
+        }
+        var acts = "";
+        if (failed) {
+            acts = '<button type="button" class="zx-btn zx-btn--primary" id="csWzAgain"><i class="redo icon" aria-hidden="true"></i> ' + esc(t("Try again")) + "</button>" +
+                '<button type="button" class="zx-btn zx-btn--secondary" id="csWzUndoNow">' + esc(t("Undo what was done")) + "</button>" +
+                '<button type="button" class="zx-btn zx-btn--ghost" id="csWzManual2">' + esc(t("Connect it by hand instead")) + "</button>";
+        } else {
+            var enf = st.mode === "enforce";
+            msg = callout("success", "check circle", "<p><b>" + esc(t("CrowdSec is on.")) + "</b> " + esc(enf ? t("Dunree now blocks visitors from addresses on CrowdSec's lists.") : t("Dunree is watching only: it counts what it would block and blocks nobody. Look at the results for a few days, then switch the mode to Enforce under \"What happens on a match\".")) + "</p>");
+            acts = '<button type="button" class="zx-btn zx-btn--primary" id="csWzClose">' + esc(t("Done")) + "</button>";
+            keepOpen = true;
+            if (window.zxCsReload) { window.zxCsReload(); }
+        }
+        $("#csWzResult").html(msg); $("#csWzDoneActions").html(acts);
+    }
+
+    /* ---------- actions */
+    $("#csWzGo").on("click", function () {
+        if (!det || !det.canStart) { return; }
+        var m = mode(), cmds = det.commands || [];
+        var text = (cmds.length ? t("Dunree will run these commands on this server:") + "\n\n" + cmds.join("\n") + "\n\n" : "") +
+            (m === "enforce" ? t("Dunree will block visitors from addresses on CrowdSec's lists right away.") : t("Dunree will only watch: nobody is blocked until you switch to Enforce."));
+        ZxUI.confirm({ title: "Set up CrowdSec?", message: text, confirmLabel: "Set up" }).then(function (ok) {
+            if (!ok) { return; }
+            $.cjax({ type: "POST", url: "/api/crowdsec/setup/start", data: { mode: m, confirm: "true" }, success: function (d) {
+                if (d && d.error) { toast(d.error, false); return; }
+                keepOpen = true; $("#csWzResult").html(""); $("#csWzDoneActions").html("");
+                track("setup");
+            } });
+        });
+    });
+    $("#csWzManual").on("click", function () {
+        var el = document.getElementById("csSetup"); if (!el) { return; }
+        el.open = true;
+        var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    });
+    $("#csWizard").on("click", "#csWzManual2", function () { keepOpen = false; resetIntro(); $("#csWzManual").trigger("click"); });
+    $("#csWizard").on("click", "#csWzAgain", function () { resetIntro(); detect(); });
+    $("#csWizard").on("click", "#csWzClose", function () { keepOpen = false; resetIntro(); detect(); });
+    $("#csWizard").on("click", "#csWzUndoNow", function () { undo(); });
+    function resetIntro() { $("#csWzIntro").prop("hidden", false); $("#csWzProgress").prop("hidden", true); $("#csWzTitle").text(t("Turn on CrowdSec protection")); }
+    function undo() {
+        ZxUI.confirm({ title: "Switch CrowdSec off?", message: t("Dunree stops using CrowdSec, forgets its key and deletes its own key in CrowdSec. The CrowdSec program stays installed."), confirmLabel: "Switch off", danger: true }).then(function (ok) {
+            if (!ok) { return; }
+            $.cjax({ type: "POST", url: "/api/crowdsec/setup/undo", data: {}, success: function (d) {
+                if (d && d.error) { toast(d.error, false); return; }
+                toast(d && d.warning ? d.warning : t("CrowdSec is switched off."), !(d && d.warning));
+                keepOpen = false; resetIntro(); if (window.zxCsReload) { window.zxCsReload(); } detect();
+            } });
+        });
+    }
+    $("#csUndoGo").on("click", undo);
+
+    /* ---------- removal */
+    function rmReady() {
+        var phrase = $("#csRmPhrase").val().toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+        $("#csRmGo").prop("disabled", !(phrase === "remove crowdsec" && $("#csRmPw").val() !== ""));
+    }
+    $("#csRmPhrase, #csRmPw").on("input", rmReady);
+    $("#csRmGo").on("click", function () {
+        var box = $("#csRmMsg").hide(), purge = $("input[name=csRmData]:checked").val() === "purge";
+        $.cjax({ type: "POST", url: "/api/crowdsec/setup/uninstall", data: { confirmtext: $("#csRmPhrase").val(), password: $("#csRmPw").val(), purge: purge ? "true" : "false" }, success: function (d) {
+            if (d && d.error) { box.text(d.error).show(); return; }
+            $("#csRmPw").val(""); $("#csRmPhrase").val(""); rmReady();
+            $("#csRmResult").html(""); track("uninstall");
+        } });
+    });
+
+    detect();
+    // resume the display of a run that started before this page was opened (or on another device)
+    $.get("/api/crowdsec/setup/status", function (st) {
+        if (!here() || !st || !st.state || !st.kind) { return; }
+        var fresh = st.finished ? (Date.now() - new Date(st.finished).getTime()) < 15 * 60 * 1000 : true;
+        if (st.state === "running") { keepOpen = st.kind === "setup"; track(st.kind); }
+        else if (fresh && st.finished && new Date(st.finished).getFullYear() > 2000) { keepOpen = st.kind === "setup"; showProgress(st); finish(st); }
+    });
 })();
 </script>

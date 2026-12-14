@@ -46,6 +46,7 @@ ap.add_argument("--brand-only", action="store_true", help="run only the brand sc
 ap.add_argument("--topnav-auth-url", default="", help="with --topnav-only: URL of a second throw-away instance WITH authentication; adds the account menu / Log out checks (see topnav_run.sh)")
 ap.add_argument("--ech-fallback-only", action="store_true", help="run only the fallback-certificate diagnostics scenario (ech_fallback_smoke.py; real handshakes, needs a fresh instance)")
 ap.add_argument("--helpkit-only", action="store_true", help="run only the built-in help scenario (help_smoke.py: ? popovers, Help page, Help > API, Burst traffic panel; see help_run.sh)")
+ap.add_argument("--crowdsec-setup-only", action="store_true", help="run only the one-click CrowdSec setup and removal scenario (crowdsec_setup_smoke.py; real refusals on a non-root instance, the states that need root with replaced API answers; see crowdsec_setup_run.sh)")
 ap.add_argument("--exempt-only", action="store_true", help="run only the Never rate limit these visitors scenario (exempt_smoke.py: refused visitors list, one click exemptions, exemption list, NetBird paths, secret header, preset; see exempt_run.sh; seeds and removes one rule, proxy port must be UI port + 1, UI port + 2 free)")
 ap.add_argument("--live-map-only", action="store_true", help="run only the Status page Traffic map Live mode scenario (live_map_smoke.py; proxy port must be UI port + 1, ports + 2 and + 3 free)")
 ap.add_argument("--live-sites-only", action="store_true", help="run only the Sites table Live column scenario (live_sites_smoke.py; proxy port must be UI port + 1, UI port + 2 free)")
@@ -3258,6 +3259,7 @@ exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "live
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "live_sites_smoke.py")).read(), "live_sites_smoke.py", "exec"))  # defines live_sites_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "enterprise_smoke.py")).read(), "enterprise_smoke.py", "exec"))  # defines enterprise_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "crowdsec_smoke.py")).read(), "crowdsec_smoke.py", "exec"))  # defines crowdsec_ui
+exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "crowdsec_setup_smoke.py")).read(), "crowdsec_setup_smoke.py", "exec"))  # defines crowdsec_setup_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "phase4_smoke.py")).read(), "phase4_smoke.py", "exec"))  # defines phase4_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "baseline_smoke.py")).read(), "baseline_smoke.py", "exec"))  # defines baseline_ui
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugins_smoke.py")).read(), "plugins_smoke.py", "exec"))  # defines plugins_ui
@@ -3386,6 +3388,10 @@ def main():
             return
         if args.crowdsec_only:
             crowdsec_ui(pg, ctx)
+            b.close()
+            return
+        if args.crowdsec_setup_only:
+            crowdsec_setup_ui(pg, ctx)
             b.close()
             return
         if args.phase4_only:
@@ -4437,6 +4443,7 @@ def main():
         i18n_checks(pg, ctx)
         # runs last: it creates blocked-request records and opens Status, which the fresh-instance checks above assume absent
         crowdsec_ui(pg, ctx)
+        crowdsec_setup_ui(pg, ctx)
         # runs after crowdsec_ui and last of all: it needs a fresh network plan and briefly makes this instance a Fleet hub (and puts it back)
         phase4_ui(pg, ctx)
         # the very last: it applies and undoes the enterprise baseline (and puts every setting back); it needs an existing-style instance (run.sh seeds one)
