@@ -38,7 +38,7 @@ var ErrTampered = errors.New("the stored CrowdSec API key cannot be decrypted (f
 // IsSecretFile tells the configuration backup which files under the conf folder are never exported (rel is relative to conf)
 func IsSecretFile(rel string) bool {
 	rel = strings.TrimPrefix(filepath.ToSlash(rel), "./")
-	return rel == DirName+"/"+keyFileName || rel == DirName+"/"+sealedFileName || rel == DirName+"/"+machineFileName
+	return rel == DirName+"/"+keyFileName || rel == DirName+"/"+sealedFileName || rel == DirName+"/"+machineFileName || rel == DirName+"/"+ProvisionFile
 }
 
 // Vault holds the sealed API key

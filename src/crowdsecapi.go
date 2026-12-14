@@ -36,6 +36,7 @@ import (
 	GET  /api/crowdsec/manage/alerts     newest alerts (ip= filter)
 	POST /api/crowdsec/manage/ban        target (address or range), duration, reason
 	POST /api/crowdsec/manage/unban      id
+	GET  /api/crowdsec/setup/detect, GET .../status, POST .../start, .../undo, .../uninstall   one-click setup and removal (crowdsecsetupapi.go)
 	All are closed for viewer accounts (internal addresses, decisions) and recorded by the security audit log (set, test).
 	check changes nothing and is neither audited nor a history entry.
 */
@@ -64,6 +65,8 @@ func initCrowdSec() {
 	}
 	crowdsecMgr = m
 	m.Start()
+	initCrowdSecSetup()
+	provisionCrowdSec()
 }
 
 func stopCrowdSec() {
