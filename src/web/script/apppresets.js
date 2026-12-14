@@ -95,7 +95,7 @@
             "<button type=\"button\" class=\"zx-btn zx-btn--secondary\" id=\"hrpPresetCancel\">Cancel</button> " +
             "<button type=\"button\" class=\"zx-btn zx-btn--primary\" id=\"hrpPresetApply\" disabled>Apply preset</button>" +
             "</div></div>").appendTo("body");
-        $dlg.modal({ closable: true, autofocus: false, allowMultiple: false, onHidden: function () { seq++; } });
+        $dlg.modal({ closable: true, autofocus: false, allowMultiple: false, observeChanges: true, onHidden: function () { seq++; } });
         $("#hrpPresetCancel").on("click", function () { $dlg.modal("hide"); });
         $("#hrpPresetApply").on("click", apply);
         $("#hrpPresetGrid").on("change", "input[name=hrpPreset]", function () { choose($(this).data("tpl")); });
@@ -109,6 +109,7 @@
         preview(tpl, ctx.host, function (changes, err) {
             if (mine !== seq) { return; }
             $d.empty();
+            setTimeout(function () { if ($dlg) { $dlg.modal("refresh"); } }, 0); //the table makes the dialog taller: let it scroll instead of running off the screen
             if (err) { $d.append($("<div class=\"zx-callout zx-callout--danger\" role=\"alert\">").text(err)); return; }
             $d.append($("<p class=\"zxp-note\">").text(tpl.Note || ""));
             if (tpl.RequiresAuth && ctx.authMethod === 0) {
