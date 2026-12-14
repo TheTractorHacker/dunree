@@ -28,6 +28,7 @@ type route struct {
 var routes = []route{
 	{"/api/deployrole/", "deployrole"},
 	{"/api/crowdsec/", "crowdsec"},
+	{"/api/dnscleanup/", "dnscleanup"},
 	{"/api/trustedproxy/", "trustedproxy"},
 	{"/api/access/", "access"},
 	{"/api/blacklist/", "blacklist"},
@@ -72,7 +73,7 @@ var skip = []string{
 	"/api/waf/validate", "/api/security/posture/preview", "/api/cert/download", "/api/history/list", "/api/history/get",
 	"/api/history/diff", "/api/abuse/remote/", "/api/cluster/status", "/api/cluster/nodes", "/api/cluster/vip/preflight", "/api/cluster/autolink/probe", "/api/fleet/node/info",
 	"/api/fleet/node/probe", "/api/sso/zorxauth/customization/preview", "/api/conf/importcheck",
-	"/api/errorpages/preview", "/api/crowdsec/check",
+	"/api/errorpages/preview", "/api/crowdsec/check", "/api/dnscleanup/plan", "/api/dnscleanup/lookup",
 }
 
 // always are recorded for any method: reading them hands out secrets.

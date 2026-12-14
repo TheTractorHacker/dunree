@@ -406,6 +406,7 @@ func startupSequence() {
 	initNotifyCenter() //channels, rules and event sources, see notifyevents.go
 	initCertMapDir()
 	acmeHandler = initACME()
+	initDNSCleanup()
 	acmeAutoRenewer, err = acme.NewAutoRenewer(
 		ACME_AUTORENEW_CONFIG_PATH,
 		CONF_CERT_STORE,

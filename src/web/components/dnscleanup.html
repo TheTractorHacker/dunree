@@ -1,0 +1,653 @@
+<!-- DNS Cleanup (tag dnscleanup, Network group). Mark DNS records you no longer need, move them to a local trash (restorable)
+     or delete them for good. API: /api/dnscleanup/* (docs/guides/dns-cleanup.md). Cloudflare only; other providers are listed as not supported yet. -->
+<style>
+    #dnsPage .dcStack { display: flex; flex-direction: column; gap: var(--zx-space-4); }
+    #dnsPage .dcStack > .zx-card, #dnsPage .dcStack > .zx-callout { margin: 0; }
+    #dnsPage [hidden] { display: none !important; }
+    #dnsPage .zx-card__head .zx-badge { margin-left: auto; }
+    #dnsPage .dcSum { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-4); }
+    #dnsPage .dcSum__text { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }
+    #dnsPage .dcSum__text b { font-weight: 700; }
+    #dnsPage .dcSources { display: flex; flex-direction: column; gap: var(--zx-space-2); margin: 0 0 var(--zx-space-4); padding: 0; list-style: none; }
+    #dnsPage .dcSource { display: flex; gap: var(--zx-space-3); align-items: flex-start; padding: var(--zx-space-3) var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); background: var(--zx-surface); min-height: var(--zx-touch); }
+    #dnsPage .dcSource.is-on { border-color: var(--zx-primary); }
+    #dnsPage .dcSource.is-off { opacity: .65; }
+    #dnsPage .dcSource input[type=radio] { margin-top: 4px; flex: 0 0 auto; }
+    #dnsPage .dcSource__main { flex: 1 1 auto; min-width: 0; }
+    #dnsPage .dcSource__main b { display: block; overflow-wrap: anywhere; }
+    #dnsPage .dcSource__main span { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #dnsPage .dcTokenRow { display: flex; flex-wrap: wrap; gap: var(--zx-space-3); align-items: flex-end; margin-top: var(--zx-space-3); }
+    #dnsPage .dcTokenRow .zx-field { flex: 1 1 18rem; margin: 0; min-width: 0; }
+    #dnsPage .dcTokenRow .zx-input { width: 100%; max-width: none; font-family: var(--zx-font-mono); }
+    #dnsPage .dcScope { margin: var(--zx-space-3) 0 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #dnsPage .dcScope code { font-family: var(--zx-font-mono); }
+
+    #dnsPage .dcTabs { margin: 0; }
+    #dnsPage .dcBar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--zx-space-3) var(--zx-space-4); }
+    #dnsPage .dcBar .zx-field { margin: 0; min-width: 0; }
+    #dnsPage .dcBar .dcZone { flex: 1 1 14rem; }
+    #dnsPage .dcBar .dcFind { flex: 2 1 16rem; }
+    #dnsPage .dcBar .zx-input, #dnsPage .dcBar .zx-select { width: 100%; max-width: none; }
+    #dnsPage .dcBar__gap { flex: 1 1 0; }
+    #dnsPage .dcFilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-3); margin-top: var(--zx-space-3); }
+    #dnsPage .dcAct { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-3); margin: var(--zx-space-4) 0 var(--zx-space-3); }
+    #dnsPage .dcAct__count { font-weight: 700; margin-right: auto; }
+    #dnsPage .dcAct__count.is-none { font-weight: 400; color: var(--zx-text-muted); }
+    #dnsPage .dcTable { width: 100%; }
+    #dnsPage .dcTable td, #dnsPage .dcTable th { vertical-align: top; }
+    #dnsPage .dcTable .dcCheck { width: 2.4rem; }
+    #dnsPage .dcTable input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin: 2px 0 0; cursor: pointer; }
+    #dnsPage .dcTable tr.is-marked td { background: var(--zx-row-hover); }
+    #dnsPage .dcName, #dnsPage .dcContent { font-family: var(--zx-font-mono); font-size: var(--zx-fs-sm); overflow-wrap: anywhere; word-break: break-word; }
+    #dnsPage .dcMeta { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #dnsPage .dcCell { min-width: 0; }
+    #dnsPage .dcFlags { display: flex; flex-wrap: wrap; gap: 4px; }
+    #dnsPage .dcMore { display: flex; justify-content: center; margin-top: var(--zx-space-3); }
+    #dnsPage .dcMissing { margin: var(--zx-space-4) 0 0; }
+    #dnsPage .dcMissing code { font-family: var(--zx-font-mono); }
+
+    #dnsPage .dcList { margin: 0 0 var(--zx-space-4); padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--zx-space-2); }
+    #dnsPage .dcList li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--zx-space-3); padding: var(--zx-space-2) var(--zx-space-3); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); }
+    #dnsPage .dcList li .dcType { font-weight: 700; min-width: 3.4rem; }
+    #dnsPage .dcList li.is-ok { border-color: var(--zx-ok-border, var(--zx-border)); }
+    #dnsPage .dcList li.is-bad { border-color: var(--zx-danger-solid); }
+    #dnsPage .dcList li .dcWhy { flex: 1 1 100%; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); overflow-wrap: anywhere; }
+    #dnsPage .dcConfirm { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--zx-space-3) var(--zx-space-4); margin-top: var(--zx-space-3); }
+    #dnsPage .dcConfirm .zx-field { margin: 0; min-width: 0; }
+    #dnsPage .dcConfirm .zx-input { width: 100%; max-width: none; }
+    #dnsPage .dcPhrase { font-family: var(--zx-font-mono); font-weight: 700; overflow-wrap: anywhere; }
+    #dnsPage .dcAck { margin-top: var(--zx-space-3); }
+    #dnsPage .dcActions { display: flex; flex-wrap: wrap; gap: var(--zx-space-2) var(--zx-space-3); margin-top: var(--zx-space-4); }
+    #dnsPage .dcRet { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--zx-space-3) var(--zx-space-4); }
+    #dnsPage .dcRet .zx-field { margin: 0; flex: 0 0 9rem; }
+    #dnsPage .dcRet .zx-input { width: 100%; max-width: none; }
+    #dnsPage .dcRet__text { flex: 1 1 18rem; margin: 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #dnsPage .dcBusy { display: flex; align-items: center; gap: var(--zx-space-3); color: var(--zx-text-muted); padding: var(--zx-space-4) 0; }
+</style>
+<div class="standardContainer" id="dnsPage">
+    <header class="zx-page-header">
+        <div class="zx-page-header__main">
+            <div class="zx-page-header__crumbs" data-zx-crumbs></div>
+            <h2 class="zx-page-header__title">DNS Cleanup</h2>
+            <p class="zx-page-header__sub">Find the DNS records you no longer need and remove them. A removed record goes to a trash on this server first, so you can bring it back.</p>
+        </div>
+        <div class="zx-page-header__actions">
+            <a class="zx-btn zx-btn--secondary" href="#help/dns-cleanup" data-help-guide="dns-cleanup" data-help-topic=""><i class="book icon" aria-hidden="true"></i> Read the guide</a>
+        </div>
+    </header>
+    <aside class="zx-related" aria-label="Related pages">
+        <span class="zx-related__title">Related</span>
+        <ul>
+            <li><a href="#httprp" data-nav-open="httprp">HTTP Proxy</a> <span>The sites that use your DNS names</span></li>
+            <li><a href="#acme" data-nav-open="acme">ACME Client</a> <span>The DNS access saved for certificates can be reused here</span></li>
+            <li><a href="#seccenter" data-nav-open="seccenter">Security Center</a> <span>The audit log lists every record removed or restored</span></li>
+        </ul>
+    </aside>
+
+    <div class="dcStack">
+        <!-- 1. where the DNS access comes from -->
+        <section class="zx-card" id="dcAccess" aria-labelledby="dcAccessTitle">
+            <div class="zx-card__head">
+                <h3 class="zx-card__title" id="dcAccessTitle">DNS access</h3>
+                <span class="zx-badge zx-badge--dot" id="dcAccessBadge" role="status">Not set up</span>
+                <p class="zx-card__desc" id="dcAccessDesc">Dunree needs permission to read and remove records at your DNS provider. It only talks to the provider you choose here, and only when you press a button on this page.</p>
+            </div>
+            <div class="zx-card__body">
+                <div class="dcSum" id="dcAccessSum" hidden>
+                    <p class="dcSum__text" id="dcAccessSumText"></p>
+                    <button type="button" class="zx-btn zx-btn--secondary" id="dcAccessChange">Change</button>
+                </div>
+                <div id="dcAccessForm">
+                    <ul class="dcSources" id="dcSources"></ul>
+                    <div id="dcTokenBox" hidden>
+                        <div class="dcTokenRow">
+                            <div class="zx-field field">
+                                <label class="zx-field__label" for="dcToken">Cloudflare API token</label>
+                                <input type="password" class="zx-input" id="dcToken" autocomplete="off" spellcheck="false" placeholder="Paste the token here">
+                            </div>
+                            <button type="button" class="zx-btn zx-btn--primary" id="dcTokenSave"><i class="check icon" aria-hidden="true"></i> Save and test</button>
+                            <button type="button" class="zx-btn zx-btn--secondary" id="dcTokenClear" hidden>Remove the saved token</button>
+                        </div>
+                        <p class="dcScope">In Cloudflare open <b>My Profile &gt; API Tokens &gt; Create Token</b> and give it two permissions: <code>Zone &gt; Zone &gt; Read</code> and <code>Zone &gt; DNS &gt; Edit</code>. Limit it to the domains you want to clean up. The token is stored encrypted on this server and is never shown again.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="zx-segmented dcTabs" id="dcTabs" aria-label="DNS cleanup sections" hidden>
+            <button type="button" class="zx-segmented__item" data-value="records" aria-checked="true">Records</button>
+            <button type="button" class="zx-segmented__item" data-value="trash">Trash <span id="dcTrashCount"></span></button>
+        </div>
+
+        <!-- 2. records of a zone -->
+        <section class="zx-card" id="dcRecords" aria-labelledby="dcRecordsTitle" hidden>
+            <div class="zx-card__head">
+                <h3 class="zx-card__title" id="dcRecordsTitle">Records</h3>
+                <p class="zx-card__desc">Pick a domain, tick the records you want gone, then choose what to do with them. The notes in the last column are hints, not orders: read them before you tick.</p>
+            </div>
+            <div class="zx-card__body">
+                <div class="dcBar">
+                    <div class="zx-field field dcZone">
+                        <label class="zx-field__label" for="dcZone">Domain (zone)</label>
+                        <select class="zx-select" id="dcZone"><option value="">Loading...</option></select>
+                    </div>
+                    <div class="zx-field field dcFind">
+                        <label class="zx-field__label" for="dcSearch">Search</label>
+                        <input type="search" class="zx-input" id="dcSearch" placeholder="Name, type or content" autocomplete="off" spellcheck="false">
+                    </div>
+                    <button type="button" class="zx-btn zx-btn--secondary" id="dcReload"><i class="refresh icon" aria-hidden="true"></i> Refresh</button>
+                </div>
+                <div class="dcFilters">
+                    <div class="zx-segmented" id="dcFilter" aria-label="Show">
+                        <button type="button" class="zx-segmented__item" data-value="all" aria-checked="true">All</button>
+                        <button type="button" class="zx-segmented__item" data-value="unused">Possibly unused</button>
+                        <button type="button" class="zx-segmented__item" data-value="inuse">Used by a site</button>
+                        <button type="button" class="zx-segmented__item" data-value="marked">Marked</button>
+                    </div>
+                    <button type="button" class="zx-btn zx-btn--subtle" id="dcLookup" title="Looks up the target of the alias (CNAME) records shown, from this server"><i class="search icon" aria-hidden="true"></i> Check alias targets now</button>
+                </div>
+                <div id="dcMissing" class="zx-callout dcMissing" hidden></div>
+                <div class="dcAct">
+                    <span class="dcAct__count is-none" id="dcMarkedCount" role="status">Nothing marked</span>
+                    <button type="button" class="zx-btn zx-btn--subtle" id="dcMarkShown">Mark all shown</button>
+                    <button type="button" class="zx-btn zx-btn--subtle" id="dcClearMarks" disabled>Clear marks</button>
+                    <button type="button" class="zx-btn zx-btn--primary" id="dcToTrash" disabled><i class="trash alternate outline icon" aria-hidden="true"></i> Move to trash...</button>
+                    <button type="button" class="zx-btn zx-btn--danger" id="dcForever" disabled>Delete for good...</button>
+                </div>
+                <div id="dcBusy" class="dcBusy" hidden><span class="ui active inline loader small"></span><span id="dcBusyText">Loading...</span></div>
+                <div id="dcTableBox" hidden>
+                    <div class="zx-table-wrap zx-table-wrap--flush">
+                        <table class="zx-table dcTable">
+                            <thead><tr><th class="dcCheck"><span class="zx-sr-only">Mark</span></th><th>Type</th><th>Name</th><th>Content</th><th>Notes</th></tr></thead>
+                            <tbody id="dcBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="dcMore"><button type="button" class="zx-btn zx-btn--secondary" id="dcShowMore" hidden>Show more</button></div>
+                </div>
+                <p class="zx-help" id="dcEmpty" hidden></p>
+            </div>
+        </section>
+
+        <!-- 3. review, confirm, result -->
+        <section class="zx-card" id="dcReview" aria-labelledby="dcReviewTitle" hidden>
+            <div class="zx-card__head">
+                <h3 class="zx-card__title" id="dcReviewTitle">Review before you continue</h3>
+            </div>
+            <div class="zx-card__body">
+                <div class="zx-callout" id="dcReviewNote"></div>
+                <ul class="dcList" id="dcReviewList" style="margin-top: var(--zx-space-4)"></ul>
+                <div class="zx-callout zx-callout--danger" id="dcAckBox" hidden>
+                    <div class="zx-callout__body">
+                        <b>Some of these names belong to your own sites.</b> Removing them can make those sites unreachable.
+                        <label class="zx-toggle-row dcAck"><span class="zx-toggle-row__text"><span class="zx-toggle-row__title">I understand that these sites may stop working</span></span><input type="checkbox" class="zx-switch" role="switch" id="dcAck"></label>
+                    </div>
+                </div>
+                <div class="dcConfirm">
+                    <div class="zx-field field">
+                        <label class="zx-field__label" for="dcPhrase">Type <span class="dcPhrase" id="dcPhraseShow" data-i18n-skip></span> to confirm</label>
+                        <input type="text" class="zx-input" id="dcPhrase" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    </div>
+                    <div class="zx-field field">
+                        <label class="zx-field__label" for="dcPw">Your password</label>
+                        <input type="password" class="zx-input" id="dcPw" autocomplete="current-password">
+                    </div>
+                </div>
+                <div class="dcActions">
+                    <button type="button" class="zx-btn zx-btn--primary" id="dcGo">Remove these records</button>
+                    <button type="button" class="zx-btn zx-btn--secondary" id="dcCancel">Cancel</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="zx-card" id="dcResult" aria-labelledby="dcResultTitle" hidden>
+            <div class="zx-card__head">
+                <h3 class="zx-card__title" id="dcResultTitle">Result</h3>
+            </div>
+            <div class="zx-card__body">
+                <div class="zx-callout" id="dcResultNote"></div>
+                <ul class="dcList" id="dcResultList" style="margin-top: var(--zx-space-4)"></ul>
+                <div class="dcActions"><button type="button" class="zx-btn zx-btn--secondary" id="dcResultClose">Done</button> <button type="button" class="zx-btn zx-btn--subtle" id="dcResultTrash">Open the trash</button></div>
+            </div>
+        </section>
+
+        <!-- 4. the trash -->
+        <section class="zx-card" id="dcTrash" aria-labelledby="dcTrashTitle" hidden>
+            <div class="zx-card__head">
+                <h3 class="zx-card__title" id="dcTrashTitle">Trash</h3>
+                <p class="zx-card__desc">Every record you moved to the trash, with everything needed to create it again. It lives on this server only.</p>
+            </div>
+            <div class="zx-card__body">
+                <div class="dcRet">
+                    <div class="zx-field field">
+                        <label class="zx-field__label" for="dcDays">Keep for (days)</label>
+                        <input type="number" class="zx-input" id="dcDays" min="0" max="3650" step="1">
+                    </div>
+                    <button type="button" class="zx-btn zx-btn--secondary" id="dcDaysSave">Save</button>
+                    <p class="dcRet__text" id="dcDaysText"></p>
+                </div>
+                <div class="dcAct">
+                    <span class="dcAct__count is-none" id="dcTrashMarked" role="status">Nothing selected</span>
+                    <button type="button" class="zx-btn zx-btn--primary" id="dcRestore" disabled><i class="undo icon" aria-hidden="true"></i> Restore selected</button>
+                    <button type="button" class="zx-btn zx-btn--danger" id="dcTrashRemove" disabled>Remove selected for good...</button>
+                    <a class="zx-btn zx-btn--secondary" id="dcExportJson" href="/api/dnscleanup/export?format=json" download>Export JSON</a>
+                    <a class="zx-btn zx-btn--secondary" id="dcExportCsv" href="/api/dnscleanup/export?format=csv" download>Export CSV</a>
+                </div>
+                <div id="dcTrashBusy" class="dcBusy" hidden><span class="ui active inline loader small"></span><span>Loading...</span></div>
+                <div id="dcTrashBox" hidden>
+                    <div class="zx-table-wrap zx-table-wrap--flush">
+                        <table class="zx-table dcTable">
+                            <thead><tr><th class="dcCheck"><span class="zx-sr-only">Select</span></th><th>Record</th><th>Content</th><th>Removed</th><th>Status</th></tr></thead>
+                            <tbody id="dcTrashBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <p class="zx-help" id="dcTrashEmpty" hidden>The trash is empty. Records you move here appear in this list.</p>
+                <div id="dcTrashConfirm" hidden>
+                    <div class="zx-callout zx-callout--danger" style="margin-top: var(--zx-space-4)"><div class="zx-callout__body"><b>This cannot be undone.</b> The selected entries are deleted from this server. The records stay gone at your DNS provider.</div></div>
+                    <div class="dcConfirm">
+                        <div class="zx-field field">
+                            <label class="zx-field__label" for="dcTrashPhrase">Type <span class="dcPhrase" data-i18n-skip>remove from trash</span> to confirm</label>
+                            <input type="text" class="zx-input" id="dcTrashPhrase" autocomplete="off" autocapitalize="off" spellcheck="false">
+                        </div>
+                        <div class="zx-field field">
+                            <label class="zx-field__label" for="dcTrashPw">Your password</label>
+                            <input type="password" class="zx-input" id="dcTrashPw" autocomplete="current-password">
+                        </div>
+                    </div>
+                    <div class="dcActions">
+                        <button type="button" class="zx-btn zx-btn--danger" id="dcTrashGo">Remove for good</button>
+                        <button type="button" class="zx-btn zx-btn--secondary" id="dcTrashCancel">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+<script>
+(function(){
+    "use strict";
+    var PAGE = 100;                       // rows shown before "Show more"
+    var S = { state: null, zone: "", records: [], flags: {}, missing: [], marked: {}, filter: "all", shown: PAGE, look: {},
+              plan: null, trash: [], tsel: {}, busy: false, loadedTrash: false };
+
+    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function $id(i){ return $("#" + i); }
+    function N_(s){ return s; }                 // marks a string for the i18n extractor; it is translated when shown
+    function say(m, ok){ if (window.msgbox){ msgbox(m, ok !== false, ok === false ? 7000 : 4000); } }
+    function api(method, url, data){
+        return new Promise(function(resolve, reject){
+            var o = { url: url, method: method, dataType: "json", success: function(d){ if (d && d.error && !d.needConfirm){ reject(new Error(d.error)); } else { resolve(d); } },
+                      error: function(x){ reject(new Error((x.responseJSON && x.responseJSON.error) || (x.status === 403 ? t("Not allowed for this account") : t("The request failed")))); } };
+            if (method === "GET"){ $.ajax(o); } else { o.data = data || {}; $.cjax(o); }
+        });
+    }
+    // One child per cell: on a phone the kit lays a cell out as "label | value", and several children would become columns
+    function cell(label, kids){
+        var td = $("<td>").attr("data-label", t(label)), box = $("<div class=\"dcCell\">");
+        [].concat(kids).forEach(function(k){ if (k !== null && k !== undefined){ box.append(k); } });
+        return td.append(box);
+    }
+    function when(iso){ var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString(); }
+
+    /* ------------------------------------------------------------ access */
+    function srcName(id){ var f = ((S.state && S.state.sources) || []).filter(function(s){ return s.id === id; })[0]; return f ? f.name : ""; }
+    function paintAccess(){
+        var st = S.state, ok = false;
+        if (!st){ return; }
+        ok = !!st.source && ((st.sources || []).some(function(s){ return s.id === st.source && s.supported && s.ready; }));
+        $id("dcAccessBadge").removeClass("zx-badge--ok zx-badge--warn").addClass(ok ? "zx-badge--ok" : "zx-badge--warn").text(ok ? t("Connected") : t("Not set up"));
+        $id("dcAccessSum").prop("hidden", !ok);
+        $id("dcAccessForm").prop("hidden", ok && !S.changing);
+        if (ok){ $id("dcAccessSumText").html(tf("Using <b>{0}</b> (Cloudflare).", esc(srcName(st.source)))); }
+        var list = $id("dcSources").empty();
+        (st.sources || []).forEach(function(s){
+            var on = st.source === s.id;
+            var li = $("<li class=\"dcSource\">").toggleClass("is-on", on).toggleClass("is-off", !s.supported);
+            var rid = "dcSrc_" + s.id.replace(/[^a-z0-9]/gi, "_");
+            var inp = $("<input type=\"radio\" name=\"dcSrc\">").attr("id", rid).val(s.id).prop("checked", on).prop("disabled", !s.supported);
+            var main = $("<label class=\"dcSource__main\">").attr("for", rid);
+            var sub;
+            if (s.id === "own"){ main.append($("<b>").text(t("A Cloudflare API token saved here"))); sub = s.ready ? t("A token is saved. It is stored encrypted and never shown.") : t("Paste a token below."); }
+            else if (!s.supported){ main.append($("<b>").text(s.name)); sub = tf("{0} is not supported by DNS Cleanup yet.", s.provider); }
+            else { main.append($("<b>").text(s.name)); sub = t("The access already saved for your certificates (ACME Client)."); }
+            main.append($("<span>").text(sub));
+            li.append(inp, main); list.append(li);
+        });
+        var ownSel = st.source === "own" || $("input[name=dcSrc]:checked").val() === "own" || (!ok && !hasAcme(st));
+        $id("dcTokenBox").prop("hidden", !ownSel && !S.wantToken);
+        $id("dcTokenClear").prop("hidden", !st.ownTokenSet);
+        $id("dcTabs").prop("hidden", !ok);
+        $id("dcTrashCount").text(st.trashCount ? "(" + st.trashCount + ")" : "");
+        $id("dcDays").val(st.retentionDays);
+        paintDaysText(st.retentionDays);
+        showTab(S.tab || "records");
+        return ok;
+    }
+    function hasAcme(st){ return (st.sources || []).some(function(s){ return s.id !== "own" && s.supported; }); }
+    function paintDaysText(d){
+        $id("dcDaysText").text(d === 0 ? t("Records stay in the trash until you remove them yourself.") : tf("Records stay in the trash for {0} days, then they are removed from this server for good. Making this shorter asks you first.", d));
+    }
+    function loadState(){
+        return api("GET", "/api/dnscleanup/state").then(function(d){ S.state = d; var ok = paintAccess(); return ok; });
+    }
+    $id("dcAccessChange").on("click", function(){ S.changing = true; paintAccess(); });
+    $("#dnsPage").on("change", "input[name=dcSrc]", function(){
+        var v = $(this).val();
+        if (v === "own"){ S.wantToken = true; $id("dcTokenBox").prop("hidden", false); $id("dcToken").trigger("focus"); if (S.state.ownTokenSet){ useSource("own"); } return; }
+        S.wantToken = false; useSource(v);
+    });
+    function useSource(id){
+        api("POST", "/api/dnscleanup/source", { id: id }).then(function(){ S.changing = false; S.zone = ""; S.records = []; return loadState(); }).then(function(ok){ if (ok){ loadZones(); } })
+            .catch(function(e){ say(e.message, false); loadState(); });
+    }
+    $id("dcTokenSave").on("click", function(){
+        var tok = $id("dcToken").val().trim();
+        if (!tok){ say(t("Paste the API token first"), false); $id("dcToken").trigger("focus"); return; }
+        var btn = $(this).prop("disabled", true);
+        api("POST", "/api/dnscleanup/token", { token: tok }).then(function(d){
+            $id("dcToken").val(""); S.changing = false; S.wantToken = false;
+            say(tf("Token accepted: {0} domains found", d.zones));
+            return loadState();
+        }).then(function(ok){ if (ok){ loadZones(); } }).catch(function(e){ say(e.message, false); }).then(function(){ btn.prop("disabled", false); });
+    });
+    $id("dcTokenClear").on("click", function(){
+        ZxUI.confirm({ title: t("Remove the saved token?"), message: t("The token is deleted from this server. The trash and your records are not touched."), confirmLabel: t("Remove"), danger: true }).then(function(yes){
+            if (!yes){ return; }
+            api("POST", "/api/dnscleanup/token", { clear: "true" }).then(function(){ S.wantToken = false; S.changing = true; S.records = []; return loadState(); }).catch(function(e){ say(e.message, false); });
+        });
+    });
+
+    /* ------------------------------------------------------------ tabs */
+    function showTab(v){
+        S.tab = v;
+        var ok = S.state && S.state.source && !$id("dcTabs").prop("hidden");
+        $id("dcRecords").prop("hidden", !ok || v !== "records");
+        $id("dcTrash").prop("hidden", !ok || v !== "trash");
+        if (!ok){ $id("dcReview").prop("hidden", true); $id("dcResult").prop("hidden", true); }
+        $id("dcTabs").find(".zx-segmented__item").each(function(){ $(this).attr("aria-checked", $(this).data("value") === v ? "true" : "false"); });
+        if (ok && v === "trash" && !S.loadedTrash){ loadTrash(); }
+    }
+    ZxUI.segmented("#dcTabs", { onChange: function(v){ showTab(v); } });
+    ZxUI.segmented("#dcFilter", { onChange: function(v){ S.filter = v; S.shown = PAGE; renderRows(); } });
+
+    /* ------------------------------------------------------------ zones and records */
+    function loadZones(){
+        var sel = $id("dcZone").prop("disabled", true).html("<option value=\"\">" + esc(t("Loading...")) + "</option>");
+        return api("GET", "/api/dnscleanup/zones").then(function(zs){
+            sel.empty();
+            if (!zs.length){ sel.append($("<option value=\"\">").text(t("No domains found in this account"))); return; }
+            sel.append($("<option value=\"\">").text(t("Choose a domain")));
+            zs.forEach(function(z){ sel.append($("<option>").val(z.id).text(z.name)); });
+            if (S.zone && zs.some(function(z){ return z.id === S.zone; })){ sel.val(S.zone); }
+            else if (zs.length === 1){ sel.val(zs[0].id); loadRecords(); }
+            sel.prop("disabled", false);
+        }).catch(function(e){
+            sel.html("<option value=\"\">" + esc(t("Could not load the domains")) + "</option>").prop("disabled", false);
+            say(e.message, false); $id("dcEmpty").text(e.message).prop("hidden", false);
+        });
+    }
+    $id("dcZone").on("change", function(){ S.zone = $(this).val(); S.marked = {}; S.look = {}; S.shown = PAGE; closeReview(); if (S.zone){ loadRecords(); } else { S.records = []; renderRows(); } });
+    $id("dcReload").on("click", function(){ if (S.zone){ loadRecords(); } else { loadZones(); } });
+    function busy(on, text){ $id("dcBusy").prop("hidden", !on); if (text){ $id("dcBusyText").text(text); } }
+    function loadRecords(){
+        busy(true, t("Reading the records from your DNS provider..."));
+        $id("dcTableBox").prop("hidden", true); $id("dcEmpty").prop("hidden", true);
+        return api("GET", "/api/dnscleanup/records?zone=" + encodeURIComponent(S.zone)).then(function(v){
+            S.records = v.records || []; S.flags = (v.analysis && v.analysis.flags) || {}; S.missing = (v.analysis && v.analysis.missing) || [];
+            var keep = {}; S.records.forEach(function(r){ if (S.marked[r.id]){ keep[r.id] = true; } }); S.marked = keep;
+            renderMissing(); renderRows();
+        }).catch(function(e){ S.records = []; renderRows(); $id("dcEmpty").text(e.message).prop("hidden", false); say(e.message, false); }).then(function(){ busy(false); });
+    }
+    function renderMissing(){
+        var box = $id("dcMissing");
+        if (!S.missing.length){ box.prop("hidden", true); return; }
+        box.prop("hidden", false).empty().append($("<div class=\"zx-callout__body\">").html(esc(t("These sites of yours have no address record in this domain:")) + " " + S.missing.map(function(h){ return "<code>" + esc(h) + "</code>"; }).join(", ") + ". " + esc(t("They may be served by another DNS provider, or they are not reachable by name yet."))));
+    }
+    function recFlags(r){ var f = (S.flags[r.id] || []).slice(); var l = S.look[r.id]; if (l && l.status === "missing"){ f.push({ code: "target-missing", level: "warn", arg: l.target }); } else if (l && l.status === "ok"){ f.push({ code: "target-ok", level: "info" }); } return f; }
+    var FLAG_SHORT = { "in-use": N_("Used by a site"), "points-here": N_("Points here"), "mail": N_("Email"), "duplicate": N_("Duplicate"), "dangling-cname": N_("Target missing"), "acme-challenge": N_("Certificate leftover"), "no-site": N_("No site uses it"), "protected": N_("Zone record"), "target-missing": N_("Target does not exist"), "target-ok": N_("Target answers") };
+    function flagLong(f){
+        switch (f.code){
+            case "in-use": return tf("Your Dunree site {0} uses this name. Removing the record can make the site unreachable.", f.arg);
+            case "points-here": return tf("This record points at an address of this server ({0}).", f.arg);
+            case "mail": return t("This record is used for email. Removing it can stop mail from being delivered or accepted.");
+            case "duplicate": return t("Another record has exactly the same type, name and content.");
+            case "dangling-cname": return tf("This alias points to {0}, which has no record in this domain.", f.arg);
+            case "acme-challenge": return t("Left over from a certificate request. Safe to remove unless a certificate is being issued right now.");
+            case "no-site": return t("None of your Dunree sites uses this name. It may still be used by another server.");
+            case "protected": return t("A basic record of the domain. The provider usually refuses to remove it.");
+            case "target-missing": return tf("The alias target {0} does not exist in DNS.", f.arg);
+            case "target-ok": return t("The alias target answers.");
+        }
+        return f.code;
+    }
+    function flagBadge(f){
+        var cls = f.level === "danger" ? "zx-badge--danger" : f.level === "warn" ? "zx-badge--warn" : (f.code === "target-ok" ? "zx-badge--ok" : "zx-badge--info");
+        return $("<span class=\"zx-badge\">").addClass(cls).attr("title", flagLong(f)).text(t(FLAG_SHORT[f.code] || f.code));
+    }
+    function matches(r){
+        var q = $id("dcSearch").val().trim().toLowerCase();
+        if (q && (r.type + " " + r.name + " " + r.content + " " + (r.comment || "")).toLowerCase().indexOf(q) < 0){ return false; }
+        var fl = recFlags(r), codes = fl.map(function(f){ return f.code; });
+        switch (S.filter){
+            case "unused": return codes.some(function(c){ return ["no-site", "duplicate", "dangling-cname", "acme-challenge", "target-missing"].indexOf(c) >= 0; }) && codes.indexOf("in-use") < 0;
+            case "inuse": return codes.indexOf("in-use") >= 0;
+            case "marked": return !!S.marked[r.id];
+        }
+        return true;
+    }
+    function shownList(){ return S.records.filter(matches); }
+    function contentOf(r){ if (r.content && r.content !== "structured"){ return r.content; } return r.data ? JSON.stringify(r.data) : ""; }
+    function renderRows(){
+        var list = shownList(), body = $id("dcBody").empty();
+        $id("dcTableBox").prop("hidden", !list.length);
+        if (!S.zone){ $id("dcEmpty").text(t("Choose a domain to see its records.")).prop("hidden", false); }
+        else if (!S.records.length){ $id("dcEmpty").text(t("This domain has no records.")).prop("hidden", false); }
+        else if (!list.length){ $id("dcEmpty").text(t("No record matches this filter.")).prop("hidden", false); }
+        else { $id("dcEmpty").prop("hidden", true); }
+        list.slice(0, S.shown).forEach(function(r){
+            var tr = $("<tr>").toggleClass("is-marked", !!S.marked[r.id]).attr("data-id", r.id);
+            var cb = $("<input type=\"checkbox\">").prop("checked", !!S.marked[r.id]).attr("aria-label", tf("Mark {0} {1}", r.type, r.name));
+            tr.append($("<td class=\"dcCheck\">").append(cb));
+            tr.append(cell("Type", document.createTextNode(r.type)));
+            tr.append(cell("Name", $("<span class=\"dcName\">").text(r.name)));
+            var meta = [];
+            if (r.type === "MX" && r.priority != null){ meta.push(tf("priority {0}", r.priority)); }
+            if (r.proxied){ meta.push(t("proxied by Cloudflare")); }
+            if (r.comment){ meta.push(r.comment); }
+            tr.append(cell("Content", [$("<div class=\"dcContent\">").text(contentOf(r)), meta.length ? $("<div class=\"dcMeta\">").text(meta.join(" · ")) : null]));
+            var fl = $("<div class=\"dcFlags\">"); recFlags(r).forEach(function(f){ fl.append(flagBadge(f)); });
+            tr.append(cell("Notes", fl));
+            body.append(tr);
+        });
+        $id("dcShowMore").prop("hidden", list.length <= S.shown).text(tf("Show more ({0} more)", Math.max(0, list.length - S.shown)));
+        paintMarked();
+    }
+    $id("dcShowMore").on("click", function(){ S.shown += PAGE; renderRows(); });
+    $id("dcSearch").on("input", function(){ S.shown = PAGE; renderRows(); });
+    $("#dnsPage").on("change", "#dcBody input[type=checkbox]", function(){
+        var id = $(this).closest("tr").attr("data-id");
+        if (this.checked && markedIds().length >= S.state.maxBatch){
+            this.checked = false; say(tf("At most {0} records can be removed at a time.", S.state.maxBatch), false); return;
+        }
+        if (this.checked){ S.marked[id] = true; } else { delete S.marked[id]; }
+        $(this).closest("tr").toggleClass("is-marked", this.checked); paintMarked();
+    });
+    function markedIds(){ return Object.keys(S.marked); }
+    function paintMarked(){
+        var n = markedIds().length, el = $id("dcMarkedCount");
+        el.toggleClass("is-none", !n).text(n ? tf("{0} marked", n) : t("Nothing marked"));
+        $id("dcToTrash").prop("disabled", !n || S.busy);
+        $id("dcForever").prop("disabled", !n || S.busy); $id("dcClearMarks").prop("disabled", !n);
+    }
+    $id("dcMarkShown").on("click", function(){
+        var list = shownList().slice(0, S.shown), over = 0;
+        list.forEach(function(r){ if (markedIds().length >= S.state.maxBatch){ over++; } else { S.marked[r.id] = true; } });
+        if (over){ say(tf("At most {0} records can be removed at a time. The rest were not marked.", S.state.maxBatch), false); }
+        renderRows();
+    });
+    $id("dcClearMarks").on("click", function(){ S.marked = {}; renderRows(); });
+    $id("dcLookup").on("click", function(){
+        var cn = shownList().filter(function(r){ return r.type === "CNAME"; }).slice(0, 40);
+        if (!cn.length){ say(t("There are no alias (CNAME) records in this list."), false); return; }
+        var btn = $(this).prop("disabled", true);
+        api("POST", "/api/dnscleanup/lookup", { zone: S.zone, ids: cn.map(function(r){ return r.id; }).join(",") }).then(function(res){
+            var miss = 0; res.forEach(function(x){ if (x.status === "ok" || x.status === "missing"){ S.look[x.id] = x; } if (x.status === "missing"){ miss++; } });
+            renderRows(); say(miss ? tf("{0} alias targets do not exist", miss) : t("All checked alias targets answer"), miss ? false : true);
+        }).catch(function(e){ say(e.message, false); }).then(function(){ btn.prop("disabled", false); });
+    });
+
+    /* ------------------------------------------------------------ review and apply */
+    function closeReview(){ S.plan = null; $id("dcReview").prop("hidden", true); $id("dcPhrase").val(""); $id("dcPw").val(""); $id("dcAck").prop("checked", false); }
+    function startReview(mode){
+        var ids = markedIds(); if (!ids.length){ return; }
+        S.busy = true; paintMarked(); $id("dcResult").prop("hidden", true);
+        api("POST", "/api/dnscleanup/plan", { zone: S.zone, mode: mode, ids: ids.join(",") }).then(function(pl){
+            S.plan = pl; paintReview(pl);
+        }).catch(function(e){ say(e.message, false); }).then(function(){ S.busy = false; paintMarked(); });
+    }
+    function paintReview(pl){
+        var n = pl.items.length - pl.gone, del = pl.mode === "delete";
+        $id("dcReviewTitle").text(del ? t("Delete for good: review") : t("Move to trash: review"));
+        var note = $id("dcReviewNote").removeClass("zx-callout--danger zx-callout--warn zx-callout--success");
+        note.addClass(del ? "zx-callout--danger" : "zx-callout--warn").empty();
+        var msg = del ? tf("{0} records will be deleted at your DNS provider in the domain {1}. Dunree keeps no copy. The only way back is to type them in again.", n, pl.zoneName)
+            : (pl.retention === 0 ? tf("{0} records will be deleted at your DNS provider in the domain {1}. A full copy is kept in the trash on this server until you remove it, so you can restore them.", n, pl.zoneName)
+                                   : tf("{0} records will be deleted at your DNS provider in the domain {1}. A full copy is kept in the trash on this server for {2} days, so you can restore them.", n, pl.zoneName, pl.retention));
+        note.append($("<div class=\"zx-callout__body\">").text(msg));
+        var ul = $id("dcReviewList").empty();
+        pl.items.forEach(function(it){
+            var li = $("<li>"), r = it.record;
+            if (it.gone){ li.addClass("is-bad").append($("<span class=\"dcType\">").text("?"), $("<span class=\"dcName\">").text(t("A marked record no longer exists. It is skipped."))); ul.append(li); return; }
+            li.append($("<span class=\"dcType\">").text(r.type), $("<span class=\"dcName\">").text(r.name), $("<span class=\"dcContent\">").text(contentOf(r)));
+            (it.flags || []).forEach(function(f){ if (f.level !== "info"){ li.append(flagBadge(f)); } });
+            (it.flags || []).forEach(function(f){ if (f.level === "danger"){ li.append($("<span class=\"dcWhy\">").text(flagLong(f))); } });
+            ul.append(li);
+        });
+        $id("dcAckBox").prop("hidden", !pl.needAck); $id("dcAck").prop("checked", false);
+        $id("dcPhraseShow").text(pl.phrase); $id("dcPhrase").val("").attr("placeholder", pl.phrase); $id("dcPw").val("");
+        $id("dcGo").toggleClass("zx-btn--danger", del).toggleClass("zx-btn--primary", !del).text(del ? t("Delete these records for good") : t("Move these records to the trash")).prop("disabled", n === 0);
+        $id("dcReview").prop("hidden", false);
+        var el = document.getElementById("dcReview"); if (el && el.scrollIntoView){ el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+        $id("dcPhrase").trigger("focus");
+    }
+    $id("dcToTrash").on("click", function(){ startReview("trash"); });
+    $id("dcForever").on("click", function(){ startReview("delete"); });
+    $id("dcCancel").on("click", closeReview);
+    $id("dcGo").on("click", function(){
+        var pl = S.plan; if (!pl){ return; }
+        var ids = pl.items.filter(function(i){ return !i.gone; }).map(function(i){ return i.record.id; });
+        if (!$id("dcPhrase").val().trim()){ say(tf("Type the words \"{0}\" to confirm", pl.phrase), false); $id("dcPhrase").trigger("focus"); return; }
+        if (!$id("dcPw").val()){ say(t("Enter your password"), false); $id("dcPw").trigger("focus"); return; }
+        if (pl.needAck && !$id("dcAck").prop("checked")){ say(t("Tick the box to say you understand"), false); return; }
+        var btn = $(this).prop("disabled", true).text(t("Working..."));
+        api("POST", "/api/dnscleanup/apply", { zone: S.zone, mode: pl.mode, ids: ids.join(","), confirmtext: $id("dcPhrase").val(), password: $id("dcPw").val(), ackinuse: $id("dcAck").prop("checked") ? "true" : "false" }).then(function(res){
+            $id("dcPw").val(""); showResult(res, pl);
+        }).catch(function(e){ say(e.message, false); btn.prop("disabled", false).text(pl.mode === "delete" ? t("Delete these records for good") : t("Move these records to the trash")); $id("dcPw").val("").trigger("focus"); });
+    });
+    function showResult(res, pl){
+        closeReview();
+        var note = $id("dcResultNote").removeClass("zx-callout--danger zx-callout--warn zx-callout--success").empty();
+        var cls = res.failed ? (res.ok ? "zx-callout--warn" : "zx-callout--danger") : "zx-callout--success";
+        var msg = res.failed ? tf("{0} records were removed and {1} could not be removed. Nothing is hidden: every record is listed below.", res.ok, res.failed) : tf("{0} records were removed.", res.ok);
+        if (pl.mode === "trash" && res.ok){ msg += " " + t("They are in the trash and can be restored."); }
+        note.addClass(cls).append($("<div class=\"zx-callout__body\">").text(msg));
+        var ul = $id("dcResultList").empty();
+        res.results.forEach(function(r){
+            var li = $("<li>").addClass(r.ok ? "is-ok" : "is-bad");
+            li.append($("<span class=\"dcType\">").text(r.type || "?"), $("<span class=\"dcName\">").text(r.name || r.id), $("<span class=\"zx-badge " + (r.ok ? "zx-badge--ok" : "zx-badge--danger") + "\">").text(r.ok ? t("Removed") : t("Not removed")));
+            if (r.error){ li.append($("<span class=\"dcWhy\">").text(r.error)); }
+            ul.append(li);
+            if (r.ok){ delete S.marked[r.id]; }
+        });
+        $id("dcResultTrash").prop("hidden", pl.mode !== "trash" || !res.ok);
+        $id("dcResult").prop("hidden", false);
+        S.loadedTrash = false;
+        loadState(); loadRecords();
+        var el = document.getElementById("dcResult"); if (el && el.scrollIntoView){ el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    }
+    $id("dcResultClose").on("click", function(){ $id("dcResult").prop("hidden", true); });
+    $id("dcResultTrash").on("click", function(){ $id("dcResult").prop("hidden", true); showTab("trash"); });
+
+    /* ------------------------------------------------------------ trash */
+    function loadTrash(){
+        $id("dcTrashBusy").prop("hidden", false);
+        return api("GET", "/api/dnscleanup/trash").then(function(d){
+            S.trash = d.entries || []; S.loadedTrash = true; S.tsel = {}; renderTrash();
+        }).catch(function(e){ say(e.message, false); }).then(function(){ $id("dcTrashBusy").prop("hidden", true); });
+    }
+    var STATE_TEXT = { "deleted": N_("In the trash"), "restored": N_("Restored"), "pending": N_("Not confirmed") };
+    function renderTrash(){
+        var body = $id("dcTrashBody").empty();
+        $id("dcTrashBox").prop("hidden", !S.trash.length); $id("dcTrashEmpty").prop("hidden", !!S.trash.length);
+        S.trash.forEach(function(e){
+            var r = e.record, tr = $("<tr>").attr("data-id", e.id).toggleClass("is-marked", !!S.tsel[e.id]);
+            tr.append($("<td class=\"dcCheck\">").append($("<input type=\"checkbox\">").prop("checked", !!S.tsel[e.id]).attr("aria-label", tf("Select {0} {1}", r.type, r.name))));
+            tr.append(cell("Record", [$("<span class=\"dcName\">").append($("<b>").text(r.type + " "), document.createTextNode(r.name)), $("<div class=\"dcMeta\">").text(e.zoneName)]));
+            tr.append(cell("Content", $("<div class=\"dcContent\">").text(contentOf(r))));
+            var w = [$("<div>").text(when(e.deletedAt))];
+            if (e.deletedBy){ w.push($("<div class=\"dcMeta\">").text(tf("by {0}", e.deletedBy))); }
+            if (e.expiresAt && e.state !== "restored"){ w.push($("<div class=\"dcMeta\">").text(tf("kept until {0}", when(e.expiresAt)))); }
+            var cls = e.state === "deleted" ? "zx-badge--info" : e.state === "restored" ? "zx-badge--ok" : "zx-badge--warn";
+            var sk = [$("<div>").append($("<span class=\"zx-badge " + cls + "\">").text(t(STATE_TEXT[e.state] || e.state)))];
+            if (e.state === "restored" && e.restoredAt){ sk.push($("<div class=\"dcMeta\">").text(when(e.restoredAt))); }
+            if (e.state === "pending"){ sk.push($("<div class=\"dcMeta\">").text(t("The delete may not have happened. Check the zone."))); }
+            tr.append(cell("Removed", w));
+            var st = cell("Status", sk);
+            tr.append(st); body.append(tr);
+        });
+        paintTrashSel();
+    }
+    function tIds(){ return Object.keys(S.tsel); }
+    function paintTrashSel(){
+        var n = tIds().length, canRestore = tIds().filter(function(id){ var e = S.trash.filter(function(x){ return x.id === id; })[0]; return e && e.state === "deleted"; }).length;
+        $id("dcTrashMarked").toggleClass("is-none", !n).text(n ? tf("{0} selected", n) : t("Nothing selected"));
+        $id("dcRestore").prop("disabled", !canRestore); $id("dcTrashRemove").prop("disabled", !n);
+    }
+    $("#dnsPage").on("change", "#dcTrashBody input[type=checkbox]", function(){
+        var id = $(this).closest("tr").attr("data-id"); if (this.checked){ S.tsel[id] = true; } else { delete S.tsel[id]; }
+        $(this).closest("tr").toggleClass("is-marked", this.checked); paintTrashSel();
+    });
+    $id("dcRestore").on("click", function(){
+        var ids = tIds().filter(function(id){ var e = S.trash.filter(function(x){ return x.id === id; })[0]; return e && e.state === "deleted"; });
+        var btn = $(this).prop("disabled", true);
+        api("POST", "/api/dnscleanup/restore", { ids: ids.join(",") }).then(function(res){
+            var bad = res.results.filter(function(r){ return !r.ok; });
+            if (bad.length){ say(tf("{0} restored, {1} failed: {2}", res.ok, res.failed, bad[0].error), false); } else { say(tf("{0} records restored", res.ok)); }
+            S.loadedTrash = false; return Promise.all([loadTrash(), loadState()]);
+        }).catch(function(e){ say(e.message, false); }).then(function(){ paintTrashSel(); if (S.zone){ loadRecords(); } });
+    });
+    $id("dcTrashRemove").on("click", function(){ $id("dcTrashConfirm").prop("hidden", false); $id("dcTrashPhrase").val("").trigger("focus"); $id("dcTrashPw").val(""); });
+    $id("dcTrashCancel").on("click", function(){ $id("dcTrashConfirm").prop("hidden", true); });
+    $id("dcTrashGo").on("click", function(){
+        if (!$id("dcTrashPhrase").val().trim()){ say(t("Type the words to confirm"), false); return; }
+        if (!$id("dcTrashPw").val()){ say(t("Enter your password"), false); return; }
+        var btn = $(this).prop("disabled", true);
+        api("POST", "/api/dnscleanup/trash/remove", { ids: tIds().join(","), confirmtext: $id("dcTrashPhrase").val(), password: $id("dcTrashPw").val() }).then(function(d){
+            $id("dcTrashPw").val(""); $id("dcTrashConfirm").prop("hidden", true); say(tf("{0} entries removed from the trash", d.removed));
+            S.loadedTrash = false; return Promise.all([loadTrash(), loadState()]);
+        }).catch(function(e){ say(e.message, false); $id("dcTrashPw").val(""); }).then(function(){ btn.prop("disabled", false); });
+    });
+    $id("dcDaysSave").on("click", function(){
+        var v = $id("dcDays").val().trim();
+        if (!/^\d+$/.test(v) || +v > 3650){ say(t("Enter a whole number of days between 0 and 3650"), false); return; }
+        function save(confirmed){
+            api("POST", "/api/dnscleanup/retention", { days: v, confirmshorter: confirmed ? "true" : "false" }).then(function(d){
+                if (d.needConfirm){
+                    return ZxUI.confirm({ title: t("Shorten the time in the trash?"), message: tf("{0} entries in the trash are older than {1} days. They are removed for good now.", d.wouldRemove, v), confirmLabel: t("Shorten and remove"), danger: true }).then(function(yes){ if (yes){ save(true); } });
+                }
+                say(t("Saved")); S.loadedTrash = false; return Promise.all([loadState(), loadTrash()]);
+            }).catch(function(e){ say(e.message, false); });
+        }
+        save(false);
+    });
+
+    /* ------------------------------------------------------------ start */
+    function init(){
+        loadState().then(function(ok){ if (ok){ return loadZones(); } }).catch(function(e){ say(e.message, false); });
+    }
+    document.addEventListener("zx:tabopen", function(e){
+        if (e.detail && e.detail.tag === "dnscleanup"){ if (S.state){ loadState().then(function(ok){ if (ok && !S.zone){ loadZones(); } }); } }
+    });
+    init();
+})();
+</script>

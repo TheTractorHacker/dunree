@@ -69,7 +69,8 @@
             { tag: "zrok", label: N_("Tunnels (zrok)"), icon: "plug", kw: "tunnel zrok openziti share expose" },
             { tag: "ech", label: N_("Encrypted Client Hello"), icon: "user secret", kw: "ech privacy sni encrypt" },
             { tag: "iface", label: N_("Network Interfaces"), icon: "wifi", kw: "adapters nic addresses ip" },
-            { tag: "networktool", label: N_("Network Tools"), icon: "terminal", kw: "ping traceroute whois port scan mdns wake on lan wol ssh" }
+            { tag: "networktool", label: N_("Network Tools"), icon: "terminal", kw: "ping traceroute whois port scan mdns wake on lan wol ssh" },
+            { tag: "dnscleanup", label: N_("DNS Cleanup"), icon: "eraser", kw: "dns records cloudflare delete remove trash archive restore unused old cname a record zone clean up" }
         ] },
         { id: "ha", label: N_("Fleet & HA"), icon: "server", items: [
             { tag: "fleet", label: N_("Fleet"), icon: "cubes", kw: "hub nodes central management groups rollout sync" },

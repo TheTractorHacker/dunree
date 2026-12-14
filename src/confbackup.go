@@ -18,6 +18,7 @@ import (
 	"github.com/TheTractorHacker/dunree/mod/aiassist"
 	"github.com/TheTractorHacker/dunree/mod/confpack"
 	"github.com/TheTractorHacker/dunree/mod/crowdsec"
+	"github.com/TheTractorHacker/dunree/mod/dnscleanup"
 	"github.com/TheTractorHacker/dunree/mod/secaudit"
 	"github.com/TheTractorHacker/dunree/mod/utils"
 )
@@ -48,6 +49,7 @@ const maxImportUpload = 2<<30 + 1<<20
 func skipFullExport(rel string) bool {
 	return aiassist.IsSecretFile(rel) || // the AI assistant key and its install key
 		crowdsec.IsSecretFile(rel) || // the CrowdSec bouncer API key and its install key
+		dnscleanup.IsSecretFile(rel) || // the DNS cleanup API token and its install key
 		isAuditFile(rel) // per install: an export would copy addresses and user names out and an import must not replace it
 }
 

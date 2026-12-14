@@ -23,6 +23,7 @@ var neverExport = []struct{ p, why string }{
 	{"notify.json", "notification channel secrets"},
 	{"waf_challenge.key", "WAF challenge signing key"},
 	{"crowdsec/", "CrowdSec API key vault"},
+	{"dnscleanup/", "DNS cleanup token vault"},
 	{"aiassist/", "AI assistant key vault"},
 	{"ech.json", "Encrypted Client Hello private keys"},
 	{"zrok.json", "tunnel credentials"},

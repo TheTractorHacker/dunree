@@ -100,6 +100,7 @@ var skipPrefixes = []string{
 	"/api/proxy/templates/preview", "/api/proxy/ops/errorpreview", "/api/proxy/captcha/preview",
 	"/api/waf/validate", "/api/security/posture/preview", "/api/i18n/", "/api/docker/", "/api/mdns/", "/api/conf/export",
 	"/api/cert/download", "/api/authaudit/", "/api/crowdsec/test", "/api/crowdsec/check", "/api/crowdsec/manage/", "/api/conf/importcheck",
+	"/api/dnscleanup/",
 	"/api/errorpages/preview",
 }
 
