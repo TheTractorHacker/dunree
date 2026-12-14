@@ -335,8 +335,10 @@ def proxy_ux(pg, ctx):
             pg.wait_for_selector("#qstartNavItem", state="visible", timeout=8000)
         except Exception:
             pass
-        if not pg.is_visible("#qstartNavItem"):
-            fail("quickstart", "Quick Start did not come back")
+        # With a rule and a running proxy the server keeps the item out of the menu (configured), and the button opens the page instead
+        st = pg.evaluate("fetch('/api/quickstart').then(r => r.json())")
+        if not pg.is_visible("#qstartNavItem") and not (st.get("configured") and pg.is_visible("#qstart")):
+            fail("quickstart", f"Quick Start did not come back (server state {st})")
     if not was_shown:
         pg.evaluate("setQuickStartDismissed(true)")  # leave the instance as we found it
         pg.wait_for_timeout(400)
