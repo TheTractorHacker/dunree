@@ -114,6 +114,13 @@ func redactable(v any) bool {
 func redactValue(v any, n *int) any {
 	switch x := v.(type) {
 	case map[string]any:
+		//The Lua source of a rule script may hold credentials (the admin API hides it from viewers as well)
+		if sc, ok := x["Script"].(map[string]any); ok {
+			if code, has := sc["Code"]; has && redactable(code) {
+				sc["Code"] = RedactedMarker
+				*n++
+			}
+		}
 		pair := sensitiveHeaderPair(x)
 		for k, val := range x {
 			nk := normName(k)

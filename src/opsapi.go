@@ -60,6 +60,11 @@ func HandleOpsGet(w http.ResponseWriter, r *http.Request) {
 	if ops == nil {
 		ops = &dynamicproxy.OpsConfig{}
 	}
+	if requireAuth && (authAgent == nil || authAgent.RequestRole(r) != auth.RoleAdmin) {
+		//Only a signed-in administrator sees the values of credential-looking static response headers
+		ops = dynamicproxy.CopyOps(ops)
+		ops.MaskSecretsForAPI()
+	}
 	js, _ := json.Marshal(map[string]interface{}{"Ops": ops, "GlobalErrorPages": dynamicproxy.GetGlobalErrorPages()})
 	utils.SendJSONResponse(w, string(js))
 }

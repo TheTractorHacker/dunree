@@ -628,6 +628,9 @@ func ReverseProxyHandleAddEndpoint(w http.ResponseWriter, r *http.Request) {
 		utils.SendErrorResponse(w, "failed to parse CAPTCHA config: "+err.Error())
 		return
 	}
+	if captchaConfig != nil && captchaConfig.SecretKey == dynamicproxy.APIMaskedValue {
+		captchaConfig.SecretKey = "" //the mask of an answer posted back (a copied rule): there is no stored key to keep on a new rule
+	}
 	requireCaptcha := captchaConfig != nil
 
 	// Bypass WebSocket Origin Check
@@ -1240,6 +1243,9 @@ func ReverseProxyHandleEditEndpoint(w http.ResponseWriter, r *http.Request) {
 	if targetProxyEntry != nil {
 		preserveCaptchaExceptionRules(captchaConfig, targetProxyEntry.CaptchaConfig)
 		applyCaptchaCentralOptIn(r, captchaConfig, targetProxyEntry.CaptchaConfig)
+		//Answers never carry the secret key (viewers and read tokens read them): the editor posts the mask or
+		//nothing for an unchanged key, and the stored one stays
+		dynamicproxy.KeepStoredCaptchaSecret(captchaConfig, targetProxyEntry.CaptchaConfig)
 	}
 	newProxyEndpoint.CaptchaConfig = captchaConfig
 	newProxyEndpoint.UseStickySession = useStickySession
@@ -2204,8 +2210,8 @@ func ReverseProxyListDetail(w http.ResponseWriter, r *http.Request) {
 
 // sanitizedEndpointForAPI returns a copy of the endpoint that is safe to serialise for the
 // management API (/api/proxy/list and /api/proxy/detail, which viewers and plugins can read):
-// the basic auth password hashes are blanked (the user names stay) and the header rule secrets
-// are masked. The live endpoint is not touched. A nil endpoint (no default site) stays nil.
+// the basic auth password hashes, header rule secrets, rate limit exemption secret, CAPTCHA secret key, Lua
+// source and credential-looking header values are masked. The live endpoint is not touched. A nil endpoint (no default site) stays nil.
 func sanitizedEndpointForAPI(ep *dynamicproxy.ProxyEndpoint) *dynamicproxy.ProxyEndpoint {
 	if ep == nil {
 		return nil
@@ -2214,21 +2220,7 @@ func sanitizedEndpointForAPI(ep *dynamicproxy.ProxyEndpoint) *dynamicproxy.Proxy
 	if cp == nil {
 		return nil
 	}
-	if cp.AuthenticationProvider != nil {
-		cleanedCredentials := []*dynamicproxy.BasicAuthCredentials{}
-		for _, user := range cp.AuthenticationProvider.BasicAuthCredentials {
-			if user == nil {
-				continue
-			}
-			cleanedCredentials = append(cleanedCredentials, &dynamicproxy.BasicAuthCredentials{
-				Username:     user.Username,
-				PasswordHash: "",
-			})
-		}
-		cp.AuthenticationProvider.BasicAuthCredentials = cleanedCredentials
-	}
-	cp.MaskHeaderRuleSecrets()
-	cp.MaskRateLimitExemptSecret() //the X-Dunree-Exempt secret lets its holder skip the rate limit: viewers and read tokens must not get it
+	cp.MaskSecretsForAPI() //every secret of the rule, see mod/dynamicproxy/apimask.go
 	return cp
 }
 
@@ -2705,10 +2697,25 @@ func HandleCustomHeaderList(w http.ResponseWriter, r *http.Request) {
 		targetProxyEndpoint = ep
 	}
 
-	//List all custom headers
+	//List all custom headers. Only a signed-in administrator sees the values of headers that look like credentials
+	//(Authorization, *-Token, *-Key ...): viewers and plugins get the mask
 	customHeaderList := targetProxyEndpoint.HeaderRewriteRules.UserDefinedHeaders
 	if customHeaderList == nil {
 		customHeaderList = []*rewrite.UserDefinedHeader{}
+	}
+	if requireAuth && (authAgent == nil || authAgent.RequestRole(r) != auth.RoleAdmin) { // -noauth: every caller is the administrator
+		masked := make([]*rewrite.UserDefinedHeader, 0, len(customHeaderList))
+		for _, h := range customHeaderList {
+			if h == nil {
+				continue
+			}
+			c := *h
+			if c.Value != "" && dynamicproxy.SensitiveHeaderName(c.Key) {
+				c.Value = dynamicproxy.APIMaskedValue
+			}
+			masked = append(masked, &c)
+		}
+		customHeaderList = masked
 	}
 	js, _ := json.Marshal(customHeaderList)
 	utils.SendJSONResponse(w, string(js))

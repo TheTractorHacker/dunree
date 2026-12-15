@@ -364,3 +364,22 @@ type bytesBuffer struct{ b []byte }
 
 func (w *bytesBuffer) Write(p []byte) (int, error) { w.b = append(w.b, p...); return len(p), nil }
 func (w *bytesBuffer) Bytes() []byte               { return w.b }
+
+func TestRedactJSONHidesLuaScriptSource(t *testing.T) {
+	in := []byte(`{"RootOrMatchingDomain":"a.example.com","Script":{"Enabled":true,"Mode":"handler","Code":"return 'k-1234'"},"CaptchaConfig":{"SiteKey":"pub","SecretKey":"hm"}}`)
+	out, n, err := RedactJSON(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(out), "k-1234") || strings.Contains(string(out), `"hm"`) || n < 2 {
+		t.Fatalf("not redacted (%d): %s", n, out)
+	}
+	if !strings.Contains(string(out), `"Enabled": true`) || !strings.Contains(string(out), "pub") {
+		t.Fatalf("the rest must stay: %s", out)
+	}
+	//an import keeps the live source where the archive holds the marker
+	merged, _, _, _, err := MergeShareable(out, in)
+	if err != nil || !strings.Contains(string(merged), "k-1234") {
+		t.Fatalf("live source lost on import: %v %s", err, merged)
+	}
+}
