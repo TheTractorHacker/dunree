@@ -1,6 +1,7 @@
 package pathmatch
 
 import (
+	"encoding/hex"
 	"net/http"
 	"net/url"
 	"path"
@@ -59,6 +60,21 @@ func requestPathWithinPrefix(requestURI string, prefix string, ignoreCase bool) 
 	return requestPath == cleanedPrefix || strings.HasPrefix(requestPath, cleanedPrefix+"/")
 }
 
+// CanonicalWithinPrefix reports whether canonicalPath (a value returned by CanonicalPath, already decoded)
+// falls within prefix on a segment boundary. Unlike RequestPathWithinPrefix it never parses its first
+// argument again, so a decoded "?" or "#" in a path cannot be mistaken for a query string.
+func CanonicalWithinPrefix(canonicalPath string, prefix string, ignoreCase bool) bool {
+	cleanedPrefix := cleanPrefix(prefix)
+	if cleanedPrefix == "" {
+		return false
+	}
+	if ignoreCase {
+		canonicalPath = strings.ToLower(canonicalPath)
+		cleanedPrefix = strings.ToLower(cleanedPrefix)
+	}
+	return canonicalPath == cleanedPrefix || strings.HasPrefix(canonicalPath, cleanedPrefix+"/")
+}
+
 // PrefixIsRoot reports whether prefix resolves to the site root.
 func PrefixIsRoot(prefix string) bool {
 	return cleanPrefix(prefix) == "/"
@@ -89,9 +105,32 @@ func CanonicalPath(target string) (string, bool) {
 	if p == "" || p[0] != '/' {
 		return "", false
 	}
+	//An encoded separator, dot, semicolon or control byte in the raw path is read differently by
+	//some upstreams than by the decoded comparison below ("%2f" for "/", "%5c" for "\", "%2e" for ".")
+	rawPath := target
+	if i := strings.IndexAny(rawPath, "?#"); i >= 0 {
+		rawPath = rawPath[:i]
+	}
+	for i := 0; i < len(rawPath); i++ {
+		if rawPath[i] != '%' {
+			continue
+		}
+		if i+2 >= len(rawPath) {
+			return "", false //truncated escape
+		}
+		b, err := hex.DecodeString(rawPath[i+1 : i+3])
+		if err != nil {
+			return "", false
+		}
+		switch c := b[0]; {
+		case c < 0x20, c == 0x7f, c == '/', c == '\\', c == '.', c == ';', c == '%', c == '?', c == '#':
+			return "", false
+		}
+		i += 2
+	}
 	for i := 0; i < len(p); i++ {
 		c := p[i]
-		if c < 0x20 || c == 0x7f || c == '\\' || c == ';' || c == '%' {
+		if c < 0x20 || c == 0x7f || c == '\\' || c == ';' || c == '%' || c == '?' || c == '#' {
 			return "", false
 		}
 	}

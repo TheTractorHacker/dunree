@@ -3,7 +3,6 @@ package dynamicproxy
 import (
 	"errors"
 	"net/http"
-	"regexp"
 
 	"github.com/TheTractorHacker/dunree/mod/auth/sso/oauth2"
 	"github.com/TheTractorHacker/dunree/mod/netutils"
@@ -119,7 +118,10 @@ func basicAuthExceptionMatchedIP(pe *ProxyEndpoint, r *http.Request, ipOf func(*
 	if pe == nil || pe.AuthenticationProvider == nil || pathForcesAuth(r) {
 		return false
 	}
-	requestTarget := pathmatch.RequestTarget(r)
+	//A path exception only applies to a request path in canonical form. Anything else (dot segments, ";param"
+	//segments, backslashes, encoded slashes, double slashes) is read differently by some upstreams
+	//(Tomcat, IIS), so it must never skip authentication: fail closed
+	requestTarget, pathOK := pathmatch.CanonicalPath(pathmatch.RequestTarget(r))
 	for _, exceptionRule := range pe.AuthenticationProvider.BasicAuthExceptionRules {
 		if exceptionRule == nil {
 			continue
@@ -127,12 +129,11 @@ func basicAuthExceptionMatchedIP(pe *ProxyEndpoint, r *http.Request, ipOf func(*
 		exceptionType := exceptionRule.RuleType
 		switch exceptionType {
 		case AuthExceptionType_Paths:
-			//Path matching is case sensitive unless the rule opts out of it
-			matched := pathmatch.RequestPathWithinPrefix(requestTarget, exceptionRule.PathPrefix)
-			if exceptionRule.CaseInsensitive {
-				matched = pathmatch.RequestPathWithinPrefixFold(requestTarget, exceptionRule.PathPrefix)
+			if !pathOK {
+				continue
 			}
-			if matched {
+			//Path matching is case sensitive unless the rule opts out of it
+			if pathmatch.CanonicalWithinPrefix(requestTarget, exceptionRule.PathPrefix, exceptionRule.CaseInsensitive) {
 				return true
 			}
 		case AuthExceptionType_CIDR:
@@ -267,21 +268,24 @@ func zorxAuthExceptionMatchedIP(rules []*ZorxAuthExceptionRule, r *http.Request,
 	if pathForcesAuth(r) {
 		return false //a path rule requires authentication for this path
 	}
-	requestTarget := pathmatch.RequestTarget(r)
-	normalizedPath := pathmatch.CleanRequestPath(requestTarget)
+	//Same fail closed rule as the basic auth exceptions: only a canonical path can match a path exception
+	requestTarget, pathOK := pathmatch.CanonicalPath(pathmatch.RequestTarget(r))
 	for _, rule := range rules {
 		if rule == nil {
 			continue
 		}
 		switch rule.RuleType {
 		case AuthExceptionType_Paths:
+			if !pathOK {
+				continue
+			}
 			if rule.IsRegex {
-				matched, err := regexp.MatchString(rule.PathPattern, normalizedPath)
-				if err == nil && matched {
+				//Anchored on both ends: a pattern has to describe the whole path, so "/api/" cannot match "/x/api/y"
+				if re := exceptionRegex(rule.PathPattern, false); re != nil && re.MatchString(requestTarget) {
 					return true
 				}
 			} else {
-				if pathmatch.RequestPathWithinPrefix(requestTarget, rule.PathPattern) {
+				if pathmatch.CanonicalWithinPrefix(requestTarget, rule.PathPattern, false) {
 					return true
 				}
 			}

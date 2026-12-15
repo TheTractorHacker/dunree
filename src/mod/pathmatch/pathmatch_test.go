@@ -134,3 +134,29 @@ func TestRequestTarget(t *testing.T) {
 		t.Errorf("RequestTarget(empty) = %q, expected /", got)
 	}
 }
+
+func TestCanonicalPathRejectsEncodedTricks(t *testing.T) {
+	for _, bad := range []string{"/a%2fb", "/a%2Fb", "/a%5cb", "/a%2e%2e/b", "/a%3bx", "/a%25", "/a%3Fb", "/a%23b", "/a%00", "/a%0d", "/a%2", "/a%zz", "/a/..;/b", "/a//b", "/a/../b", `/a\b`} {
+		if _, ok := CanonicalPath(bad); ok {
+			t.Errorf("%q must not be canonical", bad)
+		}
+	}
+	for _, good := range []string{"/", "/a", "/a/b/", "/a%20b", "/caf%C3%A9", "/a?x=1%2f", "/a-b_c~d"} {
+		if _, ok := CanonicalPath(good); !ok {
+			t.Errorf("%q should be canonical", good)
+		}
+	}
+}
+
+func TestCanonicalWithinPrefix(t *testing.T) {
+	if !CanonicalWithinPrefix("/pub/x", "/pub/", false) || !CanonicalWithinPrefix("/PUB", "/pub", true) {
+		t.Error("expected match")
+	}
+	if CanonicalWithinPrefix("/publicity", "/pub", false) || CanonicalWithinPrefix("/x", "", false) {
+		t.Error("unexpected match")
+	}
+	//a decoded "?" must stay part of the path, not become a query string
+	if CanonicalWithinPrefix("/pub?x", "/pub", false) {
+		t.Error("decoded ? treated as query")
+	}
+}
