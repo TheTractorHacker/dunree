@@ -57,7 +57,7 @@ class Inst:
         if not os.path.exists(os.path.join(self.dir, "web")):
             os.symlink(os.path.abspath(args.web), os.path.join(self.dir, "web"))
         log = open(os.path.join(self.dir, "dunree.log"), "ab")
-        self.proc = subprocess.Popen([os.path.abspath(args.bin), "-noauth", "-dev", "-default_inbound_port", str(self.proxy), "-port", ":%d" % self.admin,
+        self.proc = subprocess.Popen([os.path.abspath(args.bin), "-noauth", "-noauth_unsafe_ok", "-dev", "-default_inbound_port", str(self.proxy), "-port", ":%d" % self.admin,
                                       "-conf", "./conf", "-dbpath", "./sys.db"], cwd=self.dir, stdout=log, stderr=log)
         end = time.time() + 60
         while time.time() < end:

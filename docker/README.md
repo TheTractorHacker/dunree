@@ -140,7 +140,8 @@ Legacy (not recommended): to restore the previous behaviour, add the mount back 
 | `FASTGEOIP` | `false`  (Boolean) | Enable high speed geoip lookup, requires 1GB extra memory (Not recommend for low end devices). |
 | `MDNS` | `true` (Boolean) | Enable mDNS scanner and transponder. |
 | `MDNSNAME` | `''` (String) | mDNS name, leave empty to use the default (`dunree_{node-uuid}.local`; `zoraxy_{node-uuid}.local`, the name existing installs are known by, is announced as well while *Also send legacy Zoraxy names* is on). | <!-- rebrand:keep -->
-| `NOAUTH` | `false` (Boolean) | Disable authentication for management interface. |
+| `NOAUTH` | `false` (Boolean) | Disable authentication for management interface. Since v1.0.0-beta.9 Dunree refuses to start with this on a port other machines can reach (inside a container that is always the case) unless the admin allow-list is on or `NOAUTH_UNSAFE_OK` is `true`. |
+| `NOAUTH_UNSAFE_OK` | `false` (Boolean) | Let `NOAUTH=true` start although anyone who can reach the admin port becomes the administrator. Only for a closed lab network. |
 | `PLUGIN` | `/opt/dunree/plugin/` (String) | Set the path for Dunree plugins. Only change this if you know what you are doing. |
 | `PORT` | `8000` (Integer) | Management web interface listening port |
 | `SSHLB` | `false` (Boolean) | Allow loopback web ssh connection (DANGER). |

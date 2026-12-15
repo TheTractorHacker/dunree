@@ -179,6 +179,7 @@ def start_dunree(drop=None):
     f"-mdns={ getenv('MDNS', 'true') }",
     f"-mdnsname={ getenv('MDNSNAME', "''") }",
     f"-noauth={ getenv('NOAUTH', 'false') }",
+    f"-noauth_unsafe_ok={ getenv('NOAUTH_UNSAFE_OK', 'false') }",
     f"-plugin={ getenv('PLUGIN', base_dir() + '/plugin/') }",
     f"-port=:{ getenv('PORT', '8000') }",
     f"-sshlb={ getenv('SSHLB', 'false') }",

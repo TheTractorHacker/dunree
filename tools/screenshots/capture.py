@@ -263,7 +263,7 @@ class Instance:
         self.dir = os.path.join(base, name)
         os.makedirs(os.path.join(self.dir, "conf"), exist_ok=True)
         self.args = [binary, "-offline", "-mdns=false", "-port", "127.0.0.1:%d" % port, "-default_inbound_port", str(proxy_port),
-                     "-conf", "./conf", "-dbpath", "./sys.db"] + (["-noauth"] if noauth else []) + list(extra)
+                     "-conf", "./conf", "-dbpath", "./sys.db"] + (["-noauth", "-noauth_unsafe_ok"] if noauth else []) + list(extra)
         self.proc = None
 
     def start(self):

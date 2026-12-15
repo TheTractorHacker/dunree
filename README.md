@@ -186,7 +186,8 @@ Keep the configuration in a volume, publish ports 80, 443 (TCP and UDP) and 8000
 | `-conf ./conf`, `-dbpath ./sys.db`, `-log ./log` | where configuration, database and logs are kept |
 | `-webui_tls auto` | HTTPS for the admin interface with a self-signed certificate (`custom` for your own) |
 | `-csrf_trusted_origins host[:port],...` | extra addresses from which the admin interface may be used, for a reverse proxy in front of it that replaces the Host header (empty by default; see DEVELOPMENT.md) |
-| `-noauth` | no login for the admin interface. Only behind another gateway that does the login. |
+| `-noauth` | no login for the admin interface. Only behind another gateway that does the login. Refused at start unless `-port` is `127.0.0.1:...`/`localhost:...`, or the admin allow-list is on, or `-noauth_unsafe_ok` is given. |
+| `-noauth_unsafe_ok` | lets `-noauth` start on a port other machines can reach. Anyone who can reach the port is the administrator. |
 | `-reset_ac` | reset the administrator account and exit |
 | `-doctor` | check why a start fails (ports, files, database) and exit |
 | `-offline` | no outbound connections at start-up or in the background |

@@ -246,9 +246,15 @@ func main() {
 	//Initiate APIs
 	requireAuth = !(*noauth)
 	if *noauth {
-		//With -noauth every client that can reach the port is the administrator: say so loudly unless it is a local-only listener
+		//With -noauth every client that can reach the port is the administrator (see noauthguard.go)
+		allowOn := adminAllowMgr != nil && adminAllowMgr.Active()
+		if why := noauthRefusal(*webUIPort, allowOn, *noauthUnsafeOK); why != "" {
+			SystemWideLogger.PrintAndLog("auth", "REFUSED: "+why, nil)
+			fmt.Fprintln(os.Stderr, "Dunree: "+why)
+			os.Exit(1)
+		}
 		if _, loop := posture.ParseListenAddr(*webUIPort); !loop {
-			SystemWideLogger.PrintAndLog("auth", "WARNING: -noauth is set and the management interface ("+*webUIPort+") is not limited to this machine: anyone who can reach that port is the administrator. Remove -noauth, or listen on 127.0.0.1 only (-port 127.0.0.1:8000).", nil)
+			SystemWideLogger.PrintAndLog("auth", "WARNING: -noauth is set and the management interface ("+*webUIPort+") is not limited to this machine: it is open only because the admin allow-list is on or -noauth_unsafe_ok was given. Anyone who is allowed to reach that port is the administrator.", nil)
 		}
 	}
 	initAPIs(webminPanelMux)

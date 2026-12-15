@@ -16,7 +16,7 @@ dir="$(mktemp -d "$HOME/.cache/ui-polish/inst-$PORT-XXXX")"
 ln -s "$root/src/web" "$dir/web"
 mkdir -p "$dir/conf"; echo existing > "$dir/conf/existing-install.txt"   # looks like an existing install (no automatic baseline)
 for pass in 1 2; do   # first start creates the db and runs upgrades
-  (cd "$dir" && exec "$bin" -noauth -dev -allow_external_tools -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+  (cd "$dir" && exec "$bin" -noauth -noauth_unsafe_ok -dev -allow_external_tools -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
   pid=$!
   for _ in $(seq 60); do curl -fs "http://127.0.0.1:$PORT/" >/dev/null && break; sleep 0.5; done
   if [ "$pass" = 1 ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi

@@ -25,7 +25,7 @@ esac
 EOF
 chmod +x "$tmp/fakebin/zrok"
 start_dunree() {
-  (cd "$tmp" && exec ./dunree -noauth -dev -allow_external_tools -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+  (cd "$tmp" && exec ./dunree -noauth -noauth_unsafe_ok -dev -allow_external_tools -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
   pid=$!
   for _ in $(seq 60); do curl -fs "http://127.0.0.1:$PORT/" >/dev/null && break; sleep 0.5; done
 }
@@ -47,7 +47,7 @@ EOF2
 start_dunree
 # Two more throw-away instances for the app install scenario (pwa_smoke.py): one WITH authentication and the embedded files (not -dev), one with -webui_tls auto.
 extra_pids=""
-for spec in "auth:$((PORT+10)):" "tls:$((PORT+20)):-noauth -webui_tls auto"; do
+for spec in "auth:$((PORT+10)):" "tls:$((PORT+20)):-noauth -noauth_unsafe_ok -webui_tls auto"; do
   name="${spec%%:*}"; rest="${spec#*:}"; port="${rest%%:*}"; flags="${rest#*:}"
   mkdir -p "$tmp/$name/conf"; echo "seeded by run.sh" >"$tmp/$name/conf/existing-install.txt"
   # shellcheck disable=SC2086

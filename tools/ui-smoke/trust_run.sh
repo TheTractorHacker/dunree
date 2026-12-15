@@ -10,7 +10,7 @@ tmp="$(mktemp -d)"
 pid=""
 trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 (cd "$root/src" && go build -o "$tmp/dunree" .)
-(cd "$tmp" && exec ./dunree -noauth -webui_tls auto -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >dunree.log 2>&1) &
+(cd "$tmp" && exec ./dunree -noauth -noauth_unsafe_ok -webui_tls auto -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >dunree.log 2>&1) &
 pid=$!
 for _ in $(seq 60); do curl -fsk "https://127.0.0.1:$PORT/" >/dev/null && break; sleep 0.5; done
 "$PY" "$here/trust_smoke.py" --url "https://127.0.0.1:$PORT" ${OUT:+--out "$OUT"} "$@"

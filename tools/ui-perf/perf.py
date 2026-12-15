@@ -281,7 +281,7 @@ def main():
     if args.spawn:
         tmp = tempfile.mkdtemp(prefix="dunree-perf-")
         os.symlink(os.path.abspath(args.web), os.path.join(tmp, "web"))
-        proc = subprocess.Popen([os.path.abspath(args.spawn), "-noauth", "-dev", "-port", f":{args.port}", "-conf", "./conf", "-dbpath", "./sys.db"],
+        proc = subprocess.Popen([os.path.abspath(args.spawn), "-noauth", "-noauth_unsafe_ok", "-dev", "-port", f":{args.port}", "-conf", "./conf", "-dbpath", "./sys.db"],
                                 cwd=tmp, stdout=open(os.path.join(tmp, "z.log"), "w"), stderr=subprocess.STDOUT)
         args.url = f"http://127.0.0.1:{args.port}"
         for _ in range(60):
