@@ -336,6 +336,19 @@ func CloneRateLimitExempt(e *RateLimitExempt) *RateLimitExempt {
 	}
 }
 
+// MaskRateLimitExemptSecret removes the X-Dunree-Exempt secret from this endpoint value, for answers that go to a
+// reader who must not be able to skip the rate limit (viewers, read-only API tokens). It works on a copy of the list,
+// so calling it on a live endpoint would still leave the list the proxy uses alone; callers pass a CopyEndpoint anyway.
+// The "has a secret" fact stays available through the exemption API (hasSecret).
+func (pe *ProxyEndpoint) MaskRateLimitExemptSecret() {
+	if pe == nil || pe.RateLimitExempt == nil || pe.RateLimitExempt.Secret == "" {
+		return
+	}
+	c := CloneRateLimitExempt(pe.RateLimitExempt)
+	c.Secret = ""
+	pe.RateLimitExempt = c
+}
+
 // Covers reports whether the address is exempt by its address entries now (used to hide visitors that are
 // already exempt from the "refused recently" list)
 func (e *RateLimitExempt) Covers(ip string, now time.Time) bool {

@@ -2228,6 +2228,7 @@ func sanitizedEndpointForAPI(ep *dynamicproxy.ProxyEndpoint) *dynamicproxy.Proxy
 		cp.AuthenticationProvider.BasicAuthCredentials = cleanedCredentials
 	}
 	cp.MaskHeaderRuleSecrets()
+	cp.MaskRateLimitExemptSecret() //the X-Dunree-Exempt secret lets its holder skip the rate limit: viewers and read tokens must not get it
 	return cp
 }
 
