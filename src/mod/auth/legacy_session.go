@@ -111,5 +111,5 @@ func (a *AuthAgent) expireLegacySessions(w http.ResponseWriter, r *http.Request)
 
 func expireCookie(w http.ResponseWriter, r *http.Request, name string) {
 	http.SetCookie(w, &http.Cookie{Name: name, Value: "", Path: "/", MaxAge: -1, HttpOnly: true,
-		Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode})
+		Secure: RequestIsHTTPS(r), SameSite: http.SameSiteLaxMode})
 }

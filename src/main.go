@@ -243,6 +243,9 @@ func main() {
 	startupSequence()
 	startLiveSampler() //one goroutine, one tick every 5 s: history for the Traffic map Tune panel (livetune.go)
 
+	//The Secure flag of the session cookie believes X-Forwarded-Proto only from a trusted proxy (mod/auth/secure.go)
+	auth.SetTrustedProxyCheck(func(ip string) bool { return accessController != nil && accessController.IsTrustedProxy(ip) })
+
 	//Initiate APIs
 	requireAuth = !(*noauth)
 	if *noauth {

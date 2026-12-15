@@ -224,7 +224,7 @@ func newSessionOptions(r *http.Request, maxAge int) *sessions.Options {
 		MaxAge:   maxAge,
 		Path:     "/",
 		HttpOnly: true,
-		Secure:   r.TLS != nil,
+		Secure:   RequestIsHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 	}
 }
