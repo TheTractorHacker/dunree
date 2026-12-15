@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/TheTractorHacker/dunree/mod/netutils"
 	"github.com/TheTractorHacker/dunree/mod/utils"
 )
 
@@ -47,7 +48,7 @@ func DomainIsSelfSigned(domain string) bool {
 	}
 
 	//Get the certificate
-	conn, err := net.Dial("tcp", domain)
+	conn, err := netutils.MetadataGuardedDialer(10*time.Second).Dial("tcp", domain)
 	if err != nil {
 		return false
 	}
@@ -83,7 +84,8 @@ func DomainUsesTLS(targetURL string) bool {
 	httpsUrl := fmt.Sprintf("https://%s", targetURL)
 	httpUrl := fmt.Sprintf("http://%s", targetURL)
 
-	client := http.Client{Timeout: 5 * time.Second}
+	//Never connect to a cloud metadata / link-local address, also not through a redirect
+	client := http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{DialContext: netutils.MetadataGuardedDialer(5 * time.Second).DialContext}}
 
 	resp, err := client.Head(httpsUrl)
 	if err == nil && resp.StatusCode == http.StatusOK {

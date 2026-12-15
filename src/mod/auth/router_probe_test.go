@@ -13,7 +13,7 @@ func TestViewerCannotUseProbingTools(t *testing.T) {
 	probes := []string{
 		"/api/proxy/testupstream", "/api/tools/httptest", "/api/tools/tlsinspect", "/api/tools/portscan",
 		"/api/tools/ipscan", "/api/tools/ping", "/api/tools/traceroute", "/api/tools/dns", "/api/tools/whois",
-		"/api/sso/OAuth2/discovery",
+		"/api/sso/OAuth2/discovery", "/api/proxy/tlscheck", "/api/acme/wizard", "/api/ech/dnscheck",
 	}
 	for _, p := range probes {
 		for _, m := range []string{"GET", "HEAD", "OPTIONS", "POST"} {

@@ -87,6 +87,9 @@ var viewerDeniedExact = map[string]bool{
 	"/api/tools/dns":            true, //lookup through any resolver
 	"/api/tools/whois":          true,
 	"/api/sso/OAuth2/discovery": true, //HTTP GET to any issuer / well-known URL taken from the query string
+	"/api/proxy/tlscheck":       true, //HTTP HEAD and TLS handshake to any host the caller names (site editor helper)
+	"/api/acme/wizard":          true, //step 3 resolves and connects to any domain the caller names
+	"/api/ech/dnscheck":         true, //DNS query to any resolver address the caller names
 }
 
 /*

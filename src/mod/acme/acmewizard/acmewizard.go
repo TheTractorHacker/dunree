@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"fmt"
+	"github.com/TheTractorHacker/dunree/mod/netutils"
 	"github.com/TheTractorHacker/dunree/mod/offline"
 	"io"
 	"net"
@@ -154,6 +155,7 @@ func isHTTPServerAvailable(ipAddress string) bool {
 		// Disable TLS verification to handle invalid certificates
 		client.Transport = &http.Transport{
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+			DialContext:     netutils.MetadataGuardedDialer(5 * time.Second).DialContext, //never a cloud metadata address
 		}
 
 		resp, err := client.Do(req)

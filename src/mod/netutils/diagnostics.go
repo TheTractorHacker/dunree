@@ -82,6 +82,15 @@ func guardedDialer(allowMetadata bool) *net.Dialer {
 	return d
 }
 
+// MetadataGuardedDialer returns a dialer that refuses cloud metadata / link-local addresses (169.254.169.254, fe80::/10,
+// ...) for the helpers that connect to a host name typed by the caller: the TLS check of the site editor and the
+// certificate wizard. It is checked on the connected address, so redirects and DNS answers are covered as well.
+func MetadataGuardedDialer(timeout time.Duration) *net.Dialer {
+	d := guardedDialer(false)
+	d.Timeout = timeout
+	return d
+}
+
 func checkDiagHost(host string) (string, error) {
 	host = strings.TrimSpace(host)
 	if host == "" || len(host) > 253 || strings.ContainsAny(host, " /\\@?#\t\r\n") {
