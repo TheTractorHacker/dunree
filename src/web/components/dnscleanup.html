@@ -21,6 +21,12 @@
     #dnsPage .dcTokenRow .zx-input { width: 100%; max-width: none; font-family: var(--zx-font-mono); }
     #dnsPage .dcScope { margin: var(--zx-space-3) 0 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
     #dnsPage .dcScope code { font-family: var(--zx-font-mono); }
+    #dnsPage .dcGuide { margin-top: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); padding: var(--zx-space-3) var(--zx-space-4); background: var(--zx-surface-2, transparent); }
+    #dnsPage .dcGuide > summary { cursor: pointer; font-weight: 600; }
+    #dnsPage .dcGuide__lead { margin: var(--zx-space-3) 0 0; }
+    #dnsPage .dcGuide__steps { margin: var(--zx-space-3) 0 0; padding-left: 1.4em; display: grid; gap: var(--zx-space-2); }
+    #dnsPage .dcGuide__note { margin: var(--zx-space-3) 0 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #dnsPage .dcGuide code { font-family: var(--zx-font-mono); }
 
     #dnsPage .dcTabs { margin: 0; }
     #dnsPage .dcBar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--zx-space-3) var(--zx-space-4); }
@@ -108,7 +114,22 @@
                             <button type="button" class="zx-btn zx-btn--primary" id="dcTokenSave"><i class="check icon" aria-hidden="true"></i> Save and test</button>
                             <button type="button" class="zx-btn zx-btn--secondary" id="dcTokenClear" hidden>Remove the saved token</button>
                         </div>
-                        <p class="dcScope">In Cloudflare open <b>My Profile &gt; API Tokens &gt; Create Token</b> and give it two permissions: <code>Zone &gt; Zone &gt; Read</code> and <code>Zone &gt; DNS &gt; Edit</code>. Limit it to the domains you want to clean up. The token is stored encrypted on this server and is never shown again.</p>
+                        <p class="dcScope">The token is stored encrypted on this server and is never shown again.</p>
+                    </div>
+                    <details class="dcGuide" id="dcGuide" open>
+                        <summary>What kind of Cloudflare key do I need?</summary>
+                        <p class="dcGuide__lead">An <b>API Token</b>. Not the "Global API Key": that one can do everything on your account and Dunree does not accept it. A token can be limited to exactly what this page needs.</p>
+                        <ol class="dcGuide__steps">
+                            <li>Sign in to Cloudflare and open <b>My Profile</b> (top right), then <b>API Tokens</b>.</li>
+                            <li>Press <b>Create Token</b>. Next to <b>Edit zone DNS</b> press <b>Use template</b>.</li>
+                            <li>Check the permissions. You need exactly these two: <code>Zone &gt; DNS &gt; Edit</code> and <code>Zone &gt; Zone &gt; Read</code>. If you start from <b>Create Custom Token</b> add both by hand.</li>
+                            <li>Under <b>Zone Resources</b> choose <b>Include &gt; Specific zone</b> and pick the domain you want to clean up. Pick one domain at a time if you like: a smaller token is safer.</li>
+                            <li>Press <b>Continue to summary</b>, then <b>Create Token</b>. Copy the token <b>now</b>: Cloudflare shows it only once.</li>
+                            <li>Paste it into the box above and press <b>Save and test</b>. Dunree tells you how many domains it can see. If it says 0, the token is limited to the wrong domain.</li>
+                        </ol>
+                        <p class="dcGuide__note"><b>Already use Cloudflare for certificates?</b> A DNS profile saved under ACME Client usually works here too, if its token has the same two permissions. A token made only for certificates sometimes lacks <code>Zone &gt; Zone &gt; Read</code>; then create a new one as above.</p>
+                        <p class="dcGuide__note"><b>Wrong key?</b> "Invalid token" means a typo or an expired token. "Not allowed" or 0 domains means a permission or domain is missing. You can change the token on the same page at any time and nothing else is touched.</p>
+                    </details>
                     </div>
                 </div>
             </div>

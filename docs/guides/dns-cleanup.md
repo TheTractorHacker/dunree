@@ -17,7 +17,7 @@ It only talks to your DNS provider, and only when you press a button on the page
 Dunree needs a key to read and remove records. There are two ways to give it one:
 
 - **Reuse the access you saved for certificates.** If the ACME Client page already has a Cloudflare entry for your certificates, DNS Cleanup can use it. Choose it in the list.
-- **Save a Cloudflare API token here.** In Cloudflare open **My Profile**, then **API Tokens**, then **Create Token**. Give it two permissions: **Zone, Zone, Read** and **Zone, DNS, Edit**. Limit it to the domains you want to clean up. Paste it on the page and press **Save and test**.
+- **Save a Cloudflare API token here.** You need an **API Token**, not the "Global API Key" (Dunree does not accept that one, and it can do far more than this page needs). In Cloudflare open **My Profile**, then **API Tokens**, then **Create Token**. Next to **Edit zone DNS** press **Use template**. Check that it has exactly two permissions: **Zone, DNS, Edit** and **Zone, Zone, Read**. Under **Zone Resources** choose **Include, Specific zone** and pick the domain to clean up. Press **Continue to summary**, then **Create Token**, and copy it right away: Cloudflare shows it only once. Paste it on the page and press **Save and test**. Dunree tells you how many domains it can see; 0 means the token is limited to the wrong domain.
 
 Dunree tests the token before it keeps it. It is stored encrypted on this server, it is never shown again and it is not part of a configuration export. You can remove it at any time.
 
