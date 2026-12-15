@@ -20,8 +20,8 @@ start() { # dir port args...
   pids="$pids $!"
 }
 mkdir -p "$tmp/dev" && ln -s "$root/src/web" "$tmp/dev/web"
-start "$tmp/dev" "$PORT" -noauth -noauth_unsafe_ok -dev
+start "$tmp/dev" "$PORT" -noauth -noauth_unsafe_ok -plugin_isolate_new_installs=false -dev
 start "$tmp/auth" "$((PORT+10))"
-start "$tmp/tls" "$((PORT+20))" -noauth -noauth_unsafe_ok -webui_tls auto
+start "$tmp/tls" "$((PORT+20))" -noauth -noauth_unsafe_ok -plugin_isolate_new_installs=false -webui_tls auto
 for _ in $(seq 80); do curl -fs "http://127.0.0.1:$PORT/" >/dev/null && curl -fs "http://127.0.0.1:$((PORT+10))/login.html" >/dev/null && curl -fsk "https://127.0.0.1:$((PORT+20))/" >/dev/null && break; sleep 0.5; done
 "$PY" "$here/smoke.py" --url "http://127.0.0.1:$PORT" --pwa-only --pwa-auth-url "http://127.0.0.1:$((PORT+10))" --pwa-tls-url "https://127.0.0.1:$((PORT+20))" ${OUT:+--out "$OUT"} "$@"

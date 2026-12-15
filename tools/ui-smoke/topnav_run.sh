@@ -16,7 +16,7 @@ for kind in na au; do
   mkdir -p "$tmp/$kind"
   ln -s "$root/src/web" "$tmp/$kind/web"
 done
-(cd "$tmp/na" && exec ../dunree -noauth -noauth_unsafe_ok -dev -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+(cd "$tmp/na" && exec ../dunree -noauth -noauth_unsafe_ok -plugin_isolate_new_installs=false -dev -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
 pids="$pids $!"
 (cd "$tmp/au" && exec ../dunree -dev -default_inbound_port "$((APORT+1))" -port ":$APORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
 pids="$pids $!"

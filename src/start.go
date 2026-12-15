@@ -462,7 +462,7 @@ func startupSequence() {
 
 		//Isolated plugin pages (opt-in, plugin safety settings): the host of the admin UI, the next port
 		IsolatedUIDefaultListen:   isolatedPluginUIDefaultListen(*webUIPort),
-		IsolatedUIOnForNewInstall: isolatedPluginUIOnForNewInstall(*webUIPort, *runningInDocker, *defaultInboundPort), //new installs only (mod/plugins/contract.go)
+		IsolatedUIOnForNewInstall: *plugin_isolate_new_installs && isolatedPluginUIOnForNewInstall(*webUIPort, *runningInDocker, *defaultInboundPort), //new installs only (mod/plugins/contract.go)
 		UIListenerWrap:            pluginUIListenerWrap,
 		UIHandlerWrap:             pluginUIAllowList,
 		UIStaticAssets:            pluginUIStaticAssets(),

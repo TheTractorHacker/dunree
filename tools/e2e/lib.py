@@ -153,7 +153,7 @@ class Dunree:
                 "-default_inbound_port", str(self.proxy), "-default_inbound_enabled=true",
                 "-mdns=false", "-enablelog=false"]
         if self.noauth:
-            args.extend(["-noauth","-noauth_unsafe_ok"])
+            args.extend(["-noauth","-noauth_unsafe_ok","-plugin_isolate_new_installs=false"])
         args += self.extra
         self.log = open(os.path.join(self.dir, "dunree.log"), "ab")
         self.proc = subprocess.Popen(args, cwd=self.dir, stdout=self.log, stderr=subprocess.STDOUT,

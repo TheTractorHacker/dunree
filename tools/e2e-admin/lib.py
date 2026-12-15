@@ -161,7 +161,7 @@ class Instance:
 
     def start(self, wait=True):
         args = [self.bin, "-port", f":{self.port}", "-conf", "./conf", "-dbpath", "./sys.db", "-mdns=false",
-                "-fastgeoip=false", "-dev"] + (["-noauth", "-noauth_unsafe_ok"] if self.noauth else []) + self.flags
+                "-fastgeoip=false", "-dev"] + (["-noauth", "-noauth_unsafe_ok", "-plugin_isolate_new_installs=false"] if self.noauth else []) + self.flags
         env = dict(os.environ, **self.env)
         self.log = open(os.path.join(self.dir, "dunree.log"), "ab")
         self.proc = subprocess.Popen(args, cwd=self.dir, stdout=self.log, stderr=subprocess.STDOUT, env=env,

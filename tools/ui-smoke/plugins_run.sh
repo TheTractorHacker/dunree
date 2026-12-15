@@ -33,7 +33,7 @@ ln -s "$root/src/web" "$tmp/web"
 mkdir -p "$tmp/conf"
 echo "seeded by plugins_run.sh: marks this throw-away instance as an existing installation" >"$tmp/conf/existing-install.txt"
 start_dunree() {
-  (cd "$tmp" && exec ./dunree -noauth -noauth_unsafe_ok -dev -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+  (cd "$tmp" && exec ./dunree -noauth -noauth_unsafe_ok -plugin_isolate_new_installs=false -dev -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
   pid=$!
   for _ in $(seq 60); do curl -fs "http://127.0.0.1:$PORT/" >/dev/null && break; sleep 0.5; done
 }
