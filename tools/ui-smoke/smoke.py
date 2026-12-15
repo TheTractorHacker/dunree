@@ -1165,6 +1165,10 @@ def blocked_view(pg):
     pg.route("**/api/blocked/overview*", handler)
     pg.click("#sbReload")
     settle(pg, 700)
+    try:  # the mocked answer can arrive after the settle on a loaded machine (the count printed was already 6)
+        pg.wait_for_function("document.querySelectorAll('#sbBody tr').length === 6", timeout=8000)
+    except Exception:
+        pass
     if pg.locator("#sbBody tr").count() != 6:
         fail("blocked", "expected 6 rows, got %d" % pg.locator("#sbBody tr").count())
     if pg.locator("#sbReasons .chip").count() != 3:
