@@ -46,7 +46,8 @@ func newAdminHTTPServer(handler http.Handler) *http.Server {
 // same host would otherwise get the logged-in UI. The admin UI frames only its own pages (side panels, previews,
 // plugin and terminal pages), which are same-origin, so "self" is enough. A handler that sets its own policy
 // (the plugin UI sandbox, the CAPTCHA preview) overrides the Content-Security-Policy, X-Frame-Options still holds.
-// base-uri and object-src close two injection routes that no page of the UI uses (a <base> tag, <object>/<embed>).
+// nosniff and Referrer-Policy: same-origin: a browser does not guess a file's type, and the address of an admin page
+// is not sent to another site. base-uri and object-src close two injection routes that no page of the UI uses (a <base> tag, <object>/<embed>).
 // A script-src policy is not set on purpose: the UI is built on inline scripts and handlers, so a policy that allows
 // them would add nothing and one that does not would break every page.
 func noFramingHandler(next http.Handler) http.Handler {
@@ -54,6 +55,8 @@ func noFramingHandler(next http.Handler) http.Handler {
 		h := w.Header()
 		h.Set("X-Frame-Options", "SAMEORIGIN")
 		h.Set("Content-Security-Policy", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'")
+		h.Set("X-Content-Type-Options", "nosniff") //content types of the embedded files are set explicitly: adminmime.go
+		h.Set("Referrer-Policy", "same-origin")    //admin addresses (host names, ids in the path) never leave for another site
 		next.ServeHTTP(w, r)
 	})
 }

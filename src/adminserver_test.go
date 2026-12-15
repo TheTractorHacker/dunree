@@ -129,6 +129,9 @@ func TestAdminServerSendsFramingHeaders(t *testing.T) {
 		if w.Header().Get("X-Frame-Options") != "SAMEORIGIN" || !strings.Contains(w.Header().Get("Content-Security-Policy"), "frame-ancestors 'self'") {
 			t.Fatalf("%s: missing framing headers: %v", path, w.Header())
 		}
+		if w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("Referrer-Policy") != "same-origin" {
+			t.Fatalf("%s: missing nosniff / Referrer-Policy: %v", path, w.Header())
+		}
 		if csp := w.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "base-uri 'self'") || !strings.Contains(csp, "object-src 'none'") {
 			t.Fatalf("%s: missing base-uri / object-src: %q", path, csp)
 		}
