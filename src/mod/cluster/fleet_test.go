@@ -1515,3 +1515,35 @@ func TestConfigAPIDoesNotLeaveAFleetNode(t *testing.T) {
 		t.Fatal("node key removed by a role switch")
 	}
 }
+
+// The version comparison is readable by an administrator only, and even then it never shows a credential: the synced
+// proxy files hold basic auth hashes, CAPTCHA keys, rate limit exemption secrets and Lua source.
+func TestDiffNeverShowsCredentials(t *testing.T) {
+	s := newSim(t, "a")
+	h := s.h
+	r1, _ := h.Publish("t", PublishRequest{Group: "g"})
+	mustWrite(t, s.e.dir, "proxy/a.config", `{"RootOrMatchingDomain":"a.example.com","RateLimitExempt":{"Secret":"EXEMPT-SECRET-9f"},"CaptchaConfig":{"SiteKey":"pub","SecretKey":"CAPTCHA-KEY-77"},"Script":{"Enabled":true,"Code":"return 'LUA-TOKEN-1'"},"AuthenticationProvider":{"BasicAuthCredentials":[{"Username":"bob","PasswordHash":"HASH-ABC"}]},"HeaderRewriteRules":{"UserDefinedHeaders":[{"Key":"Authorization","Value":"Bearer UP-TOKEN-5"}]}}`)
+	r2, _ := h.Publish("t", PublishRequest{Group: "g"})
+	d, err := h.Diff(r1.Version, r2.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var seen bool
+	for _, x := range d {
+		if x.Path != "proxy/a.config" {
+			continue
+		}
+		seen = true
+		for _, leak := range []string{"EXEMPT-SECRET-9f", "CAPTCHA-KEY-77", "LUA-TOKEN-1", "HASH-ABC", "UP-TOKEN-5"} {
+			if strings.Contains(x.Old, leak) || strings.Contains(x.New, leak) {
+				t.Errorf("diff shows %q: %s", leak, x.New)
+			}
+		}
+		if !strings.Contains(x.New, "a.example.com") || !strings.Contains(x.New, "pub") {
+			t.Errorf("the rest of the file must stay readable: %s", x.New)
+		}
+	}
+	if !seen {
+		t.Fatal("proxy/a.config missing in the diff")
+	}
+}

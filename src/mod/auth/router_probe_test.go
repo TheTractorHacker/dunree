@@ -71,3 +71,14 @@ func TestViewerCannotUseProbingTools(t *testing.T) {
 		t.Fatalf("admin reached %d of %d probing handlers", calls, len(probes))
 	}
 }
+
+// The Fleet hub answers (node list and addresses, audit log, diffs of the synced configuration) are for administrators.
+func TestViewerCannotReadFleetHub(t *testing.T) {
+	for _, p := range []string{"/api/fleet/hub/overview", "/api/fleet/hub/audit", "/api/fleet/hub/diff", "/api/fleet/hub/joinInfo", "/api/fleet/hub/publish"} {
+		for _, m := range []string{"GET", "HEAD", "OPTIONS", "POST"} {
+			if ViewerAllowed(m, p) {
+				t.Errorf("a viewer may %s %s", m, p)
+			}
+		}
+	}
+}

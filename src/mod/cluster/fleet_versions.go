@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/TheTractorHacker/dunree/mod/confpack"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -277,11 +278,21 @@ func (h *Hub) Diff(a, b int64) ([]DiffEntry, error) {
 			continue
 		}
 		if d, ok := find(itA, e.Scope, e.Path); ok && len(d) <= maxDiffContent {
-			e.Old = string(d)
+			e.Old = diffText(d)
 		}
 		if d, ok := find(itB, e.Scope, e.Path); ok && len(d) <= maxDiffContent {
-			e.New = string(d)
+			e.New = diffText(d)
 		}
 	}
 	return out, nil
+}
+
+// diffText is the text a version comparison shows for one synced file. The files hold credentials (basic auth
+// hashes, CAPTCHA and rate limit exemption secrets, header values, Lua source), so what is shown goes through the
+// same redaction as a shareable export: a change in a secret still shows as a change of the file, never as the value.
+func diffText(data []byte) string {
+	if red, _, err := confpack.RedactJSON(data); err == nil {
+		return string(red)
+	}
+	return confpack.ScrubText(string(data)) //not JSON: at least URLs with credentials and bearer tokens
 }

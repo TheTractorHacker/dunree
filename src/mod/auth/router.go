@@ -47,6 +47,7 @@ var viewerDeniedPrefixes = []string{
 	"/api/cluster/autolink/", //link of the two servers: state, restore of the saved settings, address check
 	"/api/cluster/dashboard", //cluster dashboard: node names, addresses, floating IP holder
 	"/api/cluster/events",    //cluster event history: failovers, sync results, node names
+	"/api/fleet/hub/",        //Fleet hub: node list and addresses, audit log, version diffs of the synced files
 	"/api/history/",          //configuration history (diffs, restore)
 	"/api/security/audit/",   //security audit log (actors, addresses, what changed)
 	"/api/deployrole/get",    //deployment role, trusted proxy count, direct CIDRs, peer gate counters
