@@ -90,8 +90,10 @@ func pathRuleMatches(rule *ExceptionRule, requestTarget string) bool {
 		}
 		return p == want
 	}
-	if rule.CaseInsensitive {
-		return pathmatch.RequestPathWithinPrefixFold(requestTarget, rule.PathPrefix)
+	//Prefix mode: same fail closed rule, only a canonical path can skip the CAPTCHA
+	p, ok := pathmatch.CanonicalPath(requestTarget)
+	if !ok {
+		return false
 	}
-	return pathmatch.RequestPathWithinPrefix(requestTarget, rule.PathPrefix)
+	return pathmatch.CanonicalWithinPrefix(p, rule.PathPrefix, rule.CaseInsensitive)
 }

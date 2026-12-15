@@ -20,7 +20,7 @@ func TestCheckExceptionPathRules(t *testing.T) {
 		{"exact", "/public", true},
 		{"subpath", "/public/logo.png", true},
 		{"subpath_with_query", "/public/logo.png?v=2", true},
-		{"resolves_into_prefix", "/admin/../public/logo.png", true},
+		{"resolves_into_prefix", "/admin/../public/logo.png", false}, // dot segments are never canonical: fail closed (challenge)
 
 		{"dot_segments", "/public/../admin/secret.txt", false},
 		{"encoded_dot_segments", "/public/%2e%2e/admin/secret.txt", false},
@@ -175,5 +175,16 @@ func TestChallengeAllowedOnPath(t *testing.T) {
 	}
 	if !(&Config{LimitChallengesToPaths: true}).ChallengeAllowedOnPath("/api") {
 		t.Fatal("no prefixes means every path")
+	}
+}
+
+func TestCheckExceptionPrefixNeedsCanonicalPath(t *testing.T) {
+	rules := []*ExceptionRule{{RuleType: ExceptionTypePaths, PathPrefix: "/public"}}
+	for _, target := range []string{"/public/..;/admin", "/public%2f..%2fadmin", "/public%5c..%5cadmin", "//public/x", "/public/%2e%2e/admin", "/public;x/../admin"} {
+		r := httptest.NewRequest(http.MethodGet, "http://x.local/", nil)
+		r.RequestURI = target
+		if CheckException(r, rules, "192.0.2.1") {
+			t.Errorf("%q skipped the CAPTCHA", target)
+		}
 	}
 }

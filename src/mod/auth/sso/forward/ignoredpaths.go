@@ -28,7 +28,13 @@ import (
 // This matters because a false positive would skip authentication for a path the operator
 // did not intend to expose.
 func requestPathWithinPrefix(requestURI string, prefix string) bool {
-	return pathmatch.RequestPathWithinPrefix(requestURI, prefix)
+	//Only a canonical path can skip the auth check: "/outpost/..;/admin", "%2f" and backslash forms are
+	//read as another path by Tomcat, IIS and some CDNs, so they never match (fail closed)
+	p, ok := pathmatch.CanonicalPath(requestURI)
+	if !ok {
+		return false
+	}
+	return pathmatch.CanonicalWithinPrefix(p, prefix, false)
 }
 
 // IsIgnoredPath reports whether the given request URI should bypass forward auth because it
