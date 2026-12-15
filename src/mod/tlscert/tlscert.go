@@ -3,7 +3,6 @@ package tlscert
 import (
 	"crypto/tls"
 	"crypto/x509"
-	"embed"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
@@ -67,9 +66,6 @@ type Manager struct {
 	hostSpecificTlsBehavior func(serverName string) (*HostSpecificTlsBehavior, error) // Function to get host specific TLS behavior, if nil, use global TLS options
 }
 
-//go:embed localhost.pem localhost.key
-var buildinCertStore embed.FS
-
 const (
 	defaultPublicCertFileMode os.FileMode = 0644
 	defaultPrivateKeyFileMode os.FileMode = 0600
@@ -128,18 +124,14 @@ func NewManagerWithTmp(certStore string, tmpFolder string, logger *logger.Logger
 	}
 
 	os.MkdirAll(tmpFolder, 0775)
-	pubKey := filepath.Join(tmpFolder, "localhost.pem")
-	priKey := filepath.Join(tmpFolder, "localhost.key")
-
-	//Check if this is initial setup
-	if !utils.FileExists(pubKey) {
-		buildInPubKey, _ := buildinCertStore.ReadFile(filepath.Base(pubKey))
-		writeFileWithMode(filepath.Dir(pubKey), filepath.Base(pubKey), buildInPubKey, defaultPublicCertFileMode)
-	}
-
-	if !utils.FileExists(priKey) {
-		buildInPriKey, _ := buildinCertStore.ReadFile(filepath.Base(priKey))
-		writeFileWithMode(filepath.Dir(priKey), filepath.Base(priKey), buildInPriKey, defaultPrivateKeyFileMode)
+	//Each install makes its own placeholder pair at the first start (placeholder.go); the pair that older versions
+	//had built in is replaced
+	if made, err := ensurePlaceholderCert(tmpFolder); err != nil {
+		if logger != nil {
+			logger.PrintAndLog("tls-router", "Could not create the placeholder certificate in "+tmpFolder, err)
+		}
+	} else if made && logger != nil {
+		logger.PrintAndLog("tls-router", "Created the placeholder certificate of this install in "+tmpFolder, nil)
 	}
 
 	thisManager := Manager{
