@@ -85,6 +85,9 @@ func (m *Manager) getPluginSpec(entryPoint string, asPluginUser bool) (*dunreePl
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, entryPoint, "-introspect")
+	if m.noNewPrivs() {
+		setNoNewPrivs(cmd) //best effort, see nnp_linux.go
+	}
 	if asPluginUser {
 		if err := m.applyRunAs(cmd, entryPoint); err != nil {
 			return nil, err

@@ -456,14 +456,16 @@ func startupSequence() {
 		RunAsUser:          *plugin_user,
 		ProbePluginPorts:   *plugin_port_probe,
 		RunAsGroup:         *plugin_group,
+		AllowNewPrivs:      *plugin_allow_new_privs,
 		IndexPublicKeyFile: *plugin_index_key,
 		ReleasePublicKey:   releasePublicKeyBytes(), //refused as the plugin index key
 
 		//Isolated plugin pages (opt-in, plugin safety settings): the host of the admin UI, the next port
-		IsolatedUIDefaultListen: isolatedPluginUIDefaultListen(*webUIPort),
-		UIListenerWrap:          pluginUIListenerWrap,
-		UIHandlerWrap:           pluginUIAllowList,
-		UIStaticAssets:          pluginUIStaticAssets(),
+		IsolatedUIDefaultListen:   isolatedPluginUIDefaultListen(*webUIPort),
+		IsolatedUIOnForNewInstall: isolatedPluginUIOnForNewInstall(*webUIPort, *runningInDocker, *defaultInboundPort), //new installs only (mod/plugins/contract.go)
+		UIListenerWrap:            pluginUIListenerWrap,
+		UIHandlerWrap:             pluginUIAllowList,
+		UIStaticAssets:            pluginUIStaticAssets(),
 
 		Audit: func(event string, target string, detail map[string]string) {
 			//secAudit is read when the event happens; Record of a nil logger does nothing

@@ -343,6 +343,7 @@
           <p class="zx-help" id="pluginContractInfo" style="margin: 0;"></p>
 
           <p class="pm-safety__group">Signed plugin index</p>
+          <p class="zx-help" style="margin: 0 0 var(--zx-space-3);"><b>Plugins and privileges.</b> A plugin is a program that runs on this server with the same rights as Dunree (usually root), unless you start Dunree with <code>-plugin_user</code>. Only install plugins you trust. Dunree starts every plugin with no_new_privs on Linux (it can never gain more rights through a set-uid program), which does not limit what it can do with the rights it already has. A plugin that needs a set-uid helper or file capabilities needs the start flag <code>-plugin_allow_new_privs</code>.</p>
           <p class="zx-help" style="margin: 0 0 var(--zx-space-3);">Add-ons are programs that run on this server. A signed source proves that an add-on is the one its publisher released and was not changed on the way. The Dunree add-on store is signed. By default Dunree only installs and updates add-ons from signed sources. Add-ons you already have keep running as they are. Whatever you choose, an add-on is only updated from the source it was installed from.</p>
           <div class="zx-callout" id="pluginVerifyNotice" style="display:none; margin: 0 0 var(--zx-space-3);">
             <p style="margin: 0 0 var(--zx-space-2);"><strong>New installs and updates are now checked.</strong> Dunree now only installs and updates add-ons from sources that are signed. Add-ons you already have are not affected and keep running. If you need to install from a source that is not signed, you can allow it below.</p>
@@ -381,7 +382,8 @@
           <label class="pm-check"><input type="checkbox" id="pluginIsolateUI"> <span><strong>Isolate plugin pages from the admin session</strong><br>
             Off: the page of a plugin runs inside this admin page with your session, so it can do whatever you can do here.
             On: plugin pages are served from an address of their own, without your session cookie and CSRF token, in a sandbox.
-            A plugin page that needs the admin API stops working when this is on.</span></label>
+            A plugin page that needs the admin API stops working when this is on.
+            New installations start with this on; an installation that existed before keeps the choice it had.</span></label>
           <div class="zx-form-grid">
             <div class="zx-field">
               <div class="zx-field__label-row"><label class="zx-field__label" for="pluginUIListen">Listen address of the plugin pages</label></div>

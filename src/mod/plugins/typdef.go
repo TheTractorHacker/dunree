@@ -64,6 +64,9 @@ type ManagerOptions struct {
 	DownloadablePluginCache []*DownloadablePlugin //The cache for the downloadable plugins, key is the plugin ID and value is the DownloadablePlugin struct
 	LastSuccPluginSyncTime  int64                 //The last sync time for the plugin store URLs, used to check if the plugin store URLs need to be synced again
 
+	/* no_new_privs (nnp_linux.go): plugins start with it unless this is true (-plugin_allow_new_privs). A plugin that needs a set-uid helper or file capabilities (setcap) needs this */
+	AllowNewPrivs bool
+
 	/* Run plugins as an unprivileged OS user (Unix only, requires root, see runas_unix.go). Empty = same user as Dunree */
 	RunAsUser  string
 	RunAsGroup string
@@ -90,10 +93,11 @@ type ManagerOptions struct {
 	ReleasePublicKey []byte `json:"-"`
 
 	/* Isolated plugin UI (ui_isolation.go), only used when the setting is turned on */
-	IsolatedUIDefaultListen string                          //listen address when the setting names none, e.g. ":8001"
-	UIListenerWrap          func(net.Listener) net.Listener `json:"-"` //optional: wraps the listener (TLS when the admin UI uses TLS)
-	UIHandlerWrap           func(http.Handler) http.Handler `json:"-"` //optional: wraps the handler (the allow-list of the admin listener)
-	UIStaticAssets          http.Handler                    `json:"-"` //optional: serves the public style and script files of the admin UI that plugin pages load by absolute path
+	IsolatedUIOnForNewInstall bool                            //A NEW installation starts with isolated plugin pages turned on (ui_isolation.go). Existing installations keep what they have. The caller sets it false where the extra port cannot be reached (Docker) or is taken (the proxy's own port)
+	IsolatedUIDefaultListen   string                          //listen address when the setting names none, e.g. ":8001"
+	UIListenerWrap            func(net.Listener) net.Listener `json:"-"` //optional: wraps the listener (TLS when the admin UI uses TLS)
+	UIHandlerWrap             func(http.Handler) http.Handler `json:"-"` //optional: wraps the handler (the allow-list of the admin listener)
+	UIStaticAssets            http.Handler                    `json:"-"` //optional: serves the public style and script files of the admin UI that plugin pages load by absolute path
 
 	/* Status */
 	ProbePluginPorts bool //Off by default. On: listing plugins opens one TCP connection to the port of every running plugin (cached 2 s) to tell "starting" / "not listening" from "running"

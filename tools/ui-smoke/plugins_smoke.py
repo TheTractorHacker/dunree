@@ -1077,7 +1077,7 @@ def plugins_store_live(pg, ok, shot, no_injection, open_details, show_page):
         allow.append(expected_noise)
     attrs, out = probe(False)
     if attrs["src"] != "/plugin.ui/" + uid + "/" or "allow-same-origin" not in attrs["sandbox"] or out.get("read") != 200 or out.get("write") != 200 or not out.get("csrfSeen") or contract_mode() != "refuse":
-        fail("isolation", f"not isolated (the default): the plugin page is under the admin origin and its admin API call works, as before: {attrs!r} / {out!r} / contract mode {contract_mode()!r}")
+        fail("isolation", f"not isolated (an existing installation, as before): the plugin page is under the admin origin and its admin API call works, as before: {attrs!r} / {out!r} / contract mode {contract_mode()!r}")
     else:
         ok("plugin page, not isolated (default): it read the plugin list and changed a plugin safety setting with the session of the administrator")
     post("/api/plugins/settings", {"contract_mode": "warn"})

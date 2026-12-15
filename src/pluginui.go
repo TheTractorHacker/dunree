@@ -35,6 +35,27 @@ func isolatedPluginUIDefaultListen(adminAddr string) string {
 	return net.JoinHostPort(host, strconv.Itoa(n+1))
 }
 
+// isolatedPluginUIOnForNewInstall says whether a NEW installation starts with isolated plugin pages turned on.
+// Not in Docker (the extra port is not published, the pages would not open), and not when the next port is one
+// the proxy itself is told to listen on. adminAddr is the -port value, inboundPort the -default_inbound_port.
+func isolatedPluginUIOnForNewInstall(adminAddr string, inDocker bool, inboundPort int) bool {
+	if inDocker {
+		return false
+	}
+	listen := isolatedPluginUIDefaultListen(adminAddr)
+	if listen == "" {
+		return false
+	}
+	_, port, err := net.SplitHostPort(listen)
+	if err != nil {
+		return false
+	}
+	if n, err := strconv.Atoi(port); err != nil || n == inboundPort {
+		return false
+	}
+	return true
+}
+
 // pluginUIAllowList puts the allow-list of the admin listener in front of the
 // isolated plugin pages. The list is looked up per request: it is created after
 // the plugin manager.

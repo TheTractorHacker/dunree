@@ -231,12 +231,21 @@ func (m *Manager) Settings() ManagerSettings {
 		} else if !hadRecord && m.Options != nil && m.Options.ExistingInstall {
 			migrate = true
 		}
+		// A new installation starts with the plugin pages isolated (ui_isolation.go). It is stored at once, so
+		// that it is a setting like any other from then on (an installation that has a record never gets it
+		// switched on by a later start).
+		newInstallIsolation := false
+		if !hadRecord && m.Options != nil && !m.Options.ExistingInstall && m.Options.IsolatedUIOnForNewInstall &&
+			m.Options.IsolatedUIDefaultListen != "" {
+			rec.IsolatePluginUI = true
+			newInstallIsolation = true
+		}
 		if migrate {
 			rec.VerifyNotice = VerifyNoticeEnforce
 		}
 		m.settings.val = rec.normalized()
 		m.settings.loaded = true
-		if migrate && m.hasDB() {
+		if (migrate || newInstallIsolation) && m.hasDB() {
 			m.Options.Database.NewTable(settingsDBTable)
 			if err := m.Options.Database.Write(settingsDBTable, settingsDBKey, m.settings.val); err != nil {
 				m.settings.val.VerifyNotice = rec.VerifyNotice

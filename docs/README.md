@@ -38,6 +38,7 @@ Dunree is a reverse proxy and web gateway, published by Foley IT under AGPL-3.0 
 | [Performance](guides/performance-tuning.md) | High CPU under load: measure first, then tune |
 | [NetBird](guides/netbird.md) | A self-hosted NetBird behind the proxy (gRPC over h2c) |
 | [NetBird and streaming apps](guides/netbird-and-streaming-apps.md) | Keep a phone usable on NetBird while rate limiting is on |
+| [Plugins and privileges](guides/plugins-and-privileges.md) | What a plugin can do on your server, what Dunree limits, what to check before installing one |
 | [DNS Cleanup](guides/dns-cleanup.md) | Remove DNS records you no longer need, with a trash to restore them from |
 | [Two proxies in a segmented network](guides/enterprise-dual-proxy.md) | Modes, trust, failure and recovery |
 

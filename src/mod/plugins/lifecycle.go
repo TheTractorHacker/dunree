@@ -158,6 +158,11 @@ func (m *Manager) startPluginProcess(thisPlugin *Plugin) error {
 		return err
 	}
 	setProcessGroup(cmd) //a stop reaches the children of the plugin too
+	if m.noNewPrivs() { //nothing the plugin starts can gain privileges (Linux, nnp_linux.go); before the limits wrapper so it applies inside the scope
+		if why := setNoNewPrivs(cmd); why != "" {
+			m.Log("plugin "+pluginID+": "+why, nil)
+		}
+	}
 	limitsNote, limitsProblem := m.wrapWithLimits(cmd, pluginID, pol)
 	if limitsProblem != "" {
 		m.Log("plugin "+pluginID+": "+limitsProblem, nil)
