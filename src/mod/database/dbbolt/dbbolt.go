@@ -197,10 +197,16 @@ func (d *Database) ListTable(tableName string) ([][][]byte, error) {
 	var results [][][]byte
 	err := d.Db.(*bolt.DB).View(func(tx *bolt.Tx) error {
 		b := tx.Bucket([]byte(tableName))
+		if b == nil {
+			return nil //no such table: nothing to list
+		}
 		c := b.Cursor()
 
 		for k, v := c.First(); k != nil; k, v = c.Next() {
-			results = append(results, [][]byte{k, v})
+			// The slices bolt hands out point into the memory-mapped file and are only valid until the transaction
+			// ends (a later write can remap the file, and reading the old address then crashes the process with
+			// "unexpected fault address"). The callers keep the rows, so they get copies.
+			results = append(results, [][]byte{append([]byte(nil), k...), append([]byte(nil), v...)})
 		}
 		return nil
 	})
