@@ -20,7 +20,7 @@ import (
 	The placeholder certificate.
 
 	Dunree answers a TLS handshake for a name it has no certificate for with a placeholder certificate, so that the
-	connection can be told "no such site" instead of failing at the TLS level. Before beta.9 every install got the
+	connection can be told "no such site" instead of failing at the TLS level. Before beta.10 every install got the
 	SAME placeholder key pair, which was built into the program (and is public, because the program is). The pair is
 	only ever shown for names that have no certificate and no real site hangs off it, so nothing secret was at stake,
 	but a private key that everybody has is not something to ship.

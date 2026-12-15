@@ -15,7 +15,7 @@ import (
 	believed ONLY when the direct peer of the connection is a trusted proxy (the same list the rest of Dunree uses):
 	any other client can write those headers too, and must not be able to change how the cookie is issued.
 
-	Without a registered check nothing is believed and only r.TLS counts (the behaviour before beta.9).
+	Without a registered check nothing is believed and only r.TLS counts (the behaviour before beta.10).
 */
 
 var trustedPeerCheck atomic.Pointer[func(ip string) bool]

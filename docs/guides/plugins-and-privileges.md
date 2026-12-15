@@ -11,7 +11,7 @@ A plugin (an add-on) is a separate program that Dunree starts and talks to. This
 ## What Dunree does about it
 
 - **Signed add-ons by default.** The Dunree add-on store is signed and Dunree checks the signature. Sources that are not signed are refused unless you turn on "Allow add-ons from sources that are not signed" (Plugin Manager > Plugin safety settings).
-- **no_new_privs (Linux).** Since v1.0.0-beta.9 every plugin process starts with the no_new_privs bit set (through `setpriv` from util-linux, which is on nearly every Linux server). The plugin, and everything it starts, can never gain more rights through a set-uid program (`sudo`, `ping` with set-uid, ...) or file capabilities (`setcap`). It does **not** reduce what the plugin can already do with the rights it has: a plugin that runs as root is still root.
+- **no_new_privs (Linux).** Since v1.0.0-beta.10 every plugin process starts with the no_new_privs bit set (through `setpriv` from util-linux, which is on nearly every Linux server). The plugin, and everything it starts, can never gain more rights through a set-uid program (`sudo`, `ping` with set-uid, ...) or file capabilities (`setcap`). It does **not** reduce what the plugin can already do with the rights it has: a plugin that runs as root is still root.
   - If `setpriv` is not on the server, the plugin starts without the bit and the log says so.
   - A plugin that really needs a set-uid helper or file capabilities needs the start flag `-plugin_allow_new_privs` (Docker: not available as a variable, use a custom command).
 - **A user of its own.** Start Dunree with `-plugin_user someuser` (Dunree must be root for this) and plugins run as that unprivileged user instead of root. This is the strongest setting you have.
