@@ -46,7 +46,9 @@ UAS = {
 
 
 def open_settings(pg):
-    pg.goto(args.url + "/", wait_until="networkidle")
+    # not "networkidle": the page keeps a few polls running and that wait timed out now and then (also on beta.8)
+    pg.goto(args.url + "/", wait_until="load")
+    pg.wait_for_function("typeof openTabById === 'function'", timeout=20000)
     pg.evaluate("openTabById('settings')")
     pg.wait_for_selector("#settingsGenForm", timeout=15000)
 
@@ -131,7 +133,7 @@ def install_card_hint(b):
     pg = c.new_page()
     pg.route("**/api/quickstart*", lambda r: r.fulfill(status=200, content_type="application/json", body='{"show":false,"dismissed":true}') if r.request.method == "GET" else r.continue_())
     try:
-        pg.goto(args.url + "/#home", wait_until="networkidle")
+        pg.goto(args.url + "/#home", wait_until="load")
         pg.wait_for_selector("#phInstall .zx-pwa-card", timeout=15000)
         pg.wait_for_selector("#phInstall .zx-pwa-trust", timeout=15000)
         t = pg.inner_text("#phInstall")
