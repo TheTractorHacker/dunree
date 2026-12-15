@@ -591,11 +591,13 @@
                     $("#messageBox").attr("class", "ui green floating compact message")
                     icon = `<i class="ui green circle check icon"></i>`;
                 }else{
-                    message = message.capitalize();
+                    message = String(message).capitalize();
                     $("#messageBox").attr("class", "ui red floating compact message")
                     icon = `<i class="ui red circle times icon"></i>`;
                 }
-                $("#messageBox").html(`${icon} ${message}`);
+                // The message is always text: add-on names, store errors and server
+                // answers can carry markup. Only the icon is built as an element.
+                $("#messageBox").empty().append($(icon)).append(document.createTextNode(" " + String(message)));
                 $("#messageBox").finish().fadeIn("fast").delay(delayDuration).fadeOut("fast");
             }
 
