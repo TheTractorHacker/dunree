@@ -4,6 +4,18 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.10 (unreleased)
+
+- **Security: a visitor could pretend to be a signed-in user.** On the "exception" branch of basic auth and ZorxAuth the client's own `X-Remote-User` (and the other identity headers) reached the upstream. They are now removed first.
+- **Security: path exceptions could be bypassed.** Exceptions of basic auth, ZorxAuth, forward auth and the CAPTCHA matched paths like `/public/..;/admin`, with backslashes, encoded slashes or double slashes. Paths that are not in canonical form no longer match an exception, and prefixes match at a segment boundary. The ZorxAuth exception pattern is now anchored (it must match the whole path). **Upgrade note:** an exception that only worked because of such a path, or a ZorxAuth pattern that relied on matching a part of the path, stops matching: write the full pattern.
+- **Security: signing keys no longer come from the node UUID.** The CAPTCHA, admin CSRF, sticky-session and OAuth2 keys are now derived from a random per-install secret (`install_secret.key` in the configuration folder, created automatically at the first start, never exported). Nodes of a cluster that share a cluster secret keep using it. If the folder cannot be written, Dunree logs it loudly and uses a random secret for that run only. **Upgrade note:** after the update, visitors pass the CAPTCHA once more, sticky sessions reset once, OAuth2/OIDC logins in progress and the admin CSRF cookie are renewed once. Nothing to do.
+- **Security: secrets in rule answers.** The per-site CAPTCHA secret key, Lua scripts, credential-like custom header values and the rate-limit exemption secret are shown as `********` to viewers, read tokens and plugins; administrators still see them where they edit. Saving with the mask keeps the stored value.
+- **Security: Fleet hub.** Viewers cannot call `/api/fleet/hub/*`, and version diffs never show credentials.
+- **Security: viewers cannot start outbound probes** (site TLS check, ACME wizard, ECH DNS check); those probes also refuse metadata and link-local addresses.
+- **Security: add-on names and store errors are shown as text** in the message box.
+
+- **Upgrade notes**: update the followers first, then the main server. Visitors re-pass the CAPTCHA once and sticky sessions reset once. Review path exceptions that relied on odd paths or on an unanchored ZorxAuth pattern. **Not verified**: the exploits against a live server, and an upgrade of a real multi-node cluster.
+
 # Dunree v1.0.0-beta.9 (2026-12-15)
 
 - **Fix: a rare crash (`unexpected fault address`) with the BoltDB database backend.** Listing a table (the uptime history is the main user) returned data that lives in the memory-mapped database file and is only valid until the read ends; when the file grew and was remapped afterwards, reading it again crashed the whole process. The rows are now copied, and listing a table that does not exist gives an empty list instead of a crash. Found by the beta.9 full UI smoke on a throw-away instance (the instance died during start); the same code was in beta.8 and earlier. A new test grows the file and checks the listed rows.
