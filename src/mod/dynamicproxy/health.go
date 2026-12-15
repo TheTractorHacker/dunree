@@ -1,6 +1,8 @@
 package dynamicproxy
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"net/http"
 
 	"github.com/TheTractorHacker/dunree/mod/cluster"
@@ -14,12 +16,17 @@ import (
 	of the Host header. Only these exact paths are intercepted.
 */
 
-// sessionSecretFor returns the key input for session signing.
+// sessionSecretFor returns the key input for session signing. Without a SessionSecret it is random for this
+// process: never HostUUID, which is not secret (it is sent to every upstream as X-Forwarded-Server).
 func sessionSecretFor(o *RouterOption) string {
 	if o.SessionSecret != "" {
 		return o.SessionSecret
 	}
-	return o.HostUUID
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		panic("dynamicproxy: cannot read system randomness: " + err.Error())
+	}
+	return hex.EncodeToString(b)
 }
 
 // activeEndpointCount counts enabled proxy endpoints.

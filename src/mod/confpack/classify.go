@@ -22,6 +22,7 @@ var neverExport = []struct{ p, why string }{
 	{"dbsync/", "settings synced from a cluster primary (SSO users, provider secrets)"},
 	{"notify.json", "notification channel secrets"},
 	{"waf_challenge.key", "WAF challenge signing key"},
+	{"install_secret.key", "per install session signing secret"},
 	{"crowdsec/", "CrowdSec API key vault"},
 	{"dnscleanup/", "DNS cleanup token vault"},
 	{"aiassist/", "AI assistant key vault"},

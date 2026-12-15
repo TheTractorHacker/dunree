@@ -14,15 +14,15 @@ import (
 
 const testSecret = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
-func TestKeyMaterialUnsetIsUnchanged(t *testing.T) {
+func TestKeyMaterialUnsetNeverReturnsTheUUID(t *testing.T) {
 	for _, purpose := range []string{PurposeCaptchaSession, PurposeStickySession} {
-		if got := KeyMaterial("", "node-uuid-1", purpose); got != "node-uuid-1" {
-			t.Fatalf("without a cluster secret the key input must stay the node UUID, got %q", got)
+		if got := KeyMaterial("", "node-uuid-1", purpose); got != "" {
+			t.Fatalf("without a cluster secret there is no shared key, got %q", got)
 		}
 	}
 	var m *Manager
-	if got := m.KeyMaterial("abc", PurposeCaptchaSession); got != "abc" {
-		t.Fatalf("nil manager must pass the uuid through, got %q", got)
+	if got := m.KeyMaterial("abc", PurposeCaptchaSession); got == "abc" || len(got) != 64 {
+		t.Fatalf("nil manager must not pass the uuid through, got %q", got)
 	}
 }
 
@@ -64,17 +64,30 @@ func TestCaptchaSessionAcceptedAcrossNodes(t *testing.T) {
 	}
 }
 
-func TestCaptchaUnsetBehaviourUnchanged(t *testing.T) {
-	// Without a cluster secret the store is built exactly as before
-	before := captcha.NewSessionStoreWithSecret("uuid-A")
-	after := captcha.NewSessionStoreWithSecret(KeyMaterial("", "uuid-A", PurposeCaptchaSession))
-	tok, _ := before.Issue("h.example.com", 600)
-	if ok, _ := after.Validate("h.example.com", tok); !ok {
-		t.Fatal("unset cluster secret changed the CAPTCHA key derivation")
+// Without a cluster secret each node signs with its own install secret: stable across restarts of the same
+// conf folder, not shared with another node, and not the node UUID.
+func TestCaptchaUnsetUsesInstallSecret(t *testing.T) {
+	dirA, dirB := t.TempDir(), t.TempDir()
+	a1, err := NewManager(Options{ConfDir: dirA, NodeID: "uuid-A"})
+	if err != nil {
+		t.Fatal(err)
 	}
-	otherNode := captcha.NewSessionStoreWithSecret(KeyMaterial("", "uuid-B", PurposeCaptchaSession))
-	if ok, _ := otherNode.Validate("h.example.com", tok); ok {
+	a2, _ := NewManager(Options{ConfDir: dirA, NodeID: "uuid-A"}) //restart of the same install
+	b, _ := NewManager(Options{ConfDir: dirB, NodeID: "uuid-A"})  //another install, even with the same uuid
+	storeFor := func(m *Manager) *captcha.SessionStore {
+		return captcha.NewSessionStoreWithSecret(m.KeyMaterial("uuid-A", PurposeCaptchaSession))
+	}
+	tok, _ := storeFor(a1).Issue("h.example.com", 600)
+	if ok, _ := storeFor(a2).Validate("h.example.com", tok); !ok {
+		t.Fatal("a restart must keep accepting the CAPTCHA passes it issued")
+	}
+	if ok, _ := storeFor(b).Validate("h.example.com", tok); ok {
 		t.Fatal("per node isolation must stay without a cluster secret")
+	}
+	//a token forged with a key derived from the (public) uuid must not be accepted
+	forged, _ := captcha.NewSessionStoreWithSecret("uuid-A").Issue("h.example.com", 600)
+	if ok, _ := storeFor(a1).Validate("h.example.com", forged); ok {
+		t.Fatal("a cookie signed with a key derived from the node UUID was accepted")
 	}
 }
 
@@ -115,9 +128,11 @@ func TestStickyCookieAcceptedAcrossNodes(t *testing.T) {
 		t.Fatal("sticky cookie decoded with the captcha purpose key")
 	}
 
-	// Unset: per node keys, cookies not shared (unchanged behaviour)
-	c := newLB(KeyMaterial("", "uuid-A", PurposeStickySession))
-	d := newLB(KeyMaterial("", "uuid-B", PurposeStickySession))
+	// Unset: per node keys (each install has its own secret), cookies not shared
+	ma, _ := NewManager(Options{ConfDir: t.TempDir(), NodeID: "uuid-A"})
+	mb, _ := NewManager(Options{ConfDir: t.TempDir(), NodeID: "uuid-B"})
+	c := newLB(ma.KeyMaterial("uuid-A", PurposeStickySession))
+	d := newLB(mb.KeyMaterial("uuid-B", PurposeStickySession))
 	rec2 := httptest.NewRecorder()
 	reqC := httptest.NewRequest("GET", "http://x/", nil)
 	s2, _ := c.SessionStore.Get(reqC, loadbalance.STICKY_SESSION_NAME)

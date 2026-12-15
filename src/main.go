@@ -217,7 +217,7 @@ func main() {
 	//Create a new webmin mux, plugin mux and csrf middleware layer
 	webminPanelMux = http.NewServeMux()
 	pluginAPIMux := http.NewServeMux()
-	csrfMiddleware = newAdminCSRF([]byte(nodeUUID), webUITLSEnabled()) //dunreecompat.go: also accepts the CSRF cookie name of an upgraded install; admincsrf.go: origin check per request (plain HTTP, HTTPS, behind a proxy)
+	csrfMiddleware = newAdminCSRF([]byte(clusterMgr.InstallKeyFor(cluster.PurposeAdminCSRF)), webUITLSEnabled()) //dunreecompat.go: also accepts the CSRF cookie name of an upgraded install; admincsrf.go: origin check per request (plain HTTP, HTTPS, behind a proxy)
 
 	//Prepare web UI TLS (if enabled) before modules start, as plugins need the loopback port
 	var webUICert *webuitls.CertInfo

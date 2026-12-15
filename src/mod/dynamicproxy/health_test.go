@@ -124,8 +124,9 @@ func TestHealthAllowListUsesPeerAddressNotHeaders(t *testing.T) {
 }
 
 func TestSessionSecretSelection(t *testing.T) {
-	if sessionSecretFor(&RouterOption{HostUUID: "uuid"}) != "uuid" {
-		t.Fatal("default must stay the host UUID")
+	a, b := sessionSecretFor(&RouterOption{HostUUID: "uuid"}), sessionSecretFor(&RouterOption{HostUUID: "uuid"})
+	if a == "uuid" || len(a) != 64 || a == b {
+		t.Fatal("without a session secret the key must be random, never the (public) host UUID")
 	}
 	if sessionSecretFor(&RouterOption{HostUUID: "uuid", SessionSecret: "derived"}) != "derived" {
 		t.Fatal("session secret ignored")

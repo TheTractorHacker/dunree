@@ -3,9 +3,10 @@
 // endpoint for external load balancers and a primary to follower
 // configuration sync.
 //
-// Everything here is inert unless the operator opts in. With no cluster
-// secret configured, KeyMaterial returns its input unchanged so every key
-// derived from the node UUID stays byte-identical to earlier releases.
+// The shared secret is opt-in. With no cluster secret configured, each node
+// signs its session cookies with its own random per-install secret
+// (mod/installkey); the node UUID is never used as key input, because it is
+// not secret (X-Forwarded-Server, mDNS, signed-in users see it).
 package cluster
 
 import (
@@ -28,6 +29,7 @@ const (
 	PurposeSyncSign       = "sync-signature"
 	PurposeSyncEncrypt    = "sync-encryption"
 	PurposeFingerprint    = "secret-fingerprint"
+	PurposeAdminCSRF      = "admin-csrf" //node private (InstallKeyFor): the admin page is per node
 )
 
 // MinSecretLength is the shortest accepted cluster secret (characters).
@@ -46,13 +48,13 @@ func DeriveKey(secret string, purpose string, n int) []byte {
 	return k
 }
 
-// KeyMaterial returns the string to use where a session key was previously
-// derived from the node UUID. Without a cluster secret it returns nodeUUID
-// unchanged. With one it returns a purpose-specific key (hex) that is
-// identical on every node sharing the secret.
+// KeyMaterial returns the purpose-specific key (hex) derived from a cluster
+// secret, identical on every node sharing the secret. Without a cluster secret
+// it returns "" (no shared key): Manager.KeyMaterial then uses the per-install
+// secret. nodeUUID is ignored and kept for the callers.
 func KeyMaterial(clusterSecret, nodeUUID, purpose string) string {
 	if clusterSecret == "" {
-		return nodeUUID
+		return ""
 	}
 	return hex.EncodeToString(DeriveKey(clusterSecret, purpose, 32))
 }

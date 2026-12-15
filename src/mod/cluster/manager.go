@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/TheTractorHacker/dunree/mod/cluster/vip"
+	"github.com/TheTractorHacker/dunree/mod/installkey"
 	"net/http"
 	"net/url"
 	"os"
@@ -50,12 +51,15 @@ type Config struct {
 
 // Options configures a Manager.
 type Options struct {
-	ConfDir         string
-	NodeID          string //stable id of this node (the node UUID)
-	NodeName        string
-	Version         string //Dunree version
-	FlagSecret      string //value of -cluster_secret, wins over the file
-	AllowLocalEdits bool   //-cluster_allow_local_edits
+	ConfDir    string
+	NodeID     string //stable id of this node (the node UUID)
+	NodeName   string
+	Version    string //Dunree version
+	FlagSecret string //value of -cluster_secret, wins over the file
+	// InstallSecret is the per-install secret (mod/installkey) that signs user facing session keys when no
+	// cluster secret is set. Empty = NewManager loads or creates it in ConfDir.
+	InstallSecret   string
+	AllowLocalEdits bool //-cluster_allow_local_edits
 	// Reload is called after a follower applied new files. It should make the
 	// process pick them up (Dunree restarts itself). Returning an error rolls
 	// the files back.
@@ -114,6 +118,7 @@ type Manager struct {
 	mu          sync.RWMutex
 	cfg         Config
 	bootSecret  string //secret in effect when the process started (session keys)
+	installKey  string //per-install secret (mod/installkey): session keys of a node that has no cluster secret
 	bootShared  bool   //Config.SharedSSOSessions when the process started
 	secretFlag  bool
 	followerRun *followerRunner
@@ -161,6 +166,15 @@ func NewManager(opt Options) (*Manager, error) {
 	}
 	m.bootSecret = m.cfg.Secret
 	m.bootShared = m.cfg.SharedSSOSessions
+	m.installKey = opt.InstallSecret
+	if m.installKey == "" {
+		if opt.ConfDir == "" {
+			//No folder to keep it in (tests): random for this run, never derived from the node UUID
+			m.installKey, _ = GenerateSecret()
+		} else {
+			m.installKey, _ = installkey.LoadOrCreate(opt.ConfDir, func(f string, a ...any) { opt.Logf("[cluster] "+f, a...) })
+		}
+	}
 	if err := m.health.Configure(m.cfg.HealthAllow, m.cfg.HealthDisabled); err != nil {
 		return nil, fmt.Errorf("cluster.json health allow list: %w", err)
 	}
@@ -215,15 +229,35 @@ func (m *Manager) secret() string {
 	return m.cfg.Secret
 }
 
-// KeyMaterial returns the key input for user facing session keys: the node
-// UUID unchanged without a cluster secret, a derived key with one. It uses
-// the secret in effect at process start, as session stores are built once.
+// KeyMaterial returns the key input for user facing session keys. With a cluster secret it is a key derived
+// from that secret, identical on every node that shares it. Without one it is derived from the per-install
+// secret (mod/installkey), never from nodeUUID: the UUID is not secret (X-Forwarded-Server, mDNS, signed-in
+// users see it). nodeUUID is kept in the signature only for the callers. It uses the secret in effect at
+// process start, as session stores are built once.
 func (m *Manager) KeyMaterial(nodeUUID, purpose string) string {
 	if m == nil {
-		return nodeUUID
+		//No manager at all (never in production): a random key for this call site, not the UUID
+		s, _ := GenerateSecret()
+		return installkey.KeyMaterial(s, purpose)
 	}
-	return KeyMaterial(m.bootSecret, nodeUUID, purpose)
+	if m.bootSecret != "" {
+		return KeyMaterial(m.bootSecret, nodeUUID, purpose)
+	}
+	return installkey.KeyMaterial(m.installKey, purpose)
 }
+
+// InstallKeyFor returns a key for a purpose that is private to this node (derived from the per-install secret,
+// whatever the cluster configuration is). Used where nodes must NOT share keys, for example the admin CSRF cookie.
+func (m *Manager) InstallKeyFor(purpose string) string {
+	if m == nil || m.installKey == "" {
+		s, _ := GenerateSecret()
+		return installkey.KeyMaterial(s, purpose)
+	}
+	return installkey.KeyMaterial(m.installKey, purpose)
+}
+
+// HasSharedSecret reports whether the keys of KeyMaterial come from a cluster secret shared by several nodes.
+func (m *Manager) HasSharedSecret() bool { return m != nil && m.bootSecret != "" }
 
 // SharedSSOSessionKey returns the key for signed SSO portal (ZorxAuth)
 // sessions that every node of the cluster accepts. ok is false, and the

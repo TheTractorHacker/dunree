@@ -230,7 +230,7 @@ func startupSequence() {
 		Logger:     SystemWideLogger,
 		Database:   sysdb,
 		SystemUUID: oauth2KeyMaterial,
-		SharedKey:  oauth2KeyMaterial != nodeUUID,
+		SharedKey:  clusterMgr.HasSharedSecret(),
 		InUse:      oauth2ProviderUsers,
 	})
 

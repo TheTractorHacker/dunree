@@ -146,7 +146,7 @@ func NewSessionStore() *SessionStore {
 }
 
 // NewSessionStoreWithSecret creates a session store whose signing key is
-// derived from secret (for example the node UUID). Stores built from the same
+// derived from secret (the cluster secret or the per-install secret, never the node UUID). Stores built from the same
 // secret accept each other's sessions.
 func NewSessionStoreWithSecret(secret string) *SessionStore {
 	sum := sha256.Sum256([]byte("zoraxy-captcha-session-v1|" + secret))

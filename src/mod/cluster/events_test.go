@@ -90,7 +90,7 @@ func TestEventsCorruptFileTolerated(t *testing.T) {
 	os.MkdirAll(filepath.Join(dir, ".cluster"), 0o700)
 	os.WriteFile(filepath.Join(dir, ".cluster", "events.json"), []byte("{not json"), 0o600)
 	var logged []string
-	m, err := NewManager(Options{ConfDir: dir, NodeID: "a", Version: "1.0", Logf: func(f string, a ...any) { logged = append(logged, f) }})
+	m, err := NewManager(Options{ConfDir: dir, NodeID: "a", Version: "1.0", InstallSecret: testSecret, Logf: func(f string, a ...any) { logged = append(logged, f) }})
 	if err != nil {
 		t.Fatal(err)
 	}

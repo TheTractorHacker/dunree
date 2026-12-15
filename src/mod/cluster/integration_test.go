@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/TheTractorHacker/dunree/mod/installkey"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -446,11 +447,15 @@ func TestStatusAndGenerateNeverLeakSecret(t *testing.T) {
 		t.Fatalf("reload failed: %v", err)
 	}
 	// session key material switches only after a restart
-	if m.KeyMaterial("uuid", PurposeCaptchaSession) != "uuid" {
+	before := m.KeyMaterial("uuid", PurposeCaptchaSession)
+	if before == "uuid" || m.HasSharedSecret() {
+		t.Fatal("a node without a cluster secret must use its own install secret, not the uuid")
+	}
+	if m.KeyMaterial("uuid", PurposeCaptchaSession) != before {
 		t.Fatal("key material changed at runtime before restart")
 	}
-	if m2.KeyMaterial("uuid", PurposeCaptchaSession) == "uuid" {
-		t.Fatal("key material not derived from the secret after restart")
+	if got := m2.KeyMaterial("uuid", PurposeCaptchaSession); got == before || !m2.HasSharedSecret() || got != KeyMaterial(secret, "x", PurposeCaptchaSession) {
+		t.Fatal("key material not derived from the cluster secret after restart")
 	}
 }
 
@@ -549,9 +554,13 @@ func TestStandaloneStatusAndNoStateFiles(t *testing.T) {
 	if m.Role() != RoleStandalone {
 		t.Fatal("default role must be standalone")
 	}
+	//The only file a standalone node creates is its private install secret (mod/installkey)
 	entries, _ := os.ReadDir(dir)
-	if len(entries) != 0 {
-		t.Fatalf("a standalone node must not create files, found %v", entries)
+	if len(entries) != 1 || entries[0].Name() != installkey.FileName {
+		t.Fatalf("a standalone node must create no state files except the install secret, found %v", entries)
+	}
+	if fi, err := os.Stat(filepath.Join(dir, installkey.FileName)); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("install secret must be 0600: %v %v", err, fi)
 	}
 	if err := m.SyncOnce(context.Background(), false); err == nil {
 		t.Fatal("standalone node ran a follower sync")
@@ -564,7 +573,7 @@ func TestFlagSecretNotPersisted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if m.KeyMaterial("u", PurposeCaptchaSession) == "u" {
+	if m.KeyMaterial("u", PurposeCaptchaSession) != KeyMaterial(testSecret, "", PurposeCaptchaSession) {
 		t.Fatal("flag secret not used")
 	}
 	hc := true
