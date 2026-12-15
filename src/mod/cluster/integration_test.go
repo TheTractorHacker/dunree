@@ -554,10 +554,28 @@ func TestStandaloneStatusAndNoStateFiles(t *testing.T) {
 	if m.Role() != RoleStandalone {
 		t.Fatal("default role must be standalone")
 	}
-	//The only file a standalone node creates is its private install secret (mod/installkey)
+	//Start creates the empty request folder .cluster/autolink in the background (EnsureAutolinkDir), so stop the
+	//background work first: the listing below must not depend on when that goroutine runs
+	m.Stop()
+	//The only file a standalone node creates is its private install secret (mod/installkey); the state folder
+	//may exist but must hold no files
 	entries, _ := os.ReadDir(dir)
-	if len(entries) != 1 || entries[0].Name() != installkey.FileName {
-		t.Fatalf("a standalone node must create no state files except the install secret, found %v", entries)
+	for _, e := range entries {
+		switch {
+		case e.Name() == installkey.FileName && !e.IsDir():
+		case e.Name() == StateDirName && e.IsDir():
+			filepath.WalkDir(filepath.Join(dir, StateDirName), func(p string, d os.DirEntry, err error) error {
+				if err == nil && !d.IsDir() {
+					t.Fatalf("a standalone node must create no state files, found %s", p)
+				}
+				return nil
+			})
+		default:
+			t.Fatalf("a standalone node must create no state files except the install secret, found %v", entries)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, installkey.FileName)); err != nil {
+		t.Fatalf("install secret missing: %v", err)
 	}
 	if fi, err := os.Stat(filepath.Join(dir, installkey.FileName)); err != nil || fi.Mode().Perm() != 0o600 {
 		t.Fatalf("install secret must be 0600: %v %v", err, fi)
