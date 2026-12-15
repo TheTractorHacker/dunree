@@ -400,7 +400,7 @@
             sel.append($("<option value=\"\">").text(t("Choose a domain")));
             zs.forEach(function(z){ sel.append($("<option>").val(z.id).text(z.name)); });
             if (S.zone && zs.some(function(z){ return z.id === S.zone; })){ sel.val(S.zone); }
-            else if (zs.length === 1){ sel.val(zs[0].id); loadRecords(); }
+            else if (zs.length === 1){ S.zone = zs[0].id; sel.val(S.zone); loadRecords(); }
             sel.prop("disabled", false);
         }).catch(function(e){
             sel.html("<option value=\"\">" + esc(t("Could not load the domains")) + "</option>").prop("disabled", false);
@@ -508,6 +508,7 @@
     });
     $id("dcClearMarks").on("click", function(){ S.marked = {}; renderRows(); });
     $id("dcLookup").on("click", function(){
+        if (!S.zone){ say(t("Choose a domain first"), false); return; }
         var cn = shownList().filter(function(r){ return r.type === "CNAME"; }).slice(0, 40);
         if (!cn.length){ say(t("There are no alias (CNAME) records in this list."), false); return; }
         var btn = $(this).prop("disabled", true);
