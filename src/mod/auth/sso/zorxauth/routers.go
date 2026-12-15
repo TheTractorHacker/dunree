@@ -192,6 +192,21 @@ func AuthMethodValue() string {
 	return "dunree_sso"
 }
 
+// identityHeaders are the request headers setAuthHeaders writes for the upstream
+var identityHeaders = []string{"X-Auth-Method", "Remote-User", "Remote-Name", "Remote-Email", "Remote-Groups"}
+
+// ScrubIdentityHeaders removes the identity headers a client could have supplied. It is used for requests
+// that skip the SSO check through an exception rule, so the upstream never mistakes a forged header
+// for an authenticated identity.
+func (ar *AuthRouter) ScrubIdentityHeaders(r *http.Request) {
+	if r == nil {
+		return
+	}
+	for _, h := range identityHeaders {
+		r.Header.Del(h)
+	}
+}
+
 // setAuthHeaders sets the authentication headers to be passed to the backend service after successful authentication
 func (ar *AuthRouter) setAuthHeaders(r *http.Request, user *User) {
 	r.Header.Set("X-Auth-Method", AuthMethodValue())

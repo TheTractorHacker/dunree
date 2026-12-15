@@ -178,6 +178,8 @@ func handleBasicAuth(w http.ResponseWriter, r *http.Request, pe *ProxyEndpoint) 
 }
 
 func handleBasicAuthIP(w http.ResponseWriter, r *http.Request, pe *ProxyEndpoint, ipOf func(*http.Request) string) error {
+	//The identity header is only ever set by us, after a successful login below: never forward a client value
+	r.Header.Del("X-Remote-User")
 	if pe.basicScopeErr != nil {
 		//Broken scope config: never fall back to "no authentication"
 		http.Error(w, "503 - Basic auth scope misconfigured", http.StatusServiceUnavailable)
@@ -244,6 +246,10 @@ func (h *ProxyHandler) handleZorxAuth(w http.ResponseWriter, r *http.Request, se
 	// Check ZorxAuth exception rules before applying authentication
 	if sep != nil && sep.AuthenticationProvider != nil {
 		if zorxAuthExceptionMatchedIP(sep.AuthenticationProvider.ZorxAuthExceptionRules, r, h.Parent.trustedRequesterIP) {
+			//Exception rule matched: skip the SSO check, but never forward client supplied identity headers
+			if zr := h.Parent.Option.ZorxAuthAgentRouter; zr != nil {
+				zr.ScrubIdentityHeaders(r)
+			}
 			return nil
 		}
 	}

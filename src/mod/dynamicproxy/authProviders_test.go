@@ -157,3 +157,28 @@ func TestHandleBasicAuthHonoursPathException(t *testing.T) {
 		})
 	}
 }
+
+// A request that skips basic auth through an exception rule must never carry a client supplied
+// X-Remote-User to the upstream (identity spoofing of apps that trust the header).
+func TestBasicAuthExceptionScrubsIdentityHeader(t *testing.T) {
+	for _, target := range []string{"/public/logo.png", "/admin", "/public"} {
+		pe := newBasicAuthEndpoint(pathRule("/public/", false))
+		r := httptest.NewRequest(http.MethodGet, target, nil)
+		r.Header.Set("X-Remote-User", "admin")
+		_ = handleBasicAuth(httptest.NewRecorder(), r, pe)
+		if got := r.Header.Get("X-Remote-User"); got != "" {
+			t.Errorf("%s: client supplied X-Remote-User %q reached the upstream", target, got)
+		}
+	}
+	//CIDR exception as well
+	pe := newBasicAuthEndpoint(&BasicAuthExceptionRule{RuleType: AuthExceptionType_CIDR, CIDR: "192.0.2.0/24"})
+	r := httptest.NewRequest(http.MethodGet, "/x", nil)
+	r.RemoteAddr = "192.0.2.5:1234"
+	r.Header.Set("X-Remote-User", "root")
+	if err := handleBasicAuth(httptest.NewRecorder(), r, pe); err != nil {
+		t.Fatalf("CIDR exception should pass: %v", err)
+	}
+	if r.Header.Get("X-Remote-User") != "" {
+		t.Error("X-Remote-User survived the CIDR exception")
+	}
+}
