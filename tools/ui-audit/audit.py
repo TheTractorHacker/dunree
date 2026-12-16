@@ -42,13 +42,14 @@ ap.add_argument("--themes", default="light,dark")
 ap.add_argument("--viewports", default="desktop,mobile")
 ap.add_argument("--pages", default="", help="comma separated nav tags to audit (default: all)")
 ap.add_argument("--lang", default="", help="UI language code to run the audit in (e.g. zh-CN, de); default English")
+ap.add_argument("--cookies", default="", help="JSON file with a list of cookies (name, value, url) to sign in with; the instance may use HTTPS with a self-signed certificate")
 ap.add_argument("--no-shots", action="store_true")
 ap.add_argument("--allow", action="append", default=[], help="regex of console / request messages to ignore")
 ap.add_argument("--report-only", action="store_true", help="exit 0 even when there are major findings")
 ap.add_argument("--max-contrast", type=int, default=250, help="text elements sampled per state for the contrast check")
 args = ap.parse_args()
 
-VIEWPORTS = {"desktop": {"width": 1366, "height": 900}, "mobile": {"width": 390, "height": 800}}
+VIEWPORTS = {"desktop": {"width": 1366, "height": 900}, "tablet": {"width": 820, "height": 1100}, "mobile": {"width": 390, "height": 800}}
 SEVERITY_ORDER = {"critical": 0, "major": 1, "minor": 2, "info": 3}
 allow = [re.compile(a) for a in args.allow] + [
     re.compile(r"favicon"),
@@ -366,7 +367,9 @@ def _run():
         b = p.chromium.launch()
         for vpname in args.viewports.split(","):
             for theme in args.themes.split(","):
-                ctx = b.new_context(viewport=VIEWPORTS[vpname])
+                ctx = b.new_context(viewport=VIEWPORTS[vpname], ignore_https_errors=True, color_scheme=theme)
+                if args.cookies:
+                    ctx.add_cookies(json.load(open(args.cookies)))
                 if args.lang:
                     ctx.add_init_script("try{localStorage.setItem('dunree.lang',%s)}catch(e){}" % json.dumps(args.lang))
                 pg = ctx.new_page()

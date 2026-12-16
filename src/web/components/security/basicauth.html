@@ -165,7 +165,7 @@
         assigned = $("#baPick input:checked").map(function () { return this.value; }).get();
         syncPick();
     });
-    $.cjax({ type: "POST", url: "/api/proxy/list", data: { type: "host" }, success: function (list) {
+    $.ajax({ type: "GET", url: "/api/proxy/list", data: { type: "host" }, success: function (list) {
         $("#baEp").html((list || []).map(function (e) { return "<option>" + esc(e.RootOrMatchingDomain) + "</option>"; }).join("") || "<option value=''>" + esc(t("No proxy rules yet")) + "</option>");
         var none = !(list || []).length;   // nothing to assign to: say so instead of a form that cannot be saved
         $("#baAssignBody, #baAssignFoot").prop("hidden", none); $("#baNoSites").prop("hidden", !none);

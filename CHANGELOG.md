@@ -4,7 +4,7 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
-# Dunree v1.0.0-beta.11 (unreleased)
+# Dunree v1.0.0-beta.11 (2026-12-16)
 
 The admin interface was redesigned around "what needs me" and "is it protected". No setting, API or stored data changes; every old page address (`#status`, `#secoverview`, ...) keeps working.
 
@@ -13,6 +13,8 @@ The admin interface was redesigned around "what needs me" and "is it protected".
 - **Security Overview shows your protections, from one source.** Eight blocks standing on one base bar (battlements): solid blue = working, amber = needs a look or only watching, dashed = off or not needed yet; every block says its state in words and opens its setting. The states now come from the server (`wall` in `GET /api/security/posture`), built from the very same checks as the list below, so a protection can no longer read "Watching only" in one place and "Off" in another (a test tries every combination of check results). The headline reads "N of 8 protections are on." The Security Center Overview no longer repeats the score, the protections or the to-do list: it points to Security Overview and keeps traffic, backends, certificates and the Enterprise baseline.
 - **A "Recent" menu in the top bar** lists the last pages you opened (Ctrl K still searches everything).
 - **Menu: six areas and one collapsed "Advanced".** Home, Sites, Security, Certificates, Traffic and Settings are always visible. Network, Fleet & HA, Plugins, System and Help sit in Advanced. Update, History and Utilities moved to Settings; Status moved to Traffic; Quick Start to Sites; Plugin Manager and Add-ons to Advanced > Plugins. Recent pages are listed in the search (Ctrl K) and the sidebar's Recent list starts collapsed. Guides and docs use the new paths.
+- **Read-only accounts no longer see red error messages.** The admin pages used to ask for admin-only data on every visit and a viewer got "Request failed (HTTP 403)" or "Not allowed for this account" toasts and console errors. The browser now knows the account is read-only before the pages load, answers those requests itself (the list matches the server's, a test keeps the two in step) and each page says in its own words that it is for admins.
+- **Fixes found by walking every page** (admin and viewer, 390 / 820 / 1366 px, light and dark): a hidden text in the CAPTCHA and other tables made the page scroll sideways on a tablet, the CAPTCHA and HTTP Proxy tables now fit their card at 820 px, the Home "Slowest site" tile shows the full host name on hover, Basic auth and Header rules read the rule list with a read (not a write) request so a viewer can open them, and Home and the top bar share one read of the update badge instead of asking twice.
 - **Quick wins.** The "Get started" card steps aside after three steps (and can be dismissed); empty Status sections fold into one line; the error rate says "Too few requests to judge" on tiny samples; "Don't show again" on the install-as-app card; the theme button reads "Theme: <mode>"; Certificates says "no sites yet"; clearer names for "Folders (paths)" and "Advanced: new rule form"; no more scroll boxes inside pages (checked by a new smoke test).
 
 # Dunree v1.0.0-beta.10 (2026-12-15)

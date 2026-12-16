@@ -197,7 +197,7 @@
     // The banner follows what the server knows (the cached release list, only when the daily check is on) or the last check made on
     // the Update page, but never a record that is not newer than the version that runs now (it is cleared then).
     function loadUpdate() {
-        getJSON("/api/updater/badge").done(function (b) {
+        (window.ZxTopbar && ZxTopbar.badge ? ZxTopbar.badge() : getJSON("/api/updater/badge")).done(function (b) {
             if (b && b.auto_check) {
                 if (b.update_available) { S.update = { latest: b.latest || "", current: b.current || "" }; }
                 else { S.update = null; if (b.current) { S.running = b.current; } }
@@ -272,7 +272,7 @@
             var b = el("button", "ph-tile ph-tile--" + tone); b.type = "button"; if (id) { b.id = id; }
             b.appendChild(el("span", "ph-tile__label", label));
             b.appendChild(el("span", "ph-tile__num", String(num)));
-            if (sub) { b.appendChild(el("span", "ph-tile__sub", sub)); }
+            if (sub) { var sp = el("span", "ph-tile__sub", sub); sp.title = sub; b.appendChild(sp); }
             b.addEventListener("click", onClick); return b;
         }
         var g = S.glance || {};
@@ -316,6 +316,9 @@
             quiet("/api/crowdsec/status").done(function (d) { S.crowdsec = d && !d.error ? d : null; renderNeeds(); }).fail(function () { S.crowdsec = null; renderNeeds(); });
         }
     }
+    // "7 of 7 host names have no matching certificate: a.lan, b.lan" -> head "7 of 7 host names ..." and the list kept for a tooltip
+    function splitList(x) { var m = /^([^:]{8,}):\s+(\S.*,.*)$/.exec(String(x || "")); return m ? { head: m[1], list: m[2] } : { head: String(x || ""), list: "" }; }
+    function firstSentence(x) { x = String(x || "").trim(); var m = /^(.+?[.!?])(\s|$)/.exec(x); return m ? m[1] : x; }
     function sentence(x) { x = String(x || "").trim(); return x ? x.charAt(0).toUpperCase() + x.slice(1) : x; }
     function computeNeeds() {
         var out = [];
@@ -348,11 +351,11 @@
             var list = p.checks.filter(function (k) { return (k.status === "fail" || k.status === "warn") && !skip[k.id] && k.remediation; });
             list.sort(function (a, b) { return (b.status === "fail") - (a.status === "fail") || (b.lostPoints || 0) - (a.lostPoints || 0); });
             list.forEach(function (k) {
-                var r = k.remediation || {}, ev = k.evidence && k.evidence[0] ? sentence(k.evidence[0]) : k.title;
-                var item = { id: "posture-" + k.id, tone: k.status === "fail" ? "bad" : "warn", title: ev, body: k.why || r.hint || "" };
+                var r = k.remediation || {}, sp = splitList(k.evidence && k.evidence[0] ? k.evidence[0] : k.title), ev = sentence(sp.head);
+                var item = { id: "posture-" + k.id, tone: k.status === "fail" ? "bad" : "warn", title: ev, tip: sp.list, body: firstSentence(k.why || r.hint || "") };
                 if (r.page) { item.action = t(r.label || "Open"); item.go = function () { openTabById(r.page); }; }
                 else if (r.href) { item.action = t(r.label || "Open"); item.go = function () { window.open(r.href, "_blank", "noopener"); }; item.newTab = true; }
-                else if (r.hint) { item.body = (k.why ? k.why + " " : "") + r.hint; }
+                else if (r.hint) { item.body = firstSentence(k.why || "") + (k.why ? " " : "") + firstSentence(r.hint); }
                 out.push(item);
             });
         }
@@ -387,7 +390,7 @@
             li.setAttribute("data-need", n.id);
             li.appendChild(el("span", "ph-need__num", String(i + 1)));
             var main = el("div", "ph-need__main");
-            main.appendChild(el("p", "ph-need__title", n.title));
+            var tp = el("p", "ph-need__title", n.title); if (n.tip) { tp.title = n.tip; tp.className += " ph-need__title--list"; } main.appendChild(tp);
             if (n.body) { main.appendChild(el("p", "ph-need__body", n.body)); }
             li.appendChild(main);
             var acts = el("div", "ph-need__acts");

@@ -220,6 +220,8 @@ html body .ph-table .ph-switch input.zx-switch { width: 42px; height: 24px; min-
 .ph-need--bad .ph-need__num { background: var(--zx-danger-bg); color: var(--zx-danger-text); border-color: var(--zx-danger-line); }
 .ph-need__main { flex: 1 1 auto; min-width: 0; }
 .ph-need__title { margin: 0; font-size: var(--zx-fs-md, 1rem); line-height: 1.35; font-weight: 600; color: var(--zx-text); overflow-wrap: anywhere; }
+.ph-need__title--list { cursor: help; }
+.ph-need__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ph-need__body { margin: 2px 0 0; font-size: var(--zx-fs-sm); line-height: 1.45; color: var(--zx-text-muted); overflow-wrap: anywhere; }
 .ph-need__acts { flex: 0 0 auto; display: flex; align-items: center; gap: var(--zx-space-2); }
 .ph-need__btn { min-height: 40px; }
@@ -232,7 +234,7 @@ html body .ph-table .ph-switch input.zx-switch { width: 42px; height: 24px; min-
 .ph[data-mode="phone"] .ph-need__later { min-height: 44px; }
 .ph[data-mode="phone"] .ph-lead__title { font-size: var(--zx-fs-xl); }
 .ph[data-mode="phone"] .ph-need__body { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ph:not([data-mode="phone"]) .ph-need__body { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.ph:not([data-mode="phone"]) .ph-need__body { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ph:not([data-mode="phone"]) .ph-lead { margin-bottom: var(--zx-space-3); }
 .ph:not([data-mode="phone"]) .ph-needs { margin-bottom: var(--zx-space-4); }
 
@@ -300,7 +302,7 @@ html body .ph-table .ph-switch input.zx-switch { width: 42px; height: 24px; min-
 .zx-table.ph-table { width: 100%; table-layout: fixed; }
 .ph-table th.ph-col-ms, .ph-table td.ph-col-ms { width: 5.5rem; }
 .ph-table th.ph-col-lim, .ph-table td.ph-col-lim { width: 6.5rem; }
-.ph-table th.ph-col-sw, .ph-table td.ph-col-sw { width: 3.75rem; }
+.ph-table th.ph-col-sw, .ph-table td.ph-col-sw { width: 4.75rem; }
 .ph-table th, .ph-table td { padding: 6px 6px; text-align: left; vertical-align: middle; }
 .ph-table th { font-size: var(--zx-fs-xs); font-weight: 600; color: var(--zx-text-muted); }
 .ph-table th:first-child, .ph-table td:first-child { padding-left: 0; }

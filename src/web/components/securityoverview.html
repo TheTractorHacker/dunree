@@ -391,7 +391,7 @@
         var h = '<div class="soFirst">' + bad.map(function(c, i){
             // a remedy without a page (a start option, for example) is a "How to fix" line under the evidence, not a grey text where the buttons are
             var acts = rowActions(c), how = acts ? "" : ((c.remediation || {}).label || "");
-            return '<div class="soItem s-' + c.status + '"><div class="txt">' + dot(c.status) + '<span><b>' + esc(c.title) + '</b> <span class="soMuted">' + pts(c.lostPoints) + ' points</span></span>' +
+            return '<div class="soItem s-' + c.status + '"><div class="txt"><span class="soNum" aria-hidden="true">' + (i + 1) + '</span><span><b>' + esc(c.title) + '</b> <span class="soMuted">' + pts(c.lostPoints) + ' points</span></span>' +
                 '<small>' + flagCode(esc((c.evidence || [])[0] || "")) + '</small>' + (how ? '<span class="soHow"><span>' + esc(tr("How to fix:")) + '</span> ' + flagCode(esc(how)) + '</span>' : '') + '</div>' + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
         }).join("") + '</div>';
         $("#soFirstBox").html(h);

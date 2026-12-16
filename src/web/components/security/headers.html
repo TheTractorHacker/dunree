@@ -163,7 +163,7 @@
     function markSites() {
         $("#hrEp option").each(function () { var v = $(this).val(), n = counts[v]; if (v) { $(this).text(n ? v + "  (" + (n === 1 ? t("1 rule") : t("{0} rules").replace("{0}", n)) + ")" : v); } });
     }
-    $.cjax({ type: "POST", url: "/api/proxy/list", data: { type: "host" }, success: function (list) {
+    $.ajax({ type: "GET", url: "/api/proxy/list", data: { type: "host" }, success: function (list) {
         sites = (list || []).map(function (e) { return e.RootOrMatchingDomain; });
         var h = sites.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + "</option>"; }).join("");
         $("#hrEp").html(h || "<option value=''>" + esc(t("No proxy rules yet")) + "</option>");

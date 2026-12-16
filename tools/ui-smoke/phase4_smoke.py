@@ -208,12 +208,16 @@ def phase4_ui(pg, ctx):
         sec_tab("overview", "#ovGrid:not([hidden]) .ov-card")
         pg.wait_for_timeout(600)
         titles = js("[...document.querySelectorAll('#ovGrid .zx-card__title')].map(e => e.innerText.trim())")
-        # design v2: one card per question; routes, CrowdSec and rate limits are rows of the Protections checklist
-        want = ["Needs attention", "Protections", "Deployment and status", "Backend health", "TLS certificates",
-                "Blocked and allowed requests", "Trusted proxies", "Recent security events"]
+        # the score, the eight protections and the to-do list moved to Security Overview (one landing page); this page keeps the details
+        want = ["Deployment and status", "Backend health", "TLS certificates", "Blocked and allowed requests", "Trusted proxies", "Recent security events"]
         for w in want:
             if w not in titles:
                 fail("phase4-overview", f"card {w!r} is missing (cards: {titles})")
+        for gone in ("Needs attention", "Protections"):
+            if gone in titles:
+                fail("phase4-overview", f"card {gone!r} must not repeat here: it lives on Security Overview (cards: {titles})")
+        if not js("!!document.getElementById('ovGoOverview') && document.getElementById('ovGoOverview').offsetParent !== null"):
+            fail("phase4-overview", "no 'Open Security Overview' pointer")
         if js("document.getElementById('ovError').hidden") is not True:
             fail("phase4-overview", "the error banner is showing on a healthy instance")
         if js("document.getElementById('ovSkel').offsetParent") is not None:
@@ -228,10 +232,7 @@ def phase4_ui(pg, ctx):
         def prot_text(key):
             return js("k => { const li = document.querySelector('#ovGrid .ov-prot li[data-ov=\"' + k + '\"]'); return li ? li.innerText : ''; }", key)
 
-        for key in ("waf", "ratelimit", "routes", "crowdsec", "trusted", "certs", "audit"):
-            if not prot_text(key).strip():
-                fail("phase4-overview", f"the Protections checklist has no row {key!r}")
-        routes = prot_text("routes") + " " + js("document.getElementById('ovFSites').innerText")
+        routes = js("document.getElementById('ovFSites') ? document.getElementById('ovFSites').innerText : ''")
         if str(data["routes"]["total"]) not in routes or data["routes"]["total"] < 3:
             fail("phase4-overview", f"the overview does not show the real rule count ({data['routes']['total']}): {routes[:120]!r}")
         back = card_text("Backend health")
@@ -248,18 +249,8 @@ def phase4_ui(pg, ctx):
         certs = card_text("TLS certificates")
         if P4_CERT not in certs:
             fail("phase4-overview", f"the TLS certificates card does not list the uploaded certificate: {certs[:200]!r}")
-        if "switched off" not in prot_text("crowdsec"):
-            fail("phase4-overview", "the CrowdSec row of a fresh instance must say it is switched off")
-        warns = js("[...document.querySelectorAll('#ovGrid .ov-warn')].map(e => e.innerText.replace(/\\s+/g, ' '))")
-        if not warns:
-            fail("phase4-overview", "the warnings card lists nothing: a throw-away instance has open findings (no TLS on the admin panel, ...)")
         if any(not (x.get("fix") or "").strip() or not (x.get("evidence") or "").strip() for x in data["warnings"]["items"]):
             fail("phase4-overview", "every warning must carry its evidence and its one-line fix")
-        if not js("document.querySelectorAll('#ovGrid .ov-warn .ov-go').length"):   # the remedy is a button named after the page ("Open Certificates"); no "Fix:" prefix
-            fail("phase4-overview", "no warning offers a link to the page that fixes it")
-        if len(warns) != min(6, len(data["warnings"]["items"])):
-            fail("phase4-overview", f"the warnings card shows {len(warns)} rows for {len(data['warnings']['items'])} findings (first six expected)")
-        print("  phase4 overview warnings:", [w[:70] for w in warns[:3]])
         for w in js("[...document.querySelectorAll('#ovGrid *')].filter(e => /\\[object|undefined|NaN|null/.test(e.children.length ? '' : (e.textContent || ''))).map(e => (e.textContent || '').slice(0, 40))"):
             fail("phase4-overview", f"a card shows a raw value: {w!r}")
         shot("phase4-overview.png")
@@ -274,7 +265,7 @@ def phase4_ui(pg, ctx):
         pg.wait_for_selector("#secTabs .item.active[data-sec='netplan']", timeout=8000)
         pg.wait_for_selector("#npPage", timeout=8000)
         sec_tab("overview", "#ovGrid:not([hidden]) .ov-card")
-        for page_id in ("utm", "httprp", "cert", "trustproxy"):
+        for page_id in ("utm", "cert", "trustproxy"):
             link = pg.locator("#ovGrid .ov-go[data-page='%s']" % page_id).first
             if link.count() == 0:
                 fail("phase4-overview-links", f"no link to the page {page_id!r} on the overview")

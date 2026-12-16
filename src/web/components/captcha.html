@@ -21,6 +21,8 @@
     /* a long host name wraps in its cell instead of widening the table past the card */
     #captchaPage #cpTable td:first-child { overflow-wrap: anywhere; min-width: 10rem; }
     #captchaPage #ccSites { overflow-wrap: anywhere; }
+    /* on a tablet the table must fit its card, not scroll sideways inside it: tighter cells, headings and values may wrap */
+    @media (max-width: 1100px) { #captchaPage #cpTable th, #captchaPage #cpTable td { padding-left: var(--zx-space-2); padding-right: var(--zx-space-2); white-space: normal; } #captchaPage #cpTable td:first-child { min-width: 7rem; } #captchaPage .cpEdit { min-width: 0; } }
     #captchaPage .zx-stat { min-width: 0; }
     #captchaPage .cpFieldGroup { margin-bottom: 1em; }
     #captchaPage code.cpvar { cursor: pointer; }

@@ -35,6 +35,7 @@
     function call(method, path, params) {
         var opt = { method: method, credentials: "same-origin", headers: {} };
         var url = "./api/history/" + path;
+        if (window.ZxIsViewer) { var ve = new Error("This account can only read."); ve.status = 403; return Promise.reject(ve); }   // the history is for admins; asking would only log a 403
         if (method === "GET") {
             url += qs(params);
         } else {

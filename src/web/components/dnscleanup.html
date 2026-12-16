@@ -665,7 +665,10 @@
 
     /* ------------------------------------------------------------ start */
     function init(){
-        loadState().then(function(ok){ if (ok){ return loadZones(); } }).catch(function(e){ say(e.message, false); });
+        loadState().then(function(ok){ if (ok){ return loadZones(); } }).catch(function(e){
+            // a read-only account gets the page's own sentence, not a red toast on every first visit
+            if (window.ZxIsViewer){ $id("dcEmpty").text(t("This card is not available to read-only accounts.")).prop("hidden", false); } else { say(e.message, false); }
+        });
     }
     document.addEventListener("zx:tabopen", function(e){
         if (e.detail && e.detail.tag === "dnscleanup"){ if (S.state){ loadState().then(function(ok){ if (ok && !S.zone){ loadZones(); } }); } }

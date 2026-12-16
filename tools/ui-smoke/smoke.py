@@ -36,6 +36,7 @@ ap.add_argument("--securityfix-only", action="store_true", help="run only the se
 ap.add_argument("--certs-traffic-only", action="store_true", help="run only the Certificates / ACME / Statistics / Visitors / Uptime scenario (certs_traffic_smoke.py)")
 ap.add_argument("--netsys-only", action="store_true", help="run only the Network / System pages scenario (ux-fix-network-system audit)")
 ap.add_argument("--central-captcha-only", action="store_true", help="run only the central CAPTCHA provider scenario (central_captcha_smoke.py)")
+ap.add_argument("--navpalette-only", action="store_true", help="run only the navigation / Ctrl K palette scenario (nav_palette: legacy tab ids and breadcrumbs, deep links, palette)")
 ap.add_argument("--overview-only", action="store_true", help="run only the Status / Security overview / History / palette / navigation fix scenario")
 ap.add_argument("--visitors-drawer-only", action="store_true", help="run only the Visitors drawer feedback scenario (visitors_drawer_smoke.py)")
 ap.add_argument("--input-ring-only", action="store_true", help="run only the input width / chip focus ring scenario (editor_layout_smoke.py)")
@@ -92,7 +93,7 @@ current = {"page": "init"}
 # Every tab id of the menu before the navigation redesign: all of them must keep opening their page (deep links, openTabById calls
 # in the components, bookmarks). Value = the breadcrumb "Group > Page" the new menu shows for it.
 OLD_TABS = {
-    "qstart": ("Overview", "Quick Start"), "status": ("Overview", "Status"),
+    "qstart": ("Sites", "Quick Start"), "status": ("Traffic", "Status"),
     "httprp": ("Sites", "HTTP Proxy"), "setroot": ("Sites", "Default Site"), "redirectset": ("Sites", "Redirection"),
     "vdir": ("Sites", "Folders (paths)"), "streamproxy": ("Sites", "Stream Proxy"), "rules": ("Sites", "Advanced: new rule form"), "webserv": ("Sites", "Static Web Server"),
     "seccenter": ("Security", "Security Center"), "waf": ("Security", "WAF"), "access": ("Security", "Access Rules"),
@@ -102,8 +103,8 @@ OLD_TABS = {
     "globalsettings": ("Network", "Listeners"), "trustproxy": ("Network", "Trusted Proxies"), "zrok": ("Network", "Tunnels (zrok)"),
     "ech": ("Network", "Encrypted Client Hello"), "iface": ("Network", "Network Interfaces"), "networktool": ("Network", "Network Tools"),
     "fleet": ("Fleet & HA", "Fleet"), "cluster": ("Fleet & HA", "Cluster / HA"),
-    "updater": ("System", "Update"), "apitokens": ("System", "API Tokens"), "plugins": ("System", "Plugin Manager"),
-    "appstore": ("System", "Add-ons"), "utils": ("System", "Utilities"), "settings": ("System", "Settings"),
+    "updater": ("Settings", "Update"), "apitokens": ("System", "API Tokens"), "plugins": ("Plugins", "Plugin Manager"),
+    "appstore": ("Plugins", "Add-ons"), "utils": ("Settings", "Utilities"), "settings": ("Settings", "Settings"),
 }
 
 
@@ -320,10 +321,10 @@ def proxy_ux(pg, ctx):
         fail("quickstart", "Quick Start menu item still visible after dismissing: " + str(pg.evaluate("[document.querySelectorAll('#qstartNavItem').length, typeof quickStartState !== 'undefined' && quickStartState, getComputedStyle(document.getElementById('qstartNavItem')).display, location.hash, document.querySelector('.msgbox, .toast, #messageBox') && document.querySelector('.msgbox, .toast, #messageBox').innerText]")))
     if pg.evaluate("fetch('/api/quickstart').then(r => r.json())").get("dismissed") is not True:
         fail("quickstart", "dismissal not stored on the server")
-    pg.reload(wait_until="networkidle")
+    pg.goto(args.url + "/", wait_until="networkidle")   # no #hash: the landing page decides
     pg.wait_for_timeout(800)
     if pg.is_visible("#qstartNavItem") or pg.evaluate("location.hash") != "#home":
-        fail("quickstart", f"a dismissed instance should land on Status without the item (hash {pg.evaluate('location.hash')})")
+        fail("quickstart", f"a dismissed instance should land on Home without the item (hash {pg.evaluate('location.hash')})")
     pg.evaluate("openTabById('settings')")
     settle(pg, 500)
     if not pg.is_visible(".quickStartShowAgain"):
@@ -810,8 +811,14 @@ def nav_palette(pg, ctx):
     # arrow keys + recent + Escape
     pg.keyboard.press("Control+k")
     pg.wait_for_timeout(200)
-    if "Minimum TLS version" not in pg.inner_text("#zxPalette"):
-        fail("palette", "recent items are not listed when the query is empty")
+    try:
+        pg.wait_for_function("document.querySelector('#zxPalette') && /Recent/i.test(document.querySelector('#zxPalette').innerText)", timeout=4000)
+    except Exception:
+        pass
+    ptxt = pg.inner_text("#zxPalette")
+    # pages opened lately come first (the page the setting lives on was opened last), then earlier picks
+    if "recent" not in ptxt.lower() or "Listeners" not in ptxt:   # innerText follows the CSS: the group name is upper case
+        fail("palette", "recent pages are not listed when the query is empty: " + ptxt[:120])
     pg.keyboard.type("stat")
     pg.keyboard.press("ArrowDown")
     if pg.evaluate("document.querySelectorAll('#zxPalette [aria-selected=true]').length") != 1:
@@ -1950,7 +1957,9 @@ def posture_ui(pg, ctx):
         settle(pg, 900)
         before = get("/api/security/posture?refresh=1")
         waf_before = next(c for c in before["checks"] if c["id"] == "waf.active")
-        if waf_before["status"] != "fail" or "2 of 2" not in " ".join(waf_before["evidence"]):
+        # every proxy rule of the instance counts (a leftover rule of an earlier scenario may make it 3 of 3): "N of N", N >= 2
+        mm = re.search(r"(\d+) of (\d+)", " ".join(waf_before["evidence"]))
+        if waf_before["status"] != "fail" or not mm or mm.group(1) != mm.group(2) or int(mm.group(1)) < 2:
             fail("posture", f"WAF check before the fix: {waf_before}")
         if not pg.is_visible("#soFirstBox .soItem"):
             fail("posture", "no 'Fix these first' list")
@@ -1960,7 +1969,7 @@ def posture_ui(pg, ctx):
         # evidence is expandable
         pg.click(".soRow[data-id='waf.active'] .soRowHead")
         body = pg.inner_text(".soRow[data-id='waf.active'] .soRowBody")
-        if "2 of 2" not in body or "why it matters" not in body.lower():
+        if not re.search(r"(\d+) of \1", body) or "why it matters" not in body.lower():
             fail("posture", "the evidence of the WAF check is not shown when expanded")
         if not pg.locator(".soCat[data-cat='Authentication'].open").count():
             pg.click(".soCat[data-cat='Authentication'] .soCatHead")
@@ -3453,6 +3462,10 @@ def main():
             return
         if args.certs_traffic_only:
             certs_traffic_ui(pg, ctx)
+            b.close()
+            return
+        if args.navpalette_only:
+            nav_palette(pg, ctx)
             b.close()
             return
         if args.overview_only:

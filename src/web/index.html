@@ -311,7 +311,14 @@
             */
             let loadingComponents = 0;
             
+            //The account's role is asked first: a read-only account must not send the page scripts' admin-only requests (script/uxkit.js answers them itself)
+            window.ZxRoleReady = new Promise(function(res){
+                $.ajax({ url: "./api/auth/role", dataType: "json", cache: false, timeout: 4000 }).done(function(r){ window.ZxIsViewer = (r === "viewer"); }).always(function(){ res(); });
+            });
             function initTabs(callback=undefined){
+                window.ZxRoleReady.then(function(){ loadTabs(callback); });
+            }
+            function loadTabs(callback){
                 $('.functiontab').each(function(){
                     let loadTarget = $(this).attr("target");
                     if (loadTarget != undefined){

@@ -33,7 +33,7 @@ Properties worth knowing:
   the badge in the top bar and a notification. There is **no automatic update**.
 * **Channels:** `stable` (default; final releases only: no GitHub pre-release flag and no pre-release part in the
   tag) and `beta` (also includes pre-releases).
-* **Two version numbers.** `PRODUCT_VERSION` (`mod/brand` `Version`, today `1.0.0-beta.10`) is the Dunree version:
+* **Two version numbers.** `PRODUCT_VERSION` (`mod/brand` `Version`, today `1.0.0-beta.11`) is the Dunree version:
   `-version`, the start-up log, About, the API and the updater use it. `COMPAT_VERSION` (`mod/brand`
   `BasedOnVersion`, `3.3.6`) is the version of the code base Dunree is derived from; it feeds only the config
   migrations (`conf/version`, 336), the version field of configuration backups and what plugins built with the
@@ -2058,6 +2058,7 @@ PY=./venv/bin/python           # a python with playwright + chromium, see "UI sm
 $PY tools/ui-audit/seed.py --url http://127.0.0.1:28783 --proxy-port 28443
 $PY tools/ui-audit/audit.py --url http://127.0.0.1:28783 --out ~/audit-out    # audit-report.md / .json + shots/
 ```
+`walk.py` is the whole-app walk: it starts its own instance (auth on, HTTPS), makes an admin and a viewer account and opens every page of the menu as each at 390 / 820 / 1366 px in light and dark, checking console errors, HTTP errors, sideways scrolling, nested scroll boxes, empty tiles, error toasts and pages the menu cannot reach (`--audit` adds `audit.py` with the sub tabs). Run it before a release that changes the admin UI: `$PY tools/ui-audit/walk.py --out DIR --audit`.
 Options: `--pages a,b` (nav tags), `--themes`, `--viewports`, `--no-shots`, `--allow REGEX`, `--report-only`. Exit status 1 when a
 finding of severity major or worse exists. Icons: only names that exist in `script/semantic/semantic.css` render (for example
 `robot` and `palette` do not, `bug`, `crosshairs`, `paint brush` do).

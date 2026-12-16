@@ -209,8 +209,16 @@
         ZxTopbar.refreshUpdate();
         setInterval(function () { if (!document.hidden) { ZxTopbar.refreshUpdate(); } }, 15 * 60 * 1000);
     }
+    // One read of the cached badge answers the bar and the Home page when both ask on the same page load (10 s)
+    var badgeReq = null, badgeAt = 0;
+    ZxTopbar.badge = function () {
+        if (badgeReq && Date.now() - badgeAt < 10000) { return badgeReq; }
+        badgeAt = Date.now();
+        badgeReq = $.ajax({ url: "/api/updater/badge", dataType: "json", cache: false, timeout: 5000 });
+        return badgeReq;
+    };
     ZxTopbar.refreshUpdate = function () {
-        $.ajax({ url: "/api/updater/badge", dataType: "json", cache: false, timeout: 5000 }).done(function (b) {
+        ZxTopbar.badge().done(function (b) {
             if (!b || !b.auto_check) { return; }               // daily check off: nothing is added to what the Update page reported
             if (b.update_available) { storeUpdate({ available: true, latest: b.latest || "", host: S.host, at: Date.now() }); }
             else if (S.update && S.update.available && b.current && b.latest === b.current) { storeUpdate({ available: false, latest: b.latest || "", host: S.host, at: Date.now() }); }

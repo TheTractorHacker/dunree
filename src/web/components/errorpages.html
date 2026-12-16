@@ -400,6 +400,7 @@
     }
     function runPreview() {
         if (!saved) { return; }
+        if (window.ZxIsViewer) { $("#epPreviewErrorText").text(t("This account can only read: the preview needs an admin account.")); $("#epPreviewError").prop("hidden", false); return; }   // the server refuses it; no request, no console error
         var cls = section === "theme" ? "403" : section;
         var seq = ++previewSeq;
         var data = { "class": cls, host: scope, page: JSON.stringify(readStore(cls)), theme: JSON.stringify(themeFromForm()) };
