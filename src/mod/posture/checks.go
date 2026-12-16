@@ -262,7 +262,7 @@ func builtinChecks() []Check {
 				if len(det) == 0 {
 					return Result{Status: StatusOK, Evidence: []string{fmt.Sprintf("all %d protected proxy %s block attacks", active, plural(active, "rule", "rules"))}}
 				}
-				return Result{Status: StatusWarn, Evidence: []string{fmt.Sprintf("detection-only (logs, does not block) for %d of %d protected proxy %s: %s", len(det), active, plural(active, "rule", "rules"), listNames(det, 8))}}
+				return Result{Status: StatusWarn, Watching: true, Evidence: []string{fmt.Sprintf("detection-only (logs, does not block) for %d of %d protected proxy %s: %s", len(det), active, plural(active, "rule", "rules"), listNames(det, 8))}}
 			},
 		},
 		{
@@ -377,7 +377,7 @@ func builtinChecks() []Check {
 						return Result{Status: StatusOK, Evidence: []string{fmt.Sprintf("bot rules are off globally but switched on for %d proxy %s", on, plural(on, "rule", "rules"))}}
 					}
 				}
-				return Result{Status: StatusWarn, Evidence: []string{"bot rules are off globally and no proxy rule turns them on"}}
+				return Result{Status: StatusWarn, Off: true, Evidence: []string{"bot rules are off globally and no proxy rule turns them on"}}
 			},
 		},
 
@@ -391,10 +391,10 @@ func builtinChecks() []Check {
 					return unknown("the auto-ban configuration could not be read")
 				}
 				if !f.Abuse.Enabled {
-					return Result{Status: StatusWarn, Evidence: []string{"auto-ban is switched off"}}
+					return Result{Status: StatusWarn, Off: true, Evidence: []string{"auto-ban is switched off"}}
 				}
 				if len(f.Abuse.EnabledDetectors) == 0 {
-					return Result{Status: StatusWarn, Evidence: []string{fmt.Sprintf("auto-ban is on but none of its %d detectors is enabled", f.Abuse.TotalDetectors)}}
+					return Result{Status: StatusWarn, Off: true, Evidence: []string{fmt.Sprintf("auto-ban is on but none of its %d detectors is enabled", f.Abuse.TotalDetectors)}}
 				}
 				return Result{Status: StatusOK, Evidence: []string{fmt.Sprintf("auto-ban is on with %d of %d detectors: %s", len(f.Abuse.EnabledDetectors), f.Abuse.TotalDetectors, strings.Join(f.Abuse.EnabledDetectors, ", "))}}
 			},
@@ -829,7 +829,7 @@ func builtinChecks() []Check {
 					total++
 				}
 				if total == 0 {
-					return Result{Status: StatusWarn, Evidence: []string{"no notification channel, webhook or command hook is enabled"}}
+					return Result{Status: StatusWarn, Off: true, Evidence: []string{"no notification channel, webhook or command hook is enabled"}}
 				}
 				return Result{Status: StatusOK, Evidence: []string{fmt.Sprintf("%d channels, %d webhooks, command hook %v", n.Channels, n.Webhooks, n.Command)}}
 			},

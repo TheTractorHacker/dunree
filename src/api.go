@@ -277,6 +277,7 @@ func RegisterStatisticalAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/stats/summary", statisticCollector.HandleTodayStatLoad)
 	authRouter.HandleFunc("/api/stats/overview", HandleDashboardOverview)
 	authRouter.HandleFunc("/api/stats/glance", HandleDashboardGlance)
+	authRouter.HandleFunc("/api/stats/day24", HandleStatsDay24)
 	authRouter.HandleFunc("/api/stats/trafficmap", HandleTrafficMapData)
 	authRouter.HandleFunc("/api/stats/livemap", HandleLiveMapData)
 	authRouter.HandleFunc("/api/stats/livetune", HandleLiveTune)

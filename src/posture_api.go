@@ -71,6 +71,7 @@ func postureBody(w http.ResponseWriter, r *http.Request, v interface{}) bool {
 
 type postureView struct {
 	posture.Overview
+	Wall []posture.WallTile `json:"wall"` // the eight protections of the overview: one state each, from the same checks as the list
 	Settings struct {
 		Notify bool `json:"notify"`
 	} `json:"settings"`
@@ -85,6 +86,7 @@ func HandlePostureGet(w http.ResponseWriter, r *http.Request) {
 	}
 	e := getPostureEngine()
 	v := postureView{Overview: e.Overview(r.URL.Query().Get("refresh") == "1")}
+	v.Wall = posture.BuildWall(v.Overview.Checks, crowdsecWallInput())
 	v.Settings.Notify = postureNotifyEnabled()
 	if clusterMgr != nil {
 		v.Role = clusterMgr.Role()
@@ -201,4 +203,20 @@ func postureMonitorLoop() {
 		}
 		postureMonitor.Observe(getPostureEngine().Overview(true).Report)
 	}
+}
+
+// crowdsecWallInput reads CrowdSec's state for the protections wall (nil when there is no manager)
+func crowdsecWallInput() *posture.CrowdSecWall {
+	if crowdsecMgr == nil {
+		return nil
+	}
+	st := crowdsecMgr.Status()
+	w := &posture.CrowdSecWall{Enabled: st.Enabled, Enforce: st.Mode == "enforce"}
+	switch {
+	case st.Enabled && st.KeyRejected:
+		w.Problem = "CrowdSec refused Dunree's key"
+	case st.Enabled && (st.State == "down" || st.State == "degraded"):
+		w.Problem = "CrowdSec is not answering as it should"
+	}
+	return w
 }

@@ -52,6 +52,10 @@ type Remediation struct {
 type Result struct {
 	Status   Status
 	Evidence []string // the concrete facts that were looked at
+	// Off: the feature is switched off completely (a warning that is really "this protection does not run").
+	// Watching: the feature runs but only observes (detection only, log only). Both feed the protections wall (wall.go).
+	Off      bool
+	Watching bool
 }
 
 // Check is one entry of the registry
@@ -81,6 +85,8 @@ type CheckResult struct {
 	Heuristic   bool        `json:"heuristic,omitempty"`
 	Remediation Remediation `json:"remediation"`
 	LostPoints  float64     `json:"lostPoints"` // points this check costs in the final score
+	Off         bool        `json:"off,omitempty"`      // the protection is switched off completely
+	Watching    bool        `json:"watching,omitempty"` // the protection only observes (detection only, log only)
 }
 
 // Severity word for a weight

@@ -284,6 +284,34 @@ func TestPostureAPIAuthRolesAndCSRF(t *testing.T) {
 		t.Error("POST to the read endpoint must be refused")
 	}
 
+	// the protections wall comes with the checks (admin and viewer alike) and agrees with them
+	for name, ck := range map[string]*http.Cookie{"admin": adminC, "viewer": viewC} {
+		w = postureCall(h, "GET", "/api/security/posture", "", []*http.Cookie{ck}, "", nil)
+		var body struct {
+			Checks []posture.CheckResult `json:"checks"`
+			Wall   []posture.WallTile    `json:"wall"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil || len(body.Wall) != 8 {
+			t.Fatalf("%s: wall missing: %v %d %s", name, err, len(body.Wall), w.Body.String())
+		}
+		by := map[string]posture.CheckResult{}
+		for _, c := range body.Checks {
+			by[c.ID] = c
+		}
+		for _, tile := range body.Wall {
+			if tile.State == posture.WallOn {
+				for _, id := range tile.Checks {
+					if c := by[id]; c.Status != posture.StatusOK && c.Status != posture.StatusNA {
+						t.Errorf("%s: tile %s says On while %s is %s", name, tile.Key, id, c.Status)
+					}
+				}
+			}
+			if tile.Label == "" {
+				t.Errorf("%s: tile %s has no label", name, tile.Key)
+			}
+		}
+	}
+
 	// 3. mutating endpoints: POST only
 	for _, ep := range []string{"/api/security/posture/preview", "/api/security/posture/apply", "/api/security/posture/undo", "/api/security/posture/settings"} {
 		if w := postureCall(h, "GET", ep, "", []*http.Cookie{adminC}, "", nil); w.Code != http.StatusMethodNotAllowed {

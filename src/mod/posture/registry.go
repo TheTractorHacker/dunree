@@ -69,7 +69,7 @@ func (r *Registry) Evaluate(f *Facts) Report {
 		out = append(out, CheckResult{
 			ID: c.ID, Title: c.Title, Category: c.Category, Weight: c.Weight, Severity: Severity(c.Weight),
 			Critical: c.Critical, Status: res.Status, Evidence: res.Evidence, Why: c.Why, Heuristic: c.Heuristic,
-			Remediation: c.Remediation,
+			Remediation: c.Remediation, Off: res.Off, Watching: res.Watching,
 		})
 	}
 	return Report{Generated: f.Now, Score: Compute(out), Checks: out}
