@@ -191,7 +191,7 @@ def consistency_ui(pg, ctx):
 
         # ---- tags, deep links and labels of the renamed pages ----
         current["page"] = "renamed-pages"
-        for tag, label, h2 in (("globalsettings", "Listeners", "Listeners"), ("vdir", "Path routes", "Path routes"), ("rules", "Raw rule form", "Raw rule form")):
+        for tag, label, h2 in (("globalsettings", "Listeners", "Listeners"), ("vdir", "Folders (paths)", "Folders (paths)"), ("rules", "Advanced: new rule form", "Advanced: new rule form")):
             pg.goto("about:blank")
             pg.goto(args.url + "/#" + tag, wait_until="networkidle")
             pg.wait_for_selector("#mainmenu .item", state="attached")

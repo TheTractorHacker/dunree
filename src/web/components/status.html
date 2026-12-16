@@ -91,6 +91,7 @@
         color: #db2828;
     }
 
+    #status .zx-foldline { display:flex; align-items:center; gap:var(--zx-space-3); flex-wrap:wrap; padding:14px 20px; border:1px dashed var(--zx-border-strong); border-radius:var(--zx-radius-lg); color:var(--zx-text-muted); }
     /* Realtime network graphs */
     #status .realtimeChartWrapper{
         position: relative;
@@ -617,7 +618,8 @@
 <div class="standardContainer nobottom" id="getStartedPanel" hidden>
     <div class="zx-card" style="margin-bottom:0">
         <div class="zx-card__head"><h3 class="zx-card__title" id="getStartedTitle">Get started</h3>
-            <a href="#qstart" data-nav-open="qstart" class="zx-sub" id="getStartedQuick">Quick Start walkthrough</a></div>
+            <a href="#qstart" data-nav-open="qstart" class="zx-sub" id="getStartedQuick">Quick Start walkthrough</a>
+            <button type="button" class="zx-btn zx-btn--ghost zx-btn--sm" id="getStartedDismiss">Dismiss</button></div>
         <div class="zx-card__body"><ul class="zx-steps" id="getStartedList"></ul></div>
     </div>
 </div>
@@ -784,8 +786,13 @@
     </div>
 </div>
 
+<!-- Sections with nothing to show yet fold into one line (see foldEmptyCards) -->
+<div class="standardContainer nobottom" id="emptyFoldBar" hidden>
+    <div class="zx-foldline"><span id="emptyFoldText"></span> <button type="button" class="zx-btn zx-btn--ghost zx-btn--sm" id="emptyFoldShow">Show them anyway</button></div>
+</div>
+
 <!-- Visitor Locations -->
-<div class="standardContainer nobottom">
+<div class="standardContainer nobottom" id="foldLocations">
     <div class="dashboard-card">
         <h4>Visitor locations (today)</h4>
         <p class="cardSubtitle">Unique visitor distribution resolved by GeoIP</p>
@@ -879,7 +886,7 @@
 </div>
 
 <!-- Top Requested Paths & Request Methods -->
-<div class="standardContainer nobottom">
+<div class="standardContainer nobottom" id="foldPaths">
     <div class="ui two column stackable grid" style="margin: 0;">
         <div class="column" style="padding-left: 0;">
             <div class="dashboard-card">
@@ -1803,9 +1810,11 @@
         var R = d.Rates || {};
         $("#glanceRpm").text((R.RequestsPerMin || 0).toFixed(1));
         setKpi("kpiRpm", "accentBlue");
-        var er = (R.ErrorRate || 0) * 100, ec = er >= 20 ? "bad" : er >= 5 ? "warn" : "ok";
+        // a handful of requests says nothing: below 20 requests in the 5 minute window the number stays neutral instead of red
+        var er = (R.ErrorRate || 0) * 100, sample = (R.RequestsPerMin || 0) * 5, few = sample < 20;
+        var ec = few ? "ok" : er >= 20 ? "bad" : er >= 5 ? "warn" : "ok";
         $("#glanceErr").text(er.toFixed(1) + "%").attr("class", "kpiValue " + ec);
-        $("#glanceErrSub").text((R.ErrorsPerMin || 0).toFixed(1) + " errors/min");
+        $("#glanceErrSub").text(few ? t("Too few requests to judge") : (R.ErrorsPerMin || 0).toFixed(1) + " errors/min");
         setKpi("kpiErr", ec);
         $("#glanceBlocked").text(d.BlockedToday || 0);
         $("#glanceBlockedSub").text((R.BlockedPerMin || 0).toFixed(1) + "/min - traffic today " + bytes((d.BandwidthRx || 0) + (d.BandwidthTx || 0)));
@@ -1886,8 +1895,33 @@
             setKpi("kpiPosture", cls);
         }).fail(function(){ $("#glancePosture").text("n/a"); setKpi("kpiPosture", ""); });
     }
+
+    /* Sections that have nothing to show yet (no visitors with a location, no paths, no methods) fold into one line */
+    var emptyFoldForced = false;
+    function foldEmptyCards(){
+        if (!$("#foldLocations").length) return;
+        var noLoc = $("#countryChartNoData").css("display") !== "none" || /^\s*(No data|No Data)/i.test($("#topCountriesList").text());
+        var noPaths = /^\s*(No data|No Data)/i.test($("#topPathsList").text());
+        var noMeth = $("#methodChartNoData").css("display") !== "none";
+        var names = [];
+        if (noLoc) names.push(t("visitor locations"));
+        if (noPaths) names.push(t("top paths"));
+        if (noMeth) names.push(t("request methods"));
+        var fold = names.length > 0 && !emptyFoldForced;
+        $("#foldLocations").prop("hidden", fold && noLoc);
+        $("#foldPaths").prop("hidden", fold && noPaths && noMeth);
+        $("#emptyFoldBar").prop("hidden", !fold);
+        if (fold) $("#emptyFoldText").text(tf("Nothing to show yet: {0}.", names.join(", ")));
+    }
+    $(document).on("click", "#emptyFoldShow", function(){ emptyFoldForced = true; foldEmptyCards(); });
+    setInterval(function(){ if (onScreen()) foldEmptyCards(); }, 2000);
+
     /* Get started card: what exists decides which steps are shown; the card hides itself when nothing is left */
     var getStartedAt = 0;
+    $(document).on("click", "#getStartedDismiss", function(){
+        try { localStorage.setItem("zxGetStartedDismissed", "1"); } catch (e) { /* private mode */ }
+        $("#getStartedPanel").prop("hidden", true);
+    });
     function loadGetStarted(){
         if (Date.now() - getStartedAt < 30000) return;
         getStartedAt = Date.now();
@@ -1915,7 +1949,11 @@
                 }
                 ul.append(li);
             });
-            $("#getStartedPanel").prop("hidden", open.length == 0);
+            // three or more steps done: the person has the basics, the card steps aside (it can also be dismissed for good)
+            var doneCount = steps.length - open.length;
+            var dismissed = false;
+            try { dismissed = localStorage.getItem("zxGetStartedDismissed") === "1"; } catch (e) { /* private mode */ }
+            $("#getStartedPanel").prop("hidden", open.length == 0 || doneCount >= 3 || dismissed);
         });
     }
     function loadGlance(){

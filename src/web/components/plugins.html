@@ -1,7 +1,5 @@
 <style>
   #selectablePluginList{
-    max-height: 300px;
-    overflow-y: auto;
     border-radius: 0.4em;
   }
   #selectablePluginList .item {
@@ -14,8 +12,6 @@
   }
 
   #selectedTagPluginList{
-    max-height: 300px;
-    overflow-y: auto;
     border-radius: 0.4em;
   }
 
@@ -159,7 +155,7 @@
   #pluginsPage .pm-history__row:last-child { border-bottom: 0; }
   #pluginsPage .pm-history__row--head { color: var(--zx-text-muted); font-weight: 700; }
   #pluginsPage .pm-history__row > span { min-width: 0; overflow-wrap: anywhere; }
-  #pluginsPage .pm-history-wrap { max-height: 18em; overflow-y: auto; border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); }
+  #pluginsPage .pm-history-wrap { overflow-x: auto; border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); }
   @media (max-width: 780px) {
     #pluginsPage .pm-history__row--head { display: none; }
     #pluginsPage .pm-history__row { grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--zx-space-3); }

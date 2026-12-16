@@ -231,7 +231,7 @@
         var b = $id("zxThemeBtn");
         if (!b) { return; }
         var m = themeMode(), cur = THEMES.filter(function (x) { return x[0] === m; })[0];
-        b.innerHTML = ICON[cur[2]] + "<span class=\"zx-top-label\">" + esc(tr(cur[1])) + "</span>" + ICON.chev;
+        b.innerHTML = ICON[cur[2]] + "<span class=\"zx-top-label\">" + esc(tr(N_("Theme")) + ": " + tr(cur[1])) + "</span>" + ICON.chev;
         var name = tr(N_("Theme")) + ": " + tr(cur[1]) + (m === "system" ? " (" + (isDark() ? tr(N_("Dark")) : tr(N_("Light"))) + ")" : "");
         b.setAttribute("aria-label", name);
         b.title = name;

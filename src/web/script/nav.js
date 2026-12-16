@@ -40,10 +40,10 @@
             { tag: "setroot", label: N_("Default Site"), icon: "home", kw: "fallback catch all root unknown host" },
             { tag: "errorpages", label: N_("Error pages"), icon: "exclamation triangle", kw: "403 404 429 502 503 forbidden blocked not found custom template branding logo theme maintenance" },
             { tag: "redirectset", label: N_("Redirection"), icon: "level up alternate", kw: "redirect 301 302 forward" },
-            { tag: "vdir", label: N_("Path routes"), icon: "folder", kw: "virtual directory vdir path prefix subpath" },
+            { tag: "vdir", label: N_("Folders (paths)"), icon: "folder", kw: "virtual directory vdir path prefix subpath" },
             { tag: "streamproxy", label: N_("Stream Proxy"), icon: "exchange", kw: "tcp udp port forward stream" },
             { tag: "webserv", label: N_("Static Web Server"), icon: "globe", kw: "static files webdav web server hosting" },
-            { tag: "rules", label: N_("Raw rule form"), icon: "plus square", kw: "advanced rule form create proxy rule manual" }
+            { tag: "rules", label: N_("Advanced: new rule form"), icon: "plus square", kw: "advanced rule form create proxy rule manual" }
         ] },
         { id: "security", label: N_("Security"), icon: "shield alternate", items: [
             { tag: "secoverview", label: N_("Security Overview"), icon: "tachometer alternate", kw: "score posture overview protected recommendations fix harden checklist" },

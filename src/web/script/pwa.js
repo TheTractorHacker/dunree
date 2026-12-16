@@ -53,6 +53,7 @@
         return "menu";
     };
     ZxPwa.dismissedRecently = function () {
+        if (store.get("pwaInstallNever") === "1") { return true; }
         var v = parseInt(store.get("pwaInstallNotNow") || "0", 10);
         return v > 0 && Date.now() - v < 30 * DAY;
     };
@@ -128,6 +129,10 @@
             no.type = "button";
             no.addEventListener("click", function () { store.set("pwaInstallNotNow", String(Date.now())); if (opts.onDone) { opts.onDone(); } changed(); });
             actions.appendChild(no);
+            var never = el("button", "zx-btn zx-btn--ghost zx-pwa-dismiss", t("Don't show again"));
+            never.type = "button";
+            never.addEventListener("click", function () { store.set("pwaInstallNever", "1"); if (opts.onDone) { opts.onDone(); } changed(); });
+            actions.appendChild(never);
         }
         if (actions.children.length) { card.appendChild(actions); }
         return card;

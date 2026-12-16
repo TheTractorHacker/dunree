@@ -776,13 +776,13 @@
         function tile(cls, label, value, hint){
             return `<div class="zx-stat ${cls}"><span class="zx-stat__label">${certEsc(label)}</span><span class="zx-stat__value">${certEsc(value)}</span><span class="zx-stat__hint">${certEsc(hint)}</span></div>`;
         }
-        function tiles(missing){
+        function tiles(missing, siteCount){
             var soon = expiring.length - expired;
             $("#certStats").html(
                 tile("", t("Certificates"), data.length, data.length ? tf("{0} used by a site", inUse) : t("none loaded yet")) +
                 tile(expiring.length ? (expired ? "zx-stat--danger" : "zx-stat--warn") : (data.length ? "zx-stat--ok" : ""), t("Expiring in 30 days"), expiring.length, expired ? (soon ? tf("{0} already expired, {1} soon", expired, soon) : tf("{0} already expired", expired)) : (expiring.length ? t("renew or replace them") : t("nothing to do"))) +
                 tile("", t("Auto-renew"), ctx.renewOn ? t("On") : t("Off"), ctx.renewOn ? tf("looks after {0} of {1}", renewing, data.length) : t("nothing renews by itself")) +
-                tile(missing ? "zx-stat--warn" : "", t("Sites without a certificate"), missing === null ? "-" : missing, missing ? t("visitors see a warning") : t("every site is covered")));
+                tile(missing ? "zx-stat--warn" : "", t("Sites without a certificate"), missing === null ? "-" : missing, missing ? t("visitors see a warning") : (siteCount === 0 ? t("no sites yet") : t("every site is covered"))));
         }
         $("#certFallbackLine").text(fallback ? tf("{0} is the fallback: it answers when no certificate matches the requested name.", fallback.Domain || fallback.Filename) : t("No fallback is set: a built-in self-signed placeholder answers when no certificate matches the requested name."));
         var soonCount = expiring.length - expired, parts = [];
@@ -793,6 +793,8 @@
 
         $.get("/api/proxy/list?type=host", function(rules){
             if (!rules || !rules.forEach){ tiles(null); return; }
+            var siteCount = 0;
+            rules.forEach(function(r){ if (!r.Disabled){ siteCount++; } });
             var covered = {};
             Object.keys(usage).forEach(function(k){ usage[k].forEach(function(h){ covered[h] = true; }); });
             var missing = [];
@@ -815,7 +817,7 @@
             $("#certMissingMoreRow").prop("hidden", missing.length <= cap);
             $("#certMissingMore").attr("aria-expanded", "false").text(tf("Show all {0}", missing.length));
             $("#certMissingBox").prop("hidden", missing.length == 0);
-            tiles(missing.length);
+            tiles(missing.length, siteCount);
         }).fail(function(){ tiles(null); });
     }
 

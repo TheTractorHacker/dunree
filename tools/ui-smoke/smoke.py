@@ -94,7 +94,7 @@ current = {"page": "init"}
 OLD_TABS = {
     "qstart": ("Overview", "Quick Start"), "status": ("Overview", "Status"),
     "httprp": ("Sites", "HTTP Proxy"), "setroot": ("Sites", "Default Site"), "redirectset": ("Sites", "Redirection"),
-    "vdir": ("Sites", "Path routes"), "streamproxy": ("Sites", "Stream Proxy"), "rules": ("Sites", "Raw rule form"), "webserv": ("Sites", "Static Web Server"),
+    "vdir": ("Sites", "Folders (paths)"), "streamproxy": ("Sites", "Stream Proxy"), "rules": ("Sites", "Advanced: new rule form"), "webserv": ("Sites", "Static Web Server"),
     "seccenter": ("Security", "Security Center"), "waf": ("Security", "WAF"), "access": ("Security", "Access Rules"),
     "sso": ("Security", "SSO / OAuth2"), "captcha": ("Security", "CAPTCHA"),
     "cert": ("Certificates", "TLS / SSL Certificates"), "acme": ("Certificates", "ACME Client"),
