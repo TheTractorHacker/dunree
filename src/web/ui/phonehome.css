@@ -247,3 +247,34 @@ html body .ph-table .ph-switch input.zx-switch { width: 42px; height: 24px; min-
 .ph-pop .ph-step { min-height: 40px; }
 .ph-pop .ph-quick__chip { min-height: 36px; }
 @media (pointer: coarse) { .ph-pop .ph-big, .ph-pop .ph-step, .ph-pop .ph-stepper__in, .ph-pop .ph-quick__chip { min-height: 44px; } }
+
+/* ---------------------------------------------------------------- lead sentence and "Needs you" (the Home redesign)
+   One calm question first: does anything need me? The list is plain words, one button each. No colour edges, no gradients:
+   a small numbered square carries the tone (amber = would like attention, red = needs you now). */
+.ph-lead { margin: 0 0 var(--zx-space-4); }
+.ph-lead__title { margin: 0; font-size: var(--zx-fs-2xl, 1.75rem); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--zx-text); }
+.ph-lead__sub { margin: var(--zx-space-1) 0 0; font-size: var(--zx-fs-md, 1rem); line-height: 1.5; color: var(--zx-text-muted); }
+.ph-needs { margin: 0 0 var(--zx-space-5); background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); }
+.ph-needs[hidden] { display: none; }
+.ph-needs__head { margin: 0; padding: var(--zx-space-3) var(--zx-space-4); font-size: var(--zx-fs-xs); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--zx-text-muted); }
+.ph-needs__list { list-style: none; margin: 0; padding: 0; }
+.ph-need { display: flex; align-items: center; gap: var(--zx-space-4); padding: var(--zx-space-3) var(--zx-space-4); border-top: 1px solid var(--zx-border); }
+.ph-need__num { flex: 0 0 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: var(--zx-radius-md); font-weight: 700; font-size: var(--zx-fs-sm); background: var(--zx-warn-bg); color: var(--zx-warn-text); border: 1px solid var(--zx-warn-line); }
+.ph-need--bad .ph-need__num { background: var(--zx-danger-bg); color: var(--zx-danger-text); border-color: var(--zx-danger-line); }
+.ph-need__main { flex: 1 1 auto; min-width: 0; }
+.ph-need__title { margin: 0; font-size: var(--zx-fs-md, 1rem); line-height: 1.35; font-weight: 600; color: var(--zx-text); overflow-wrap: anywhere; }
+.ph-need__body { margin: 2px 0 0; font-size: var(--zx-fs-sm); line-height: 1.45; color: var(--zx-text-muted); overflow-wrap: anywhere; }
+.ph-need__acts { flex: 0 0 auto; display: flex; align-items: center; gap: var(--zx-space-2); }
+.ph-need__btn { min-height: 40px; }
+.ph-need__later { min-height: 40px; }
+.ph-needs__foot { margin: 0; padding: var(--zx-space-2) var(--zx-space-4) var(--zx-space-3); border-top: 1px solid var(--zx-border); }
+.ph[data-mode="phone"] .ph-need { flex-wrap: wrap; align-items: flex-start; }
+.ph[data-mode="phone"] .ph-need__main { flex: 1 1 calc(100% - 56px); }
+.ph[data-mode="phone"] .ph-need__acts { flex: 1 1 100%; padding-left: 48px; }
+.ph[data-mode="phone"] .ph-need__btn { min-height: 44px; }
+.ph[data-mode="phone"] .ph-need__later { min-height: 44px; }
+.ph[data-mode="phone"] .ph-lead__title { font-size: var(--zx-fs-xl); }
+.ph[data-mode="phone"] .ph-need__body { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ph:not([data-mode="phone"]) .ph-need__body { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.ph:not([data-mode="phone"]) .ph-lead { margin-bottom: var(--zx-space-3); }
+.ph:not([data-mode="phone"]) .ph-needs { margin-bottom: var(--zx-space-4); }

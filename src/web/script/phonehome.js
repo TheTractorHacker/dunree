@@ -37,7 +37,7 @@
     var S = {
         root: null, sites: [], rootSite: null, glance: null, blocked: [], reasons: {}, role: "admin", me: { ip: "", direct: "" },
         mode: "phone", cluster: null, today: null, proxyDown: false, pop: null,
-        update: null, updateInfo: null, loaded: false, offline: false, filter: "", problemsOnly: false, busyToggle: {}, explain: {}, timer: null, loading: false, wake: null
+        update: null, updateInfo: null, posture: null, crowdsec: null, needsAll: false, loaded: false, offline: false, filter: "", problemsOnly: false, busyToggle: {}, explain: {}, timer: null, loading: false, wake: null
     };
 
     /* ---------------------------------------------------------------- small helpers */
@@ -151,9 +151,10 @@
         }).always(function () { S.loading = false; });
         loadUpdate();
         loadExtras();
+        loadNeeds();
     }
     function loadProxyStatus() {
-        getJSON("/api/proxy/status").done(function (p) { var d = !!(p && p.Running === false); if (d !== S.proxyDown) { S.proxyDown = d; renderHealth(); } });
+        getJSON("/api/proxy/status").done(function (p) { var d = !!(p && p.Running === false); if (d !== S.proxyDown) { S.proxyDown = d; renderHealth(); renderNeeds(); } });
     }
     // Only a desktop window shows these, so a phone never asks. A failure (not allowed, not set up) just leaves them out.
     function quiet(url) { return $.ajax({ url: url, dataType: "json", cache: false, timeout: 8000, global: false }); }
@@ -163,8 +164,8 @@
         S.extrasAt = Date.now();
         quiet("/api/cluster/dashboard").done(function (d) {
             S.cluster = d && !d.error && d.verdict ? { level: d.verdict.level, title: d.verdict.title || "", reason: d.verdict.reason || "" } : null;
-            renderHealth();
-        }).fail(function () { S.cluster = null; renderHealth(); });
+            renderHealth(); renderNeeds();
+        }).fail(function () { S.cluster = null; renderHealth(); renderNeeds(); });
         quiet("/api/stats/summary?fast=true").done(function (d) { S.today = d && !d.error ? d : null; renderTraffic(); }).fail(function () { S.today = null; renderTraffic(); });
     }
     function loadReasons() {
@@ -307,6 +308,116 @@
     }
     function chip(tone, text) { var c = el("span", "ph-chip ph-chip--" + tone, text); return c; }
     function scrollTo(node) { if (node && node.scrollIntoView) { node.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); } }
+
+
+    /* ---------------------------------------------------------------- "Needs you": what would like attention, in plain words, each with one button */
+    // The list is computed here from data the page already has plus two quiet reads (the security checks and, for admins, CrowdSec).
+    // "Later" hides one item on this browser for a day (localStorage); nothing is changed on the server.
+    var LATER_KEY = "zxHomeLater", LATER_MS = 24 * 3600 * 1000;
+    function laterMap() { try { return JSON.parse(localStorage.getItem(LATER_KEY) || "{}") || {}; } catch (e) { return {}; } }
+    function snooze(id) { var m = laterMap(); m[id] = Date.now() + LATER_MS; try { localStorage.setItem(LATER_KEY, JSON.stringify(m)); } catch (e) { /* private mode */ } }
+    function loadNeeds(minAgeMs) {
+        if (minAgeMs && Date.now() - (S.needsAt || 0) < minAgeMs) { return; }
+        if (!minAgeMs && Date.now() - (S.needsAt || 0) < 20000) { return; }
+        S.needsAt = Date.now();
+        quiet("/api/security/posture").done(function (d) { S.posture = d && d.checks ? d : null; renderNeeds(); }).fail(function () { S.posture = null; renderNeeds(); });
+        if (!isViewer()) {
+            quiet("/api/crowdsec/status").done(function (d) { S.crowdsec = d && !d.error ? d : null; renderNeeds(); }).fail(function () { S.crowdsec = null; renderNeeds(); });
+        }
+    }
+    function sentence(x) { x = String(x || "").trim(); return x ? x.charAt(0).toUpperCase() + x.slice(1) : x; }
+    function computeNeeds() {
+        var out = [];
+        if (S.proxyDown) {
+            out.push({ id: "proxy-down", tone: "bad", title: t("The proxy is not running"), body: t("Visitors cannot reach any site until it is started."), action: t("Open Status"), go: function () { openTabById("status"); } });
+        }
+        var on = S.sites.filter(function (x) { return !x.Disabled; });
+        var down = on.filter(function (x) { var st = siteState(x); return st === "down" || st === "partial"; });
+        if (down.length) {
+            var names = down.slice(0, 3).map(function (x) { return x.RootOrMatchingDomain; }).join(", ") + (down.length > 3 ? ", ..." : "");
+            out.push({ id: "sites-down", tone: "bad", title: down.length === 1 ? t("1 site is not answering") : tf("{0} sites are not answering", down.length), body: names, action: t("Show them"), go: function () { S.problemsOnly = true; renderSites(); scrollTo(refs.sitesHead); } });
+        }
+        var c = S.cluster;
+        if (c && (c.level === "problem" || c.level === "attention") && S.mode !== "desktop") {   // a computer window has the cluster tile for this
+            out.push({ id: "cluster-" + c.level, tone: c.level === "problem" ? "bad" : "warn", title: t(CLUSTER_TITLE[c.level]), body: c.reason ? t(c.reason) : t("Cluster and floating IP"), action: t("Open Cluster / HA"), go: function () { openTabById("cluster"); } });
+        }
+        var certs = (S.glance && S.glance.CertsExpiring) || [];
+        if (certs.length) {
+            out.push({ id: "certs-expiring", tone: "warn", title: certs.length === 1 ? tf("The certificate for {0} runs out soon", certs[0].Name) : tf("{0} certificates run out soon", certs.length), body: t("Renew them before visitors see a warning."), action: t("Open certificates"), go: function () { openTabById("cert"); } });
+        }
+        var cs = S.crowdsec;
+        if (cs && cs.enabled && cs.mode === "log") {
+            var would = cs.today && cs.today.wouldBlock ? cs.today.wouldBlock : 0;
+            out.push({ id: "crowdsec-watch", tone: "warn", title: t("CrowdSec is only watching"), body: would ? tf("It flagged {0} visitors today but is not blocking them yet. Start blocking when you are happy with what it flags.", would) : t("It is not blocking anyone yet. Start blocking when you are happy with what it flags."),
+                action: t("Open CrowdSec"), go: function () { openTabById("seccenter"); setTimeout(function () { if (window.ZxSec) { window.ZxSec.go("crowdsec"); } }, 400); } });
+        }
+        var p = S.posture;
+        if (p && p.checks && !isViewer()) {
+            var skip = { "ops.updates": 1, "cert.expiry": certs.length ? 1 : 0, "ops.uptime": 1 };
+            var list = p.checks.filter(function (k) { return (k.status === "fail" || k.status === "warn") && !skip[k.id] && k.remediation; });
+            list.sort(function (a, b) { return (b.status === "fail") - (a.status === "fail") || (b.lostPoints || 0) - (a.lostPoints || 0); });
+            list.forEach(function (k) {
+                var r = k.remediation || {}, ev = k.evidence && k.evidence[0] ? sentence(k.evidence[0]) : k.title;
+                var item = { id: "posture-" + k.id, tone: k.status === "fail" ? "bad" : "warn", title: ev, body: k.why || r.hint || "" };
+                if (r.page) { item.action = t(r.label || "Open"); item.go = function () { openTabById(r.page); }; }
+                else if (r.href) { item.action = t(r.label || "Open"); item.go = function () { window.open(r.href, "_blank", "noopener"); }; item.newTab = true; }
+                else if (r.hint) { item.body = (k.why ? k.why + " " : "") + r.hint; }
+                out.push(item);
+            });
+        }
+        // red before amber; inside a tone the order above stays
+        return out.map(function (n, i) { n.i = i; return n; }).sort(function (a, b) { return ((b.tone === "bad") - (a.tone === "bad")) || (a.i - b.i); });
+    }
+    function renderNeeds() { keepFocus(drawNeeds); }
+    function drawNeeds() {
+        var sec = refs.needs, list = refs.needsList; if (!sec || !list) { return; }
+        var head = refs.headline, sub = refs.headSub;
+        if (!S.loaded) { if (head) { head.textContent = t("Checking..."); } if (sub) { sub.textContent = ""; } sec.hidden = true; return; }
+        var later = laterMap(), now = Date.now();
+        var all = computeNeeds();
+        var items = all.filter(function (n) { return !(later[n.id] > now); });
+        var hidden = all.length - items.length;
+        var bad = items.filter(function (n) { return n.tone === "bad"; }).length;
+        if (head) {
+            if (S.proxyDown) { head.textContent = t("The proxy is not running."); }
+            else if (bad) { head.textContent = t("Something needs you now."); }
+            else if (items.length) { head.textContent = t("Everything is running."); }
+            else { head.textContent = t("Everything is running."); }
+        }
+        if (sub) {
+            sub.textContent = !items.length ? (hidden ? tf("Nothing new. {0} reminders are set to Later.", hidden) : t("Nothing needs your attention."))
+                : (bad ? t("Start with the red items.") : (items.length === 1 ? t("One thing would like your attention. Nothing is broken.") : tf("{0} things would like your attention. Nothing is broken.", items.length)));
+        }
+        list.innerHTML = "";
+        sec.hidden = !items.length;
+        var shown = S.needsAll ? items : items.slice(0, S.mode === "phone" ? 3 : 2);
+        shown.forEach(function (n, i) {
+            var li = el("li", "ph-need ph-need--" + n.tone);
+            li.setAttribute("data-need", n.id);
+            li.appendChild(el("span", "ph-need__num", String(i + 1)));
+            var main = el("div", "ph-need__main");
+            main.appendChild(el("p", "ph-need__title", n.title));
+            if (n.body) { main.appendChild(el("p", "ph-need__body", n.body)); }
+            li.appendChild(main);
+            var acts = el("div", "ph-need__acts");
+            if (n.go) {
+                var b = btn(n.action, "zx-btn zx-btn--primary ph-need__btn", n.go);
+                if (n.newTab) { b.title = t("Opens in a new tab"); }
+                acts.appendChild(b);
+            }
+            var lb = btn(t("Later"), "zx-btn zx-btn--ghost ph-need__later", function () { snooze(n.id); renderNeeds(); });
+            lb.title = t("Hide this on this browser for a day");
+            acts.appendChild(lb);
+            li.appendChild(acts);
+            list.appendChild(li);
+        });
+        var foot = refs.needsFoot, more = refs.needsMore;
+        var extra = items.length - (S.mode === "phone" ? 3 : 2);
+        if (foot && more) {
+            foot.hidden = extra <= 0;
+            more.textContent = S.needsAll ? t("Show fewer") : tf("Show {0} more", extra);
+        }
+    }
 
     /* ---------------------------------------------------------------- update banner and sheet */
     function renderUpdate() { keepFocus(drawUpdate); }
@@ -862,7 +973,7 @@
         if (ser.length > 1) { box.appendChild(sparkline(ser)); }
     }
     function render() {
-        renderOffline(); renderHealth(); renderUpdate(); renderSites(); renderBlocked(); renderReadonly(); renderTraffic();
+        renderOffline(); renderHealth(); renderNeeds(); renderUpdate(); renderSites(); renderBlocked(); renderReadonly(); renderTraffic();
         applyFocus();
     }
     /* ---------------------------------------------------------------- window size: switch the layout live, keep every bit of state */
@@ -916,6 +1027,9 @@
         });
         watchWindow();
         root.querySelector("#phRetry").addEventListener("click", function () { loadAll(); });
+        refs.needs = root.querySelector("#phNeeds"); refs.needsList = root.querySelector("#phNeedsList"); refs.needsFoot = root.querySelector("#phNeedsFoot"); refs.needsMore = root.querySelector("#phNeedsMore");
+        refs.headline = root.querySelector("#phHeadline"); refs.headSub = root.querySelector("#phHeadSub");
+        refs.needsMore.addEventListener("click", function () { S.needsAll = !S.needsAll; renderNeeds(); });
         root.querySelector("#phRefresh").addEventListener("click", function () { loadAll(); });
         root.querySelector("#phSeeAll").addEventListener("click", function (ev) { ev.preventDefault(); if (typeof window.statsOpenBlocked === "function") { window.statsOpenBlocked({}); } else { openTabById("stats"); } });
         root.querySelector("#phClearProblems").addEventListener("click", function () { S.problemsOnly = false; renderSites(); });

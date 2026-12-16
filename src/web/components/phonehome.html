@@ -10,8 +10,19 @@
     </div>
     <p id="phReadonly" class="ph-readonly" hidden>Your account is read-only.</p>
 
-    <section class="ph-section ph-section--health" aria-label="How things are">
-        <div class="ph-head"><h2 class="ph-h">How things are</h2><button type="button" id="phRefresh" class="zx-btn zx-btn--ghost ph-refresh" aria-label="Refresh"><i class="sync alternate icon" aria-hidden="true"></i><span>Refresh</span></button></div>
+    <header class="ph-lead">
+        <h1 class="ph-lead__title" id="phHeadline">Checking...</h1>
+        <p class="ph-lead__sub" id="phHeadSub"></p>
+    </header>
+
+    <section id="phNeeds" class="ph-needs" aria-labelledby="phNeedsHead" hidden>
+        <h2 class="ph-needs__head" id="phNeedsHead">Needs you</h2>
+        <ul id="phNeedsList" class="ph-needs__list"></ul>
+        <p class="ph-needs__foot" id="phNeedsFoot" hidden><button type="button" class="ph-linkbtn" id="phNeedsMore"></button></p>
+    </section>
+
+    <section class="ph-section ph-section--health" aria-label="Today">
+        <div class="ph-head"><h2 class="ph-h">Today</h2><button type="button" id="phRefresh" class="zx-btn zx-btn--ghost ph-refresh" aria-label="Refresh"><i class="sync alternate icon" aria-hidden="true"></i><span>Refresh</span></button></div>
         <div id="phHealth" class="ph-health" aria-live="polite"></div>
     </section>
 
@@ -34,7 +45,7 @@
                 <li><a class="ph-links__a" href="#stats" data-go="blocked"><i class="ban icon" aria-hidden="true"></i><span>Blocked traffic</span></a></li>
                 <li><a class="ph-links__a" href="#access" data-go="access"><i class="shield alternate icon" aria-hidden="true"></i><span>Access rules</span></a></li>
                 <li><a class="ph-links__a" href="#cert" data-go="cert"><i class="lock icon" aria-hidden="true"></i><span>Certificates</span></a></li>
-                <li><a class="ph-links__a" href="#status" data-go="status"><i class="info circle icon" aria-hidden="true"></i><span>Status</span></a></li>
+                <li><a class="ph-links__a" href="#status" data-go="status"><i class="info circle icon" aria-hidden="true"></i><span>Live details</span></a></li>
                 <li><a class="ph-links__a" href="#settings" data-go="settings"><i class="cog icon" aria-hidden="true"></i><span>Settings</span></a></li>
             </ul>
         </section>
