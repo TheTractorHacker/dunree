@@ -272,14 +272,10 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
         open_home(p)
         # health numbers match the fixture: 2 sites on, one down (phone-a), blocked today 37, one certificate warning
         up_t = p.inner_text("#phTileUp .ph-tile__num")
-        down_t = p.inner_text("#phTileDown .ph-tile__num")
         blk_t = p.inner_text("#phTileBlocked .ph-tile__num")
-        summary = p.inner_text("#phSummary")
         on_count = p.evaluate("""() => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => l.filter(s => !s.Disabled).length)""")
-        if up_t == "1" and not summary.startswith("1 site up, "):
-            fail("phone-home", "singular is wrong: %r" % summary)
-        if (up_t, down_t, blk_t) != (str(on_count - 1), "1", "37") or "1 down" not in summary:
-            fail("phone-home", "health numbers do not match the fixtures: up=%s down=%s blocked=%s summary=%s (sites on: %s)" % (up_t, down_t, blk_t, summary, on_count))
+        if (up_t, blk_t) != ("%d / %d" % (on_count - 1, on_count), "37") or "1 not answering" not in p.inner_text("#phTileUp"):
+            fail("phone-home", "health numbers do not match the fixtures: up=%s blocked=%s (sites on: %s)" % (up_t, blk_t, on_count))
         if "certificate" not in p.inner_text("#phHealth").lower():
             fail("phone-home", "the expiring certificate chip is missing")
         # the long host name wraps and is fully readable
@@ -299,11 +295,11 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
         if root.count() != 1 or root.locator("input").count() != 0:
             fail("phone-home", "the default site card must exist without a switch")
         # tapping the down count lists only the sites that are down
-        p.click("#phTileDown")
+        p.click("#phTileUp")
         p.wait_for_timeout(300)
         names = p.evaluate("[...document.querySelectorAll('#phSiteList .ph-site:not(.ph-site--root)')].map(e => e.dataset.host)")
         if names != [host_on]:
-            fail("phone-home", "the down tile should show only the down site, got %s" % names)
+            fail("phone-home", "the Sites up tile should show only the down site, got %s" % names)
         p.click("#phClearProblems")
         p.wait_for_timeout(200)
         # --- switching a site on: one request with the right body and the CSRF header
@@ -949,18 +945,18 @@ def phone_update_banner(new_phone, open_home, shot, glance_route):
 # ---------------------------------------------------------------------------------------------------------------- Home follows the window size
 HOME_WIDTHS = [(390, "phone"), (820, "tablet"), (1024, "tablet"), (1366, "desktop"), (1920, "desktop"), (2560, "desktop")]
 HOME_LAYOUT = """() => {
-  const vh = innerHeight, tile = document.querySelector('.ph-tile'), ct = document.querySelector('#phTileCluster .ph-tile__num');
+  const vh = innerHeight, tile = document.querySelector('.ph-tile'), ct = null;
   const bx = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return {top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right)}; };
   const upd = document.getElementById('phUpdate');
   const r = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); const cs = getComputedStyle(e);
     return {x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height), shown: cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0}; };
   return {vh: vh, tileH: tile ? Math.round(tile.getBoundingClientRect().height) : 0, clusterH: ct ? Math.round(ct.getBoundingClientRect().height) : 0, clusterFs: ct ? parseFloat(getComputedStyle(ct).fontSize) : 0,
-    summary: !!document.getElementById('phSummary'), blockedBox: bx('.ph-blocked'), trafficBox: bx('#phTraffic'), linksBox: bx('#phLinks'), sitesBox: bx('.ph-sites'), updBorder: upd ? getComputedStyle(upd).borderLeftWidth : '', updBg: upd ? getComputedStyle(upd).backgroundColor : '',
+    summary: !!document.getElementById('phSummary'), blockedBox: bx('.ph-blocked'), chartBox: bx('#phChart'), sitesBox: bx('.ph-sites'), updBorder: upd ? getComputedStyle(upd).borderLeftWidth : '', updBg: upd ? getComputedStyle(upd).backgroundColor : '',
     primary: getComputedStyle(document.documentElement).getPropertyValue('--zx-primary').trim(), text: document.getElementById('phPage').innerText,
     mode: document.querySelector('#phPage').dataset.mode, page: r('#phPage'), sites: r('.ph-sites'), aside: r('.ph-blocked'), table: r('.ph-table'), cards: document.querySelectorAll('#phSiteList .ph-site:not(.ph-site--root)').length,
     rows: document.querySelectorAll('#phSiteList tr[data-host]').length, tiles: document.querySelectorAll('.ph-tile').length, cluster: !!document.querySelector('#phTileCluster'), updTile: !!document.querySelector('#phTileUpdate'),
-    traffic: r('#phTraffic'), links: r('#phLinks'), steps: document.querySelectorAll('#phUpdate .up-step').length, update: r('#phUpdate'), updShown: !document.getElementById('phUpdate').hidden,
-    note: !!document.querySelector('.ph-desktopnote'), search: document.getElementById('phSearch').value, spark: !!document.querySelector('#phSpark svg'), req: document.getElementById('phReqToday').textContent};
+    chart: r('#phChart'), steps: document.querySelectorAll('#phUpdate .up-step').length, update: r('#phUpdate'), updShown: !document.getElementById('phUpdate').hidden,
+    note: !!document.querySelector('.ph-desktopnote'), search: document.getElementById('phSearch').value, spark: !!document.querySelector('#phChartBox svg'), req: document.querySelector('#phTileReq .ph-tile__num').textContent};
 }"""
 
 
@@ -1027,7 +1023,7 @@ def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fi
         if mode != "phone" and L["updShown"] and (L["updBorder"] != "4px" or L["updBg"].replace(" ", "") in ("rgb(0,0,0)",) or "primary" in L["updBg"]):
             fail("home-update", "%s: the update is not the calm bordered panel (%s %s)" % (label, L["updBorder"], L["updBg"]))
         if mode == "phone":
-            if L["table"] or L["rows"] or L["traffic"]["shown"] or L["links"]["shown"] or L["tiles"] != 3 or L["cluster"]:
+            if L["table"] or L["rows"] or L["chart"]["shown"] or L["tiles"] != 4 or L["cluster"]:
                 fail("home-phone", "%s: the phone layout changed: %s" % (label, {k: L[k] for k in ("table", "rows", "tiles", "cluster")}))
             small = p.evaluate(PH_SMALL_TARGETS, "#phPage button, #phPage input.zx-input, #phPage a.ph-linkbtn")
             if small:
@@ -1035,30 +1031,30 @@ def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fi
         else:
             if L["table"] and mode == "tablet" or (mode == "desktop" and not L["table"]):
                 fail("home-mode", "%s: table presence wrong for %s" % (label, mode))
-            if L["traffic"]["shown"] != (mode == "desktop") or L["links"]["shown"] != (mode == "desktop"):
-                fail("home-mode", "%s: traffic / quick links visibility wrong for %s" % (label, mode))
+            if L["chart"]["shown"] != (mode == "desktop"):
+                fail("home-mode", "%s: the 24-hour chart visibility is wrong for %s" % (label, mode))
             if mode == "tablet" and w < 900:
                 if L["aside"]["y"] < L["sites"]["y"] + L["sites"]["h"] - 2 or L["sites"]["w"] < L["page"]["w"] - 70:
                     fail("home-columns", "%s: at this width blocked should sit below sites, using the full width: %s %s" % (label, L["sites"], L["aside"]))
+            elif mode == "desktop":
+                if L["chart"]["x"] >= L["sites"]["x"] or abs(L["chart"]["y"] - L["sites"]["y"]) > 4 or L["aside"]["y"] < L["sites"]["y"] + L["sites"]["h"] - 2:
+                    fail("home-columns", "%s: chart | sites on one row with Blocked below expected: %s %s %s" % (label, L["chart"], L["sites"], L["aside"]))
             elif L["sites"]["x"] >= L["aside"]["x"] or (mode == "tablet" and abs(L["sites"]["y"] - L["aside"]["y"]) > 80):
                 fail("home-columns", "%s: sites and blocked are not side by side: %s %s" % (label, L["sites"], L["aside"]))
         if mode == "desktop":
             if L["updTile"]:
                 fail("home-health", label + ": the update tile is back (the panel below says it)")
-            if L["tileH"] > 90 or L["clusterH"] > L["clusterFs"] * 1.6:
-                fail("home-health", "%s: tiles too tall (%d) or the cluster title wraps (%d)" % (label, L["tileH"], L["clusterH"]))
-            tb, bb, lb, sb = L["trafficBox"], L["blockedBox"], L["linksBox"], L["sitesBox"]
-            if tb["top"] >= L["vh"] - 120:
-                fail("home-fold", "%s: Traffic starts at %d of a %dpx window (below the fold)" % (label, tb["top"], L["vh"]))
-            if w >= 1600:
-                if not (sb["right"] <= bb["left"] + 2 and bb["right"] <= tb["left"] + 2 and abs(tb["left"] - lb["left"]) < 3):
-                    # beta.11: the Needs-you strip leads the page, so Quick links (a copy of the menu) may sit below the fold; Traffic must stay in view
-                    fail("home-fold", "%s: three columns with Traffic in view expected: %s" % (label, {k: L[k] for k in ("sitesBox", "blockedBox", "trafficBox", "linksBox")}))
-            if L["rows"] < 3 or L["tiles"] != 4 or not L["cluster"] or L["steps"] != 5 or not L["updShown"] or not L["spark"]:
+            if L["tileH"] > 130:
+                fail("home-health", "%s: tiles too tall (%d)" % (label, L["tileH"]))
+            if L["chart"]["w"] < L["sites"]["w"] * 1.4 or L["chart"]["h"] < 200:
+                fail("home-chart", "%s: the chart card is the wrong size: %s vs sites %s" % (label, L["chart"], L["sites"]))
+            if L["sites"]["h"] > 700:
+                fail("home-fold", "%s: the Home sites card is not short (%dpx)" % (label, L["sites"]["h"]))
+            if L["rows"] < 3 or L["tiles"] != 4 or L["steps"] != 5 or not L["updShown"] or not L["spark"]:
                 fail("home-desktop", "%s: dashboard parts missing %s" % (label, {k: L[k] for k in ("rows", "tiles", "cluster", "updTile", "steps", "updShown", "spark")}))
-            if "128" not in L["req"]:
+            if "128" not in L["req"].replace(",", "").replace(".", ""):
                 fail("home-desktop", "%s: requests today not shown (%s)" % (label, L["req"]))
-            if L["table"]["w"] < 520:
+            if L["table"]["w"] < 300:
                 fail("home-desktop", "%s: sites table only %dpx wide" % (label, L["table"]["w"]))
         return L
 
@@ -1114,8 +1110,8 @@ def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fi
             p2.on("request", lambda rq: "/api/stats/summary?fast=true" in rq.url and seen2.append(rq.url))
             p2.goto(base_url(p2) + "/#home", wait_until="networkidle")
             p2.wait_for_timeout(800)
-            if seen2 or p2.evaluate("ZxPhoneHome.state.cluster !== null || ZxPhoneHome.state.today !== null"):
-                fail("home-poll", "a phone window asked for the cluster or summary data: %s" % seen2)
+            if p2.evaluate("ZxPhoneHome.state.cluster !== null || ZxPhoneHome.state.day24 !== null"):
+                fail("home-poll", "a phone window asked for the cluster or 24-hour data")
         finally:
             c2.close()
         # 3. desktop: the rate-limit editor is a popover (not a sheet), the questions are centred dialogs
@@ -1151,7 +1147,7 @@ def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fi
         # outside click closes
         p.click(row + " .ph-limit")
         p.wait_for_selector(".ph-pop")
-        p.mouse.click(700, 840)
+        p.evaluate("document.body.dispatchEvent(new MouseEvent('mousedown', {bubbles: true}))")
         p.wait_for_function("!document.querySelector('.ph-pop')", timeout=2000)
         # turning a site off asks first, in a centred dialog; Cancel leaves it on
         p.click(row + " .ph-switch")

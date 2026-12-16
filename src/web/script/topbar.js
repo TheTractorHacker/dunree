@@ -49,6 +49,7 @@
         server: svg("<rect x=\"3\" y=\"4\" width=\"18\" height=\"7\" rx=\"2\"/><rect x=\"3\" y=\"13\" width=\"18\" height=\"7\" rx=\"2\"/><path d=\"M7 7.5h.01M7 16.5h.01\"/>"),
         dots: svg("<circle cx=\"5\" cy=\"12\" r=\"1.2\"/><circle cx=\"12\" cy=\"12\" r=\"1.2\"/><circle cx=\"19\" cy=\"12\" r=\"1.2\"/>"),
         burger: svg("<path d=\"M4 6h16M4 12h16M4 18h16\"/>"),
+        clock: svg("<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>"),
         reload: svg("<path d=\"M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7\"/>"),
         phone: svg("<rect x=\"7\" y=\"2.5\" width=\"10\" height=\"19\" rx=\"2\"/><path d=\"M11 18.5h2\"/>")
     };
@@ -256,7 +257,8 @@
         b.setAttribute("aria-label", name);
         b.title = name;
     }
-    document.addEventListener("zoraxy:i18n", function () { renderLang(); renderTheme(); renderAccount(); renderPills(); closeMenu(); });
+    function renderRecentBtn() { var rb = $id("zxRecentBtn"); if (rb) { rb.innerHTML = ICON.clock; rb.classList.add("zx-topbtn--icon"); } }
+    document.addEventListener("zoraxy:i18n", function () { renderRecentBtn(); renderLang(); renderTheme(); renderAccount(); renderPills(); closeMenu(); });
 
     /* ---------------------------------------------------------------- account */
     function roleLabel(r) { return r === "viewer" ? tr(N_("Viewer (read-only)")) : tr(N_("Administrator")); }
@@ -318,6 +320,14 @@
         theme: function () { return themeItems(false); },
         lang: function () { return langItems(false); },
         user: function () { return accountItems(); },
+        recent: function () {
+            var list = []; try { list = JSON.parse(lsGet("dunree_recent_tabs") || "[]") || []; } catch (e) { list = []; }
+            list = list.filter(function (x) { return x && x.tag; }).slice(0, 8);
+            if (!list.length) { return "<div class=\"zx-menu__head\" data-i18n-skip><span>" + esc(tr(N_("No recent pages yet"))) + "</span></div>"; }
+            return sec(N_("Pages you opened lately")) + list.map(function (x) {
+                return "<a class=\"zx-mi\" role=\"menuitem\" href=\"#" + esc(x.tag) + "\" data-tag=\"" + esc(x.tag) + "\"><span class=\"zx-mi__t\">" + esc(x.label || x.tag) + "</span></a>";
+            }).join("");
+        },
         more: function () {
             var l = pills();
             var html = "";
@@ -404,7 +414,8 @@
     function init() {
         var bar = document.querySelector(".menubar");
         if (!bar) { return; }
-        bindButton("zxThemeBtn", "theme"); bindButton("zxLangBtn", "lang"); bindButton("zxUserBtn", "user"); bindButton("zxMoreBtn", "more");
+        bindButton("zxThemeBtn", "theme"); bindButton("zxLangBtn", "lang"); bindButton("zxUserBtn", "user"); bindButton("zxMoreBtn", "more"); bindButton("zxRecentBtn", "recent");
+        renderRecentBtn();
         var more = $id("zxMoreBtn");
         if (more) { more.innerHTML = ICON.dots; }
         var sb = $id("zxSearchBtn");

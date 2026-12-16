@@ -36,7 +36,7 @@
 
     var S = {
         root: null, sites: [], rootSite: null, glance: null, blocked: [], reasons: {}, role: "admin", me: { ip: "", direct: "" },
-        mode: "phone", cluster: null, today: null, proxyDown: false, pop: null,
+        mode: "phone", cluster: null, today: null, day24: null, foldOpen: false, sitesAll: false, proxyDown: false, pop: null,
         update: null, updateInfo: null, posture: null, crowdsec: null, needsAll: false, loaded: false, offline: false, filter: "", problemsOnly: false, busyToggle: {}, explain: {}, timer: null, loading: false, wake: null
     };
 
@@ -159,14 +159,15 @@
     // Only a desktop window shows these, so a phone never asks. A failure (not allowed, not set up) just leaves them out.
     function quiet(url) { return $.ajax({ url: url, dataType: "json", cache: false, timeout: 8000, global: false }); }
     function loadExtras(minAgeMs) {
-        if (S.mode !== "desktop") { return; }
         if (minAgeMs && Date.now() - (S.extrasAt || 0) < minAgeMs) { return; }   // a window dragged back and forth does not ask again each time
         S.extrasAt = Date.now();
+        quiet("/api/stats/summary?fast=true").done(function (d) { S.today = d && !d.error ? d : null; renderHealth(); renderTraffic(); }).fail(function () { S.today = null; renderHealth(); renderTraffic(); });
+        if (S.mode !== "desktop") { return; }
         quiet("/api/cluster/dashboard").done(function (d) {
             S.cluster = d && !d.error && d.verdict ? { level: d.verdict.level, title: d.verdict.title || "", reason: d.verdict.reason || "" } : null;
-            renderHealth(); renderNeeds();
-        }).fail(function () { S.cluster = null; renderHealth(); renderNeeds(); });
-        quiet("/api/stats/summary?fast=true").done(function (d) { S.today = d && !d.error ? d : null; renderTraffic(); }).fail(function () { S.today = null; renderTraffic(); });
+            renderNeeds();
+        }).fail(function () { S.cluster = null; renderNeeds(); });
+        quiet("/api/stats/day24").done(function (d) { S.day24 = d && d.hours ? d : null; renderTraffic(); }).fail(function () { S.day24 = null; renderTraffic(); });
     }
     function loadReasons() {
         if (Object.keys(S.reasons).length) { return; }
@@ -266,46 +267,36 @@
         var on = S.sites.filter(function (s) { return !s.Disabled; });
         var down = on.filter(function (s) { return siteState(s) === "down" || siteState(s) === "partial"; });
         var up = on.length - down.length;
-        function tile(num, label, tone, onClick, id, textual) {
+        // label first, then the number, then one short line of context
+        function tile(label, num, sub, tone, onClick, id) {
             var b = el("button", "ph-tile ph-tile--" + tone); b.type = "button"; if (id) { b.id = id; }
-            b.appendChild(el("span", "ph-tile__num" + (textual ? " ph-tile__num--text" : ""), String(num))); b.appendChild(el("span", "ph-tile__label", label));
+            b.appendChild(el("span", "ph-tile__label", label));
+            b.appendChild(el("span", "ph-tile__num", String(num)));
+            if (sub) { b.appendChild(el("span", "ph-tile__sub", sub)); }
             b.addEventListener("click", onClick); return b;
         }
+        var g = S.glance || {};
         var row = el("div", "ph-tiles");
-        row.appendChild(tile(up, up === 1 ? t("site up") : t("sites up"), "ok", function () { S.problemsOnly = false; renderSites(); scrollTo(refs.sitesHead); }, "phTileUp"));
-        row.appendChild(tile(down.length, t("down"), down.length ? "bad" : "mute", function () { S.problemsOnly = true; renderSites(); scrollTo(refs.sitesHead); }, "phTileDown"));
-        row.appendChild(tile((S.glance && S.glance.BlockedToday) || 0, t("blocked today"), "info", function () { scrollTo(refs.blockedHead); }, "phTileBlocked"));
-        if (S.mode === "desktop") {
-            // the update has its own panel below, so there is no update tile here
-            var ct = clusterTile(tile);
-            if (ct) { row.appendChild(ct); }
-            row.classList.add("ph-tiles--" + row.children.length);
-        }
+        var reqs = S.today ? num(S.today.TotalRequest) : "-";
+        row.appendChild(tile(t("Requests today"), reqs, S.today && S.today.ErrorRequest ? tf("{0} errors", num(S.today.ErrorRequest)) : "", "plain", function () { openTabById("stats"); }, "phTileReq"));
+        row.appendChild(tile(t("Blocked"), num(g.BlockedToday || 0), t("today"), "plain", function () { scrollTo(refs.blockedHead); }, "phTileBlocked"));
+        var slow = slowestSite();
+        row.appendChild(tile(t("Slowest site"), slow ? slow.ms + " ms" : "-", slow ? slow.name : t("Not measured yet"), "plain", function () { openTabById("status"); }, "phTileSlow"));
+        row.appendChild(tile(t("Sites up"), on.length ? up + " / " + on.length : "0", down.length ? tf("{0} not answering", down.length) : (on.length ? t("All answering") : t("No sites are turned on")), down.length ? "bad" : "ok", function () { S.problemsOnly = down.length > 0; renderSites(); scrollTo(refs.sitesHead); }, "phTileUp"));
         box.appendChild(row);
-        if (S.mode === "phone") {   // a wider window reads the same from the tiles, so the sentence is only for the phone
-            var sum = el("p", "ph-health__sum");
-            sum.id = "phSummary";
-            sum.textContent = down.length ? tf(up === 1 ? "{0} site up, {1} down" : "{0} sites up, {1} down", up, down.length) : (on.length ? tf("All {0} sites are up", on.length) : t("No sites are turned on"));
-            box.appendChild(sum);
-        }
         var chips = el("div", "ph-chips");
         var certs = (S.glance && S.glance.CertsExpiring) || [];
         if (certs.length) { chips.appendChild(chip("warn", certs.length === 1 ? tf("1 certificate expires soon: {0}", certs[0].Name) : tf("{0} certificates expire soon", certs.length))); }
         if (S.proxyDown) { chips.appendChild(chip("bad", t("The proxy is not running"))); }
         if (chips.children.length) { box.appendChild(chips); }
     }
-    // The verdict of Cluster / HA in one tile. "Not set up" shows nothing: most servers are on their own.
-    var CLUSTER_TITLE = { ok: N_("Everything is working"), attention: N_("Working, but one thing needs you"), problem: N_("Visitors may not be reaching your site"), unknown: N_("Could not check just now") };
-    var CLUSTER_TONE = { ok: "ok", attention: "warn", problem: "bad", unknown: "mute" };
-    function clusterTile(tile) {
-        var c = S.cluster;
-        if (!c || !CLUSTER_TITLE[c.level]) { return null; }
-        var b = tile(t(CLUSTER_TITLE[c.level]), t("Cluster and floating IP"), CLUSTER_TONE[c.level], function () { openTabById("cluster"); }, "phTileCluster", true);
-        var full = t(CLUSTER_TITLE[c.level]);
-        if (c.reason && c.level !== "ok") { b.appendChild(el("span", "ph-tile__sub", t(c.reason))); full += ". " + t(c.reason); }
-        b.title = full;   // the tile keeps to one line each; the whole text is here
-        return b;
+    // The slowest answer among the sites Dunree checks (the uptime monitor). No history is kept, so this is "now", not a 95th percentile.
+    function slowestSite() {
+        var best = null;
+        ((S.glance && S.glance.Upstreams) || []).forEach(function (u) { if (u.Online && u.LatencyMs > 0 && (!best || u.LatencyMs > best.ms)) { best = { ms: Math.round(u.LatencyMs), name: String(u.Name || "").replace(/ \(upstream.*$/, "") }; } });
+        return best;
     }
+    var CLUSTER_TITLE = { ok: N_("Everything is working"), attention: N_("Working, but one thing needs you"), problem: N_("Visitors may not be reaching your site"), unknown: N_("Could not check just now") };
     function chip(tone, text) { var c = el("span", "ph-chip ph-chip--" + tone, text); return c; }
     function scrollTo(node) { if (node && node.scrollIntoView) { node.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); } }
 
@@ -338,7 +329,7 @@
             out.push({ id: "sites-down", tone: "bad", title: down.length === 1 ? t("1 site is not answering") : tf("{0} sites are not answering", down.length), body: names, action: t("Show them"), go: function () { S.problemsOnly = true; renderSites(); scrollTo(refs.sitesHead); } });
         }
         var c = S.cluster;
-        if (c && (c.level === "problem" || c.level === "attention") && S.mode !== "desktop") {   // a computer window has the cluster tile for this
+        if (c && (c.level === "problem" || c.level === "attention")) {
             out.push({ id: "cluster-" + c.level, tone: c.level === "problem" ? "bad" : "warn", title: t(CLUSTER_TITLE[c.level]), body: c.reason ? t(c.reason) : t("Cluster and floating IP"), action: t("Open Cluster / HA"), go: function () { openTabById("cluster"); } });
         }
         var certs = (S.glance && S.glance.CertsExpiring) || [];
@@ -381,7 +372,7 @@
         if (head) {
             if (S.proxyDown) { head.textContent = t("The proxy is not running."); }
             else if (bad) { head.textContent = t("Something needs you now."); }
-            else if (items.length) { head.textContent = t("Everything is running."); }
+            else if (items.length) { head.textContent = items.length === 1 ? t("One thing needs a look.") : tf("{0} things need a look.", items.length); }
             else { head.textContent = t("Everything is running."); }
         }
         if (sub) {
@@ -575,6 +566,7 @@
     function drawSites() {
         var list = refs.siteList; list.innerHTML = "";
         refs.sitesFilterNote.hidden = !S.problemsOnly;
+        var all = root.querySelector("#phSitesAll"); if (all) { all.textContent = S.sites.length ? tf("All {0}", S.sites.length) : t("All sites"); }
         if (!S.loaded) { for (var i = 0; i < 3; i++) { var sk = el("div", "ph-card ph-card--skel"); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); list.appendChild(sk); } return; }
         var items = visibleSites();
         var withRoot = !S.filter.trim() && !S.problemsOnly && S.rootSite;
@@ -582,7 +574,14 @@
             list.appendChild(el("p", "ph-empty", S.sites.length ? t("No site matches.") : (isPhoneMode() ? t("No sites yet. Add one on a computer.") : t("No sites yet. Add one on the Sites page."))));
             return;
         }
-        if (S.mode === "desktop") { list.appendChild(siteTable(items, withRoot ? S.rootSite : null)); return; }
+        if (S.mode === "desktop") {
+            var capped = !S.filter.trim() && !S.problemsOnly && !S.sitesAll && items.length > DESK_SITES;
+            list.appendChild(siteTable(capped ? items.slice(0, DESK_SITES) : items, withRoot ? S.rootSite : null));
+            if (capped) {
+                var more = btn(tf("Show all {0} sites", items.length), "ph-linkbtn", function () { S.sitesAll = true; renderSites(); }); list.appendChild(more);
+            }
+            return;
+        }
         items.forEach(function (s) { list.appendChild(siteCard(s)); });
         if (withRoot) { list.appendChild(rootCard(S.rootSite)); }
     }
@@ -606,32 +605,37 @@
     }
     // Desktop: the sites as a table. Same data, same switch (with the same question before turning off), same limit editor.
     function originsOf(s) { return (s.ActiveOrigins || []).map(function (x) { return x.OriginIpOrDomain; }).filter(Boolean).join(", "); }
+    var DESK_SITES = 8;   // the Home card is a short list; the Sites page has them all
     function siteTable(items, root) {
         var wrap = el("div", "ph-tablewrap");
         var tb = el("table", "zx-table ph-table");
         tb.appendChild(el("caption", "zx-sr-only", t("Sites")));
         var hr = el("tr");
-        [[t("Site"), ""], [t("State"), ""], [t("Sends visitors to"), "ph-col-origin"], [t("Limit per second"), ""], [t("On"), "ph-col-sw"]].forEach(function (c) { var th = el("th", c[1], c[0]); th.scope = "col"; hr.appendChild(th); });
+        [[t("Site"), "ph-col-site"], [t("Answers in"), "ph-col-ms"], [t("Limit per second"), "ph-col-lim"], [t("On"), "ph-col-sw"]].forEach(function (c) { var th = el("th", c[1], c[0]); th.scope = "col"; hr.appendChild(th); });
         var hd = el("thead"); hd.appendChild(hr); tb.appendChild(hd);
         var body = el("tbody");
+        var ups = (S.glance && S.glance.Upstreams) || [];
         items.forEach(function (s) {
             var host = s.RootOrMatchingDomain, st = siteState(s);
             var tr = el("tr", s.Disabled ? "is-off" : ""); tr.setAttribute("data-host", host);
             var c1 = el("td", "ph-col-site");
-            var main = el("button", "ph-site__main"); main.type = "button"; main.setAttribute("aria-label", tf("{0}: open details", host));
+            var main = el("button", "ph-site__main ph-site__main--row"); main.type = "button"; main.setAttribute("aria-label", tf("{0}: open details", host));
+            main.appendChild(dot(st));
             main.appendChild(el("span", "ph-site__name", host));
+            main.appendChild(el("span", "zx-sr-only", t(STATE_TEXT[st])));
+            main.title = t(STATE_TEXT[st]);
             main.addEventListener("click", function () { openSiteSheet(s); });
             c1.appendChild(main); tr.appendChild(c1);
-            var c2 = el("td"); var meta = el("span", "ph-site__meta"); meta.appendChild(dot(st)); meta.appendChild(el("span", "ph-site__state", t(STATE_TEXT[st]))); c2.appendChild(meta); tr.appendChild(c2);
-            tr.appendChild(el("td", "ph-col-origin ph-wrap", originsOf(s) || "-"));
-            var c4 = el("td"); c4.appendChild(limitButton(s)); tr.appendChild(c4);
+            var lat = ups.filter(function (u) { return matchUp(u.Name || "", host) && u.Online && u.LatencyMs > 0; }).map(function (u) { return u.LatencyMs; });
+            tr.appendChild(el("td", "ph-col-ms", lat.length ? Math.round(Math.max.apply(null, lat)) + " ms" : "-"));
+            var c4 = el("td", "ph-col-lim"); c4.appendChild(limitButton(s)); tr.appendChild(c4);
             var c5 = el("td", "ph-col-sw"); c5.appendChild(switchLabel(s)); tr.appendChild(c5);
             if (isViewer()) { tr.title = t("Your account is read-only."); }
             body.appendChild(tr);
         });
         if (root) {
             var rr = el("tr", "ph-row--root");
-            var rc = el("td"); rc.colSpan = 5;
+            var rc = el("td"); rc.colSpan = 3;
             var rb = el("button", "ph-site__main"); rb.type = "button";
             rb.appendChild(el("span", "ph-site__name", t("Default site")));
             rb.appendChild(el("span", "ph-site__state", t("Answers requests for unknown names. It cannot be turned off.")));
@@ -861,8 +865,15 @@
     function drawBlocked() {
         var list = refs.blockedList; list.innerHTML = "";
         if (!S.loaded) { var sk = el("div", "ph-card ph-card--skel"); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); list.appendChild(sk); return; }
-        if (!S.blocked.length) { list.appendChild(el("p", "ph-empty", t("Nothing was blocked in the last 24 hours."))); return; }
+        if (!S.blocked.length) { list.appendChild(el("p", "ph-empty", t("Nothing was blocked in the last 24 hours."))); }
         S.blocked.slice(0, S.mode === "desktop" ? 8 : 5).forEach(function (e) { list.appendChild(blockedCard(e)); });
+        drawFold();
+    }
+    // A desktop window folds a section that has nothing to show into one quiet line, so the page is not full of empty boxes.
+    function drawFold() {
+        var fold = refs.fold, sec = refs.blockedSec; if (!fold || !sec) { return; }
+        var empty = S.mode === "desktop" && S.loaded && !S.blocked.length && !S.foldOpen;
+        sec.classList.toggle("is-folded", empty); fold.hidden = !empty;
     }
     function blockedCard(e) {
         var card = el("article", "ph-card ph-blk"); card.setAttribute("data-seq", String(e.seq));
@@ -948,29 +959,60 @@
         while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
         return (i === 0 || n >= 100 ? Math.round(n) : n.toFixed(1)) + " " + u[i];
     }
-    function sparkline(series) {
-        var NS = "http://www.w3.org/2000/svg", W = 240, H = 48, pad = 3;
-        var svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "ph-spark__svg");
-        var max = Math.max.apply(null, series.concat([1])), step = series.length > 1 ? (W - 2 * pad) / (series.length - 1) : 0;
-        var pts = series.map(function (v, i) { return (pad + i * step).toFixed(1) + "," + (H - pad - (v / max) * (H - 2 * pad)).toFixed(1); });
-        var area = document.createElementNS(NS, "polygon"); area.setAttribute("class", "ph-spark__area"); area.setAttribute("points", pad + "," + (H - pad) + " " + pts.join(" ") + " " + (pad + (series.length - 1) * step).toFixed(1) + "," + (H - pad));
-        var line = document.createElementNS(NS, "polyline"); line.setAttribute("class", "ph-spark__line"); line.setAttribute("points", pts.join(" "));
-        svg.appendChild(area); svg.appendChild(line);
-        return svg;
+    /* The 24-hour chart: requests served (blue) and blocked (red) per clock hour, drawn as inline SVG at the size of its box.
+       Both lines share one scale so the red line shows honestly how small (or large) the blocked share is. */
+    var NSVG = "http://www.w3.org/2000/svg";
+    function svgEl(tag, attrs) { var n = document.createElementNS(NSVG, tag); Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); }); return n; }
+    function hh(ts) { return ("0" + new Date(ts * 1000).getHours()).slice(-2) + ":00"; }
+    function drawChart() {
+        var box = refs.chart; if (!box) { return; }
+        var d = S.day24, W = box.clientWidth, H = box.clientHeight;
+        box.innerHTML = "";
+        if (!d || !d.hours || !d.hours.length) { box.appendChild(el("p", "ph-note", S.loaded ? t("The hourly chart is not available.") : t("Loading..."))); return; }
+        if (W < 120 || H < 80) { return; }
+        var padL = 36, padR = 8, padT = 8, padB = 24, pw = W - padL - padR, ph = H - padT - padB, hrs = d.hours, n = hrs.length;
+        var max = 1; hrs.forEach(function (x) { max = Math.max(max, x.served, x.blocked); });
+        var nice = function (v) { var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+        max = nice(max);
+        var X = function (i) { return padL + (n > 1 ? i * pw / (n - 1) : 0); }, Y = function (v) { return padT + ph - (v / max) * ph; };
+        var svg = svgEl("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "class": "ph-chart__svg" });
+        svg.setAttribute("aria-label", tf("Requests per hour for the last 24 hours: {0} served, {1} blocked.", num(d.totalServed), num(d.totalBlocked)));
+        for (var g = 0; g <= 4; g++) {
+            var gy = padT + ph - g * ph / 4;
+            svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: gy, y2: gy, "class": "ph-chart__grid" }));
+            var gl = svgEl("text", { x: padL - 6, y: gy + 4, "text-anchor": "end", "class": "ph-chart__tick" }); gl.textContent = g === 0 ? "0" : shortNum(max * g / 4); svg.appendChild(gl);
+        }
+        hrs.forEach(function (x, i) {
+            var hr = new Date(x.t * 1000).getHours();
+            if (i === n - 1 || (hr % 6 === 0 && i < n - 3)) {
+                var tx = svgEl("text", { x: X(i), y: H - 6, "text-anchor": i === n - 1 ? "end" : (i === 0 ? "start" : "middle"), "class": "ph-chart__tick" });
+                tx.textContent = i === n - 1 ? t("Now") : ("0" + hr).slice(-2) + ":00"; svg.appendChild(tx);
+            }
+        });
+        function line(key, cls) {
+            var pts = hrs.map(function (x, i) { return X(i).toFixed(1) + "," + Y(x[key]).toFixed(1); });
+            svg.appendChild(svgEl("polyline", { points: pts.join(" "), "class": "ph-chart__line " + cls }));
+        }
+        line("served", "ph-chart__line--served"); line("blocked", "ph-chart__line--blocked");
+        // one invisible column per hour carries the native tooltip
+        hrs.forEach(function (x, i) {
+            var cw = n > 1 ? pw / (n - 1) : pw, r = svgEl("rect", { x: X(i) - cw / 2, y: padT, width: cw, height: ph, "class": "ph-chart__hit" });
+            var ti = svgEl("title"); ti.textContent = hh(x.t) + ": " + tf("{0} served, {1} blocked", num(x.served), num(x.blocked)); r.appendChild(ti); svg.appendChild(r);
+        });
+        box.appendChild(svg);
+        if (!d.totalServed && !d.totalBlocked) { var em = el("p", "ph-chart__empty", t("No requests in the last 24 hours.")); box.appendChild(em); }
     }
+    function shortNum(v) { return v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : v >= 1e3 ? (v / 1e3).toFixed(v % 1e3 ? 1 : 0) + "k" : String(Math.round(v)); }
     function renderTraffic() {
         if (S.mode !== "desktop" || !root) { return; }
-        var g = S.glance || {}, R = g.Rates || {}, d = S.today;
-        function set(id, v) { var n = root.querySelector("#" + id); if (n) { n.textContent = v; } }
-        set("phReqToday", d ? num(d.TotalRequest) : "-");
-        set("phErrToday", d ? num(d.ErrorRequest) : "-");
-        set("phReqMin", S.loaded ? (R.RequestsPerMin || 0).toFixed(1) : "-");
-        set("phBlkMin", S.loaded ? (R.BlockedPerMin || 0).toFixed(1) : "-");
-        set("phBytesToday", S.loaded ? bytes((g.BandwidthRx || 0) + (g.BandwidthTx || 0)) : "-");
-        var box = refs.spark; if (!box) { return; }
-        var ser = (R.Series && R.Series.length) ? R.Series : [];
-        box.innerHTML = "";
-        if (ser.length > 1) { box.appendChild(sparkline(ser)); }
+        var d = S.day24;
+        if (refs.legendServed) { refs.legendServed.textContent = d ? num(d.totalServed) : "-"; }
+        if (refs.legendBlocked) { refs.legendBlocked.textContent = d ? num(d.totalBlocked) : "-"; }
+        if (refs.chartNote) {
+            refs.chartNote.textContent = d && d.blockedOff ? t("The blocked request log is switched off, so the blocked line stays at zero.") : (d && d.blockedPartial ? t("The blocked log is full, so the blocked line can be too low for the busiest hours.") : "");
+            refs.chartNote.hidden = !refs.chartNote.textContent;
+        }
+        drawChart();
     }
     function render() {
         renderOffline(); renderHealth(); renderNeeds(); renderUpdate(); renderSites(); renderBlocked(); renderReadonly(); renderTraffic();
@@ -1016,7 +1058,7 @@
         refs = {
             offline: root.querySelector("#phOffline"), readonly: root.querySelector("#phReadonly"), health: root.querySelector("#phHealth"), update: root.querySelector("#phUpdate"),
             sitesHead: root.querySelector("#phSitesHead"), search: root.querySelector("#phSearch"), siteList: root.querySelector("#phSiteList"), sitesFilterNote: root.querySelector("#phProblemNote"),
-            blockedHead: root.querySelector("#phBlockedHead"), blockedList: root.querySelector("#phBlockedList"), install: root.querySelector("#phInstall"), spark: root.querySelector("#phSpark")
+            blockedHead: root.querySelector("#phBlockedHead"), blockedList: root.querySelector("#phBlockedList"), install: root.querySelector("#phInstall")
         };
         S.mode = currentMode(); root.setAttribute("data-mode", S.mode);
         root.addEventListener("click", function (ev) {
@@ -1029,6 +1071,10 @@
         root.querySelector("#phRetry").addEventListener("click", function () { loadAll(); });
         refs.needs = root.querySelector("#phNeeds"); refs.needsList = root.querySelector("#phNeedsList"); refs.needsFoot = root.querySelector("#phNeedsFoot"); refs.needsMore = root.querySelector("#phNeedsMore");
         refs.headline = root.querySelector("#phHeadline"); refs.headSub = root.querySelector("#phHeadSub");
+        refs.chart = root.querySelector("#phChartBox"); refs.legendServed = root.querySelector("#phLegServed"); refs.legendBlocked = root.querySelector("#phLegBlocked"); refs.chartNote = root.querySelector("#phChartNote");
+        refs.fold = root.querySelector("#phFold"); refs.blockedSec = root.querySelector(".ph-blocked");
+        root.querySelector("#phFoldShow").addEventListener("click", function () { S.foldOpen = true; drawFold(); });
+        if (window.ResizeObserver && refs.chart) { var rt = null; new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(function () { if (S.mode === "desktop") { drawChart(); } }, 80); }).observe(refs.chart); }
         refs.needsMore.addEventListener("click", function () { S.needsAll = !S.needsAll; renderNeeds(); });
         root.querySelector("#phRefresh").addEventListener("click", function () { loadAll(); });
         root.querySelector("#phSeeAll").addEventListener("click", function (ev) { ev.preventDefault(); if (typeof window.statsOpenBlocked === "function") { window.statsOpenBlocked({}); } else { openTabById("stats"); } });

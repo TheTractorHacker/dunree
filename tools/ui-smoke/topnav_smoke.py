@@ -280,7 +280,7 @@ def topnav_ui(pg, ctx):
         if order[-1].endswith("|false"):
             break
     ids = [o.split("|")[0] for o in order if o.endswith("|true")]
-    want = ["health", "down", "cert", "update", "blocked", "zxSearchBtn", "zxThemeBtn", "zxLangBtn"]
+    want = ["health", "down", "cert", "update", "blocked", "zxSearchBtn", "zxRecentBtn", "zxThemeBtn", "zxLangBtn"]
     if ids[:len(want)] != want:
         fail("topnav", f"Tab order inside the bar is {ids}, expected {want}")
     pg.focus("#zxLangBtn")

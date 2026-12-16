@@ -132,7 +132,13 @@
         <span class="zx-callout__icon"><i class="exclamation triangle icon"></i></span>
         <div class="zx-callout__body"><span class="zx-callout__title">The overview could not be loaded</span><span id="ovErrorText"></span> <a href="#" id="ovRetry" class="ov-go">Try again</a></div>
     </div>
-    <section class="zx-card sx-status ov-card ov-hero ov-o1" id="ovHero">
+    <section class="zx-card ov-card ov-o1" id="ovPointer" aria-label="Security Overview">
+        <div class="zx-card__body" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--zx-space-3)">
+            <p style="margin:0;max-width:44rem"><b>The score, the eight protections and what to fix first are on Security Overview.</b> <span class="ov-muted">This page keeps the details below: traffic, backends, certificates and the Enterprise baseline.</span></p>
+            <button type="button" class="zx-btn zx-btn--primary" id="ovGoOverview">Open Security Overview</button>
+        </div>
+    </section>
+    <section hidden class="zx-card sx-status ov-card ov-hero ov-o1" id="ovHero">
         <div class="ov-hero__top">
             <div class="ov-ring" id="ovRing" role="img" aria-label="Security score"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"></circle><circle class="arc" cx="60" cy="60" r="52" stroke-dasharray="0 327"></circle></svg><div class="ov-ring__num"><b id="ovScore">-</b><span>of 100</span></div></div>
             <div>
@@ -400,7 +406,7 @@
 
     function render(d) {
         hero(d);
-        var html = cWarnings(d) + cProtections(d) + cTraffic(d) + '<div class="ov-two ov-o6">' + cBackends(d) + cCerts(d) + cTrusted(d) + cStatus(d) + "</div>" + cEvents(d);
+        var html = cTraffic(d) + '<div class="ov-two ov-o6">' + cBackends(d) + cCerts(d) + cTrusted(d) + cStatus(d) + "</div>" + cEvents(d);
         if ((d.errors || []).length) {
             html = '<div class="zx-callout zx-callout--warn ov-o1" style="margin:0"><span class="zx-callout__icon"><i class="info circle icon"></i></span><div class="zx-callout__body">' +
                 esc(t("Some cards could not be filled and are left out: {0}.").replace("{0}", d.errors.join(", "))) + "</div></div>" + html;
@@ -448,6 +454,7 @@
 
     $("#ovRefresh").on("click", function () { load(); loadExtra(); });
     $("#ovRetry").on("click", function (e) { e.preventDefault(); load(); });
+    $("#ovGoOverview").on("click", function () { if (typeof openTabById === "function") { openTabById("secoverview"); } });
     $(root).on("click", "#ovWarnToggle", function () { showAllWarn = !showAllWarn; if (last) { render(last); } });
     $(root).on("click", ".ov-go", function (e) {
         e.preventDefault();

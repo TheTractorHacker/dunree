@@ -1,5 +1,6 @@
 <style>
     /* Security Overview: a posture dashboard. Scoped to #secOvPage / #secOvDlg; colours come from the kit tokens only. */
+    #secOvPage .soSr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     #secOvPage .soMuted { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
     /* the top of the page is one column of full-width cards: the score with the recommended fixes beside it, the six areas as a 3 x 2 grid,
        then what to fix first. Nothing is stretched to match a taller neighbour. */
@@ -18,12 +19,12 @@
     @media (max-width: 1100px) { #secOvPage .soTrio { grid-template-columns: minmax(0, 1fr); } }
     /* hero */
     #secOvPage .soScore { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--zx-space-4) var(--zx-space-5); align-items: center; padding: var(--zx-card-pad); }
-    #secOvPage .soRing { position: relative; width: 132px; height: 132px; flex: 0 0 auto; }
+    #secOvPage .soRing { position: relative; width: 96px; height: 96px; flex: 0 0 auto; }
     #secOvPage .soRing svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-    #secOvPage .soRing .track { fill: none; stroke: var(--zx-surface-3); stroke-width: 11; }
+    #secOvPage .soRing .track { fill: none; stroke: var(--zx-surface-3); stroke-width: 10; }
     #secOvPage .soRing .arc { fill: none; stroke-width: 11; stroke-linecap: round; transition: stroke-dasharray .5s; }
     #secOvPage .soRing .num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
-    #secOvPage .soRing .num b { font-size: 2.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #secOvPage .soRing .num b { font-size: 1.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     #secOvPage .soRing .num span { font-size: var(--zx-fs-xs); color: var(--zx-text-muted); margin-top: 2px; }
     #secOvPage .soScoreSide h3 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-3); margin: 0 0 var(--zx-space-1); font-size: var(--zx-fs-title, 1.714rem); font-weight: 700; line-height: 1.2; }
     #secOvPage .soScoreSide .soLead { margin: 0 0 var(--zx-space-3); color: var(--zx-text-muted); line-height: var(--zx-lh); max-width: 40rem; }
@@ -63,24 +64,15 @@
     #secOvPage .soFirst .soItem:first-child { border-top: 0; padding-top: 0; }
     #secOvPage .soFirst .soItem:last-child { padding-bottom: 0; }
     #secOvPage .soItem .txt { flex: 1 1 20em; min-width: 0; overflow-wrap: anywhere; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px var(--zx-space-3); align-items: start; }
-    #secOvPage .soItem .txt .soDot { grid-row: 1 / span 2; margin-top: 1px; }
+    #secOvPage .soItem .txt .soDot, #secOvPage .soItem .txt .soNum { grid-row: 1 / span 2; margin-top: 1px; }
+    #secOvPage .soNum { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; font-size: var(--zx-fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; background: var(--zx-warn-bg); color: var(--zx-warn-text); border: 1px solid var(--zx-warn-line); }
+    #secOvPage .soItem.s-fail .soNum { background: var(--zx-danger-bg); color: var(--zx-danger-text); border-color: var(--zx-danger-line); }
     #secOvPage .soItem .txt small { grid-column: 2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
     #secOvPage .soItem .txt code { font-size: var(--zx-fs-xs); }
     #secOvPage .soItem .txt .soHow { grid-column: 2; margin-top: 2px; font-size: var(--zx-fs-sm); color: var(--zx-text); }
     #secOvPage .soItem .txt .soHow span { color: var(--zx-text-muted); }
     #secOvPage .soItem .acts, #secOvPage .soRowBody .acts { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); }
     #secOvPage .soRecTxt { margin: 0 0 var(--zx-space-3); color: var(--zx-text-muted); line-height: var(--zx-lh); }
-    #secOvPage .soLinks { list-style: none; margin: 0 0 var(--zx-space-4); padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--zx-space-3); }
-    #secOvPage .soLinks a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--zx-space-3); height: 100%; padding: var(--zx-space-3) var(--zx-space-4); background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-1); color: var(--zx-text); text-decoration: none; transition: border-color var(--zx-dur, 140ms) var(--zx-ease, ease); }
-    #secOvPage .soLinks a > i.icon { display: grid; place-items: center; width: 32px; height: 32px; margin: 0; border-radius: var(--zx-radius-md); background: var(--zx-surface-2); color: var(--zx-text-muted); }
-    #secOvPage .soLinks a b { display: block; }
-    #secOvPage .soLinks a small { display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); line-height: 1.35; }
-    #secOvPage .soLinks a:hover { border-color: var(--zx-primary); }
-    #secOvPage .soLinks a:hover b { color: var(--zx-link); }
-    #secOvPage .soLinks a:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
-    @media (max-width: 1100px) { #secOvPage .soLinks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 560px) { #secOvPage .soLinks { grid-template-columns: minmax(0, 1fr); } }
-    @media (prefers-reduced-motion: reduce) { #secOvPage .soLinks a { transition: none; } }
     /* last 24 hours */
     #secOvPage .soBig { display: block; font-size: var(--zx-fs-2xl); font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
     #secOvPage .soBars { list-style: none; margin: 0; padding: 0; }
@@ -166,20 +158,43 @@
     #secOvDlg .soDot { display: inline-flex; width: 1.4em; height: 1.4em; border-radius: 50%; align-items: center; justify-content: center; font-size: .8em; font-weight: 700; color: var(--zx-on-solid); }
     #secOvDlg .soDot.s-ok { background: var(--zx-ok-solid); } #secOvDlg .soDot.s-fail { background: var(--zx-danger-solid); }
 
-    /* the wall: eight protections as a row of battlement blocks */
-    #secOvPage .soWall { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--zx-space-3); margin: 0; padding: 0; list-style: none; }
-    @media (max-width: 900px) { #secOvPage .soWall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    #secOvPage .soWall a { display: flex; flex-direction: column; gap: 2px; min-height: 5.5rem; padding: var(--zx-space-3); border-radius: var(--zx-radius-sm, 6px); border: 2px solid var(--zx-accent, #2563eb); background: var(--zx-accent-soft, var(--zx-surface-2)); color: var(--zx-text); text-decoration: none; }
-    #secOvPage .soWall a:hover, #secOvPage .soWall a:focus-visible { filter: brightness(0.97); }
-    #secOvPage .soWall .w-watch a { border-color: var(--zx-warn-solid); background: var(--zx-warn-soft, var(--zx-surface-2)); }
-    #secOvPage .soWall .w-off a { border: 2px dashed var(--zx-border-strong, var(--zx-text-muted)); background: transparent; }
-    #secOvPage .soWall b { font-size: var(--zx-fs-md, 1rem); }
-    #secOvPage .soWall small { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
-    #secOvPage .soWall .st { font-size: var(--zx-fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--zx-text-muted); }
-    #secOvPage .soWallKey { margin: var(--zx-space-3) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-1) var(--zx-space-3); }
-    #secOvPage .soWallKey .k { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; border: 2px solid var(--zx-accent, #2563eb); vertical-align: -2px; }
-    #secOvPage .soWallKey .k.watch { border-color: var(--zx-warn-solid); }
-    #secOvPage .soWallKey .k.off { border: 2px dashed var(--zx-text-muted); }
+    /* the wall: eight protections as battlement blocks standing on one continuous base. Colour is never the only signal: every block names its state in words. */
+    #secOvPage .soWall { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--zx-space-4) 6px; margin: 0; padding: 0; list-style: none; }
+    #secOvPage .soWall > li { min-width: 0; display: flex; flex-direction: column; }
+    #secOvPage .soWall a { display: flex; flex-direction: column; flex: 1 1 auto; color: var(--zx-text); text-decoration: none; border-radius: 4px; }
+    #secOvPage .soWall a:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+    #secOvPage .soWall .merlon { display: block; height: 36px; border-radius: 4px 4px 0 0; background: var(--zx-primary); }
+    #secOvPage .soWall .base { display: block; height: 16px; margin: 0 -3px; background: var(--zx-primary); }
+    #secOvPage .soWall > li:first-child .base { margin-left: 0; border-top-left-radius: 0; }
+    #secOvPage .soWall > li:last-child .base { margin-right: 0; }
+    #secOvPage .soWall .nm { display: block; margin-top: var(--zx-space-2); font-weight: 700; font-size: var(--zx-fs-sm); line-height: 1.25; overflow-wrap: anywhere; }
+    #secOvPage .soWall .st { display: block; margin-top: 2px; font-size: var(--zx-fs-xs); color: var(--zx-text-muted); line-height: 1.3; }
+    #secOvPage .soWall a:hover .nm { color: var(--zx-link); text-decoration: underline; text-underline-offset: 2px; }
+    #secOvPage .soWall .w-watching .merlon, #secOvPage .soWall .w-partial .merlon { background: var(--zx-warn-solid); }
+    #secOvPage .soWall .w-watching .st, #secOvPage .soWall .w-partial .st { color: var(--zx-warn-text); font-weight: 700; }
+    #secOvPage .soWall .w-off .merlon, #secOvPage .soWall .w-unneeded .merlon, #secOvPage .soWall .w-unknown .merlon { background: transparent; border: 2px dashed var(--zx-border-strong, var(--zx-text-muted)); border-bottom: 0; }
+    #secOvPage .soWall .w-off .st { color: var(--zx-text); font-weight: 700; }
+    #secOvPage .soWallNote { margin: var(--zx-space-4) 0 0; font-size: var(--zx-fs-sm); }
+    @media (max-width: 720px) {
+        #secOvPage .soWall { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--zx-space-5); }
+        #secOvPage .soWall > li:nth-child(4n+1) .base { margin-left: 0; }
+        #secOvPage .soWall > li:nth-child(4n) .base { margin-right: 0; }
+        #secOvPage .soWall .merlon { height: 28px; }
+        #secOvPage .soWall .nm { font-size: var(--zx-fs-xs); }
+    }
+    #secOvPage .soBlockRow { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--zx-space-4); align-items: start; margin: 0 0 var(--zx-space-4); }
+    #secOvPage .soBlockRow .zx-card { margin: 0; }
+    @media (max-width: 1000px) { #secOvPage .soBlockRow { grid-template-columns: minmax(0, 1fr); } }
+    #secOvPage .soStackBar { display: flex; height: 12px; gap: 2px; border-radius: 6px; overflow: hidden; background: var(--zx-surface-3); margin: var(--zx-space-3) 0; }
+    #secOvPage .soStackBar i { display: block; height: 100%; min-width: 3px; }
+    #secOvPage .soStackBar i.e0 { background: var(--zx-primary); } #secOvPage .soStackBar i.e1 { background: var(--zx-danger-solid); } #secOvPage .soStackBar i.e2 { background: var(--zx-warn-solid); } #secOvPage .soStackBar i.e3 { background: var(--zx-text-muted); } #secOvPage .soStackBar i.e4 { background: var(--zx-border-strong); }
+    #secOvPage .soSplit4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--zx-space-3); margin: 0; padding: 0; list-style: none; }
+    #secOvPage .soSplit4 li { min-width: 0; }
+    #secOvPage .soSplit4 .n { display: block; font-size: var(--zx-fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    #secOvPage .soSplit4 .k { display: flex; align-items: center; gap: 6px; font-size: var(--zx-fs-sm); color: var(--zx-text-muted); }
+    #secOvPage .soSplit4 .k i { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 2px; }
+    @media (max-width: 480px) { #secOvPage .soSplit4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    #secOvPage .soTopHead { margin: var(--zx-space-4) 0 var(--zx-space-1); font-size: var(--zx-fs-sm); font-weight: 700; color: var(--zx-text-muted); }
     #secOvPage .soSplit { display: grid; gap: var(--zx-space-2); margin: var(--zx-space-3) 0 0; padding: 0; list-style: none; }
     #secOvPage .soSplit li { display: flex; justify-content: space-between; gap: var(--zx-space-3); }
     #secOvPage .soSplit .n { font-variant-numeric: tabular-nums; font-weight: 700; }
@@ -209,33 +224,23 @@
         <div id="soBanner"></div>
         <div class="soStack">
             <section class="zx-card" id="soScoreBox" aria-label="Security score"><div class="soSkel"></div></section>
-            <section class="zx-card" id="soWallCard" aria-label="Your protections">
-                <div class="zx-card__head"><h3 class="zx-card__title">Your protections</h3><p class="zx-card__desc">Eight layers between the internet and your sites. Solid blue is working, amber needs a look or is only watching, dashed is off.</p></div>
-                <div class="zx-card__body"><ul class="soWall" id="soWall"><li class="soEmptyLine">Checking...</li></ul>
-                <p class="soWallKey soMuted"><span class="k on"></span> Working <span class="k watch"></span> Needs a look <span class="k off"></span> Off or not needed yet</p></div>
+            <section class="zx-card" id="soWallCard" aria-labelledby="soWallTitle">
+                <div class="zx-card__head"><h3 class="zx-card__title" id="soWallTitle">Your protections</h3><p class="zx-card__desc">Eight layers between the internet and your sites. Each block says in words whether it is working.</p></div>
+                <div class="zx-card__body"><ul class="soWall" id="soWall"><li class="soEmptyLine">Checking...</li></ul></div>
             </section>
             <section class="zx-card" id="soFirstCard">
                 <div class="zx-card__head"><h3 class="zx-card__title">Do these first</h3><p class="zx-card__desc">The three open checks that cost the most points. Each one says what was found and takes you to the setting. The full list is further down.</p></div>
                 <div class="zx-card__body" id="soFirstBox"></div>
             </section>
         </div>
-        <ul class="soLinks" id="soLinks" aria-label="Go to">
-            <li><a href="#" data-page="seccenter" data-anchor="abuse"><i class="ban icon" aria-hidden="true"></i><span><b>Auto-ban</b><small>Ban addresses that keep attacking</small></span></a></li>
-            <li><a href="#" data-page="waf" data-anchor=""><i class="shield alternate icon" aria-hidden="true"></i><span><b>WAF</b><small>Inspect requests for attacks</small></span></a></li>
-            <li><a href="#" data-page="access" data-anchor=""><i class="filter icon" aria-hidden="true"></i><span><b>Access Rules</b><small>Block addresses and countries</small></span></a></li>
-            <li><a href="#" data-page="cert" data-anchor=""><i class="lock icon" aria-hidden="true"></i><span><b>Certificates</b><small>HTTPS for every site</small></span></a></li>
-            <li><a href="#" data-page="seccenter" data-anchor="auditlog"><i class="list icon" aria-hidden="true"></i><span><b>Audit log</b><small>Who changed a security setting</small></span></a></li>
-        </ul>
-
         <div class="soHead" style="margin-top:var(--zx-space-5)">
             <h3 class="soH zx-section__title">Blocked in the last 24 hours</h3>
             <a href="#" class="soGo" id="soGoBlocked">All blocked requests on Status</a>
         </div>
         <p class="soSub">Requests Dunree refused, who sent them and why. Kept in memory on this Dunree only.</p>
-        <div class="soTrio" id="soActivity">
-            <section class="zx-card"><div class="zx-card__head"><h3 class="zx-card__title">What blocked traffic today</h3></div><div class="zx-card__body" id="soBlkTotal"><p class="soEmptyLine">Loading...</p></div></section>
-            <section class="zx-card"><div class="zx-card__head"><h3 class="zx-card__title">Top offenders</h3></div><div class="zx-card__body" id="soBlkTop"><p class="soEmptyLine">Loading...</p></div></section>
-            <section class="zx-card"><div class="zx-card__head"><h3 class="zx-card__title">Latest blocks</h3></div><div class="zx-card__body" id="soBlkLast"><p class="soEmptyLine">Loading...</p></div></section>
+        <div class="soBlockRow" id="soActivity">
+            <section class="zx-card"><div class="zx-card__head"><h3 class="zx-card__title">What blocked traffic today</h3></div><div class="zx-card__body"><div id="soBlkTotal"><p class="soEmptyLine">Loading...</p></div><div id="soBlkTop"></div></div></section>
+            <section class="zx-card"><div class="zx-card__head"><h3 class="zx-card__title">Recent</h3></div><div class="zx-card__body" id="soBlkLast"><p class="soEmptyLine">Loading...</p></div></section>
         </div>
 
         <div class="soHead">
@@ -283,7 +288,7 @@
         var sc = d.score, c = sc.counts || {}, n = function(k){ return c[k] || 0; };
         var open = n("fail") + n("warn") + n("unknown");
         var lead = sc.applicableWeight > 0 ? (open ? tr("{0} of the {1} checks that apply to this setup pass. {2} need a look.").replace("{0}", n("ok")).replace("{1}", n("ok") + open).replace("{2}", open) : tr("Every check that applies to this setup passes.")) : tr("No check applies yet.");
-        var h = '<div class="soScore">' + ring(sc) + '<div class="soScoreSide"><h3>' + esc(sc.label) + (sc.grade && sc.grade !== "?" ? ' <span class="zx-badge">' + esc(tr("Grade {0}").replace("{0}", sc.grade)) + '</span>' : '') + '</h3>';
+        var h = '<div class="soScore">' + ring(sc) + '<div class="soScoreSide"><h3>' + esc(protectionHeadline(d)) + (sc.grade && sc.grade !== "?" ? ' <span class="zx-badge">' + esc(sc.label) + ' &middot; ' + esc(tr("Grade {0}").replace("{0}", sc.grade)) + '</span>' : '') + '</h3>';
         h += '<p class="soLead">' + esc(lead) + '</p>';
         h += '<ul class="soCounts">' + [["ok", "ok", "passed"], ["warn", "warn", "warnings"], ["danger", "fail", "failing"], ["", "unknown", "unknown"], ["", "not-applicable", "not applicable"]].filter(function(t){ return t[1] === "ok" || n(t[1]); }).map(function(t){
             return '<li class="zx-badge zx-badge--dot' + (t[0] ? " zx-badge--" + t[0] : "") + '"><b>' + n(t[1]) + '</b>' + esc(tr(t[2])) + '</li>'; }).join("") + '</ul>';
@@ -321,12 +326,12 @@
     }
     var ENGINE = { crowdsec: "CrowdSec", waf: "Firewall", exploit: "Firewall", abuse: "Auto-ban", ratelimit: "Rate limits" };
     function splitList(reasons){
-        var tot = {}, other = 0, order = ["CrowdSec", "Firewall", "Auto-ban", "Rate limits"];
+        var tot = {}, other = 0, order = ["CrowdSec", "Firewall", "Auto-ban", "Rate limits"], sum = 0;
         order.forEach(function(k){ tot[k] = 0; });
-        reasons.forEach(function(r){ if (ENGINE[r.key]) tot[ENGINE[r.key]] += r.n || 0; else other += r.n || 0; });
-        var rows = order.map(function(k){ return '<li><span>' + esc(tr(k)) + '</span><span class="n">' + Number(tot[k]).toLocaleString() + '</span></li>'; });
-        if (other) rows.push('<li><span>' + esc(tr("Other rules")) + '</span><span class="n">' + Number(other).toLocaleString() + '</span></li>');
-        return '<ul class="soSplit">' + rows.join("") + '</ul>';
+        reasons.forEach(function(r){ if (ENGINE[r.key]) tot[ENGINE[r.key]] += r.n || 0; else other += r.n || 0; sum += r.n || 0; });
+        var keys = order.slice(); if (other) { keys.push("Other rules"); tot["Other rules"] = other; }
+        var bar = sum ? '<div class="soStackBar" aria-hidden="true">' + keys.map(function(k, i){ return tot[k] ? '<i class="e' + i + '" style="flex:' + tot[k] + ' 1 0"></i>' : ''; }).join("") + '</div>' : '';
+        return bar + '<ul class="soSplit4">' + keys.map(function(k, i){ return '<li><span class="n">' + Number(tot[k]).toLocaleString() + '</span><span class="k"><i class="e' + i + '" style="background:' + ['var(--zx-primary)', 'var(--zx-danger-solid)', 'var(--zx-warn-solid)', 'var(--zx-text-muted)', 'var(--zx-border-strong)'][i] + '"></i>' + esc(tr(k)) + '</span></li>'; }).join("") + '</ul>';
     }
     function loadActivity(){
         var none = '<p class="soEmptyLine">' + esc(tr("Nothing was blocked in the last 24 hours.")) + '</p>';
@@ -336,8 +341,8 @@
             var hours = (s.hourly || []).map(function(x){ return x.n || 0; }), total = hours.reduce(function(a, b){ return a + b; }, 0), max = Math.max.apply(null, hours.concat([1]));
             var W = 240, H = 44, bw = W / Math.max(hours.length, 1);
             var spark = '<svg class="soSpark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(tr("Blocked requests per hour over the last 24 hours")) + '">' + hours.map(function(v, i){ var hh = v / max * (H - 4); return hh > 0 ? '<rect x="' + (i * bw + 1).toFixed(1) + '" y="' + (H - hh).toFixed(1) + '" width="' + Math.max(bw - 2, 1).toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="1"/>' : ''; }).join("") + '</svg>';
-            $("#soBlkTotal").html('<span class="soBig">' + Number(total).toLocaleString() + '</span><span class="soMuted">' + esc(tr("requests refused, per hour:")) + '</span>' + spark + splitList(s.reasons || []));
-            $("#soBlkTop").html((s.topIPs || []).length ? barList(s.topIPs) + '<p class="soCardFoot"><a href="#" class="soGo" data-page="access">' + esc(tr("Ban an address in Access Rules")) + '</a></p>' : none);
+            $("#soBlkTotal").html('<span class="soBig">' + Number(total).toLocaleString() + '</span><span class="soMuted">' + esc(tr("requests refused in the last 24 hours")) + '</span>' + splitList(s.reasons || []) + spark);
+            $("#soBlkTop").html((s.topIPs || []).length ? '<p class="soTopHead">' + esc(tr("Top offenders")) + '</p>' + barList(s.topIPs) + '<p class="soCardFoot"><a href="#" class="soGo" data-page="access">' + esc(tr("Ban an address in Access Rules")) + '</a></p>' : none);
         }).fail(function(){ $("#soBlkTotal, #soBlkTop").html('<p class="soEmptyLine">' + esc(tr("The blocked request log is not available.")) + '</p>'); });
         $.ajax({ url: "/api/blocked/list", data: { limit: 6 }, dataType: "json", cache: false }).done(function(r){
             var items = (r && r.items) || [];
@@ -383,7 +388,7 @@
         var bad = d.checks.filter(function(c){ return c.status === "fail" || c.status === "warn" || c.status === "unknown"; })
             .sort(function(a, b){ return (b.lostPoints - a.lostPoints) || (b.weight - a.weight); }).slice(0, 3);
         if (!bad.length) { $("#soFirstBox").html('<div class="zx-empty zx-empty--inline"><span class="zx-empty__icon" aria-hidden="true"><i class="check icon"></i></span><p class="zx-empty__title">Nothing needs your attention.</p><p class="zx-empty__text">Every check that applies to your setup passed.</p></div>'); return; }
-        var h = '<div class="soFirst">' + bad.map(function(c){
+        var h = '<div class="soFirst">' + bad.map(function(c, i){
             // a remedy without a page (a start option, for example) is a "How to fix" line under the evidence, not a grey text where the buttons are
             var acts = rowActions(c), how = acts ? "" : ((c.remediation || {}).label || "");
             return '<div class="soItem s-' + c.status + '"><div class="txt">' + dot(c.status) + '<span><b>' + esc(c.title) + '</b> <span class="soMuted">' + pts(c.lostPoints) + ' points</span></span>' +
@@ -417,48 +422,28 @@
     }
 
 
-    /* ---- the wall: eight protections, each from the checks that belong to it (plus CrowdSec's own status) ---- */
-    var WALL = [
-        { key: "login", title: "Admin login", sub: "Who can open this panel", ids: ["admin.auth", "admin.tls", "admin.bind"], page: "seccenter", anchor: "users" },
-        { key: "https", title: "HTTPS and certificates", sub: "Encrypted, valid connections", ids: ["tls.enabled", "tls.https_redirect", "tls.hsts", "cert.expiry", "cert.coverage"], page: "cert" },
-        { key: "waf", title: "Firewall (WAF)", sub: "Looks inside requests for attacks", ids: ["waf.active", "waf.blocking", "web.exploit_filter"], page: "waf" },
-        { key: "crowdsec", title: "CrowdSec", sub: "Shared list of known bad addresses", cs: true, page: "seccenter", anchor: "crowdsec" },
-        { key: "autoban", title: "Auto-ban", sub: "Bans clients that keep misbehaving", ids: ["abuse.autoban"], page: "seccenter", anchor: "abuse" },
-        { key: "bots", title: "Bot rules", sub: "Turns away scrapers and crawlers", ids: ["bots.rules"], page: "seccenter", anchor: "bots" },
-        { key: "rate", title: "Rate limits", sub: "Slows down floods from one address", ids: ["abuse.ratelimit"], page: "httprp" },
-        { key: "alerts", title: "Alerts and backups", sub: "You hear about problems", ids: ["ops.notifications", "ops.backup"], page: "seccenter", anchor: "overview" }
-    ];
-    function wallState(w, d, cs){
-        if (w.cs) {
-            if (!cs) return { s: "off", t: tr("Unknown"), n: tr("Open CrowdSec to see its state") };
-            if (!cs.enabled) return { s: "off", t: tr("Off"), n: tr("Not installed or not switched on") };
-            return cs.mode === "enforce" ? { s: "on", t: tr("Working"), n: tr("Blocking known bad addresses") } : { s: "watch", t: tr("Watching only"), n: tr("Logs what it would block") };
-        }
-        var by = {}; d.checks.forEach(function(c){ by[c.id] = c; });
-        var cl = w.ids.map(function(i){ return by[i]; }).filter(function(c){ return c && c.status !== "not-applicable"; });
-        if (!cl.length) return { s: "off", t: tr("Not needed yet"), n: tr("Nothing to protect until a site is added") };
-        var bad = cl.filter(function(c){ return c.status === "fail"; }), warn = cl.filter(function(c){ return c.status === "warn" || c.status === "unknown"; });
-        if (bad.length) return { s: "off", t: tr("Off"), n: (bad[0].title) };
-        if (warn.length) return { s: "watch", t: tr("Needs a look"), n: (warn[0].title) };
-        return { s: "on", t: tr("Working"), n: tr("All checks pass") };
-    }
+    /* ---- the wall: drawn from d.wall, which the server builds from the same checks as the list below (one source of truth) ---- */
     function renderWall(d){
-        var draw = function(cs){
-            $("#soWall").html(WALL.map(function(w){
-                var st = wallState(w, d, cs);
-                return '<li class="w-' + st.s + '"><a href="#" data-page="' + esc(w.page) + '" data-anchor="' + esc(w.anchor || "") + '"><span class="st">' + esc(st.t) + '</span><b>' + esc(tr(w.title)) + '</b><small>' + esc(st.n) + '</small></a></li>';
-            }).join(""));
-        };
-        draw(S.cs);
-        if (d.role === "viewer" || S.csTried) return;
-        S.csTried = true;
-        $.ajax({ url: "/api/crowdsec/status", dataType: "json", cache: false }).done(function(c){ if (c && !c.error) { S.cs = c; draw(c); } });
+        var w = d.wall || [];
+        if (!w.length) { $("#soWall").html('<li class="soEmptyLine">' + esc(tr("The protections could not be read.")) + '</li>'); return; }
+        $("#soWall").html(w.map(function(t){
+            return '<li class="w-' + esc(t.state) + '"><a href="#" data-page="' + esc(t.page) + '" data-anchor="' + esc(t.anchor || "") + '" title="' + esc(t.note || t.sub || "") + '">' +
+                '<span class="merlon" aria-hidden="true"></span><span class="base" aria-hidden="true"></span>' +
+                '<span class="nm">' + esc(t.title) + '</span><span class="st">' + esc(t.label) + '</span><span class="soSr"> ' + esc(t.note || "") + '</span></a></li>';
+        }).join(""));
+    }
+    function protectionHeadline(d){
+        var w = d.wall || [], on = w.filter(function(t){ return t.state === "on"; }).length, n = w.length;
+        if (!n) return tr("Checking your protections.");
+        if (on === n) return tr("All {0} protections are on.").replace("{0}", n);
+        if (!on) return tr("No protections are on yet.");
+        return tr("{0} of {1} protections are on.").replace("{0}", on).replace("{1}", n);
     }
 
     function render(d){
         S.data = d;
         S.whyOpen = !!$("#soScoreBox details.soWhy").prop("open");
-        renderScore(d); renderWall(d); renderBanner(d); renderRec(d); renderFirst(d); renderCats(d);
+        renderWall(d); renderScore(d); renderBanner(d); renderRec(d); renderFirst(d); renderCats(d);
         $("#soChecked").text(tr("Checked") + " " + new Date(d.generated).toLocaleTimeString());
         var nNa = d.checks.filter(function(c){ return c.status === "not-applicable"; }).length;
         $("#soToggleNa").prop("hidden", !nNa).data("n", nNa); setNaLabel();
@@ -570,7 +555,7 @@
         cat[0].scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
         cat.find(".soCatHead").trigger("focus");
     });
-    $("#secOvPage").on("click", "#soLinks a, #soWall a, a.soGo[data-page], #soGoBlocked", function(e){
+    $("#secOvPage").on("click", "#soWall a, a.soGo[data-page], #soGoBlocked", function(e){
         e.preventDefault();
         var page = this.id === "soGoBlocked" ? "status" : $(this).attr("data-page"), anchor = $(this).attr("data-anchor");
         if (typeof openTabById !== "function") return;
