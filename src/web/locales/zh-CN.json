@@ -2067,7 +2067,6 @@
   "Rate limits are per rule and per client address, independent of the proxy rule's global rate limit.": "速率限制按规则和客户端地址分别计算，独立于代理规则的全局速率限制。",
   "rate limits, the WAF, the exploit detector and bot rules,": "速率限制、WAF、漏洞利用检测器和机器人规则，",
   "Rate must be at least 1 request per second": "速率至少为每秒 1 个请求",
-  "Raw rule form": "原始规则表单",
   "Reachable only with": "只能通过以下方式访问:",
   "Read / write": "读 / 写",
   "Read client IP from": "读取客户端 IP 自",
