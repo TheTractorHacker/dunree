@@ -4,6 +4,15 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.11 (unreleased)
+
+The admin interface was redesigned around "what needs me" and "is it protected". No setting, API or stored data changes; every old page address (`#status`, `#secoverview`, ...) keeps working.
+
+- **Home leads with what needs you.** A plain headline ("Everything is running." / "Something needs you now."), then a numbered list of the things to do, built from real data: proxy or sites down, certificates running out, a cluster that is not linked, CrowdSec only watching, and the open security checks. Three are shown, the rest behind "Show more"; "Later" hides an item for 24 hours. Home is now the first page after sign-in on every screen size (Status stays, as "live details").
+- **Security Overview shows your protections.** Eight blocks (Admin login, HTTPS and certificates, Firewall, CrowdSec, Auto-ban, Bot rules, Rate limits, Alerts and backups): solid = working, amber = needs a look or only watching, dashed = off or not needed yet. "Do these first" lists the three checks that cost the most points. "What blocked traffic today" splits the blocked requests into CrowdSec, Firewall, Auto-ban, Rate limits and other rules.
+- **Menu: six areas and one collapsed "Advanced".** Home, Sites, Security, Certificates, Traffic and Settings are always visible. Network, Fleet & HA, Plugins, System and Help sit in Advanced. Update, History and Utilities moved to Settings; Status moved to Traffic; Quick Start to Sites; Plugin Manager and Add-ons to Advanced > Plugins. Recent pages are listed in the search (Ctrl K) and the sidebar's Recent list starts collapsed. Guides and docs use the new paths.
+- **Quick wins.** The "Get started" card steps aside after three steps (and can be dismissed); empty Status sections fold into one line; the error rate says "Too few requests to judge" on tiny samples; "Don't show again" on the install-as-app card; the theme button reads "Theme: <mode>"; Certificates says "no sites yet"; clearer names for "Folders (paths)" and "Advanced: new rule form"; no more scroll boxes inside pages (checked by a new smoke test).
+
 # Dunree v1.0.0-beta.10 (2026-12-15)
 
 **Beta.9 was never released.** Everything planned for it is in this release, together with the fixes of the third security audit pass.
