@@ -201,8 +201,8 @@ def phone_devices(br, new_phone, open_home, shot, glance_route, pg, post):
             if shown != want_bar:
                 fail("phone-boundary", "width %d: bottom bar shown=%s, expected %s" % (w, shown, want_bar))
             h = p.evaluate("location.hash")
-            if w >= 749 and h != "#status":
-                fail("phone-landing", "width %d (desktop): landed on %s, expected #status" % (w, h))
+            if w >= 749 and h != "#home":
+                fail("phone-landing", "width %d (desktop): landed on %s, expected #home" % (w, h))
             if w == 748 and h != "#home":
                 fail("phone-landing", "width 748: landed on %s, expected #home" % h)
             check_horizontal(p, "w%d" % w)
@@ -593,8 +593,8 @@ def phone_navigation(br, new_phone, open_home, shot, glance_route, pg, post):
             fail("phone-more", "choosing a page must close the sheet and open it")
         p.click("#zxBottomNav [data-key=more]")
         p.wait_for_timeout(300)
-        if "TLS" not in p.inner_text("#group-recent") and "ACME" not in p.inner_text("#group-recent"):
-            fail("phone-more", "the recent list does not show the page just opened: %s" % p.inner_text("#group-recent"))
+        if "TLS" not in p.text_content("#group-recent") and "ACME" not in p.text_content("#group-recent"):
+            fail("phone-more", "the recent list does not show the page just opened: %s" % p.text_content("#group-recent"))
         # the Back button closes the sheet, it does not leave the page
         h = p.evaluate("location.hash")
         p.go_back()
@@ -1051,8 +1051,9 @@ def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fi
             if tb["top"] >= L["vh"] - 120:
                 fail("home-fold", "%s: Traffic starts at %d of a %dpx window (below the fold)" % (label, tb["top"], L["vh"]))
             if w >= 1600:
-                if not (sb["right"] <= bb["left"] + 2 and bb["right"] <= tb["left"] + 2 and abs(tb["left"] - lb["left"]) < 3) or lb["top"] >= L["vh"] - 40:
-                    fail("home-fold", "%s: three columns with Traffic and Quick links in view expected: %s" % (label, {k: L[k] for k in ("sitesBox", "blockedBox", "trafficBox", "linksBox")}))
+                if not (sb["right"] <= bb["left"] + 2 and bb["right"] <= tb["left"] + 2 and abs(tb["left"] - lb["left"]) < 3):
+                    # beta.11: the Needs-you strip leads the page, so Quick links (a copy of the menu) may sit below the fold; Traffic must stay in view
+                    fail("home-fold", "%s: three columns with Traffic in view expected: %s" % (label, {k: L[k] for k in ("sitesBox", "blockedBox", "trafficBox", "linksBox")}))
             if L["rows"] < 3 or L["tiles"] != 4 or not L["cluster"] or L["steps"] != 5 or not L["updShown"] or not L["spark"]:
                 fail("home-desktop", "%s: dashboard parts missing %s" % (label, {k: L[k] for k in ("rows", "tiles", "cluster", "updTile", "steps", "updShown", "spark")}))
             if "128" not in L["req"]:

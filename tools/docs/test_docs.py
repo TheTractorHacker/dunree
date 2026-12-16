@@ -232,7 +232,7 @@ class Guides(unittest.TestCase):
 
     def test_updating_guide_is_accurate(self):
         g = read("docs", "guides", "updating.md")
-        for want in ("There is no Dunree download yet", "System > Update", "-update_repo", "no published Dunree image", "Only Dunree releases count",
+        for want in ("There is no Dunree download yet", "Settings > Update", "-update_repo", "no published Dunree image", "Only Dunree releases count",
                      "packaging/container/compose.yaml", "/opt/dunree/config", "/opt/zoraxy/config", "tools/sign_release.go -verify"):
             self.assertIn(want, g)
         self.assertNotIn("releases/download", g, "there is no release to download from")
@@ -346,7 +346,7 @@ class Docker(unittest.TestCase):
         for want in ("There is no published Dunree image", "DUNREE_IMAGE", "dunree:local", "/opt/dunree/config/", "/opt/dunree/plugin/",
                      "/opt/zoraxy/config/", "Health check", "stop_grace_period: 30s", "--stop-timeout 30",
                      'ie.foleyit.dunree.container-identifier="Dunree"', 'com.imuslab.zoraxy.container-identifier="Zoraxy"',
-                     "--platform linux/amd64,linux/arm64", "packaging/container/Dockerfile", "WITH_ZEROTIER=false", "System > Add-ons",
+                     "--platform linux/amd64,linux/arm64", "packaging/container/Dockerfile", "WITH_ZEROTIER=false", "Advanced > Plugins > Add-ons",
                      "## Known limits", "/.dunree/health"):
             self.assertIn(want, r)
         self.assertNotIn("official plugins", r)
@@ -417,8 +417,8 @@ class Addons(unittest.TestCase):
         self.assertIn("recent-pinned-label", read("tools", "ui-smoke", "topnav_smoke.py"))
 
     def test_log_lines_name_the_page(self):
-        self.assertIn("System > Add-ons", read("src", "start.go"))
-        self.assertIn("System > Add-ons", read("src", "mod", "plugins", "plugins.go"))
+        self.assertIn("Advanced > Plugins > Add-ons", read("src", "start.go"))
+        self.assertIn("Advanced > Plugins > Add-ons", read("src", "mod", "plugins", "plugins.go"))
 
     def test_locales(self):
         import json

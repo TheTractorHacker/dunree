@@ -17,7 +17,7 @@ Until a contact is set here, send the report to Foley IT through the channel you
 
 Please include:
 
-- the Dunree version (*System > Utilities > About Dunree*, or `dunree -version`) and how it is run (binary, systemd, Docker);
+- the Dunree version (*Settings > Utilities > About Dunree*, or `dunree -version`) and how it is run (binary, systemd, Docker);
 - what an attacker can do, and what they need for it (network position, an account, a setting that must be on);
 - the steps to reproduce it, with requests or configuration where possible;
 - whether you believe the problem is also in Zoraxy, the project Dunree is based on.

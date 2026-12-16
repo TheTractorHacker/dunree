@@ -196,7 +196,7 @@ Or for Docker Compose:
 ### Plugins and add-ons
 
 Dunree ships **without an add-on store** and contacts none until an administrator adds a source under
-*System > Add-ons* (`docs/plugins/addon-store.md`). Installed plugins live in the plugin volume
+*Advanced > Plugins > Add-ons* (`docs/plugins/addon-store.md`). Installed plugins live in the plugin volume
 (`/path/to/dunree/plugin/:/opt/dunree/plugin/`); to use a plugin you built yourself, put its folder there.
 A *Local folder* source is read inside the container, so it has to be mounted too. Plugins must be built for
 Linux and for the architecture of the image.

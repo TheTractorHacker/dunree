@@ -31,11 +31,8 @@
     function N_(s) { return s; }
 
     var NAV = [
-        { id: "overview", label: N_("Overview"), icon: "home", items: [
-            { tag: "status", label: N_("Status"), icon: "info circle", kw: "dashboard home health overview summary" },
-            { tag: "qstart", label: N_("Quick Start"), icon: "magic", id: "qstartNavItem", hidden: true, kw: "setup wizard first run tour getting started" }
-        ] },
         { id: "sites", label: N_("Sites"), icon: "sitemap", items: [
+            { tag: "qstart", label: N_("Quick Start"), icon: "magic", id: "qstartNavItem", hidden: true, kw: "setup wizard first run tour getting started" },
             { tag: "httprp", label: N_("HTTP Proxy"), icon: "sitemap", kw: "reverse proxy hosts domains upstream rules websites" },
             { tag: "setroot", label: N_("Default Site"), icon: "home", kw: "fallback catch all root unknown host" },
             { tag: "errorpages", label: N_("Error pages"), icon: "exclamation triangle", kw: "403 404 429 502 503 forbidden blocked not found custom template branding logo theme maintenance" },
@@ -59,11 +56,18 @@
             { tag: "acme", label: N_("ACME Client"), icon: "asterisk", kw: "lets encrypt letsencrypt auto renew certificate authority dns challenge zerossl" }
         ] },
         { id: "traffic", label: N_("Traffic"), icon: "chart line", items: [
+            { tag: "status", label: N_("Status"), icon: "info circle", kw: "dashboard home health overview summary live details" },
             { tag: "stats", label: N_("Statistics"), icon: "chart bar", kw: "analytics requests graphs countries top" },
             { tag: "visitors", label: N_("Visitors"), icon: "users", kw: "clients ips who visited logs" },
             { tag: "utm", label: N_("Uptime Monitor"), icon: "time", kw: "health check up down monitor ping availability" }
         ] },
-        { id: "network", label: N_("Network"), icon: "random", items: [
+        { id: "settings", label: N_("Settings"), icon: "cog", items: [
+            { tag: "settings", label: N_("Settings"), icon: "cog", kw: "language interface locale error pages preferences" },
+            { tag: "updater", label: N_("Update"), icon: "download", kw: "upgrade version release rollback" },
+            { tag: "history", label: N_("History"), icon: "history", kw: "undo revert restore versions changes diff rollback snapshot backup" },
+            { tag: "utils", label: N_("Utilities"), icon: "paperclip", kw: "password change backup restore logs geoip cidr tools" }
+        ] },
+        { id: "network", advanced: true, label: N_("Network"), icon: "random", items: [
             { tag: "globalsettings", label: N_("Listeners"), icon: "arrow alternate circle right", kw: "ingress port 443 80 listen tls http3 quic timeouts proxy protocol bind" },
             { tag: "trustproxy", label: N_("Trusted Proxies"), icon: "handshake", kw: "cdn cloudflare x-forwarded-for real ip proxy list" },
             { tag: "zrok", label: N_("Tunnels (zrok)"), icon: "plug", kw: "tunnel zrok openziti share expose" },
@@ -72,22 +76,20 @@
             { tag: "networktool", label: N_("Network Tools"), icon: "terminal", kw: "ping traceroute whois port scan mdns wake on lan wol ssh" },
             { tag: "dnscleanup", label: N_("DNS Cleanup"), icon: "eraser", kw: "dns records cloudflare delete remove trash archive restore unused old cname a record zone clean up" }
         ] },
-        { id: "ha", label: N_("Fleet & HA"), icon: "server", items: [
+        { id: "ha", advanced: true, label: N_("Fleet & HA"), icon: "server", items: [
             { tag: "fleet", label: N_("Fleet"), icon: "cubes", kw: "hub nodes central management groups rollout sync" },
             { tag: "cluster", label: N_("Cluster / HA"), icon: "server", kw: "high availability primary follower failover replicate" }
         ] },
-        { id: "system", label: N_("System"), icon: "cog", items: [
-            { tag: "updater", label: N_("Update"), icon: "download", kw: "upgrade version release rollback" },
-            { tag: "aiassist", label: N_("AI assistant"), icon: "lightbulb outline", kw: "claude llm model explain suggest rules ai assistant anthropic ollama" },
-            { tag: "history", label: N_("History"), icon: "history", kw: "undo revert restore versions changes diff rollback snapshot backup" },
-            { tag: "apitokens", label: N_("API Tokens"), icon: "key", kw: "api key automation bearer" },
+        { id: "plugins", advanced: true, label: N_("Plugins"), icon: "puzzle piece", items: [
             { tag: "plugins", label: N_("Plugin Manager"), icon: "puzzle piece", kw: "extensions addons plugins" },
-            { tag: "appstore", label: N_("Add-ons"), icon: "shopping bag", kw: "app store apps plugin store marketplace addon addons" },
-            { tag: "utils", label: N_("Utilities"), icon: "paperclip", kw: "password change backup restore logs geoip cidr tools" },
-            { tag: "settings", label: N_("Settings"), icon: "cog", kw: "language interface locale error pages preferences" },
+            { tag: "appstore", label: N_("Add-ons"), icon: "shopping bag", kw: "app store apps plugin store marketplace addon addons" }
+        ] },
+        { id: "system", advanced: true, label: N_("System"), icon: "wrench", items: [
+            { tag: "aiassist", label: N_("AI assistant"), icon: "lightbulb outline", kw: "claude llm model explain suggest rules ai assistant anthropic ollama" },
+            { tag: "apitokens", label: N_("API Tokens"), icon: "key", kw: "api key automation bearer" },
             { tag: "kit", label: N_("UI kit"), icon: "paint brush", dev: true, href: "ui/kit.html", kw: "components design tokens styleguide" }
         ] },
-        { id: "help", label: N_("Help"), icon: "question circle outline", items: [
+        { id: "help", advanced: true, label: N_("Help"), icon: "question circle outline", items: [
             { tag: "help", label: N_("Guides"), icon: "book", kw: "help guide how to explain burst rate limit 429 what does mean documentation manual faq" },
             { tag: "helpapi", label: N_("API"), icon: "code", kw: "api docs documentation rest curl token openapi swagger developer script automation" }
         ] }
@@ -110,7 +112,7 @@
 
     function index() {
         byTag = {};
-        TOP.forEach(function (it) { byTag[it.tag] = { group: NAV[0], item: it }; });
+        TOP.forEach(function (it) { byTag[it.tag] = { group: { id: "home", label: N_("Overview") }, item: it }; });
         NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.tag) { byTag[it.tag] = { group: g, item: it }; } }); });
     }
     index();
@@ -126,19 +128,30 @@
         return "<a class=\"item" + (it.dev ? " nav-dev" : "") + "\"" + attrs + "><i class=\"simplistic " + esc(it.icon) + " icon\"></i> " + esc(it.label) + "</a>";
     }
 
+    function groupHtml(g) {
+        var items = g.items.map(function (it) { return itemHtml(g, it); }).join("");
+        if (!items) { return ""; }
+        return "<div class=\"menugroup-container\" data-group=\"" + esc(g.id) + "\">" +
+            "<div class=\"menugroup-header\" role=\"button\" tabindex=\"0\" aria-expanded=\"true\" aria-controls=\"group-" + esc(g.id) + "\" data-group=\"" + esc(g.id) + "\">" +
+            "<i class=\"" + esc(g.icon) + " icon menugroup-icon-i\" aria-hidden=\"true\"></i><span>" + esc(g.label) + "</span>" +
+            "<i class=\"chevron down icon menugroup-chevron\" id=\"chevron-" + esc(g.id) + "\" aria-hidden=\"true\"></i></div>" +
+            "<div class=\"menugroup-items\" id=\"group-" + esc(g.id) + "\" role=\"group\" aria-label=\"" + esc(g.label) + "\">" + items + "</div></div>";
+    }
+
     function render() {
         var host = document.getElementById("navTree");
         if (!host) { return; }
         var html = TOP.map(function (it) { return itemHtml(NAV[0], it); }).join("");
-        NAV.forEach(function (g) {
-            var items = g.items.map(function (it) { return itemHtml(g, it); }).join("");
-            if (!items) { return; }
-            html += "<div class=\"menugroup-container\" data-group=\"" + esc(g.id) + "\">" +
-                "<div class=\"menugroup-header\" role=\"button\" tabindex=\"0\" aria-expanded=\"true\" aria-controls=\"group-" + esc(g.id) + "\" data-group=\"" + esc(g.id) + "\">" +
-                "<i class=\"" + esc(g.icon) + " icon menugroup-icon-i\" aria-hidden=\"true\"></i><span>" + esc(g.label) + "</span>" +
-                "<i class=\"chevron down icon menugroup-chevron\" id=\"chevron-" + esc(g.id) + "\" aria-hidden=\"true\"></i></div>" +
-                "<div class=\"menugroup-items\" id=\"group-" + esc(g.id) + "\" role=\"group\" aria-label=\"" + esc(g.label) + "\">" + items + "</div></div>";
-        });
+        var adv = "";
+        NAV.forEach(function (g) { if (g.advanced) { adv += groupHtml(g); } else { html += groupHtml(g); } });
+        // the less used areas sit together in one collapsed "Advanced" group (group id "advanced"; its pages keep their own group ids)
+        if (adv) {
+            html += "<div class=\"menugroup-container menugroup-advanced\" data-group=\"advanced\">" +
+                "<div class=\"menugroup-header\" role=\"button\" tabindex=\"0\" aria-expanded=\"false\" aria-controls=\"group-advanced\" data-group=\"advanced\">" +
+                "<i class=\"sliders horizontal icon menugroup-icon-i\" aria-hidden=\"true\"></i><span>" + esc(N_("Advanced")) + "</span>" +
+                "<i class=\"chevron down icon menugroup-chevron\" id=\"chevron-advanced\" aria-hidden=\"true\"></i></div>" +
+                "<div class=\"menugroup-items\" id=\"group-advanced\" role=\"group\" aria-label=\"" + esc(N_("Advanced")) + "\">" + adv + "</div></div>";
+        }
         host.innerHTML = html;
     }
     render();
@@ -392,7 +405,7 @@
         crumbsFor: crumbsFor,
         pages: function () {
             var out = [];
-            TOP.forEach(function (it) { out.push({ tag: it.tag, label: it.label, group: NAV[0].label, groupId: NAV[0].id, icon: it.icon, kw: it.kw || "" }); });
+            TOP.forEach(function (it) { out.push({ tag: it.tag, label: it.label, group: it.label, groupId: "home", icon: it.icon, kw: it.kw || "" }); });
             NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.tag && !it.href && !(it.dev && !devMode)) { out.push({ tag: it.tag, label: it.label, group: g.label, groupId: g.id, icon: it.icon, kw: it.kw || "" }); } }); });
             return out;
         },

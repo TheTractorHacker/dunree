@@ -416,7 +416,11 @@
         if (!words.length) {
             var all = allItems(), byKey = {};
             all.forEach(function (i) { byKey[i.key] = i; });
-            var rec = getRecent().map(function (k) { return byKey[k]; }).filter(Boolean).slice(0, 6);
+            // pages opened lately (the sidebar's own "Recent" list is collapsed by default) come first, then earlier palette picks
+            var tabs = [];
+            try { tabs = (JSON.parse(zxStore.get("dunree_recent_tabs") || "[]") || []).map(function (x) { return "page:" + (x && x.tag); }); } catch (e) { tabs = []; }
+            var seen = {};
+            var rec = tabs.concat(getRecent()).filter(function (k) { if (seen[k]) { return false; } seen[k] = true; return true; }).map(function (k) { return byKey[k]; }).filter(Boolean).slice(0, 6);
             if (rec.length) { groups.push([N_("Recent"), rec]); }
             groups.push([N_("Actions"), all.filter(function (i) { return i.type === "action"; }).slice(0, 5)]);
         } else {

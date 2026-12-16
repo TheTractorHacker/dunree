@@ -88,13 +88,13 @@ Traffic > Uptime Monitor: the upstream servers, checked every few minutes.
 
 ![Add-ons, no source](addons-empty.png)
 
-System > Add-ons on a new install: no store is built in, you add a source yourself.
+Advanced > Plugins > Add-ons on a new install: no store is built in, you add a source yourself.
 
 ## Add-ons with a local index
 
 ![Add-ons with a local index](addons.png)
 
-System > Add-ons with a signed index from a local folder.
+Advanced > Plugins > Add-ons with a signed index from a local folder.
 
 ## Fleet
 

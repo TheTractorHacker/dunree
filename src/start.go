@@ -476,7 +476,7 @@ func startupSequence() {
 			return csrf.Token(r)
 		},
 		SystemConst: pluginRuntimeConst(), //dunree_* and the legacy zoraxy_* fields, see wirecompatapi.go
-		/* Add-on store: no built-in source. The administrator chooses one under System > Add-ons
+		/* Add-on store: no built-in source. The administrator chooses one under Advanced > Plugins > Add-ons
 		   (mod/plugins/store_sources.go). An installation that existed before this start keeps the
 		   source it synced from, written into its settings once. */
 		PluginStoreURLs: nil,
@@ -498,7 +498,7 @@ func startupSequence() {
 			return
 		}
 		if !pluginManager.StoreConfigured() {
-			SystemWideLogger.PrintAndLog("plugin-manager", "No add-on store configured: nothing is fetched. Choose one under System > Add-ons", nil)
+			SystemWideLogger.PrintAndLog("plugin-manager", "No add-on store configured: nothing is fetched. Choose one under Advanced > Plugins > Add-ons", nil)
 			return
 		}
 		err = pluginManager.UpdateDownloadablePluginList()

@@ -77,7 +77,7 @@ Headers the caller set before (`Retry-After`, `X-Dunree-Ref`, `X-Request-Id`; al
 | `POST /api/errorpages/reset` | removes everything |
 | `GET /api/errorpages/test?class=403[&host=]` | what a visitor gets now, with status and headers (`X-Dunree-Error-Page: custom` or `built-in`) |
 
-State: `<conf>/errorpages.json` (0600, written atomically). Changes are in the security audit log (`errorpages.*`) and in System > History.
+State: `<conf>/errorpages.json` (0600, written atomically). Changes are in the security audit log (`errorpages.*`) and in Settings > History.
 
 ## Tests
 

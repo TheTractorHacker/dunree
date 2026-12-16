@@ -20,7 +20,7 @@ Names used in this file:
 
 ## Updating / releasing
 
-The admin panel has an **Update** page (*System > Update*, `src/web/components/updater.html`,
+The admin panel has an **Update** page (*Settings > Update*, `src/web/components/updater.html`,
 backend in `src/mod/updater`). It updates the running binary from signed GitHub releases of
 the repository named by the policy variable `UPDATE_REPO` (today `TheTractorHacker/zoraxy`, the release source of the
 fork that became Dunree; it stays until a Dunree repository has releases; override with the `-update_repo owner/name`
@@ -2534,7 +2534,7 @@ Smoke: `tools/ui-smoke/smoke.py --posture-only` (also part of the full run).
 ## Change history and undo (`mod/confhistory`)
 
 Audit finding 7 ("a mistaken security change cannot be undone"). Every successful configuration change made through the
-admin API or the REST API v1 creates a restorable version. Admin UI: System > History. Helper for other pages:
+admin API or the REST API v1 creates a restorable version. Admin UI: Settings > History. Helper for other pages:
 `window.ZxHistory` (`script/zxhistory.js`; `ZxHistory.undoLast()` opens the restore preview of the state before the
 newest change, the kit wires it to the "Undo" action of save toasts).
 

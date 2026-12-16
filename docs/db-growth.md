@@ -4,7 +4,7 @@ This page is a code reading, not a measurement: it was written from the source (
 
 ## See what uses it
 
-**System > Settings > Database** (admin only, read only) lists the file size on disk, the free space inside the file and, per table, the key count and the stored bytes, biggest first, with one line on what each table holds. The same data is `GET /api/system/dbusage` (admin session only, not part of the `/api/v1` token API). It reads in one read transaction and stops after 5 seconds with a "truncated" mark, so a huge table cannot hold the database for long.
+**Settings > Settings > Database** (admin only, read only) lists the file size on disk, the free space inside the file and, per table, the key count and the stored bytes, biggest first, with one line on what each table holds. The same data is `GET /api/system/dbusage` (admin session only, not part of the `/api/v1` token API). It reads in one read transaction and stops after 5 seconds with a "truncated" mark, so a huge table cannot hold the database for long.
 
 ## Why the file can be far bigger than its data
 

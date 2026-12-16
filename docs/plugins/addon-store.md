@@ -10,7 +10,7 @@ version 1**. How an index is built and published is in [publishing-addons.md](pu
 ## What Dunree does by default: nothing
 
 Dunree ships **without a store source**. Until an administrator adds one, the store fetches nothing and opens no
-connection, and **System > Add-ons** shows "No add-on store configured" with the three ways to add a source:
+connection, and **Advanced > Plugins > Add-ons** shows "No add-on store configured" with the three ways to add a source:
 
 | Choice | What it is | Network |
 |---|---|---|

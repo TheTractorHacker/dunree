@@ -357,12 +357,12 @@
                         try { window.__zxHomeFocus = new URLSearchParams(_hashQuery).get("focus") || null; } catch (e) {}
                     }
                 })();
-                //A phone opens Home. The person can choose "Status" as the start page (Settings > Interface); a reload stays where it is.
+                //Home is the landing page everywhere (one calm page: does anything need me?). The person can choose "Status" (the long details page) as the start page (Settings > Interface); a reload stays where it is.
                 function zxLandingTab(){
                     let chosen = null;
                     try { chosen = zxStore.get("startPage"); } catch (e) {}
                     if (chosen === "home" || chosen === "status") { return chosen; }
-                    return (typeof zxIsPhone === "function" && zxIsPhone()) ? "home" : "status";
+                    return "home";
                 }
                 let _isReload = false;
                 try { let nav = performance.getEntriesByType("navigation")[0]; _isReload = !!nav && nav.type === "reload"; } catch (e) {}
@@ -716,7 +716,7 @@
                 $.cjax({url: "./api/quickstart", method: "POST", data: {dismissed: dismissed}, success: function(s){
                     if (s && s.error){ msgbox(s.error, false); return; }
                     applyQuickStartState(s);
-                    msgbox(dismissed ? "Quick Start hidden. You can bring it back in System > Settings." : (s && s.show ? "Quick Start is back in the menu" : "Quick Start opened. It stays out of the menu while a proxy rule exists and the proxy is running."), true);
+                    msgbox(dismissed ? "Quick Start hidden. You can bring it back in Settings > Settings." : (s && s.show ? "Quick Start is back in the menu" : "Quick Start opened. It stays out of the menu while a proxy rule exists and the proxy is running."), true);
                     if (!dismissed) { openTabById("qstart"); }
                 }});
             }
@@ -742,7 +742,7 @@
             // state saved under an old id is carried over to the group that took its place.
             var MENU_GROUP_MIGRATION_V1 = { reverseproxy: 'proxy', security: 'security', services: 'tools', others: 'system' };
             var MENU_GROUP_MIGRATION_V2 = { proxy: 'sites', observe: 'traffic', tools: 'network', security: 'security', certs: 'certs', system: 'system' };
-            var MENU_GROUP_DEFAULT_OPEN = { recent: true, overview: true }; // groups without a saved state: open; all others start collapsed
+            var MENU_GROUP_DEFAULT_OPEN = {}; // all groups start collapsed, Recent included (the Ctrl K palette lists recent pages) // groups without a saved state: open; all others start collapsed
             function getMenuGroupStates() {
                 var states;
                 try { states = JSON.parse(zxStore.get('dunree_menu_groups') || '{}') || {}; }
@@ -777,6 +777,8 @@
                 $('#mainmenu .menugroup-items').each(function () {
                     var gid = ($(this).attr('id') || '').slice('group-'.length);
                     if (!gid || gid === keepId || gid === 'recent') return;
+                    // the Advanced wrapper stays open while one of the groups inside it is the one being opened
+                    if (gid === 'advanced' && $('#group-' + keepId).closest('#group-advanced').length) return;
                     if (!$(this).is(':hidden')) {
                         $(this).slideUp(180);
                         $('#chevron-' + gid).addClass('collapsed');
@@ -790,6 +792,10 @@
                 var $chevron = $('#chevron-' + groupId);
                 var states   = getMenuGroupStates();
                 if ($items.is(':hidden')) {
+                    var $wrap = $('#group-advanced');
+                    if ($items.closest('#group-advanced').length && $wrap.is(':hidden')) {   // a group inside Advanced: show the wrapper too
+                        $wrap.stop(true, true).show(); $('#chevron-advanced').removeClass('collapsed'); states.advanced = true;
+                    }
                     $items.slideDown(180);
                     $chevron.removeClass('collapsed');
                     states[groupId] = true;
@@ -823,6 +829,12 @@
                 var states = getMenuGroupStates();
                 var $items   = $('#group-' + groupId);
                 var $chevron = $('#chevron-' + groupId);
+                var $adv = $('#group-advanced');
+                if ($items.closest('#group-advanced').length) {   // a page inside Advanced: open the wrapper too
+                    $adv.stop(true, true);
+                    if ($adv.is(':hidden')) { $adv.slideDown(180); $('#chevron-advanced').removeClass('collapsed'); }
+                    states.advanced = true;
+                }
                 $items.stop(true, true); //a slide that is still running (another page was opened a moment ago) must finish first, else :hidden is wrong
                 if ($items.is(':hidden')) {
                     $items.slideDown(180);

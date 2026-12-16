@@ -63,7 +63,7 @@ the right and the first hop that is not itself trusted is the visitor.
 
 One Dunree, nothing in front (or a CDN in front).
 
-1. **Network > Trusted Proxies**: leave the Cloudflare list only if you are really behind Cloudflare, otherwise remove
+1. **Advanced > Network > Trusted Proxies**: leave the Cloudflare list only if you are really behind Cloudflare, otherwise remove
    it. Details: [real-client-ip-cloudflare.md](real-client-ip-cloudflare.md).
 2. **Security > Access Rules** > the rule used by your sites > **Enable Trusted Proxy Gating** (needed only behind a
    CDN or another proxy).
@@ -78,9 +78,9 @@ One Dunree, nothing in front (or a CDN in front).
 
 1. Start Dunree with the admin panel on the management address only, for example `-port=10.0.0.5:8000` (the flag takes
    `host:port`). Do not publish the admin port. **(untested on your layout)**
-2. **Network > Listeners**: ports 80 and 443 (or yours).
+2. **Advanced > Network > Listeners**: ports 80 and 443 (or yours).
 3. **Security Center > Deployment**: role *External*. Read the warnings it shows.
-4. **Network > Trusted Proxies**: Cloudflare ranges if you use Cloudflare; empty if visitors connect directly (the
+4. **Advanced > Network > Trusted Proxies**: Cloudflare ranges if you use Cloudflare; empty if visitors connect directly (the
    card warns about an empty list, that warning is only relevant behind a CDN).
 5. **Security > Access Rules** > each rule > **Enable Trusted Proxy Gating** if a CDN is in front.
 6. **Sites > HTTP Proxy** > add the rule for the public name. Upstream = the **internal proxy** (for example
@@ -98,7 +98,7 @@ One Dunree, nothing in front (or a CDN in front).
 ### 1.3 Internal proxy (servers VLAN)
 
 1. **Security Center > Deployment**: role *Internal*.
-2. **Network > Trusted Proxies**: **only** the external proxy's address (remove the Cloudflare defaults, they are not
+2. **Advanced > Network > Trusted Proxies**: **only** the external proxy's address (remove the Cloudflare defaults, they are not
    in front of this proxy).
 3. **Security > Access Rules** > every rule your sites use > **Enable Trusted Proxy Gating**. This is required: with it
    off, rate limits, bans and access rules see the external proxy's address and every visitor shares one limit. The
@@ -198,14 +198,14 @@ not listed get `403` while the gate is on; list the monitor's address.
 
 ### 4.3 Roll back a configuration change
 
-*System > History*: every change is a version with a diff; use the dry-run preview, then restore the scope you
+*Settings > History*: every change is a version with a diff; use the dry-run preview, then restore the scope you
 want. The deployment role, destination restriction and CrowdSec settings are recorded ("Deployment role changed" etc.).
-The history is pruned (100 versions, 30 days, 200 MiB), so take a manual backup (*System > Utilities*) before big changes.
+The history is pruned (100 versions, 30 days, 200 MiB), so take a manual backup (*Settings > Utilities*) before big changes.
 A restore does not repeat the admin allow-list lock-out check (section 4.1).
 
 ### 4.4 Roll back a binary
 
-*System > Update > Rollback* **(untested: the binary rollback was not run; the harness only confirmed that the
+*Settings > Update > Rollback* **(untested: the binary rollback was not run; the harness only confirmed that the
 `/api/updater/rollback` endpoint exists)** returns to the previous binary that the in-app updater saved; **configuration is not
 reverted** by it. Manual updates: put back the old binary and the backed-up `conf/` and `sys.db`
 ([updating.md](updating.md)). Docker: use the previous image tag.
@@ -236,7 +236,7 @@ already on the machine. If the imported config locks you out of the admin panel,
 
 ## 6. Hardened security headers (per site, optional)
 
-Edit site > **Security** > *Hardened security headers*, default for new sites under **Network > Listeners** > *Security
+Edit site > **Security** > *Hardened security headers*, default for new sites under **Advanced > Network > Listeners** > *Security
 headers for new sites*. Both are off by default on existing installs (a new installation starts with the conservative default from 6.1). The page shows the headers that will be sent and, per header, whether it
 is added only when the upstream sent none, replaces the upstream value (an option), or is skipped because you set it
 yourself. Details and limits: [../ux/changes.md](../ux/changes.md), section "Rate limit identity check and hardened
@@ -328,10 +328,10 @@ Command-line flags that matter here: `-port=<host:port>` (admin bind), `-reset_a
 | Destination guard, admin allow-list | Network exposure: turn off / empty list; locked out: `-reset_admin_allowlist` | |
 | CrowdSec (phase 3) | mode *Log only*, then disable; the decision cache is memory only | `clearkey` removes the stored key |
 | Rate limit | *Dry run*, then remove | |
-| Hardened security headers | untick per site and the default under Network > Listeners | |
-| Any single change | System > History: diff, dry run, restore the scope **(verified: restore re-executed the process, the chain answered 200, the restore was confirmed in about 20 s)** | the restore does not repeat the lock-out check; history keeps 100 versions / 30 days / 200 MiB |
+| Hardened security headers | untick per site and the default under Advanced > Network > Listeners | |
+| Any single change | Settings > History: diff, dry run, restore the scope **(verified: restore re-executed the process, the chain answered 200, the restore was confirmed in about 20 s)** | the restore does not repeat the lock-out check; history keeps 100 versions / 30 days / 200 MiB |
 | Config import | `conf.old_<time>` folder (4.6) | pre-import backup, kept automatically |
-| Binary | System > Update > Rollback, or replace the binary with the old one | configuration is **not** reverted; run the backed-up `conf/` and `sys.db` back in if the new version migrated them |
+| Binary | Settings > Update > Rollback, or replace the binary with the old one | configuration is **not** reverted; run the backed-up `conf/` and `sys.db` back in if the new version migrated them |
 | Everything | stop Dunree, restore the `conf/` folder and `sys.db` backups taken before the change, start | take them before every phase |
 
 ## 10. UniFi and Proxmox: recommendations only

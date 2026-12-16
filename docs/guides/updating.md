@@ -20,7 +20,7 @@ paths. The binary itself holds no data, so updating = replacing the binary.
 
 You can also apply an update from your phone: **Home** shows an "Update now" banner when a new version is ready (see [Use Dunree on your phone](use-on-your-phone.md)).
 
-***System > Update***. It reads the signed releases of its release source, which is shown on the page: today
+***Settings > Update***. It reads the signed releases of its release source, which is shown on the page: today
 `TheTractorHacker/zoraxy`, the repository of the fork that became Dunree, until a Dunree repository has releases
 (`-update_repo owner/name` changes it). Only Dunree releases count (program files named `dunree_<os>_<arch>` and a
 signed list that names the product); the fork's own `v3.x` releases in that source are skipped. It asks only when you open the page or press *Check for updates*; the optional

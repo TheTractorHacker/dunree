@@ -227,7 +227,7 @@ def proxy_ux(pg, ctx):
     pg.evaluate("openTabById('status')")
     settle(pg, 400)
     groups = pg.eval_on_selector_all("#mainmenu .menugroup-items", "els => els.map(e => e.id.replace('group-', ''))")
-    if groups != ["overview", "sites", "security", "certs", "traffic", "network", "ha", "system", "help"]:
+    if groups != ["sites", "security", "certs", "traffic", "settings", "advanced", "network", "ha", "plugins", "system", "help"]:
         fail("nav", f"unexpected nav groups {groups}")
     missing = pg.evaluate("""() => [...document.querySelectorAll('#mainmenu a.item[tag]')].filter(a => {
         const i = a.querySelector(':scope > i.icon'); if (!i) return true;
@@ -276,12 +276,12 @@ def proxy_ux(pg, ctx):
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(450)
     # opening a page expands its group and closes the other page groups (accordion); Recent keeps its own state
-    pg.evaluate("localStorage.setItem('dunree_menu_groups', JSON.stringify({_v: 3, overview: true, sites: true, system: false}))")
+    pg.evaluate("localStorage.setItem('dunree_menu_groups', JSON.stringify({_v: 3, sites: true, system: false}))")
     pg.reload(wait_until="networkidle")
     pg.wait_for_timeout(900)
     pg.evaluate("openTabById('cert')")
     pg.wait_for_timeout(500)
-    if not pg.is_visible("#group-certs") or pg.is_visible("#group-sites") or pg.is_visible("#group-overview") or pg.is_visible("#group-system"):
+    if not pg.is_visible("#group-certs") or pg.is_visible("#group-sites") or pg.is_visible("#group-system"):
         fail("nav", "opening a page must expand its group and close the other groups (accordion)")
     pg.evaluate("toggleMenuGroup('system')")
     pg.wait_for_timeout(450)
@@ -301,8 +301,8 @@ def proxy_ux(pg, ctx):
     pg.evaluate("localStorage.removeItem('dunree_menu_groups'); location.hash = '#status'")
     pg.reload(wait_until="networkidle")
     pg.wait_for_timeout(900)
-    if not pg.is_visible("#group-overview"):
-        fail("nav", "first visit: the Overview group should be open")
+    if pg.is_visible("#group-advanced"):
+        fail("nav", "first visit: the Advanced group should start collapsed")
     pg.evaluate("openTabById('status')")
     pg.wait_for_timeout(300)
     pg.screenshot(path=out("nav-groups.png"))
@@ -322,7 +322,7 @@ def proxy_ux(pg, ctx):
         fail("quickstart", "dismissal not stored on the server")
     pg.reload(wait_until="networkidle")
     pg.wait_for_timeout(800)
-    if pg.is_visible("#qstartNavItem") or pg.evaluate("location.hash") != "#status":
+    if pg.is_visible("#qstartNavItem") or pg.evaluate("location.hash") != "#home":
         fail("quickstart", f"a dismissed instance should land on Status without the item (hash {pg.evaluate('location.hash')})")
     pg.evaluate("openTabById('settings')")
     settle(pg, 500)
@@ -3300,7 +3300,7 @@ def main():
         pg.wait_for_timeout(800)
         current["page"] = "landing"
         qs = pg.evaluate("fetch('/api/quickstart').then(r => r.json())")
-        want = "#qstart" if qs.get("show") else "#status"
+        want = "#qstart" if qs.get("show") else "#home"
         if pg.evaluate("location.hash") != want:
             fail("quickstart", f"landed on {pg.evaluate('location.hash')}, expected {want} (quickstart state {qs})")
 
