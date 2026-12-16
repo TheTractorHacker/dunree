@@ -165,6 +165,24 @@
     #secOvDlg .sdRes { padding: var(--zx-space-2) 0; border-bottom: 1px solid var(--zx-border); }
     #secOvDlg .soDot { display: inline-flex; width: 1.4em; height: 1.4em; border-radius: 50%; align-items: center; justify-content: center; font-size: .8em; font-weight: 700; color: var(--zx-on-solid); }
     #secOvDlg .soDot.s-ok { background: var(--zx-ok-solid); } #secOvDlg .soDot.s-fail { background: var(--zx-danger-solid); }
+
+    /* the wall: eight protections as a row of battlement blocks */
+    #secOvPage .soWall { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--zx-space-3); margin: 0; padding: 0; list-style: none; }
+    @media (max-width: 900px) { #secOvPage .soWall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    #secOvPage .soWall a { display: flex; flex-direction: column; gap: 2px; min-height: 5.5rem; padding: var(--zx-space-3); border-radius: var(--zx-radius-sm, 6px); border: 2px solid var(--zx-accent, #2563eb); background: var(--zx-accent-soft, var(--zx-surface-2)); color: var(--zx-text); text-decoration: none; }
+    #secOvPage .soWall a:hover, #secOvPage .soWall a:focus-visible { filter: brightness(0.97); }
+    #secOvPage .soWall .w-watch a { border-color: var(--zx-warn-solid); background: var(--zx-warn-soft, var(--zx-surface-2)); }
+    #secOvPage .soWall .w-off a { border: 2px dashed var(--zx-border-strong, var(--zx-text-muted)); background: transparent; }
+    #secOvPage .soWall b { font-size: var(--zx-fs-md, 1rem); }
+    #secOvPage .soWall small { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #secOvPage .soWall .st { font-size: var(--zx-fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--zx-text-muted); }
+    #secOvPage .soWallKey { margin: var(--zx-space-3) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-1) var(--zx-space-3); }
+    #secOvPage .soWallKey .k { display: inline-block; width: .9rem; height: .9rem; border-radius: 3px; border: 2px solid var(--zx-accent, #2563eb); vertical-align: -2px; }
+    #secOvPage .soWallKey .k.watch { border-color: var(--zx-warn-solid); }
+    #secOvPage .soWallKey .k.off { border: 2px dashed var(--zx-text-muted); }
+    #secOvPage .soSplit { display: grid; gap: var(--zx-space-2); margin: var(--zx-space-3) 0 0; padding: 0; list-style: none; }
+    #secOvPage .soSplit li { display: flex; justify-content: space-between; gap: var(--zx-space-3); }
+    #secOvPage .soSplit .n { font-variant-numeric: tabular-nums; font-weight: 700; }
 </style>
 
 <div class="standardContainer" id="secOvPage">
@@ -172,7 +190,7 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Security Overview</h2>
-            <p class="zx-page-header__sub">How well this Dunree is protected and what to fix first.</p>
+            <p class="zx-page-header__sub">Which protections are working, what blocked traffic today and what to fix first.</p>
         </div>
         <div class="zx-page-header__actions">
             <button type="button" class="zx-btn zx-btn--secondary" id="soRecheck"><i class="sync alternate icon" aria-hidden="true"></i> Re-check</button>
@@ -191,12 +209,13 @@
         <div id="soBanner"></div>
         <div class="soStack">
             <section class="zx-card" id="soScoreBox" aria-label="Security score"><div class="soSkel"></div></section>
-            <section class="zx-card" id="soAreasCard">
-                <div class="zx-card__head"><h3 class="zx-card__title">What is protected</h3><p class="zx-card__desc">Checks that pass in each area. Pick an area to see its checks.</p></div>
-                <div class="zx-card__body"><ul class="soAreas" id="soAreas"><li class="soEmptyLine">Checking...</li></ul></div>
+            <section class="zx-card" id="soWallCard" aria-label="Your protections">
+                <div class="zx-card__head"><h3 class="zx-card__title">Your protections</h3><p class="zx-card__desc">Eight layers between the internet and your sites. Solid blue is working, amber needs a look or is only watching, dashed is off.</p></div>
+                <div class="zx-card__body"><ul class="soWall" id="soWall"><li class="soEmptyLine">Checking...</li></ul>
+                <p class="soWallKey soMuted"><span class="k on"></span> Working <span class="k watch"></span> Needs a look <span class="k off"></span> Off or not needed yet</p></div>
             </section>
             <section class="zx-card" id="soFirstCard">
-                <div class="zx-card__head"><h3 class="zx-card__title">Fix these first</h3><p class="zx-card__desc">The open checks that cost the most points. Each one says what was found and takes you to the setting.</p></div>
+                <div class="zx-card__head"><h3 class="zx-card__title">Do these first</h3><p class="zx-card__desc">The three open checks that cost the most points. Each one says what was found and takes you to the setting. The full list is further down.</p></div>
                 <div class="zx-card__body" id="soFirstBox"></div>
             </section>
         </div>
@@ -214,7 +233,7 @@
         </div>
         <p class="soSub">Requests Dunree refused, who sent them and why. Kept in memory on this Dunree only.</p>
         <div class="soTrio" id="soActivity">
-            <section class="zx-card"><div class="zx-card__head"><h3 class="zx-card__title">Blocked requests</h3></div><div class="zx-card__body" id="soBlkTotal"><p class="soEmptyLine">Loading...</p></div></section>
+            <section class="zx-card"><div class="zx-card__head"><h3 class="zx-card__title">What blocked traffic today</h3></div><div class="zx-card__body" id="soBlkTotal"><p class="soEmptyLine">Loading...</p></div></section>
             <section class="zx-card"><div class="zx-card__head"><h3 class="zx-card__title">Top offenders</h3></div><div class="zx-card__body" id="soBlkTop"><p class="soEmptyLine">Loading...</p></div></section>
             <section class="zx-card"><div class="zx-card__head"><h3 class="zx-card__title">Latest blocks</h3></div><div class="zx-card__body" id="soBlkLast"><p class="soEmptyLine">Loading...</p></div></section>
         </div>
@@ -300,6 +319,15 @@
         var max = items.reduce(function(m, x){ return Math.max(m, x.n); }, 1);
         return '<ul class="soBars">' + items.slice(0, 5).map(function(x){ return '<li><span class="k" title="' + esc(x.key) + '">' + esc(labeller ? labeller(x.key) : x.key) + '</span><span class="n">' + Number(x.n).toLocaleString() + '</span><span class="bar"><i style="width:' + Math.max(4, Math.round(x.n / max * 100)) + '%"></i></span></li>'; }).join("") + '</ul>';
     }
+    var ENGINE = { crowdsec: "CrowdSec", waf: "Firewall", exploit: "Firewall", abuse: "Auto-ban", ratelimit: "Rate limits" };
+    function splitList(reasons){
+        var tot = {}, other = 0, order = ["CrowdSec", "Firewall", "Auto-ban", "Rate limits"];
+        order.forEach(function(k){ tot[k] = 0; });
+        reasons.forEach(function(r){ if (ENGINE[r.key]) tot[ENGINE[r.key]] += r.n || 0; else other += r.n || 0; });
+        var rows = order.map(function(k){ return '<li><span>' + esc(tr(k)) + '</span><span class="n">' + Number(tot[k]).toLocaleString() + '</span></li>'; });
+        if (other) rows.push('<li><span>' + esc(tr("Other rules")) + '</span><span class="n">' + Number(other).toLocaleString() + '</span></li>');
+        return '<ul class="soSplit">' + rows.join("") + '</ul>';
+    }
     function loadActivity(){
         var none = '<p class="soEmptyLine">' + esc(tr("Nothing was blocked in the last 24 hours.")) + '</p>';
         $.ajax({ url: "/api/blocked/summary", dataType: "json", cache: false }).done(function(s){
@@ -308,7 +336,7 @@
             var hours = (s.hourly || []).map(function(x){ return x.n || 0; }), total = hours.reduce(function(a, b){ return a + b; }, 0), max = Math.max.apply(null, hours.concat([1]));
             var W = 240, H = 44, bw = W / Math.max(hours.length, 1);
             var spark = '<svg class="soSpark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + esc(tr("Blocked requests per hour over the last 24 hours")) + '">' + hours.map(function(v, i){ var hh = v / max * (H - 4); return hh > 0 ? '<rect x="' + (i * bw + 1).toFixed(1) + '" y="' + (H - hh).toFixed(1) + '" width="' + Math.max(bw - 2, 1).toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="1"/>' : ''; }).join("") + '</svg>';
-            $("#soBlkTotal").html('<span class="soBig">' + Number(total).toLocaleString() + '</span><span class="soMuted">' + esc(tr("requests refused, per hour:")) + '</span>' + spark + ((s.reasons || []).length ? barList(s.reasons, reason) : none));
+            $("#soBlkTotal").html('<span class="soBig">' + Number(total).toLocaleString() + '</span><span class="soMuted">' + esc(tr("requests refused, per hour:")) + '</span>' + spark + splitList(s.reasons || []));
             $("#soBlkTop").html((s.topIPs || []).length ? barList(s.topIPs) + '<p class="soCardFoot"><a href="#" class="soGo" data-page="access">' + esc(tr("Ban an address in Access Rules")) + '</a></p>' : none);
         }).fail(function(){ $("#soBlkTotal, #soBlkTop").html('<p class="soEmptyLine">' + esc(tr("The blocked request log is not available.")) + '</p>'); });
         $.ajax({ url: "/api/blocked/list", data: { limit: 6 }, dataType: "json", cache: false }).done(function(r){
@@ -353,7 +381,7 @@
 
     function renderFirst(d){
         var bad = d.checks.filter(function(c){ return c.status === "fail" || c.status === "warn" || c.status === "unknown"; })
-            .sort(function(a, b){ return (b.lostPoints - a.lostPoints) || (b.weight - a.weight); }).slice(0, 5);
+            .sort(function(a, b){ return (b.lostPoints - a.lostPoints) || (b.weight - a.weight); }).slice(0, 3);
         if (!bad.length) { $("#soFirstBox").html('<div class="zx-empty zx-empty--inline"><span class="zx-empty__icon" aria-hidden="true"><i class="check icon"></i></span><p class="zx-empty__title">Nothing needs your attention.</p><p class="zx-empty__text">Every check that applies to your setup passed.</p></div>'); return; }
         var h = '<div class="soFirst">' + bad.map(function(c){
             // a remedy without a page (a start option, for example) is a "How to fix" line under the evidence, not a grey text where the buttons are
@@ -388,10 +416,49 @@
         }).join(""));
     }
 
+
+    /* ---- the wall: eight protections, each from the checks that belong to it (plus CrowdSec's own status) ---- */
+    var WALL = [
+        { key: "login", title: "Admin login", sub: "Who can open this panel", ids: ["admin.auth", "admin.tls", "admin.bind"], page: "seccenter", anchor: "users" },
+        { key: "https", title: "HTTPS and certificates", sub: "Encrypted, valid connections", ids: ["tls.enabled", "tls.https_redirect", "tls.hsts", "cert.expiry", "cert.coverage"], page: "cert" },
+        { key: "waf", title: "Firewall (WAF)", sub: "Looks inside requests for attacks", ids: ["waf.active", "waf.blocking", "web.exploit_filter"], page: "waf" },
+        { key: "crowdsec", title: "CrowdSec", sub: "Shared list of known bad addresses", cs: true, page: "seccenter", anchor: "crowdsec" },
+        { key: "autoban", title: "Auto-ban", sub: "Bans clients that keep misbehaving", ids: ["abuse.autoban"], page: "seccenter", anchor: "abuse" },
+        { key: "bots", title: "Bot rules", sub: "Turns away scrapers and crawlers", ids: ["bots.rules"], page: "seccenter", anchor: "bots" },
+        { key: "rate", title: "Rate limits", sub: "Slows down floods from one address", ids: ["abuse.ratelimit"], page: "httprp" },
+        { key: "alerts", title: "Alerts and backups", sub: "You hear about problems", ids: ["ops.notifications", "ops.backup"], page: "seccenter", anchor: "overview" }
+    ];
+    function wallState(w, d, cs){
+        if (w.cs) {
+            if (!cs) return { s: "off", t: tr("Unknown"), n: tr("Open CrowdSec to see its state") };
+            if (!cs.enabled) return { s: "off", t: tr("Off"), n: tr("Not installed or not switched on") };
+            return cs.mode === "enforce" ? { s: "on", t: tr("Working"), n: tr("Blocking known bad addresses") } : { s: "watch", t: tr("Watching only"), n: tr("Logs what it would block") };
+        }
+        var by = {}; d.checks.forEach(function(c){ by[c.id] = c; });
+        var cl = w.ids.map(function(i){ return by[i]; }).filter(function(c){ return c && c.status !== "not-applicable"; });
+        if (!cl.length) return { s: "off", t: tr("Not needed yet"), n: tr("Nothing to protect until a site is added") };
+        var bad = cl.filter(function(c){ return c.status === "fail"; }), warn = cl.filter(function(c){ return c.status === "warn" || c.status === "unknown"; });
+        if (bad.length) return { s: "off", t: tr("Off"), n: (bad[0].title) };
+        if (warn.length) return { s: "watch", t: tr("Needs a look"), n: (warn[0].title) };
+        return { s: "on", t: tr("Working"), n: tr("All checks pass") };
+    }
+    function renderWall(d){
+        var draw = function(cs){
+            $("#soWall").html(WALL.map(function(w){
+                var st = wallState(w, d, cs);
+                return '<li class="w-' + st.s + '"><a href="#" data-page="' + esc(w.page) + '" data-anchor="' + esc(w.anchor || "") + '"><span class="st">' + esc(st.t) + '</span><b>' + esc(tr(w.title)) + '</b><small>' + esc(st.n) + '</small></a></li>';
+            }).join(""));
+        };
+        draw(S.cs);
+        if (d.role === "viewer" || S.csTried) return;
+        S.csTried = true;
+        $.ajax({ url: "/api/crowdsec/status", dataType: "json", cache: false }).done(function(c){ if (c && !c.error) { S.cs = c; draw(c); } });
+    }
+
     function render(d){
         S.data = d;
         S.whyOpen = !!$("#soScoreBox details.soWhy").prop("open");
-        renderScore(d); renderAreas(d); renderBanner(d); renderRec(d); renderFirst(d); renderCats(d);
+        renderScore(d); renderWall(d); renderBanner(d); renderRec(d); renderFirst(d); renderCats(d);
         $("#soChecked").text(tr("Checked") + " " + new Date(d.generated).toLocaleTimeString());
         var nNa = d.checks.filter(function(c){ return c.status === "not-applicable"; }).length;
         $("#soToggleNa").prop("hidden", !nNa).data("n", nNa); setNaLabel();
@@ -503,7 +570,7 @@
         cat[0].scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
         cat.find(".soCatHead").trigger("focus");
     });
-    $("#secOvPage").on("click", "#soLinks a, a.soGo[data-page], #soGoBlocked", function(e){
+    $("#secOvPage").on("click", "#soLinks a, #soWall a, a.soGo[data-page], #soGoBlocked", function(e){
         e.preventDefault();
         var page = this.id === "soGoBlocked" ? "status" : $(this).attr("data-page"), anchor = $(this).attr("data-anchor");
         if (typeof openTabById !== "function") return;
