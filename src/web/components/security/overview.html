@@ -127,7 +127,7 @@
     }
     @media (max-width: 748px), (pointer: coarse) { #ovPage .ov-go:not(.ov-btn) { display: inline-block; min-height: 32px; line-height: 32px; } #ovPage .ov-go.ov-btn { min-height: 36px; } }
 </style>
-<div id="ovPage">
+<div id="ovPage" data-zx-views-root>
     <div id="ovError" class="zx-callout zx-callout--danger" role="alert" hidden>
         <span class="zx-callout__icon"><i class="exclamation triangle icon"></i></span>
         <div class="zx-callout__body"><span class="zx-callout__title">The overview could not be loaded</span><span id="ovErrorText"></span> <a href="#" id="ovRetry" class="ov-go">Try again</a></div>
@@ -138,6 +138,11 @@
             <button type="button" class="zx-btn zx-btn--primary" id="ovGoOverview">Open Security Overview</button>
         </div>
     </section>
+    <div class="zx-viewbar zx-segmented" role="tablist" aria-label="Security Center overview">
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="baseline"><i class="shield alternate icon" aria-hidden="true"></i> Enterprise baseline</button>
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="activity"><i class="chart bar icon" aria-hidden="true"></i> Blocked traffic and events</button>
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="health"><i class="heartbeat icon" aria-hidden="true"></i> Backends, certificates, system</button>
+    </div>
     <section hidden class="zx-card sx-status ov-card ov-hero ov-o1" id="ovHero">
         <div class="ov-hero__top">
             <div class="ov-ring" id="ovRing" role="img" aria-label="Security score"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"></circle><circle class="arc" cx="60" cy="60" r="52" stroke-dasharray="0 327"></circle></svg><div class="ov-ring__num"><b id="ovScore">-</b><span>of 100</span></div></div>
@@ -159,7 +164,7 @@
     </section>
     <div id="ovSkel" class="ov-skel" aria-busy="true"><div></div><div></div><div></div><div></div></div>
     <div id="ovGrid" hidden></div>
-    <section id="blCard" tabindex="-1" class="zx-card bl-card" aria-labelledby="blTitle" aria-busy="true"></section>
+    <section id="blCard" data-zx-view="baseline" tabindex="-1" class="zx-card bl-card" aria-labelledby="blTitle" aria-busy="true"></section>
     <p class="ov-lead" id="ovStampLead">Everything here comes from this Dunree itself; no outside service is contacted. It refreshes every 10 seconds while you look at it.</p>
 </div>
 <script>
@@ -187,7 +192,7 @@
     }
     function card(title, body, o) {
         o = o || {};
-        return '<section class="zx-card ov-card ' + (o.cls || "") + '"' + (o.id ? ' data-ov="' + o.id + '"' : "") + '><div class="zx-card__head"><h3 class="zx-card__title">' + esc(title) + "</h3>" + (o.head || "") +
+        return '<section class="zx-card ov-card ' + (o.cls || "") + '"' + (o.id ? ' data-ov="' + o.id + '"' : "") + (o.id === "traffic" || o.id === "events" ? ' data-zx-view="activity"' : "") + '><div class="zx-card__head"><h3 class="zx-card__title">' + esc(title) + "</h3>" + (o.head || "") +
             (o.desc ? '<p class="zx-card__desc">' + esc(o.desc) + "</p>" : "") + "</div>" +
             '<div class="zx-card__body">' + body + (o.foot ? '<div class="ov-foot">' + o.foot + "</div>" : "") + "</div></section>";
     }
@@ -406,12 +411,13 @@
 
     function render(d) {
         hero(d);
-        var html = cTraffic(d) + '<div class="ov-two ov-o6">' + cBackends(d) + cCerts(d) + cTrusted(d) + cStatus(d) + "</div>" + cEvents(d);
+        var html = cTraffic(d) + '<div class="ov-two ov-o6" data-zx-view="health">' + cBackends(d) + cCerts(d) + cTrusted(d) + cStatus(d) + "</div>" + cEvents(d);
         if ((d.errors || []).length) {
             html = '<div class="zx-callout zx-callout--warn ov-o1" style="margin:0"><span class="zx-callout__icon"><i class="info circle icon"></i></span><div class="zx-callout__body">' +
                 esc(t("Some cards could not be filled and are left out: {0}.").replace("{0}", d.errors.join(", "))) + "</div></div>" + html;
         }
         $("#ovGrid").html(html).prop("hidden", false);
+        if (window.zxReapplyViews) { window.zxReapplyViews(document.getElementById("ovPage")); }
         $("#ovSkel").hide();
         $("#ovStamp").text(t("Updated {0}").replace("{0}", new Date(d.generated * 1000).toLocaleTimeString()));
     }

@@ -83,6 +83,13 @@ details[open] > :not(summary) { animation: zx-disclose var(--zx-dur-base) var(--
 /* ===================================================================================== loading: skeletons, line draw-in */
 /* a number that has not arrived yet shows a bar, not a dash or a zero */
 .zx-stat__value:empty, .ph-tile__num:empty { display: block; width: 3.2rem; height: 1.6rem; border-radius: var(--zx-radius-sm); background: linear-gradient(90deg, var(--zx-surface-2) 25%, var(--zx-surface-3) 50%, var(--zx-surface-2) 75%); background-size: 200% 100%; animation: zx-shimmer 1.4s linear infinite; }
+/* A cell, item or note that only says "Loading..." shows shimmering bars; the text stays for screen readers (zxmotion.js, markLoading) */
+.zx-loading { position: relative; color: transparent !important; min-height: 1.4em; pointer-events: none; }
+.zx-loading * { color: transparent !important; }
+.zx-loading::before { content: ""; position: absolute; left: inherit; top: 50%; width: min(14rem, 60%); height: .9em; margin-top: -.45em; border-radius: var(--zx-radius-sm); background: linear-gradient(90deg, var(--zx-surface-2) 25%, var(--zx-surface-3) 50%, var(--zx-surface-2) 75%); background-size: 200% 100%; animation: zx-shimmer 1.4s linear infinite; }
+td.zx-loading, li.zx-loading { padding-top: 1.1em; padding-bottom: 1.1em; }
+td.zx-loading::before { left: 16px; }
+li.zx-loading::before, p.zx-loading::before, div.zx-loading::before, span.zx-loading::before { left: 0; }
 tr.zx-skeleton-row > td { padding: 14px 16px; }
 tr.zx-skeleton-row > td::before { content: ""; display: block; height: 0.9em; border-radius: var(--zx-radius-sm); background: linear-gradient(90deg, var(--zx-surface-2) 25%, var(--zx-surface-3) 50%, var(--zx-surface-2) 75%); background-size: 200% 100%; animation: zx-shimmer 1.4s linear infinite; }
 tr.zx-skeleton-row > td:first-child::before { width: 60%; }
@@ -165,6 +172,6 @@ tr.zx-skeleton-row > td:not(:first-child)::before { width: 40%; }
     /* a spinner is information, not decoration: it keeps turning, slowly */
     i.loading.icon, .zx-spinner, .ui.loader { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
     .zx-rise, .functiontab.zx-page-enter, .zx-crumbs.zx-crumb-in ol { animation: none !important; }
-    .zx-skeleton, tr.zx-skeleton-row > td::before, .zx-stat__value:empty, .ph-tile__num:empty { animation: none !important; }
+    .zx-skeleton, .zx-loading::before, tr.zx-skeleton-row > td::before, .zx-stat__value:empty, .ph-tile__num:empty { animation: none !important; }
     #zxNavInd { transition: none; }
 }

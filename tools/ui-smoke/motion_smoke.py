@@ -151,13 +151,39 @@ def reduced(b, url):
     check(pg.evaluate(LAYOUT_JS) <= 1, "reduced: no sideways scroll")
     ctx.close()
 
+def views(b, url, out):
+    """Page views (Listeners): one view at a time, the switch is remembered, a palette result opens the view that holds the setting,
+    nothing scrolls sideways, and the sections without a view stay visible."""
+    ctx = b.new_context(viewport={"width": 1366, "height": 900}); pg = ctx.new_page(); errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    pg.goto(url + "/", wait_until="networkidle"); pg.wait_for_selector("#mainmenu .item", state="attached")
+    pg.evaluate("openTabById('globalsettings')"); pg.wait_for_timeout(1500)
+    VIS = "() => [...document.querySelectorAll('#listenersPage [data-zx-view]')].filter(e => e.offsetParent !== null).map(e => e.dataset.zxView)"
+    first = pg.evaluate(VIS)
+    check(len(first) > 0 and set(first) == {"ports"}, f"Listeners opens on its first view only ({sorted(set(first))})")
+    for v in ("security", "headers", "more", "ports"):
+        pg.click(f"#listenersPage .zx-viewbar [data-zx-view-btn={v}]"); pg.wait_for_timeout(250)
+        shown = set(pg.evaluate(VIS))
+        check(shown == {v}, f"view {v}: only its sections are shown ({sorted(shown)})")
+        check(pg.evaluate("document.querySelector('#listenersPage .zx-viewbar .active').dataset.zxViewBtn") == v, f"view {v}: its button is marked active")
+        check(pg.evaluate(LAYOUT_JS) <= 1, f"view {v}: no sideways scroll")
+        check(len(pg.evaluate(NESTED_JS)) == 0, f"view {v}: no nested scroll box")
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=headers]"); pg.reload(wait_until="networkidle"); pg.evaluate("openTabById('globalsettings')"); pg.wait_for_timeout(1500)
+    check(set(pg.evaluate(VIS)) == {"headers"}, "the view the page was left on is remembered in this browser")
+    pg.evaluate("document.querySelector('#listenersPage .zx-viewbar [data-zx-view-btn=ports]').click()")
+    # the palette opens the view that holds a setting
+    pg.keyboard.press("Control+k"); pg.wait_for_timeout(300); pg.keyboard.type("tls version"); pg.wait_for_timeout(300); pg.keyboard.press("Enter"); pg.wait_for_timeout(1500)
+    check(pg.evaluate("document.getElementById('tlsVersionSlider').offsetParent !== null"), "Ctrl K 'tls version' opens the view that holds the slider")
+    check(not errs, f"no uncaught errors {errs[:3]}")
+    ctx.close()
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--url", required=True); ap.add_argument("--out", default="")
     a = ap.parse_args()
     if a.out: os.makedirs(a.out, exist_ok=True)
     with sync_playwright() as p:
         b = p.chromium.launch()
-        desktop(b, a.url, a.out); phone(b, a.url, a.out); reduced(b, a.url)
+        desktop(b, a.url, a.out); phone(b, a.url, a.out); reduced(b, a.url); views(b, a.url, a.out)
         b.close()
     print("OK, motion and navigation" if not fails else f"FAIL, {len(fails)} check(s)")
     sys.exit(1 if fails else 0)

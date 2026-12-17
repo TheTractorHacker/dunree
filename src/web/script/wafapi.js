@@ -234,7 +234,7 @@
         box.on("change", ".wfaCustom", syncCustom);
         box.on("change", ".wfaMode", syncMode);
         box.on("click", ".wfaAddRule", function(){ box.find(".wfaAllowBody").append(allowRow()); syncAllow(); box.find(".wfaAllowBody tr:last .wfaP").focus(); });
-        box.on("click", ".wfaDel", function(){ $(this).closest("tr").remove(); syncAllow(); });
+        box.on("click", ".wfaDel", function(){ var tr = $(this).closest("tr")[0]; if (window.ZxMotion) { ZxMotion.removeRow(tr, syncAllow); } else { $(tr).remove(); syncAllow(); } });
         box.on("click", ".wfaSave", function(){
             var b = $(this).addClass("loading");
             ctl.save(function(){ b.removeClass("loading"); ctl.reload(); });

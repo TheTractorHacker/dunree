@@ -320,6 +320,42 @@
         return { init: init, update: update, track: track, setRail: setRail };
     })();
 
+
+    /* ----------------------------------------------------------------------------- loading placeholders
+       A table cell, list item or note that only says "Loading..." gets shimmering bars (zx-loading, CSS in zxmotion.css). The words stay in the
+       page for screen readers; the class is removed again when the text changes. */
+    var LOADING_RE = /^\s*(Loading)\b[^\n]{0,70}$/i;
+    var LOADING_SEL = "td, li, p, small, div, span, .zx-empty-cell, .zx-empty__text, .zx-help, .zx-muted";
+    function isLoadingText(el) {
+        if (el.children.length > 1 || (el.children.length === 1 && !/^(I|SPAN)$/.test(el.children[0].tagName))) { return false; }
+        var t = el.textContent || "";
+        return t.length < 90 && LOADING_RE.test(t);
+    }
+    function markLoading(el) {
+        if (!el || el.nodeType !== 1 || !el.matches || !el.matches(LOADING_SEL)) { return; }
+        if (el.closest(".zx-dialog, .zx-toast, .ui.loader, button, a, select, option, label, .zx-badge, .zx-savebar, .zx-pill, h1, h2, h3, h4, h5")) { return; }
+        var on = isLoadingText(el);
+        if (on && !el.classList.contains("zx-loading")) { el.classList.add("zx-loading"); el.setAttribute("aria-busy", "true"); }
+        else if (!on && el.classList.contains("zx-loading")) { el.classList.remove("zx-loading"); el.removeAttribute("aria-busy"); }
+    }
+    function scanLoading(root) {
+        if (!root || root.nodeType !== 1) { return; }
+        markLoading(root);
+        if (root.querySelectorAll) {
+            var list = root.querySelectorAll(LOADING_SEL);
+            for (var i = 0; i < list.length && i < 400; i++) { markLoading(list[i]); }
+        }
+    }
+    function onLoadingMutations(records) {
+        records.forEach(function (rec) {
+            if (rec.type === "characterData") { markLoading(rec.target.parentElement); return; }
+            for (var i = 0; i < rec.addedNodes.length; i++) {
+                var n = rec.addedNodes[i];
+                if (n.nodeType === 3) { markLoading(rec.target); } else { scanLoading(n); }
+            }
+        });
+    }
+
     /* ----------------------------------------------------------------------------- start */
     var ZxMotion = window.ZxMotion = {
         reduced: reduced, pageIn: pageIn, reveal: reveal, slide: slide, leave: leave, removeRow: removeRow, tick: tick, nav: nav,
@@ -333,6 +369,8 @@
         if (cw && window.MutationObserver) {
             new MutationObserver(onAdded).observe(cw, { childList: true, subtree: true });
             new MutationObserver(onText).observe(cw, { childList: true, characterData: true, subtree: true });
+            new MutationObserver(onLoadingMutations).observe(cw, { childList: true, characterData: true, subtree: true });
+            scanLoading(cw);
         }
     }
     if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }

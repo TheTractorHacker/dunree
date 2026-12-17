@@ -4,7 +4,7 @@
   "reviewed": false,
   "author": "machine-assisted (Claude)",
   "coverage": 8.0,
-  "coreCoverage": 15.9
+  "coreCoverage": 15.8
  },
  "strings": {
   "\"Add Redirection Rule\"": "\"Añadir regla de redirección\"",

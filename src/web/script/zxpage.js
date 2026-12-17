@@ -3,6 +3,7 @@
 
     [data-zx-history="Object"]   a History shortcut button: opens System > History filtered to that object (read only).
     [data-nav-open="tag"]        handled by nav.js (links of the Related boxes).
+    .zx-viewbar [data-zx-view-btn]   page views: a long page is split into a few views, one shown at a time (see enhanceViews below).
     [data-zx-toggle="id"]        collapsible card: the button toggles the element with that id (aria-expanded kept in step).
     iframe[data-zx-fit]          the frame grows to the height of its document (ZxUI.fitFrame): no scroller inside the page.
 */
@@ -121,12 +122,76 @@
         if (open && !open.contains(e.target)) { closeRelated(); }
     });
     window.addEventListener("hashchange", function () { closeRelated(); });
+
+    /*
+        Page views (beta.12): <div class="zx-viewbar" role="tablist" aria-label="..."><button type="button" data-zx-view-btn="ports">Ports</button> ...</div>
+        and, in the same .standardContainer, sections marked data-zx-view="ports" (several views: data-zx-view="ports security"). Sections without the
+        attribute are always shown. The first button is the default; the last choice is remembered per page in this browser. Without scripts every
+        section is visible. [data-zx-view-goto="name"] on any link or button opens that view (and scrolls to data-zx-view-focus="#id" if given).
+    */
+    function viewRoot(el) { return el.closest("[data-zx-views-root]") || el.closest(".standardContainer") || el.parentNode; }
+    function setView(bar, v, remember) {
+        var root = viewRoot(bar), btns = bar.querySelectorAll("[data-zx-view-btn]"), found = false;
+        btns.forEach(function (b) { if (b.getAttribute("data-zx-view-btn") === v) { found = true; } });
+        if (!found) { return; }
+        btns.forEach(function (b) {
+            var on = b.getAttribute("data-zx-view-btn") === v;
+            b.classList.toggle("active", on); b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        var all = false;
+        try { all = zxStore.get("dunree_views_all") === "1"; } catch (e) { all = false; }   // "show every view at once" (the UI smoke sets it)
+        root.querySelectorAll("[data-zx-view]").forEach(function (sec) {
+            var on = all || (" " + sec.getAttribute("data-zx-view") + " ").indexOf(" " + v + " ") >= 0;
+            sec.classList.toggle("zx-view-off", !on);
+        });
+        if (remember && root.id) { try { zxStore.set("dunree_view_" + root.id, v); } catch (e) { /* storage blocked */ } }
+        document.dispatchEvent(new CustomEvent("zx:view", { detail: { root: root, view: v } }));
+    }
+    function enhanceViews() {
+        document.querySelectorAll(".zx-viewbar:not([data-zx-enhanced])").forEach(function (bar) {
+            bar.setAttribute("data-zx-enhanced", "1");
+            var root = viewRoot(bar), first = bar.querySelector("[data-zx-view-btn]"), v = first && first.getAttribute("data-zx-view-btn"), saved = null;
+            try { saved = root.id ? zxStore.get("dunree_view_" + root.id) : null; } catch (e) { saved = null; }
+            if (saved) { v = saved; }
+            if (v) { setView(bar, v, false); }
+        });
+    }
+    // opens the view that holds an element (a palette result, a link to a setting); true when a view had to be switched
+    window.zxOpenViewFor = function (el) {
+        var off = el && el.closest && el.closest(".zx-view-off");
+        if (!off) { return false; }
+        var v = (off.getAttribute("data-zx-view") || "").split(" ")[0], root = viewRoot(off), bar = root.querySelector(".zx-viewbar");
+        if (!bar || !v) { return false; }
+        setView(bar, v, true);
+        return true;
+    };
+    // a view's sections that a script draws later are hidden or shown to match the current view
+    window.zxReapplyViews = function (root) {
+        (root || document).querySelectorAll(".zx-viewbar").forEach(function (bar) {
+            var on = bar.querySelector("[data-zx-view-btn].active");
+            if (on) { setView(bar, on.getAttribute("data-zx-view-btn"), false); }
+        });
+    };
+    document.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest(".zx-viewbar [data-zx-view-btn]");
+        if (b) { setView(b.closest(".zx-viewbar"), b.getAttribute("data-zx-view-btn"), true); return; }
+        var g = e.target.closest && e.target.closest("[data-zx-view-goto]");
+        if (g) {
+            var bar = viewRoot(g).querySelector(".zx-viewbar");
+            if (bar) {
+                setView(bar, g.getAttribute("data-zx-view-goto"), true);
+                var f = g.getAttribute("data-zx-view-focus"), t = f && document.querySelector(f);
+                if (t && t.scrollIntoView) { e.preventDefault(); setTimeout(function () { t.scrollIntoView({ block: "center" }); }, 30); }
+            }
+        }
+    });
     if (window.MutationObserver) {
         var tipTimer = null;
-        new MutationObserver(function () { clearTimeout(tipTimer); tipTimer = setTimeout(function () { enhanceRelated(); enhanceFrames(); }, 60); }).observe(document.body, { childList: true, subtree: true });
+        new MutationObserver(function () { clearTimeout(tipTimer); tipTimer = setTimeout(function () { enhanceRelated(); enhanceFrames(); enhanceViews(); }, 60); }).observe(document.body, { childList: true, subtree: true });
     }
     enhanceRelated();
     enhanceFrames();
+    enhanceViews();
 
     document.addEventListener("click", function (e) {
         var h = e.target.closest && e.target.closest("[data-zx-history]");

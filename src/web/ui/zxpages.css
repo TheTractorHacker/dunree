@@ -1112,3 +1112,12 @@ html body .contentWindow label.zxs-choice > input[type="radio"]:not(.hidden), ht
     .zxs-export #exFormatNote, .zxs-export #exScopeNote:empty { display: none; }
     .zxs-export .zx-field { margin-bottom: var(--zx-space-3); }
 }
+
+/* Page views (zxpage.js, enhanceViews): a long page split into a few views, one shown at a time */
+.zx-viewbar { display: inline-flex; flex-wrap: wrap; max-width: 100%; margin: 0 0 var(--zx-space-4); }
+.zx-viewbar .zx-segmented__item i.icon { margin: 0 .4em 0 0; opacity: .7; }
+[data-zx-view].zx-view-off { display: none !important; }
+@media (max-width: 640px) {
+    .zx-viewbar { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+}
+

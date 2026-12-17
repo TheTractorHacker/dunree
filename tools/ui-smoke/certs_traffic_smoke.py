@@ -345,6 +345,15 @@ def certs_traffic_ui(pg, ctx):
             pg.wait_for_timeout(600)
         # the client mix is drawn as share bars (HTML, themed by tokens) for the generated traffic
         js("document.querySelector('#sRange button[data-range=today]').click()")
+        # the view switch shows exactly one group at a time and the page never scrolls sideways
+        for v in ("visitors", "devices", "requests", "sites"):
+            js(f"document.querySelector('#sViewBar button[data-sview-btn={v}]').click()")
+            vis = js("[...document.querySelectorAll('#statsPage .sView')].filter(e => !e.hidden).map(e => e.dataset.sview)")
+            if vis != [v]:
+                fail("stats", f"the {v} view should be the only group shown, but these are: {vis}")
+            check_horizontal(pg, f"stats view {v}")
+        # the overview shows one group at a time (Sites, Visitors, Devices, Requests); the checks below look at all of them
+        js("document.querySelectorAll('#statsPage .sView').forEach(e => { e.hidden = false; })")
         try:
             pg.wait_for_function("document.querySelectorAll('#stats_device .sShare__bar i').length > 0", timeout=8000)
         except Exception:
@@ -414,6 +423,8 @@ def certs_traffic_ui(pg, ctx):
             js("openTabById('stats')")
             pg.wait_for_timeout(800)
             js("document.querySelector('#sRange button[data-range=today]').click()")
+            # the overview shows one group at a time (Sites, Visitors, Devices, Requests); the checks below look at all of them
+            js("document.querySelectorAll('#statsPage .sView').forEach(e => { e.hidden = false; })")
             pg.wait_for_function("document.querySelectorAll('#stats_RefererTable li .n').length > 0 && !document.getElementById('sRefWhyBox').hidden", timeout=10000)
             pg.wait_for_timeout(300)
 
@@ -497,6 +508,8 @@ def certs_traffic_ui(pg, ctx):
             route.fulfill(response=resp, json=body)
         pg.route("**/api/analytic/load?*", legacy_day)
         js("document.querySelector('#sRange button[data-range=today]').click()")
+        # the overview shows one group at a time (Sites, Visitors, Devices, Requests); the checks below look at all of them
+        js("document.querySelectorAll('#statsPage .sView').forEach(e => { e.hidden = false; })")
         try:
             pg.wait_for_function("(() => { const li = document.querySelector('#stats_RefererWhy li[data-ref=legacy]'); return !!li && li.querySelector('.k b').innerText.trim() === 'Unknown (recorded before this version)' && li.querySelector('.n b').innerText.trim() === '7' && !li.nextElementSibling; })()", timeout=8000)
         except Exception:
@@ -595,6 +608,8 @@ def certs_traffic_ui(pg, ctx):
         # ---- Uptime Monitor ----
         current["page"] = "ct-utm"
         js("openTabById('utm')")
+        pg.wait_for_selector("#utm .zx-viewbar [data-zx-view-btn=settings]", state="attached", timeout=6000)
+        js("document.querySelector('#utm .zx-viewbar [data-zx-view-btn=settings]').click()")   # the page shows one view at a time
         pg.wait_for_selector("#utmHealthyStatus", timeout=6000)
         pg.wait_for_timeout(800)
         for bad in ("abc", "999-1", "200-", "6xx"):

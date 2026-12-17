@@ -222,6 +222,11 @@
         #statsPage .zx-statrow > :last-child:nth-child(odd){ grid-column:1 / -1; }
         #statsPage .sChart, #statsPage .sChart.tall{ height:13rem; }
     }
+    /* Overview views: one group at a time (Sites, Visitors, Devices and software, Requests) so the page stays short */
+    #statsPage .sViewBar{ margin: 0 0 var(--zx-space-4); max-width: 100%; flex-wrap: wrap; }
+    #statsPage .sViewBar .zx-segmented__item i.icon{ margin: 0 .4em 0 0; opacity: .7; }
+    #statsPage .sView[hidden]{ display: none; }
+    @media (max-width: 640px){ #statsPage .sViewBar{ display: grid; grid-template-columns: 1fr 1fr; width: 100%; } }
 </style>
 
 <div class="standardContainer" id="statsPage">
@@ -292,6 +297,13 @@
                 <div class="zx-card__body"><div class="sChart tall"><canvas id="requestTrends" role="img" aria-label="Requests per day"></canvas></div></div>
             </section>
 
+            <div class="sViewBar zx-segmented" id="sViewBar" role="tablist" aria-label="What to look at">
+                <button type="button" role="tab" class="zx-segmented__item active" data-sview-btn="sites" aria-selected="true" aria-controls="sViewSites"><i class="sitemap icon" aria-hidden="true"></i> Sites</button>
+                <button type="button" role="tab" class="zx-segmented__item" data-sview-btn="visitors" aria-selected="false" aria-controls="sViewVisitors"><i class="users icon" aria-hidden="true"></i> Visitors</button>
+                <button type="button" role="tab" class="zx-segmented__item" data-sview-btn="devices" aria-selected="false" aria-controls="sViewDevices"><i class="laptop icon" aria-hidden="true"></i> Devices and software</button>
+                <button type="button" role="tab" class="zx-segmented__item" data-sview-btn="requests" aria-selected="false" aria-controls="sViewRequests"><i class="exchange icon" aria-hidden="true"></i> Requests</button>
+            </div>
+            <div class="sView" data-sview="sites" id="sViewSites" role="tabpanel">
             <section class="zx-card sCard wide" id="statsSitesSegment">
                 <div class="zx-card__head"><h3 class="zx-card__title">Sites</h3></div>
                 <p class="zx-card__desc">Traffic per site in the selected period. Select a row to show this page for that site only.</p>
@@ -305,7 +317,9 @@
                     <div class="sTableFoot" id="sSitesFoot"></div>
                 </div>
             </section>
+            </div><!-- /sView sites -->
 
+            <div class="sView" data-sview="visitors" id="sViewVisitors" role="tabpanel" hidden>
             <div class="zx-section"><h3 class="zx-section__title">Visitors</h3><p class="zx-section__desc">Where requests come from. Countries are estimated with the embedded GeoIP database.</p></div>
             <div class="sGrid">
                 <section class="zx-card sCard">
@@ -345,7 +359,9 @@
                     </div>
                 </section>
             </div>
+            </div><!-- /sView visitors -->
 
+            <div class="sView" data-sview="devices" id="sViewDevices" role="tabpanel" hidden>
             <div class="zx-section"><h3 class="zx-section__title">Devices and software</h3><p class="zx-section__desc">Read from the User-Agent header, which clients can set freely. Counts are requests, not unique devices.</p></div>
             <section class="zx-card sCard" id="sMix">
                 <div class="zx-card__head"><h4 class="zx-card__title">Client mix</h4></div>
@@ -371,7 +387,9 @@
                     <div class="zx-card__body"><ul class="sRank" id="stats_UserAgentTable"></ul></div>
                 </section>
             </div>
+            </div><!-- /sView devices -->
 
+            <div class="sView" data-sview="requests" id="sViewRequests" role="tabpanel" hidden>
             <div class="zx-section"><h3 class="zx-section__title">Requests</h3><p class="zx-section__desc">What was asked for, how it was answered and where it was sent.</p></div>
             <div class="sGrid two">
                 <section class="zx-card sCard">
@@ -407,6 +425,7 @@
                     <div class="zx-card__body"><div class="sShare" id="stats_filetype"></div></div>
                 </section>
             </div>
+            </div><!-- /sView requests -->
         </div>
     </div>
 
@@ -1516,6 +1535,12 @@
         if (t === "blocked") loadBlocked(true);
     }
     $(P + ".sTabs").on("click", "button", function(){ setTab($(this).attr("data-stab")); });
+    /* Overview views: Sites, Visitors, Devices and software, Requests (one at a time) */
+    function setView(v){
+        $(P + "#sViewBar button").removeClass("active").attr("aria-selected", "false").filter('[data-sview-btn="' + v + '"]').addClass("active").attr("aria-selected", "true");
+        $(P + ".sView").each(function(){ $(this).prop("hidden", $(this).attr("data-sview") !== v); });
+    }
+    $(P + "#sViewBar").on("click", "button", function(){ setView($(this).attr("data-sview-btn")); });
 
     /* entry point for the Status page: open the Blocked view, optionally filtered */
     window.statsOpenBlocked = function(opts){

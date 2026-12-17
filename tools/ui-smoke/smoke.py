@@ -934,7 +934,7 @@ def nav_palette(pg, ctx):
     if pg.evaluate("document.querySelector('#globalsettings .zx-savebar').hidden") is not True:
         fail("listeners", "the save bar must be hidden while nothing changed")
     if not pg.is_visible("#readHeaderTimeoutInput"):
-        pg.click("#statusAdvanceSettings > .title")   # the timeouts sit in the Advance Settings accordion
+        pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=more]")   # the timeouts are in the "Timeouts and more" view
         pg.wait_for_timeout(500)
     old = pg.evaluate("$.get('/api/proxy/timeouts')")
     pg.fill("#readHeaderTimeoutInput", str(int(old["readHeaderTimeout"]) + 7))
@@ -956,6 +956,7 @@ def nav_palette(pg, ctx):
     if pg.evaluate("document.querySelector('#globalsettings .zx-savebar').hidden") is not True:
         fail("listeners", "a programmatic change marked the form dirty")
     pg.evaluate("$('#readHeaderTimeoutInput').val(" + str(int(new["readHeaderTimeout"])) + ")")
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=ports]")   # one view of the page at a time
     pg.fill("#incomingPort", "99999")
     pg.click("#globalsettings [data-zx-save]")
     pg.wait_for_function("document.querySelector('#globalsettings .zx-savebar').classList.contains('is-error')", timeout=5000)
@@ -973,6 +974,7 @@ def nav_palette(pg, ctx):
     if pg.evaluate("document.querySelector('#globalsettings .zx-savebar').hidden") is not True or pg.input_value("#incomingPort") == "99999":
         fail("listeners", "Discard did not restore the saved values")
     # put the timeouts back through the bar
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=more]")   # one view of the page at a time
     pg.fill("#readHeaderTimeoutInput", str(old["readHeaderTimeout"]))
     pg.fill("#idleTimeoutInput", str(old["idleTimeout"]))
     pg.click("#globalsettings [data-zx-save]")
@@ -2618,6 +2620,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     # ================= Listeners =================
     current["page"] = "netsys/listeners"
     go("globalsettings", 1200)
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=ports]")   # the page remembers the view it was left on
     # proxy port equal to the management port: refused, not "Saved"
     r = api("POST", "/api/proxy/setIncoming", {"incoming": admin_port})
     if not r["ok"] or not isinstance(r["body"], dict) or "management" not in str(r["body"].get("error", "")):
@@ -2654,7 +2657,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
 
     # timeouts: absurd values and decimals refused (the numeric field keeps what was typed)
     if not pg.is_visible("#readHeaderTimeoutInput"):
-        pg.click("#statusAdvanceSettings > .title")
+        pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=more]")
         pg.wait_for_timeout(500)
     before = pg.evaluate("$.get('/api/proxy/timeouts')")
     for bad in ("99999999999", "1.5"):
@@ -2672,10 +2675,11 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     pg.fill("#readHeaderTimeoutInput", "1.5")
     pg.click("#globalsettings [data-zx-save]")
     pg.wait_for_function("document.querySelector('#globalsettings .zx-savebar').classList.contains('is-error')", timeout=5000)
-    badges = pg.locator("#globalsettings .ingressLiveBadge").all_inner_texts()
+    badges = pg.evaluate("[...document.querySelectorAll('#globalsettings .ingressLiveBadge')].map(e => e.textContent)")   # all views, shown or not
     if sum("immediately" in b for b in badges) < 4 or not any("Save" in b for b in badges):
         fail("listeners", f"live vs Save bar sections must be labelled: {badges}")
     tls_before = pg.evaluate("$.get('/api/cert/tlsMinVersion')")
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=security]")   # one view of the page at a time
     pg.locator("#tlsVersionSlider button[data-version='1.0']").click()
     wait_msgbox("minimum tls version set to 1.0")
     if "Insecure" not in pg.inner_text("#tlsVersionHint"):
@@ -2687,6 +2691,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     pg.click("#globalsettings [data-zx-discard]")
     pg.wait_for_timeout(300)
     # HTTP listener address: inline validation
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=ports]")   # one view of the page at a time
     pg.fill("#httpListenAddrInput", "abc")
     pg.wait_for_timeout(200)
     if not pg.is_visible("#httpListenAddrErr"):
@@ -2698,7 +2703,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
         if re.search(r"Advance\b(?!d)", pg.inner_text("#" + tab)):
             fail("text", f"{tab}: 'Advance Settings' typo is back")
     go("globalsettings", 600)
-    pg.click("#statusAdvanceSettings > .title") if not pg.is_visible("#tlsVersionSlider") else None
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=security]") if not pg.is_visible("#tlsVersionSlider") else None
     pg.wait_for_timeout(400)
     shot("listeners-typo-Advance-Settings")
 
@@ -3305,6 +3310,10 @@ def main():
         pg.on("requestfailed", lambda r: fail("requestfailed", f"{r.url} {r.failure}"))
         pg.on("response", lambda r: r.status >= 400 and fail("http", f"{r.status} {r.url}"))
         pg.goto(args.url + "/", wait_until="networkidle")
+        # Pages with views (Listeners, Tunnels, ...) show one group at a time. The scenarios below were written for the whole page, so this
+        # browser shows every view at once (the "show all views" preference); motion_smoke.py tests the switch itself.
+        pg.evaluate("zxStore.set('dunree_views_all', '1')")
+        pg.reload(wait_until="networkidle")
         pg.wait_for_selector("#mainmenu .item", state="attached")
         pg.wait_for_timeout(800)
         current["page"] = "landing"

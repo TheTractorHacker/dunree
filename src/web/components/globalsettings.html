@@ -132,8 +132,15 @@
         Settings that could cut off your own access (ports, HTTPS mode, timeouts) are locked. Open the management port directly to change them.</div>
     </div>
 
+    <div class="zx-viewbar zx-segmented" role="tablist" aria-label="Listener settings">
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="ports"><i class="plug icon" aria-hidden="true"></i> Ports and HTTPS</button>
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="security"><i class="lock icon" aria-hidden="true"></i> TLS and protocols</button>
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="headers"><i class="shield alternate icon" aria-hidden="true"></i> Headers</button>
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="more"><i class="sliders horizontal icon" aria-hidden="true"></i> Timeouts and more</button>
+    </div>
+
     <!-- ============ what is listening ============ -->
-    <section class="zx-card" aria-labelledby="lsNowTitle">
+    <section class="zx-card" aria-labelledby="lsNowTitle" data-zx-view="ports">
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsNowTitle">Listening now</h3>
@@ -152,7 +159,7 @@
     </section>
 
     <!-- ============ add a port for one site ============ -->
-    <section class="zx-card" aria-labelledby="lsAddTitle">
+    <section class="zx-card" aria-labelledby="lsAddTitle" data-zx-view="ports">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="lsAddTitle">Add a listening port for one site</h3>
             <p class="zx-card__desc">Let one site also answer on a port of its own, for example <code>:8443</code>. It keeps answering on the main listener. Dunree tries to open the port at once.</p>
@@ -176,7 +183,7 @@
     </section>
 
     <!-- ============ main listener ============ -->
-    <section class="zx-card" aria-labelledby="lsPortsTitle">
+    <section class="zx-card" aria-labelledby="lsPortsTitle" data-zx-view="ports">
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsPortsTitle">Main listener</h3>
@@ -202,7 +209,7 @@
     </section>
 
     <!-- ============ plain HTTP ============ -->
-    <section class="zx-card" id="lsHttpCard" aria-labelledby="lsHttpsTitle">
+    <section class="zx-card" id="lsHttpCard" aria-labelledby="lsHttpsTitle" data-zx-view="ports">
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsHttpsTitle">Plain HTTP listener</h3>
@@ -244,7 +251,7 @@
     </section>
 
     <!-- ============ TLS ============ -->
-    <section class="zx-card" aria-labelledby="lsTlsTitle">
+    <section class="zx-card" aria-labelledby="lsTlsTitle" data-zx-view="security">
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsTlsTitle">TLS versions and ciphers</h3>
@@ -278,7 +285,7 @@
     </section>
 
     <!-- ============ protocols ============ -->
-    <section class="zx-card" id="lsProtoCard" aria-labelledby="lsProtoTitle">
+    <section class="zx-card" id="lsProtoCard" aria-labelledby="lsProtoTitle" data-zx-view="security">
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsProtoTitle">Protocols</h3>
@@ -301,7 +308,7 @@
     </section>
 
     <!-- ============ timeouts ============ -->
-    <section class="zx-card notloopbackOnly lsDim" aria-labelledby="lsTimeTitle">
+    <section class="zx-card notloopbackOnly lsDim" aria-labelledby="lsTimeTitle" data-zx-view="more">
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsTimeTitle">Timeouts</h3>
@@ -334,7 +341,7 @@
     </section>
 
     <!-- ============ client IP headers ============ -->
-    <section class="zx-card" aria-labelledby="lsIpTitle">
+    <section class="zx-card" aria-labelledby="lsIpTitle" data-zx-view="headers">
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsIpTitle">Client IP headers</h3>
@@ -352,7 +359,7 @@
     </section>
 
     <!-- ============ hardened headers default (API /api/securityheaders/default; the per-site editor is snippet/hardenedHeaders.html) ============ -->
-    <section class="zx-card" id="lsHdrCard" aria-labelledby="lsHdrTitle" data-zx-ignore>
+    <section class="zx-card" id="lsHdrCard" aria-labelledby="lsHdrTitle" data-zx-view="headers" data-zx-ignore>
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsHdrTitle">Security headers for new sites</h3>
@@ -427,7 +434,7 @@
     </section>
 
     <!-- ============ development ============ -->
-    <section class="zx-card" aria-labelledby="lsDevTitle">
+    <section class="zx-card" aria-labelledby="lsDevTitle" data-zx-view="more">
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsDevTitle">Development</h3>
@@ -445,7 +452,7 @@
     </section>
 
     <!-- ============ compatibility: legacy X-Zoraxy-* / zoraxy_* names (API /api/compat/legacy, wirecompatapi.go) ============ -->
-    <section class="zx-card" id="lsCompatCard" aria-labelledby="lsCompatTitle" data-zx-ignore>
+    <section class="zx-card" id="lsCompatCard" aria-labelledby="lsCompatTitle" data-zx-view="more" data-zx-ignore>
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsCompatTitle">Compatibility</h3>
@@ -1051,6 +1058,7 @@
         e.preventDefault();
         let card = document.getElementById(this.getAttribute("data-ls-goto")), focus = $(this.getAttribute("data-ls-focus"))[0];
         if (!card){ return; }
+        if (card.classList.contains("zx-view-off")){ let v = (card.getAttribute("data-zx-view") || "").split(" ")[0]; $("#listenersPage .zx-viewbar [data-zx-view-btn='" + v + "']").click(); }
         try { card.scrollIntoView({block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); } catch (e) { card.scrollIntoView(); }
         if (focus){ focus.focus({preventScroll: true}); }
         $(card).addClass("lsFlash");

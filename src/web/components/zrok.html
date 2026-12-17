@@ -95,6 +95,10 @@
         </div>
         <div class="zx-page-header__actions"><span class="zkPill off" id="zkPill" role="status"><i class="circle outline icon"></i><span>Loading...</span></span></div>
     </header>
+    <div class="zx-viewbar zx-segmented" role="tablist" aria-label="Tunnels">
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="tunnels"><i class="plug icon" aria-hidden="true"></i> Your tunnels</button>
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="setup"><i class="wrench icon" aria-hidden="true"></i> Install and connect</button>
+    </div>
 
     <div id="zkErrorBox" class="zkBanner bad" style="display:none" role="alert"><i class="exclamation triangle icon"></i><div class="t"><b>Tunnels are not available</b><span id="zkErrorText"></span></div></div>
     <div class="zkBanner warn" id="zkNotAllowed" style="display:none" role="alert"><i class="lock icon"></i><div class="t"><b>External tools are disabled</b>
@@ -116,7 +120,7 @@
     </section>
 
     <!-- step 1 -->
-    <section class="zx-card" aria-labelledby="zkS1Title">
+    <section class="zx-card" aria-labelledby="zkS1Title" data-zx-view="setup">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="zkS1Title"><span class="zkStep" id="zkStep1">1</span> Install zrok</h3>
             <p class="zx-card__desc">Dunree needs the zrok program on this machine.</p>
@@ -153,7 +157,7 @@
     </section>
 
     <!-- step 2 -->
-    <section class="zx-card" aria-labelledby="zkS2Title">
+    <section class="zx-card" aria-labelledby="zkS2Title" data-zx-view="setup">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="zkS2Title"><span class="zkStep" id="zkStep2">2</span> Enable the environment</h3>
             <p class="zx-card__desc">Paste the account token of your free account at <a href="https://zrok.io" target="_blank" rel="noopener">zrok.io</a> (or of your own zrok service).</p>
@@ -179,7 +183,7 @@
     </section>
 
     <!-- step 3 -->
-    <section class="zx-card" id="zkEditor" aria-labelledby="zkEditorTitle">
+    <section class="zx-card" id="zkEditor" aria-labelledby="zkEditorTitle" data-zx-view="tunnels">
         <div class="zx-card__head">
             <h3 class="zx-card__title"><span class="zkStep" id="zkStep3">3</span> <span id="zkEditorTitle">Create a share</span></h3>
             <p class="zx-card__desc">Saving only stores the tunnel. Press <b>Start</b> on its card below to open it, unless it starts automatically.</p>
@@ -236,7 +240,7 @@
     </section>
 
     <!-- tunnels -->
-    <section class="zx-card" aria-labelledby="zkListTitle">
+    <section class="zx-card" aria-labelledby="zkListTitle" data-zx-view="tunnels">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="zkListTitle">Your tunnels</h3>
             <p class="zx-card__desc">Traffic counters are not available: zrok does not report them to Dunree. Uptime is measured since the last (re)start by Dunree.</p>

@@ -4,7 +4,7 @@
   "reviewed": false,
   "author": "machine-assisted (Claude)",
   "coverage": 7.8,
-  "coreCoverage": 15.7
+  "coreCoverage": 15.6
  },
  "strings": {
   "\"Add Redirection Rule\"": "「リダイレクトルールを追加」",

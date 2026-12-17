@@ -4,7 +4,7 @@
   "reviewed": false,
   "author": "machine-assisted (Claude)",
   "coverage": 8.0,
-  "coreCoverage": 16.0
+  "coreCoverage": 15.9
  },
  "strings": {
   "\"Add Redirection Rule\"": "「新增重新導向規則」",
