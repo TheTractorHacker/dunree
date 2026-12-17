@@ -433,7 +433,7 @@ input.zx-check::before, .zx-check > input[type="checkbox"]::before { content: ""
 .zx-empty__text { margin: 0 auto var(--zx-space-4); max-width: 34rem; }
 
 /* ===================================================================================== data table */
-.zx-table-wrap { position: relative; overflow-x: auto; max-height: none;  /* the page is the only vertical scroller (a wide table scrolls sideways inside its box) */ border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); background: var(--zx-surface); }
+.zx-table-wrap { position: relative; overflow-x: auto; overflow-y: hidden; max-height: none;  /* the page is the only vertical scroller (a wide table scrolls sideways inside its box) */ border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); background: var(--zx-surface); }
 .zx-table-wrap--tall { max-height: none; }
 .zx-table { width: 100%; border-collapse: separate; border-spacing: 0; color: var(--zx-text); font-size: var(--zx-fs-md); }
 .zx-table th, .zx-table td { padding: 10px 14px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--zx-border); }

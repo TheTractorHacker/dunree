@@ -36,6 +36,7 @@ ap.add_argument("--securityfix-only", action="store_true", help="run only the se
 ap.add_argument("--certs-traffic-only", action="store_true", help="run only the Certificates / ACME / Statistics / Visitors / Uptime scenario (certs_traffic_smoke.py)")
 ap.add_argument("--netsys-only", action="store_true", help="run only the Network / System pages scenario (ux-fix-network-system audit)")
 ap.add_argument("--central-captcha-only", action="store_true", help="run only the central CAPTCHA provider scenario (central_captcha_smoke.py)")
+ap.add_argument("--navscroll-only", action="store_true", help="run only the nav wheel / scroll chaining check at a short viewport")
 ap.add_argument("--navpalette-only", action="store_true", help="run only the navigation / Ctrl K palette scenario (nav_palette: legacy tab ids and breadcrumbs, deep links, palette)")
 ap.add_argument("--overview-only", action="store_true", help="run only the Status / Security overview / History / palette / navigation fix scenario")
 ap.add_argument("--visitors-drawer-only", action="store_true", help="run only the Visitors drawer feedback scenario (visitors_drawer_smoke.py)")
@@ -710,6 +711,49 @@ def waf_coverage_selection(pg, names):
         pg.evaluate(API, ["/api/proxy/toggle", {"ep": names[1], "enable": "true"}])
         pg.evaluate("openTabById('httprp')")
         settle(pg, 500)
+
+
+def nav_scroll(pg, ctx):
+    """the nav scrolls on the wheel, the page does not move with it (short viewport)"""
+    current["page"] = "nav-scroll"
+    if pg.evaluate("document.body.classList.contains('darkTheme')"):
+        pg.evaluate("toggleTheme()")
+    pg.set_viewport_size({"width": 1366, "height": 420})
+    pg.evaluate("openTabById('httprp')")  # a long page, so the page itself can scroll too
+    settle(pg)
+    pg.evaluate("document.querySelectorAll('#mainmenu .menugroup-items').forEach(e => e.style.display='block')")
+    info = pg.evaluate("""() => { const n = document.querySelector('.toolbar'); const r = n.getBoundingClientRect();
+        return {sh: n.scrollHeight, ch: n.clientHeight, bottom: r.bottom, ih: innerHeight,
+                pageScrollable: document.documentElement.scrollHeight > innerHeight} }""")
+    print("nav metrics", info)
+    if info["sh"] <= info["ch"]:
+        fail("nav", "nav is not taller than its box, cannot scroll (box not limited to the viewport?)")
+    if info["bottom"] > info["ih"] + 1:
+        fail("nav", f"nav box extends below the viewport ({info['bottom']} > {info['ih']})")
+    if not info["pageScrollable"]:
+        fail("nav", "test precondition: page is not scrollable")
+    # the page's own scroll-to-top after opening a tab must be over, then put the page in a known place: the test is about the wheel
+    pg.evaluate("() => new Promise(r => { if (window.jQuery) { jQuery('html,body').promise().done(r); } else { r(); } })")
+    pg.evaluate("window.scrollTo(0, 100)")
+    pg.wait_for_timeout(250)
+    pt = hoverpoint(pg, ".toolbar")
+    pg.mouse.move(pt["x"], pt["y"])
+    before = pg.evaluate("[document.querySelector('.toolbar').scrollTop, window.scrollY]")
+    pg.mouse.wheel(0, 300)
+    pg.wait_for_timeout(500)
+    after = pg.evaluate("[document.querySelector('.toolbar').scrollTop, window.scrollY]")
+    print("nav scrollTop/page scrollY before", before, "after", after, "page height", pg.evaluate("document.documentElement.scrollHeight"), "info", info)
+    if after[0] <= before[0]:
+        fail("nav", "mouse wheel over the nav did not scroll the nav")
+    if after[1] != before[1]:
+        fail("nav", "mouse wheel over the nav scrolled the page")
+    for _ in range(15):  # past the end of the nav: must not chain into the page
+        pg.mouse.wheel(0, 600)
+        pg.wait_for_timeout(30)
+    pg.wait_for_timeout(400)
+    if pg.evaluate("window.scrollY") != before[1]:
+        fail("nav", "scroll chaining: page scrolled once the nav hit its end")
+    pg.screenshot(path=os.path.join(args.out, "nav-scrolled-short.png"))
 
 
 def nav_palette(pg, ctx):
@@ -3473,6 +3517,10 @@ def main():
             certs_traffic_ui(pg, ctx)
             b.close()
             return
+        if args.navscroll_only:
+            nav_scroll(pg, ctx)
+            b.close()
+            return
         if args.navpalette_only:
             nav_palette(pg, ctx)
             b.close()
@@ -3609,41 +3657,7 @@ def main():
         pg.screenshot(path=os.path.join(args.out, "access-options.png"))
 
         # ---- nav scroll behaviour at a short viewport ----
-        current["page"] = "nav-scroll"
-        if pg.evaluate("document.body.classList.contains('darkTheme')"):
-            pg.evaluate("toggleTheme()")
-        pg.set_viewport_size({"width": 1366, "height": 420})
-        pg.evaluate("openTabById('httprp')")  # a long page, so the page itself can scroll too
-        settle(pg)
-        pg.evaluate("document.querySelectorAll('#mainmenu .menugroup-items').forEach(e => e.style.display='block')")
-        info = pg.evaluate("""() => { const n = document.querySelector('.toolbar'); const r = n.getBoundingClientRect();
-            return {sh: n.scrollHeight, ch: n.clientHeight, bottom: r.bottom, ih: innerHeight,
-                    pageScrollable: document.documentElement.scrollHeight > innerHeight} }""")
-        print("nav metrics", info)
-        if info["sh"] <= info["ch"]:
-            fail("nav", "nav is not taller than its box, cannot scroll (box not limited to the viewport?)")
-        if info["bottom"] > info["ih"] + 1:
-            fail("nav", f"nav box extends below the viewport ({info['bottom']} > {info['ih']})")
-        if not info["pageScrollable"]:
-            fail("nav", "test precondition: page is not scrollable")
-        pt = hoverpoint(pg, ".toolbar")
-        pg.mouse.move(pt["x"], pt["y"])
-        before = pg.evaluate("[document.querySelector('.toolbar').scrollTop, window.scrollY]")
-        pg.mouse.wheel(0, 300)
-        pg.wait_for_timeout(500)
-        after = pg.evaluate("[document.querySelector('.toolbar').scrollTop, window.scrollY]")
-        print("nav scrollTop/page scrollY before", before, "after", after, "page height", pg.evaluate("document.documentElement.scrollHeight"), "info", info)
-        if after[0] <= before[0]:
-            fail("nav", "mouse wheel over the nav did not scroll the nav")
-        if after[1] != before[1]:
-            fail("nav", "mouse wheel over the nav scrolled the page")
-        for _ in range(15):  # past the end of the nav: must not chain into the page
-            pg.mouse.wheel(0, 600)
-            pg.wait_for_timeout(30)
-        pg.wait_for_timeout(400)
-        if pg.evaluate("window.scrollY") != before[1]:
-            fail("nav", "scroll chaining: page scrolled once the nav hit its end")
-        pg.screenshot(path=os.path.join(args.out, "nav-scrolled-short.png"))
+        nav_scroll(pg, ctx)
 
         # ---- UX kit: menu filter, "/" shortcut, aria labels ----
         current["page"] = "uxkit"
