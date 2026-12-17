@@ -3632,7 +3632,7 @@ def main():
         pg.mouse.wheel(0, 300)
         pg.wait_for_timeout(500)
         after = pg.evaluate("[document.querySelector('.toolbar').scrollTop, window.scrollY]")
-        print("nav scrollTop/page scrollY before", before, "after", after)
+        print("nav scrollTop/page scrollY before", before, "after", after, "page height", pg.evaluate("document.documentElement.scrollHeight"), "info", info)
         if after[0] <= before[0]:
             fail("nav", "mouse wheel over the nav did not scroll the nav")
         if after[1] != before[1]:

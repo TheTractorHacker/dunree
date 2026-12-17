@@ -27,7 +27,7 @@
 
 /* ===================================================================================== page to page */
 /* the page that was just opened rises 8px while it fades in; transform + opacity only, so nothing around it jumps */
-.functiontab.zx-page-enter { animation: zx-page-in var(--zx-dur-base) var(--zx-ease-out) backwards; }
+.functiontab.zx-page-enter { animation: zx-page-in var(--zx-dur-base) var(--zx-ease-out) backwards; overflow-x: clip; }  /* the transform makes this the box of fixed drawers; keep a closed drawer from widening the page while it runs */
 @keyframes zx-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* cards, tiles, rows and empty states of a page arrive one after the other (script/zxmotion.js sets --zx-i, 0 to 7) */
