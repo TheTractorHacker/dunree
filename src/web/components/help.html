@@ -60,6 +60,7 @@
         if (!main || !q || !window.ZxHelp) { return; }
         var H = window.ZxHelp;
         function t(s) { return typeof window.t === "function" ? window.t(s) : s; }
+        function plainMd(s) { return String(s).split("**").join("").split("`").join(""); }
         function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text !== undefined) { e.textContent = text; } return e; }
         function setHash(sub) { try { var pg = document.getElementById("help"); if (!pg || pg.offsetParent === null) { return; }   // only while the page is on screen
              var h = "help" + (sub ? "/" + sub : ""); if (window.location.hash !== "#" + h) { history.replaceState(null, "", "#" + h); if (typeof _lastOpenedHash !== "undefined") { _lastOpenedHash = "#" + h; } } } catch (e) { /* ignore */ } }
@@ -74,7 +75,7 @@
                 var box = el("div"), title = el("b", "", g.id), sum = el("span", "", "");
                 box.appendChild(title); box.appendChild(sum);
                 b.appendChild(ic); b.appendChild(box); li.appendChild(b); ul.appendChild(li);
-                H.guide(g.id).then(function (gd) { title.textContent = t(gd.title); sum.textContent = t(gd.summary).replace(/\*\*([^*]+)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1"); }).catch(function () { title.textContent = g.id; sum.textContent = t("This guide could not be loaded."); });
+                H.guide(g.id).then(function (gd) { title.textContent = t(gd.title); sum.textContent = plainMd(t(gd.summary)); }).catch(function () { title.textContent = g.id; sum.textContent = t("This guide could not be loaded."); });
                 b.addEventListener("click", function () { openGuide(g.id, ""); });
             });
             var li = el("li"), a = el("a", "hp-card"); a.href = "#helpapi"; a.setAttribute("data-nav-open", "helpapi");
