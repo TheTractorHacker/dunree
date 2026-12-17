@@ -119,6 +119,7 @@ tr.zx-skeleton-row > td:not(:first-child)::before { width: 40%; }
     color: var(--zx-text-muted); background: none; border: 0; border-radius: var(--zx-radius-md); cursor: pointer; text-align: left;
     transition: background-color var(--zx-dur-fast) var(--zx-ease-out), color var(--zx-dur-fast) var(--zx-ease-out);
 }
+.toolbar > .zx-rail-btn + #mainmenu { margin-top: 0; }   /* same as the phone sheet header: the menu sits flush under what is above it */
 .zx-rail-btn:hover { background: var(--zx-surface-2); color: var(--zx-text); }
 .zx-rail-btn:focus-visible { outline: 2px solid var(--zx-focus); outline-offset: -2px; }
 .zx-rail-btn i.icon { margin: 0; width: 1.5em; text-align: center; transition: transform var(--zx-dur-base) var(--zx-ease-out); }
