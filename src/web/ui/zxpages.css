@@ -263,7 +263,7 @@ html body .contentWindow :not(.ui.checkbox) > input[type="radio"]:not(.hidden):d
 /* ---- messages = callouts ---- */
 html body .contentWindow .ui.message:not(.zx-legacy-off *) {
     --_bg: var(--zx-neutral-bg); --_fg: var(--zx-neutral-text); --_ln: var(--zx-neutral-line);
-    background: var(--_bg) !important; color: var(--_fg) !important; border: 1px solid var(--_ln) !important; border-left-width: 4px !important; border-radius: var(--zx-radius-md) !important; box-shadow: none !important;
+    background: var(--_bg) !important; color: var(--_fg) !important; border: 1px solid var(--_ln) !important; border-radius: var(--zx-radius-lg) !important; box-shadow: none !important;
     padding: var(--zx-space-3) var(--zx-space-4); line-height: var(--zx-lh);
 }
 html body .contentWindow .ui.message:is(.info, .blue, .teal, .violet, .purple) { --_bg: var(--zx-info-bg); --_fg: var(--zx-info-text); --_ln: var(--zx-info-line); }

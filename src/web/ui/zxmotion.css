@@ -1,0 +1,166 @@
+/*
+    Dunree admin UI - motion system and navigation polish.   Loaded after zxui.css / nav.css / topbar.css, before phonenav.css.
+    JavaScript half: script/zxmotion.js (window.ZxMotion).   Documented in docs/ux/motion.md.
+
+    Rules
+      * One set of durations and curves (tokens below). Nothing is longer than 400ms. Nothing blocks input.
+      * Only transform and opacity move, except three deliberate, short exceptions: a menu group sliding open (height), the side menu
+        shrinking to its icon rail (width) and the number count-up (text). Nothing else animates layout.
+      * No bounce, no overshoot, no looping decoration. Spinners and skeleton shimmer are the only loops.
+      * prefers-reduced-motion: reduce turns every animation and transition off (one block at the end of this file); what
+        the motion explained is still visible, it just does not move.
+*/
+
+/* ===================================================================================== tokens */
+:root, .zx-scheme-light, body.darkTheme, .zx-scheme-dark {
+    --zx-dur-fast: 120ms;            /* press, hover, small state changes */
+    --zx-dur-base: 180ms;            /* menus, dialogs, page enter, groups */
+    --zx-dur-slow: 280ms;            /* staggered reveals, the rail */
+    --zx-dur-count: 360ms;           /* number count-up, line draw-in (never above 400ms) */
+    --zx-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);      /* things arriving */
+    --zx-ease-in: cubic-bezier(0.4, 0, 1, 1);           /* things leaving */
+    --zx-ease-inout: cubic-bezier(0.4, 0, 0.2, 1);      /* things moving from here to there */
+    --zx-stagger: 28ms;              /* delay between neighbours (max 8 steps) */
+    --zx-dur: var(--zx-dur-base);    /* the older name used all over zxui.css */
+    --zx-ease: var(--zx-ease-out);
+}
+
+/* ===================================================================================== page to page */
+/* the page that was just opened rises 8px while it fades in; transform + opacity only, so nothing around it jumps */
+.functiontab.zx-page-enter { animation: zx-page-in var(--zx-dur-base) var(--zx-ease-out) backwards; }
+@keyframes zx-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* cards, tiles, rows and empty states of a page arrive one after the other (script/zxmotion.js sets --zx-i, 0 to 7) */
+.zx-rise { animation: zx-rise var(--zx-dur-slow) var(--zx-ease-out) backwards; animation-delay: calc(min(var(--zx-i, 0), 8) * var(--zx-stagger)); }
+@keyframes zx-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* a row that is removed, or anything else that leaves */
+.zx-leave { animation: zx-leave var(--zx-dur-base) var(--zx-ease-in) forwards; pointer-events: none; }
+@keyframes zx-leave { to { opacity: 0; transform: translateY(-4px); } }
+/* the breadcrumb follows the page */
+.zx-crumbs.zx-crumb-in ol { animation: zx-crumb-in var(--zx-dur-base) var(--zx-ease-out) backwards; }
+@keyframes zx-crumb-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+
+/* ===================================================================================== feedback: press, hover, focus */
+.zx-btn, .zx-topbtn, .zx-tab, .zx-segmented__item, .ui.button, .zx-related__btn, .zx-palette__item {
+    transition: background-color var(--zx-dur-fast) var(--zx-ease-out), border-color var(--zx-dur-fast) var(--zx-ease-out), color var(--zx-dur-fast) var(--zx-ease-out),
+                box-shadow var(--zx-dur-fast) var(--zx-ease-out), opacity var(--zx-dur-fast) var(--zx-ease-out), transform var(--zx-dur-fast) var(--zx-ease-out);
+}
+.zx-btn:active:not(:disabled):not([aria-disabled="true"]), .zx-topbtn:active, .ui.button:active:not(.disabled):not(:disabled), .zx-segmented__item:active { transform: scale(0.97); }
+.zx-segmented__item[aria-checked="true"], .zx-segmented__item[aria-selected="true"] { box-shadow: 0 0 0 1px var(--zx-border); }   /* the resting shadow is gone: a hairline keeps the chosen item lifted */
+.zx-switch:active::after { transform: scale(0.94); }
+/* the tick of a checkbox settles in */
+input.zx-check:checked::after, .zx-check > input[type="checkbox"]:checked::after,
+html body .contentWindow :not(.ui.checkbox) > input[type="checkbox"]:not(.zx-switch):not(.hidden):not(.zx-legacy-off *):checked::after { transition-duration: var(--zx-dur-fast); }
+/* the success toast draws a tick instead of a dot */
+.zx-toast--success::before { content: "\f00c"; font-family: Icons; font-size: 0.8rem; width: auto; height: auto; background: none; color: var(--zx-ok-solid); border-radius: 0; animation: zx-tick-in var(--zx-dur-base) var(--zx-ease-out) backwards; }
+@keyframes zx-tick-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+/* the "Saved" state of a button (ZxMotion.tick) */
+.zx-btn.is-done::before { content: "\f00c"; font-family: Icons; margin-right: 0.45em; animation: zx-tick-in var(--zx-dur-base) var(--zx-ease-out) backwards; }
+
+/* ===================================================================================== things that open and close */
+.zx-toast { animation: zx-toast-in var(--zx-dur-base) var(--zx-ease-out); }
+.zx-toast.zx-leaving { animation: zx-toast-out var(--zx-dur-base) var(--zx-ease-in) forwards; pointer-events: none; }
+@keyframes zx-toast-out { to { opacity: 0; transform: translateX(16px); } }
+.zx-dialog { animation: zx-dialog-in var(--zx-dur-base) var(--zx-ease-out) backwards; }
+.zx-dialog-backdrop, .zx-palette-backdrop { animation: zx-fade-in var(--zx-dur-base) var(--zx-ease-out) backwards; }
+.zx-palette { animation: zx-dialog-in var(--zx-dur-base) var(--zx-ease-out) backwards; }
+@keyframes zx-dialog-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.zx-dialog-backdrop.zx-leaving, .zx-drawer-backdrop.zx-leaving { animation: zx-fade-out var(--zx-dur-fast) var(--zx-ease-in) forwards; pointer-events: none; }
+.zx-dialog-backdrop.zx-leaving .zx-dialog { animation: zx-dialog-out var(--zx-dur-fast) var(--zx-ease-in) forwards; }
+.zx-drawer-backdrop.zx-leaving .zx-drawer { animation: zx-drawer-out var(--zx-dur-fast) var(--zx-ease-in) forwards; }
+@keyframes zx-fade-out { to { opacity: 0; } }
+@keyframes zx-dialog-out { to { opacity: 0; transform: scale(0.98); } }
+@keyframes zx-drawer-out { to { opacity: 0; transform: translateX(24px); } }
+.zx-drawer-backdrop { animation-duration: var(--zx-dur-base); }
+.zx-drawer { animation-duration: var(--zx-dur-base); }
+/* a Fomantic dropdown or popup uses the same arrival */
+.ui.dropdown .menu.transition.visible, .ui.popup.visible { animation: zx-pop-in var(--zx-dur-fast) var(--zx-ease-out) backwards; }
+@keyframes zx-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+/* an accordion: what was hidden fades in under its heading (no height animation, so nothing inside is ever clipped) */
+details[open] > :not(summary) { animation: zx-disclose var(--zx-dur-base) var(--zx-ease-out) backwards; }
+@keyframes zx-disclose { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ===================================================================================== loading: skeletons, line draw-in */
+/* a number that has not arrived yet shows a bar, not a dash or a zero */
+.zx-stat__value:empty, .ph-tile__num:empty { display: block; width: 3.2rem; height: 1.6rem; border-radius: var(--zx-radius-sm); background: linear-gradient(90deg, var(--zx-surface-2) 25%, var(--zx-surface-3) 50%, var(--zx-surface-2) 75%); background-size: 200% 100%; animation: zx-shimmer 1.4s linear infinite; }
+tr.zx-skeleton-row > td { padding: 14px 16px; }
+tr.zx-skeleton-row > td::before { content: ""; display: block; height: 0.9em; border-radius: var(--zx-radius-sm); background: linear-gradient(90deg, var(--zx-surface-2) 25%, var(--zx-surface-3) 50%, var(--zx-surface-2) 75%); background-size: 200% 100%; animation: zx-shimmer 1.4s linear infinite; }
+tr.zx-skeleton-row > td:first-child::before { width: 60%; }
+tr.zx-skeleton-row > td:not(:first-child)::before { width: 40%; }
+/* a chart line draws itself once (the path carries pathLength="1") */
+.zx-draw { stroke-dasharray: 1; stroke-dashoffset: 0; animation: zx-draw var(--zx-dur-count) var(--zx-ease-out) backwards; }
+@keyframes zx-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* ===================================================================================== side menu */
+#mainmenu { position: relative; }
+/* the pill that slides to the page you are on (placed by ZxMotion.nav; without the script the .active row keeps its own tint) */
+#zxNavInd {
+    position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; z-index: 0;
+    background: var(--zx-primary-soft); border-radius: var(--zx-radius-md);
+    transition: transform var(--zx-dur-base) var(--zx-ease-out), width var(--zx-dur-base) var(--zx-ease-out), height var(--zx-dur-base) var(--zx-ease-out), opacity var(--zx-dur-fast) var(--zx-ease-out);
+    will-change: transform;
+}
+#zxNavInd.is-instant { transition: none; }
+#mainmenu.zx-nav-ind a.item.active, #mainmenu.zx-nav-ind a.item[aria-current="page"], #mainmenu.zx-nav-ind .menugroup-items a.item.active:hover { background: transparent; }
+#mainmenu.zx-nav-ind a.item, #mainmenu.zx-nav-ind .menugroup-header, #mainmenu.zx-nav-ind #navTree .item { position: relative; z-index: 1; }
+#mainmenu a.item, #mainmenu .menugroup-header { transition: background-color var(--zx-dur-fast) var(--zx-ease-out), color var(--zx-dur-fast) var(--zx-ease-out); border-radius: var(--zx-radius-md); }
+#mainmenu a.item:hover:not(.active):not([aria-current="page"]) { background: var(--zx-surface-2); color: var(--zx-text); }
+#mainmenu a.item:active, #mainmenu .menugroup-header:active { background: var(--zx-surface-3); }
+/* chevron turns instead of swapping */
+#mainmenu .menugroup-chevron { transition: transform var(--zx-dur-base) var(--zx-ease-out); }
+#mainmenu .menugroup-chevron.collapsed { transform: rotate(-90deg); }
+/* a menu item's icon nudges on hover: transform only */
+#mainmenu a.item > i.icon { transition: transform var(--zx-dur-fast) var(--zx-ease-out); }
+#mainmenu a.item:hover > i.icon { transform: translateX(1px); }
+
+/* the rail: a desktop switch that keeps only the icons (button at the top of the menu, key "[") */
+.zx-rail-btn {
+    display: none; align-items: center; gap: 0.55em; width: 100%; min-height: 34px; margin: 0.5em 0 0.2em; padding: 0 0.55em; font: inherit; font-size: var(--zx-fs-sm); font-weight: 600;
+    color: var(--zx-text-muted); background: none; border: 0; border-radius: var(--zx-radius-md); cursor: pointer; text-align: left;
+    transition: background-color var(--zx-dur-fast) var(--zx-ease-out), color var(--zx-dur-fast) var(--zx-ease-out);
+}
+.zx-rail-btn:hover { background: var(--zx-surface-2); color: var(--zx-text); }
+.zx-rail-btn:focus-visible { outline: 2px solid var(--zx-focus); outline-offset: -2px; }
+.zx-rail-btn i.icon { margin: 0; width: 1.5em; text-align: center; transition: transform var(--zx-dur-base) var(--zx-ease-out); }
+@media (min-width: 749px) {
+    :root, body.darkTheme { --zx-side-w: 240px; }
+    body.zx-rail { --zx-side-w: 68px; }
+    .zx-rail-btn { display: flex; }
+    .toolbar { width: var(--zx-side-w); transition: width var(--zx-dur-slow) var(--zx-ease-inout), padding var(--zx-dur-slow) var(--zx-ease-inout); }
+    .contentWindow { width: calc(100% - var(--zx-side-w) - 1em); transition: width var(--zx-dur-slow) var(--zx-ease-inout); }
+    body.zx-rail .toolbar { padding-left: 0.45em; padding-right: 0.45em; overflow-x: hidden; }
+    body.zx-rail #mainmenu.ui.vertical.menu { width: 100% !important; min-width: 0; }   /* Fomantic gives a vertical menu a fixed 15rem */
+    body.zx-rail .zx-rail-btn { justify-content: center; padding: 0; }
+    body.zx-rail .zx-rail-btn .zx-rail-btn__label { display: none; }
+    body.zx-rail .zx-rail-btn i.icon { transform: rotate(180deg); }
+    /* labels go; icons stay and centre. Text nodes cannot be hidden, so the item's font-size is 0 and its icon keeps its own size */
+    body.zx-rail #mainmenu a.item { font-size: 0 !important; justify-content: center; padding-left: 0; padding-right: 0; min-height: 40px; display: flex; align-items: center; }
+    body.zx-rail #mainmenu a.item > i.icon { font-size: 1.1rem; margin: 0 !important; float: none; width: auto; }
+    body.zx-rail #mainmenu .menugroup-header { justify-content: center; padding-left: 0; padding-right: 0; }
+    body.zx-rail #mainmenu .menugroup-header > span, body.zx-rail #mainmenu .menugroup-header .menugroup-chevron { display: none; }
+    body.zx-rail #mainmenu .menugroup-icon-i { margin: 0 !important; font-size: 1.15em; }
+    body.zx-rail #mainmenu .menugroup-items { padding-left: 0; }
+    body.zx-rail #mainmenu .recent-section-header, body.zx-rail #mainmenu #group-recent, body.zx-rail #mainmenu .recent-section-divider,
+    body.zx-rail .toolbar .navFilter { display: none; }
+    body.zx-rail #mainmenu #pluginMenu a.item { font-size: 0 !important; }
+}
+
+/* ===================================================================================== phone: the page menu sheet leaves as it arrived, and can be pulled down */
+@media (max-width: 748px) {
+    body.zx-more-leaving .toolbar { animation: zx-sheet-out var(--zx-dur-base) var(--zx-ease-in) forwards !important; }
+    body.zx-more-leaving .zx-more-scrim { opacity: 0 !important; }
+    .toolbar.is-dragging { animation: none !important; transition: none; }
+    .toolbar.is-released { transition: transform var(--zx-dur-base) var(--zx-ease-out); }
+    .zx-more-head { touch-action: none; }
+}
+@keyframes zx-sheet-out { to { transform: translateY(32px); opacity: 0; } }
+
+/* ===================================================================================== reduced motion: everything that moves stops */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+    /* a spinner is information, not decoration: it keeps turning, slowly */
+    i.loading.icon, .zx-spinner, .ui.loader { animation-duration: 1.6s !important; animation-iteration-count: infinite !important; }
+    .zx-rise, .functiontab.zx-page-enter, .zx-crumbs.zx-crumb-in ol { animation: none !important; }
+    .zx-skeleton, tr.zx-skeleton-row > td::before, .zx-stat__value:empty, .ph-tile__num:empty { animation: none !important; }
+    #zxNavInd { transition: none; }
+}

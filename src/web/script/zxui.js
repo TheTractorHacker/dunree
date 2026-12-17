@@ -90,7 +90,8 @@
             if (done) { return; }
             done = true;
             clearTimeout(timer);
-            if (node.parentNode) { node.parentNode.removeChild(node); }
+            if (window.ZxMotion) { ZxMotion.leave(node, function () { if (node.parentNode) { node.parentNode.removeChild(node); } }); }
+            else if (node.parentNode) { node.parentNode.removeChild(node); }
         }
         if (typeof opts.undo === "function") {
             var u = document.createElement("button");
@@ -192,7 +193,8 @@
                 if (closed) { return; }
                 closed = true;
                 document.removeEventListener("keydown", onKey, true);
-                if (back.parentNode) { back.parentNode.removeChild(back); }
+                if (window.ZxMotion) { ZxMotion.leave(back, function () { if (back.parentNode) { back.parentNode.removeChild(back); } }); }
+                else if (back.parentNode) { back.parentNode.removeChild(back); }
                 if (previous && previous.focus) { try { previous.focus(); } catch (e) { /* element gone */ } }
                 resolve(result);
             }
@@ -909,7 +911,8 @@
             window.removeEventListener("hashchange", onNav);
             if (openDrawer === api) { openDrawer = null; }
             if (sheetTok) { var tk = sheetTok; sheetTok = null; ZxUI.sheetBack.release(tk); }
-            if (back.parentNode) { back.parentNode.removeChild(back); }
+            if (window.ZxMotion) { ZxMotion.leave(back, function () { if (back.parentNode) { back.parentNode.removeChild(back); } }); }
+            else if (back.parentNode) { back.parentNode.removeChild(back); }
             if (previous && previous.focus && previous.isConnected !== false) { try { previous.focus({ preventScroll: true }); } catch (e) { /* element gone */ } }
             if (typeof o.onClose === "function") { try { o.onClose(); } catch (e) { console.error("drawer onClose failed", e); } }
         }

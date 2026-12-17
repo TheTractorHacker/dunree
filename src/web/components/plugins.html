@@ -110,7 +110,8 @@
   #pluginsPage .pm-map { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--zx-space-4); align-items: start; }
   #pluginsPage .pm-actions { display: flex; flex-direction: column; gap: var(--zx-space-2); align-self: center; }
   #pluginsPage .pm-actions .mobileViewOnly { display: none; }
-  #pluginsPage .pm-tagpick { display: flex; gap: var(--zx-space-2); margin-bottom: var(--zx-space-2); }
+  #pluginsPage .pm-tagpick { display: flex; gap: var(--zx-space-2); margin-bottom: var(--zx-space-4); max-width: 28rem; }
+   #pluginsPage .pm-tagrow .zx-field__label, #pluginsPage .zx-card__body > .zx-field__label { margin-bottom: var(--zx-space-2); }
   #pluginsPage .pm-tagpick .ui.dropdown { flex: 1 1 auto; min-width: 0; min-height: var(--zx-control-h); }
   #pluginsPage .pm-tagpick .ui.icon.button { height: auto; align-self: stretch; margin: 0; }
   #pluginsPage .pm-list { background: var(--zx-surface-2); border-radius: var(--zx-radius-md); }
@@ -250,9 +251,23 @@
         <p class="zx-card__desc">Assigning a plugin to a tag makes it available to the HTTP Proxy rules with the same tag.</p>
       </div>
       <div class="zx-card__body">
+    <div class="pm-tagrow">
+      <div class="zx-field__label">1. Choose a tag</div>
+      <div class="pm-tagpick">
+        <div class="ui fluid selection dropdown" id="pluginTagList">
+          <input type="hidden" name="tag">
+          <i class="dropdown icon"></i>
+          <div class="default text">Select a tag</div>
+          <div class="menu">
+          </div>
+        </div>
+        <button class="ui basic icon button" onclick="loadTags();" title="Refresh tag list" aria-label="Refresh tag list"><i class="sync icon"></i></button>
+      </div>
+    </div>
+    <div class="zx-field__label">2. Move plugins onto it</div>
     <div class="pm-map">
       <div>
-        <div class="selectColTitle">Unassigned plugins</div>
+        <div class="selectColTitle">Not on this tag</div>
         <div id="selectablePluginList" class="ui relaxed list pm-list">
           <div class="item pm-empty">
             <i class="info circle icon"></i> No selected tag
@@ -261,34 +276,16 @@
       </div>
       <div class="pm-actions">
         <div class="wideViewOnly">
-          <button class="ui basic icon button removeSelectedPluginFromTagBtn" title="Remove selected plugin from tag" aria-label="Remove selected plugin from tag">
-            <i class="left arrow icon"></i>
-          </button>
-          <button class="ui basic icon button addSelectedPluginTotagBtn" title="Add selected plugin to tag" aria-label="Add selected plugin to tag" style="margin-top: 0.4em;">
-            <i class="right arrow icon"></i>
-          </button>
+          <button class="ui basic button addSelectedPluginTotagBtn" title="Add selected plugin to tag" aria-label="Add selected plugin to tag">Add <i class="right arrow icon" style="margin:0 0 0 .4em"></i></button>
+          <button class="ui basic button removeSelectedPluginFromTagBtn" title="Remove selected plugin from tag" aria-label="Remove selected plugin from tag" style="margin-top: 0.4em;"><i class="left arrow icon" style="margin:0 .4em 0 0"></i> Remove</button>
         </div>
         <div class="mobileViewOnly">
-          <button class="ui basic icon button removeSelectedPluginFromTagBtn" title="Remove selected plugin from tag" aria-label="Remove selected plugin from tag">
-            <i class="up arrow icon"></i>
-          </button>
-          <button class="ui basic icon button addSelectedPluginTotagBtn" title="Add selected plugin to tag" aria-label="Add selected plugin to tag">
-            <i class="down arrow icon"></i>
-          </button>
+          <button class="ui basic button addSelectedPluginTotagBtn" title="Add selected plugin to tag" aria-label="Add selected plugin to tag">Add <i class="down arrow icon" style="margin:0 0 0 .4em"></i></button>
+          <button class="ui basic button removeSelectedPluginFromTagBtn" title="Remove selected plugin from tag" aria-label="Remove selected plugin from tag"><i class="up arrow icon" style="margin:0 .4em 0 0"></i> Remove</button>
         </div>
       </div>
       <div>
-        <div class="selectColTitle">Assigned plugins</div>
-        <div class="pm-tagpick">
-          <div class="ui fluid selection dropdown" id="pluginTagList">
-            <input type="hidden" name="tag">
-            <i class="dropdown icon"></i>
-            <div class="default text">Select a tag</div>
-            <div class="menu">
-            </div>
-          </div>
-          <button class="ui basic icon button" onclick="loadTags();" title="Refresh tag list" aria-label="Refresh tag list"><i class="sync icon"></i></button>
-        </div>
+        <div class="selectColTitle">On this tag</div>
         <div id="selectedTagPluginList" class="ui relaxed list pm-list">
             <div class="item pm-empty">
             <i class="ui arrow up icon"></i> Select a tag to view assigned plugins

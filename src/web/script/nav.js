@@ -208,6 +208,8 @@
             s.hidden = false;
             s.firstChild.innerHTML = html;
         }
+        var crumbHost = slot || s.firstChild;
+        if (crumbHost && !(window.ZxMotion && ZxMotion.reduced())) { crumbHost.classList.remove("zx-crumb-in"); void crumbHost.offsetWidth; crumbHost.classList.add("zx-crumb-in"); }
     }
 
     /* ---------------------------------------------------------------- state on tab change (called by openTabById) */
@@ -340,6 +342,7 @@
         if (!isPhone()) { return; }
         ensureMoreChrome();
         moreReturn = document.activeElement;
+        document.body.classList.remove("zx-more-leaving");
         document.body.classList.add("zx-more-open");
         var b = document.querySelector("#zxBottomNav [data-key=\"more\"]");
         if (b) { b.setAttribute("aria-expanded", "true"); }
@@ -349,8 +352,12 @@
         var f = document.querySelector(".zx-more-head__close"); if (f) { f.focus({ preventScroll: true }); }
     }
     function closeMore(fromBack) {
-        if (!document.body.classList.contains("zx-more-open")) { return; }
-        document.body.classList.remove("zx-more-open");
+        var body = document.body;
+        if (!body.classList.contains("zx-more-open") || body.classList.contains("zx-more-leaving")) { return; }
+        if (window.ZxMotion && !ZxMotion.reduced()) {   // the sheet slides away and the backdrop fades, then the menu is really closed
+            body.classList.add("zx-more-leaving");
+            setTimeout(function () { if (body.classList.contains("zx-more-leaving")) { body.classList.remove("zx-more-leaving", "zx-more-open"); } }, 190);
+        } else { body.classList.remove("zx-more-open"); }
         var b = document.querySelector("#zxBottomNav [data-key=\"more\"]");
         if (b) { b.setAttribute("aria-expanded", "false"); }
         if (openMore.tok) { var tk = openMore.tok; openMore.tok = null; if (!fromBack) { ZxUI.sheetBack.release(tk); } }
