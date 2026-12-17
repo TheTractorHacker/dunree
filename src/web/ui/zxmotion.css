@@ -84,9 +84,8 @@ details[open] > :not(summary) { animation: zx-disclose var(--zx-dur-base) var(--
 /* a number that has not arrived yet shows a bar, not a dash or a zero */
 .zx-stat__value:empty, .ph-tile__num:empty { display: block; width: 3.2rem; height: 1.6rem; border-radius: var(--zx-radius-sm); background: linear-gradient(90deg, var(--zx-surface-2) 25%, var(--zx-surface-3) 50%, var(--zx-surface-2) 75%); background-size: 200% 100%; animation: zx-shimmer 1.4s linear infinite; }
 /* A cell, item or note that only says "Loading..." shows shimmering bars; the text stays for screen readers (zxmotion.js, markLoading) */
-.zx-loading { position: relative; color: transparent !important; min-height: 1.4em; pointer-events: none; }
-.zx-loading * { color: transparent !important; }
-.zx-loading::before { content: ""; position: absolute; left: inherit; top: 50%; width: min(14rem, 60%); height: .9em; margin-top: -.45em; border-radius: var(--zx-radius-sm); background: linear-gradient(90deg, var(--zx-surface-2) 25%, var(--zx-surface-3) 50%, var(--zx-surface-2) 75%); background-size: 200% 100%; animation: zx-shimmer 1.4s linear infinite; }
+.zx-loading { position: relative; isolation: isolate; color: var(--zx-text-muted) !important; min-height: 1.4em; pointer-events: none; }
+.zx-loading::before { z-index: -1; opacity: .7; content: ""; position: absolute; left: inherit; top: 50%; width: min(14rem, 60%); height: .9em; margin-top: -.45em; border-radius: var(--zx-radius-sm); background: linear-gradient(90deg, var(--zx-surface-2) 25%, var(--zx-surface-3) 50%, var(--zx-surface-2) 75%); background-size: 200% 100%; animation: zx-shimmer 1.4s linear infinite; }
 td.zx-loading, li.zx-loading { padding-top: 1.1em; padding-bottom: 1.1em; }
 td.zx-loading::before { left: 16px; }
 li.zx-loading::before, p.zx-loading::before, div.zx-loading::before, span.zx-loading::before { left: 0; }

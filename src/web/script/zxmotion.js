@@ -333,9 +333,14 @@
     }
     function markLoading(el) {
         if (!el || el.nodeType !== 1 || !el.matches || !el.matches(LOADING_SEL)) { return; }
-        if (el.closest(".zx-dialog, .zx-toast, .ui.loader, button, a, select, option, label, .zx-badge, .zx-savebar, .zx-pill, h1, h2, h3, h4, h5")) { return; }
+        if (el.closest(".zx-dialog, .zx-toast, .ui.loader, button, a, select, option, label, .zx-badge, .zx-savebar, .zx-pill, [class*=Pill], [id$=Pill], [role=status], .zx-page-header__actions, .zx-related, h1, h2, h3, h4, h5")) { return; }
         var on = isLoadingText(el);
-        if (on && !el.classList.contains("zx-loading")) { el.classList.add("zx-loading"); el.setAttribute("aria-busy", "true"); }
+        if (on && el.dataset.zxLoadDone) { return; }
+        if (on && !el.classList.contains("zx-loading")) {
+            el.classList.add("zx-loading"); el.setAttribute("aria-busy", "true");
+            /* a placeholder that never gets replaced (a section this account may not read) must not stay hidden text */
+            setTimeout(function () { if (el.classList.contains("zx-loading")) { el.classList.remove("zx-loading"); el.removeAttribute("aria-busy"); el.dataset.zxLoadDone = "1"; } }, 12000);
+        }
         else if (!on && el.classList.contains("zx-loading")) { el.classList.remove("zx-loading"); el.removeAttribute("aria-busy"); }
     }
     function scanLoading(root) {
@@ -351,7 +356,7 @@
             if (rec.type === "characterData") { markLoading(rec.target.parentElement); return; }
             for (var i = 0; i < rec.addedNodes.length; i++) {
                 var n = rec.addedNodes[i];
-                if (n.nodeType === 3) { markLoading(rec.target); } else { scanLoading(n); }
+                if (n.nodeType === 3) { markLoading(rec.target); } else { scanLoading(n); markLoading(rec.target); }
             }
         });
     }

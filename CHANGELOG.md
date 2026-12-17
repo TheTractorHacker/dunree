@@ -4,6 +4,18 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.12 (2026-12-17)
+
+The admin interface moves and feels different, and the long pages got shorter. No setting, API or stored data changes; every page address (`#status`, `#globalsettings`, ...) and every saved setting keeps working.
+
+- **Navigation redesign.** A marker slides to the page you are on, the menu groups open and close smoothly, hover, press and focus states are clear, and on a computer the menu can shrink to an icon strip (the button at the top of the menu, or the `[` key; remembered per browser). On a phone the page menu fades its backdrop in and out and can be pulled down by its handle to close. Breadcrumbs slide in.
+- **Motion that explains what changed.** Pages fade in and rise a few pixels, cards and rows arrive one after the other, numbers count up, the Home chart draws itself, toasts, dialogs and drawers fade and scale, buttons give press feedback. Nothing lasts longer than 0.4 s or blocks a click, only transform and opacity move, and with "reduce motion" switched on in your system all of it is off. The rules are in `docs/ux/motion.md`.
+- **One look on every page.** The resting shadows are gone and every card, tile and table has one hairline; callouts, toasts and banners no longer have thick coloured edges (callouts get a tinted outline, toasts a dot or a tick).
+- **Status was re-laid out.** The state strip, four numbers, traffic over time next to the network in and out, the traffic map across the full width, health, latest visitors next to visitor locations, then the summary numbers, top paths, request methods and the machine. The page is about a fifth shorter. **The traffic map no longer cuts rules off at its edges:** it grows taller to show every rule and starts on the left edge when a map is still too big (the "drag to see the rest" hint only appears then).
+- **Long pages show one group at a time.** A segmented control at the top of Statistics (Sites, Visitors, Devices and software, Requests), Listeners (Ports and HTTPS, TLS and protocols, Headers, Timeouts and more), the Security Center overview, Uptime Monitor, Encrypted Client Hello, Tunnels and the AI assistant. The last choice is remembered per page in this browser, Ctrl K and the links inside a page open the group that holds a setting, and Listeners went from about 3,600 to 1,500 pixels, Statistics from about 3,100 to 1,250.
+- **Loading placeholders.** Anything that used to say "Loading..." in a table, list or note now shows shimmering bars; screen readers still hear the words. A row removed in place (the WAF API allow list) fades out.
+- **Tests and tools.** The UI smoke knows the views (a browser preference shows every view at once for the older scenarios; the new motion smoke checks the switch, the saved choice, Ctrl K, sideways scroll and nested scroll boxes), and `tools/ui-audit/walk.py` walks every page as admin and as a viewer. `docs/ui-redesign-status.md` says page by page what was redesigned and what was reviewed and kept.
+
 # Dunree v1.0.0-beta.11 (2026-12-16)
 
 The admin interface was redesigned around "what needs me" and "is it protected". No setting, API or stored data changes; every old page address (`#status`, `#secoverview`, ...) keeps working.
