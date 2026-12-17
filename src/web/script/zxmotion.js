@@ -238,6 +238,7 @@
             })();
         }
         function setRail(on, silent) {
+            if (!silent && !reduced()) { document.body.classList.add("zx-rail-moving"); clearTimeout(setRail.t); setRail.t = setTimeout(function () { document.body.classList.remove("zx-rail-moving"); }, 360); }
             document.body.classList.toggle("zx-rail", !!on);
             var b = document.getElementById("zxRailBtn");
             if (b) {

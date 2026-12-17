@@ -126,8 +126,11 @@ tr.zx-skeleton-row > td:not(:first-child)::before { width: 40%; }
     :root, body.darkTheme { --zx-side-w: 240px; }
     body.zx-rail { --zx-side-w: 68px; }
     .zx-rail-btn { display: flex; }
-    .toolbar { width: var(--zx-side-w); transition: width var(--zx-dur-slow) var(--zx-ease-inout), padding var(--zx-dur-slow) var(--zx-ease-inout); }
-    .contentWindow { width: calc(100% - var(--zx-side-w) - 1em); transition: width var(--zx-dur-slow) var(--zx-ease-inout); }
+    .toolbar { width: var(--zx-side-w); }
+    .contentWindow { width: calc(100% - var(--zx-side-w) - 1em); }
+    /* the width only animates while the rail is being switched (a window resize must follow at once) */
+    body.zx-rail-moving .toolbar { transition: width var(--zx-dur-slow) var(--zx-ease-inout), padding var(--zx-dur-slow) var(--zx-ease-inout); }
+    body.zx-rail-moving .contentWindow { transition: width var(--zx-dur-slow) var(--zx-ease-inout); }
     body.zx-rail .toolbar { padding-left: 0.45em; padding-right: 0.45em; overflow-x: hidden; }
     body.zx-rail #mainmenu.ui.vertical.menu { width: 100% !important; min-width: 0; }   /* Fomantic gives a vertical menu a fixed 15rem */
     body.zx-rail .zx-rail-btn { justify-content: center; padding: 0; }

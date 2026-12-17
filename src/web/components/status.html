@@ -522,6 +522,23 @@
         #status .skel .kpiValue, #status .skel .kpiSub, #status .healthSkel{ animation: none; }
         #status .resourceBarTrack .resourceBarFill{ transition: none; }
     }
+
+    /* The Dunree look: a white card with a hairline, the state told by a dot and a word, not a block of colour */
+    #status #serverstatus.ui.segment { margin: 0 0 var(--zx-space-4) !important; height: auto; padding: var(--zx-space-4) var(--zx-card-pad); background: var(--zx-surface) !important; color: var(--zx-text); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); box-shadow: none; }
+    #status #serverstatus.green { border-color: var(--zx-ok-line); }
+    #status #serverstatus:not(.green) { border-color: var(--zx-danger-line); }
+    #status #serverstatus #statusTitle { font-weight: 700; font-size: 1.15rem; color: var(--zx-text); }
+    #status #serverstatus .sub.header, #status #serverstatus #statusText { color: var(--zx-text-muted) !important; }
+    #status #serverstatus.green i.icon, #status #serverstatus.green #statusTitle i { color: var(--zx-ok-solid); }
+    #status #serverstatus:not(.green) i.icon { color: var(--zx-danger-solid); }
+    #status #serverstatus .heroDivider { border-top-color: var(--zx-border); }
+    #status #serverstatus .heroMetric .heroMetricLabel, #status #serverstatus.green .heroMetric .heroMetricLabel, #status #serverstatus:not(.green) .heroMetric .heroMetricLabel { color: var(--zx-text-muted); opacity: 1; font-weight: 600; }
+    #status #serverstatus .heroMetric span, #status #serverstatus.green .heroMetric span, #status #serverstatus:not(.green) .heroMetric span { color: var(--zx-text); }
+    #status #serverstatus .heroMetric .heroMetricLabel { color: var(--zx-text-muted) !important; }
+    #status #serverstatus .heroMetric .heroMetricValue { font-weight: 700; font-size: 1.6rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    #status #serverstatus .ui.inverted.basic.button { color: var(--zx-text) !important; box-shadow: 0 0 0 1px var(--zx-border-strong) inset !important; background: var(--zx-surface) !important; }
+    #status #serverstatus .ui.inverted.basic.button:hover { background: var(--zx-surface-2) !important; }
+    #status #serverstatus .ui.inverted.basic.button.disabled { opacity: 0.5; }
 </style>
 
 <style>
