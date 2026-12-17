@@ -55,6 +55,18 @@
                 </div>
             </section>
 
+            <section class="zx-card" id="streamStatsCard">
+                <div class="zx-card__head"><h3 class="zx-card__title">Game servers and stream rules</h3></div>
+                <p class="zx-card__desc">Show statistics for the servers you forward in Stream Proxy, such as a Minecraft server.</p>
+                <div class="zx-card__body">
+                    <label class="zx-toggle-row">
+                        <span class="zx-toggle-row__text"><span class="zx-toggle-row__title">Show statistics for game servers</span>
+                            <span class="zx-toggle-row__desc">Counts players, connections and traffic per rule, only in memory, and shows them on the Stream Proxy page. Turn it off and nothing is counted or shown. On by default.</span></span>
+                        <input type="checkbox" class="zx-switch" role="switch" id="streamStats" checked>
+                    </label>
+                </div>
+            </section>
+
             <section class="zx-card">
                 <div class="zx-card__head"><h3 class="zx-card__title">What is recorded</h3></div>
                 <p class="zx-card__desc">Blocked requests are counted and query strings are removed unless you change it here.</p>
@@ -97,12 +109,12 @@
 
             <footer class="ssFoot">
                 <button type="button" class="zx-btn zx-btn--primary" id="statsSettingsSave" onclick="saveSettings();">Save settings</button>
-                <span id="ssMsg" role="status" aria-live="polite">Saves the three cards above.</span>
+                <span id="ssMsg" role="status" aria-live="polite">Saves the four cards above.</span>
             </footer>
         </div>
         <script>
             var inPanel = window.parent !== window && typeof parent.msgbox === "function";
-            var SS_HINT = "Saves the three cards above.";
+            var SS_HINT = "Saves the four cards above.";
             function tr(s){ try { return inPanel && typeof parent.t === "function" ? parent.t(s) : s; } catch (e) { return s; } }
             function say(msg, ok){
                 if (inPanel) { parent.msgbox(msg, ok !== false, ok === false ? 6000 : undefined); }
@@ -112,6 +124,7 @@
             function render(data){
                 $("#excludeNetworks").val((data.Settings.ExcludeNetworks || []).join("\n"));
                 $("#excludeBlocked").prop("checked", !!data.Settings.ExcludeBlocked);
+                $("#streamStats").prop("checked", data.Settings.StreamStats !== false);
                 $("#queryMode").val(data.Settings.QueryMode || "strip");
                 var rd = String(data.Settings.RetentionDays || 0);
                 if ($("#retentionDays option[value='" + rd + "']").length == 0){ $("#retentionDays").append($("<option>").val(rd).text(rd + " " + tr("days"))); }
@@ -152,7 +165,8 @@
                             ExcludeNetworks: list,
                             ExcludeBlocked: $("#excludeBlocked").is(":checked"),
                             QueryMode: $("#queryMode").val(),
-                            RetentionDays: days
+                            RetentionDays: days,
+                            StreamStats: $("#streamStats").is(":checked")
                         }),
                         success: function(data){
                             if (data.error){ say(data.error, false); return; }

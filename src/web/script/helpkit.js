@@ -24,6 +24,7 @@
 
     // The guides, in the order of the Help page. Title and summary come from the markdown (first heading, first paragraph).
     var GUIDES = [
+        { id: "game-servers", icon: "gamepad", kw: "game server minecraft bedrock java valheim terraria rust counter-strike factorio tcp udp port players statistics proxy protocol stream" },
         { id: "dns-cleanup", icon: "eraser", kw: "dns cleanup delete remove records cloudflare trash restore archive unused cname zone token" },
         { id: "rate-limiting", icon: "tachometer alternate", kw: "rate limit burst requests per second 429 too many requests token bucket dry run page load" },
         { id: "netbird-and-streaming-apps", icon: "random", kw: "netbird vpn wireguard mesh streaming grpc websocket relay signal management phone mobile data exempt never rate limit roaming" },

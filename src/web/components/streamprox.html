@@ -16,6 +16,7 @@
             <p class="zx-page-header__sub">Forward raw TCP and UDP ports to a server on your network, for everything that is not a web site.</p>
         </div>
         <div class="zx-page-header__actions">
+            <button type="button" class="zx-btn zx-btn--secondary" id="gsAddBtn" onclick="GameSrv.openAdd(this);"><i class="gamepad icon" aria-hidden="true"></i> Add a game server</button>
             <button type="button" class="zx-btn zx-btn--primary" id="spAddBtn" onclick="cancelStreamProxyEdit(); openStreamForm();"><i class="plus icon" aria-hidden="true"></i> Add stream rule</button>
         </div>
     </header>
@@ -381,6 +382,7 @@
                     row.append($('<td class="zx-actions">').html(`
                         <span class="zxs-actions">
                         ${startButton}
+                        <button type="button" onclick="GameSrv.openStats(this.dataset.uuid, this.dataset.name, this, !window.ZxIsViewer);" data-uuid="${uuid}" data-name="${nameAttr}" class="zx-btn zx-btn--secondary zx-btn--sm zxs-statsbtn" title="${ZxUI.esc(t("Statistics"))}" aria-label="${ZxUI.esc(t("Statistics of {0}").replace("{0}", config.Name))}"><i class="chart bar outline icon" aria-hidden="true"></i></button>
                         <button type="button" onclick="editTCPProxyConfig('${uuid}');" class="zx-btn zx-btn--secondary zx-btn--sm" title="${ZxUI.esc(t("Edit rule"))}" aria-label="${ZxUI.esc(t("Edit {0}").replace("{0}", config.Name))}">${ZxUI.esc(t("Edit"))}</button>
                         <button type="button" onclick="deleteTCPProxyConfig('${uuid}');" class="zxs-iconbtn zxs-iconbtn--danger" title="${ZxUI.esc(t("Remove rule"))}" aria-label="${ZxUI.esc(t("Remove {0}").replace("{0}", config.Name))}"><i class="trash alternate outline icon" aria-hidden="true"></i></button>
                         </span>
@@ -389,6 +391,8 @@
                 });
             }
             syncStreamHeaderBtn();
+            $("#gsAddBtn").toggle(!window.ZxIsViewer);
+            if (window.GameSrv && GameSrv.decorateRows) { GameSrv.decorateRows($("#proxyTable")); }
         }
 
         function getConfigDetailsFromDOM(configUUID){

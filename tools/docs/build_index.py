@@ -53,6 +53,7 @@ SECTIONS = [
         ("guides/netbird.md", "NetBird", "A self-hosted NetBird behind the proxy (gRPC over h2c)"),
         ("guides/netbird-and-streaming-apps.md", "NetBird and streaming apps", "Keep a phone usable on NetBird while rate limiting is on"),
         ("guides/plugins-and-privileges.md", "Plugins and privileges", "What a plugin can do on your server, what Dunree limits, what to check before installing one"),
+        ("guides/game-servers.md", "Game servers", "Forward a Minecraft or other game server, and see who is playing"),
         ("guides/dns-cleanup.md", "DNS Cleanup", "Remove DNS records you no longer need, with a trash to restore them from"),
         ("guides/enterprise-dual-proxy.md", "Two proxies in a segmented network", "Modes, trust, failure and recovery"),
     ]),
