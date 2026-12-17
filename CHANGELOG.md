@@ -4,6 +4,16 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.13 (unreleased)
+
+Game servers. Stream Proxy gets a guided way to put a game server, such as a Minecraft world, behind Dunree, and statistics for it.
+
+- **Add a game server.** A new button on the Stream Proxy page lists Minecraft: Java Edition (TCP 25565), Minecraft: Bedrock Edition (UDP 19132), Valheim (UDP 2456 to 2458, one rule per port), Terraria (TCP 7777), Rust (UDP 28015), Counter-Strike 2 and other Source games (TCP and UDP 27015, one rule), Factorio (UDP 34197) and "another game" with your own port on TCP, UDP or both. You pick the game and say where the server is; ports, protocols, a sensible timeout and what players type are filled in. All the rules of a game are created together or not at all. New API: `GET /api/streamprox/game/presets`, `POST /api/streamprox/game/add`.
+- **Statistics for each stream rule**, behind one switch: Statistics > Settings > "Show statistics for game servers" (on by default; `StreamStats` in `POST /api/stats/settings`). Players connected now (TCP connections and UDP sessions), total connections, peak, different players today, traffic in and out, a five minute graph, the busiest players by address, and whether the server answers. Counted in memory only and reset when Dunree restarts; memory is bounded (10,000 addresses, 500 with their own counters, a 60 sample graph). While the switch is off nothing is counted and no probe is made. Read only for viewer accounts. New API: `GET /api/streamprox/stats`, `GET /api/streamprox/stats/summary`, `POST /api/streamprox/stats/reset`.
+- **Minecraft player count (optional, off by default).** For a Java Edition rule Dunree can read players online, maximum, version and message of the day with the same two packets the game's server list sends. It never sends anything that changes the server, caps the size of the answer, shows the message of the day as plain text only and asks at most every 15 seconds.
+- **UDP relay hardening for games.** An established UDP session allocates nothing per packet (checked by a test), the byte counters are atomic, log lines are only built when logging is on, and one rule keeps at most 4096 player sessions open so spoofed sources cannot use up the server's sockets. The PROXY protocol header for the game server is explained in plain words, with the warning that a server that does not expect it cannot be reached.
+- New guide: [Game servers](docs/guides/game-servers.md).
+
 # Dunree v1.0.0-beta.11 (2026-12-16)
 
 The admin interface was redesigned around "what needs me" and "is it protected". No setting, API or stored data changes; every old page address (`#status`, `#secoverview`, ...) keeps working.
