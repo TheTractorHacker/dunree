@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/TheTractorHacker/dunree/mod/access"
 	"github.com/TheTractorHacker/dunree/mod/info/logger"
@@ -42,6 +44,8 @@ type ProxyRelayOptions struct {
 	ProxyProtocolVersion ProxyProtocolVersion
 	EnableLogging        bool
 	AccessRuleUUID       string //The UUID of the access control rule, empty for default rule
+	GameType             string //Preset the rule was created from ("minecraft-java", ...), empty for a plain rule
+	MCStatusPing         bool   //Ask a Minecraft Java server for its player count (off by default)
 }
 
 // ProxyRuleUpdateConfig is used to update the proxy rule config
@@ -56,6 +60,7 @@ type ProxyRuleUpdateConfig struct {
 	EnableLogging        bool   //Enable Logging TCP/UDP Message, default to true
 	NewTimeout           int    //New timeout for the connection, leave -1 for no change
 	NewAccessRuleUUID    string //New access rule UUID, leave empty for no change
+	NewMCStatusPing      *bool  //Minecraft status ping on/off, nil for no change
 }
 
 type ProxyRelayInstance struct {
@@ -72,14 +77,25 @@ type ProxyRelayInstance struct {
 	AccessRuleUUID       string               //The UUID of the access control rule, empty for default rule
 	EnableLogging        bool                 //Enable logging for ProxyInstance
 	Timeout              int                  //Timeout for connection in sec
+	GameType             string               //Game preset this rule was created from, empty for a plain rule
+	MCStatusPing         bool                 //Read the player count of a Minecraft Java server (read-only status request)
 
 	/* Internal */
 	tcpStopChan                 chan bool //Stop channel for TCP listener
 	udpStopChan                 chan bool //Stop channel for UDP listener
 	aTobAccumulatedByteTransfer *int64    //Accumulated byte transfer from A to B
 	bToaAccumulatedByteTransfer *int64    //Accumulated byte transfer from B to A
-	udpClientMap                sync.Map  //map storing the UDP client-server connections
+	udpClientMap                sync.Map  //map storing the UDP client-server connections (netip.AddrPort -> session)
+	udpSessions                 int64     //open UDP sessions (atomic)
 	parent                      *Manager  `json:"-"`
+
+	stats      atomic.Pointer[streamStats] //counters for the statistics panel (nil until first use)
+	statsDone  chan struct{}               //closed when the rule stops: ends the graph sampler
+	probeMu    sync.Mutex                  //guards the two caches below
+	mcCache    *MCStatus
+	mcCachedAt time.Time
+	backend    string
+	backendAt  time.Time
 }
 
 type Options struct {
@@ -88,6 +104,7 @@ type Options struct {
 	AccessController     *access.Controller //Access controller for per-instance access rules
 	ConfigStore          string             //Folder to store the config files, will be created if not exists
 	Logger               *logger.Logger     //Logger for the stream proxy
+	StatsEnabled         func() bool        //the statistics switch; nil = on. While it returns false nothing is counted.
 }
 
 type Manager struct {
@@ -234,6 +251,8 @@ func (m *Manager) NewConfig(config *ProxyRelayOptions) string {
 		EnableLogging:               config.EnableLogging,
 		Timeout:                     config.Timeout,
 		AccessRuleUUID:              config.AccessRuleUUID,
+		GameType:                    config.GameType,
+		MCStatusPing:                config.MCStatusPing,
 		tcpStopChan:                 nil,
 		udpStopChan:                 nil,
 		aTobAccumulatedByteTransfer: &aAcc,
@@ -310,6 +329,13 @@ func (m *Manager) EditConfig(newConfig *ProxyRuleUpdateConfig) error {
 			return errors.New("access rule not found: " + newConfig.NewAccessRuleUUID)
 		}
 		foundConfig.AccessRuleUUID = newConfig.NewAccessRuleUUID
+	}
+
+	if newConfig.NewMCStatusPing != nil {
+		if *newConfig.NewMCStatusPing && (foundConfig.GameType != "minecraft-java" || !foundConfig.UseTCP) {
+			return errors.New("the player count is only available for a Minecraft: Java Edition rule that forwards TCP")
+		}
+		foundConfig.MCStatusPing = *newConfig.NewMCStatusPing
 	}
 
 	if newConfig.NewTimeout != -1 {

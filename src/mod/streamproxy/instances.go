@@ -45,6 +45,8 @@ func (c *ProxyRelayInstance) Start() error {
 	tcpStopChan := make(chan bool)
 	udpStopChan := make(chan bool)
 
+	c.beginSampler()
+
 	//Start the proxy service
 	if c.UseUDP {
 		c.udpStopChan = udpStopChan
@@ -54,6 +56,7 @@ func (c *ProxyRelayInstance) Start() error {
 				if !c.UseTCP {
 					c.Running = false
 					c.udpStopChan = nil
+					c.endSampler()
 					c.parent.SaveConfigToDatabase()
 				}
 				c.parent.logf("[proto:udp] Error starting stream proxy "+c.Name+"("+c.UUID+")", err)
@@ -69,6 +72,7 @@ func (c *ProxyRelayInstance) Start() error {
 			if err != nil {
 				c.Running = false
 				c.tcpStopChan = nil
+				c.endSampler()
 				c.parent.SaveConfigToDatabase()
 				c.parent.logf("[proto:tcp] Error starting stream proxy "+c.Name+"("+c.UUID+")", err)
 			}
@@ -111,6 +115,7 @@ func (c *ProxyRelayInstance) Stop() {
 		c.tcpStopChan = nil
 	}
 
+	c.endSampler()
 	c.parent.logf("Stopped Stream Proxy "+c.Name, nil)
 	c.Running = false
 

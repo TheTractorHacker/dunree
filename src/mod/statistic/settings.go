@@ -40,6 +40,9 @@ type Settings struct {
 	// RetentionDays deletes the daily records older than this many days (0 = keep everything, the default).
 	// Valid values: 0 or MinRetentionDays..MaxRetentionDays. Today and yesterday are never deleted.
 	RetentionDays int
+	// StreamStats switches the statistics of game servers and other stream rules (Stream Proxy) on or off.
+	// nil (not set) means on, like the statistics of web sites; false collects nothing for stream rules.
+	StreamStats *bool `json:",omitempty"`
 }
 
 // Bounds of the retention setting
@@ -111,6 +114,10 @@ func compileSettings(s Settings) (*compiledSettings, error) {
 	cs.ExcludeBlocked = s.ExcludeBlocked
 	cs.QueryMode = s.QueryMode
 	cs.RetentionDays = s.RetentionDays
+	if s.StreamStats != nil {
+		v := *s.StreamStats
+		cs.StreamStats = &v
+	}
 	return cs, nil
 }
 
@@ -175,6 +182,12 @@ func (c *Collector) GetSettings() Settings {
 	out := cs.Settings
 	out.ExcludeNetworks = append([]string{}, cs.ExcludeNetworks...)
 	return out
+}
+
+// StreamStatsEnabled reports whether the statistics of stream rules (game servers) are collected and shown
+func (c *Collector) StreamStatsEnabled() bool {
+	cs := c.settings.v.Load()
+	return cs == nil || cs.StreamStats == nil || *cs.StreamStats
 }
 
 // QueryMode returns the active query handling mode

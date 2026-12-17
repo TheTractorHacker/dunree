@@ -370,6 +370,8 @@ func startupSequence() {
 		AccessController:     accessController,
 		ConfigStore:          CONF_STREAM_PROXY,
 		Logger:               SystemWideLogger,
+		//The statistics switch (Statistics > Settings): off = game servers and stream rules collect and show nothing
+		StatsEnabled: func() bool { return statisticCollector == nil || statisticCollector.StreamStatsEnabled() },
 	})
 	if err != nil {
 		panic(err)

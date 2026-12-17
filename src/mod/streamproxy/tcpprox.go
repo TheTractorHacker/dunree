@@ -34,11 +34,16 @@ func isValidPort(port string) bool {
 	return true
 }
 
-func (c *ProxyRelayInstance) connCopy(conn1 net.Conn, conn2 net.Conn, wg *sync.WaitGroup, accumulator *int64) {
+func (c *ProxyRelayInstance) connCopy(conn1 net.Conn, conn2 net.Conn, wg *sync.WaitGroup, accumulator *int64, live func(int64)) {
 	// Always release the wait group: a read error (connection reset) used to skip it and
 	// left forward() blocked forever with both sockets open.
 	defer wg.Done()
-	n, err := io.Copy(conn1, conn2)
+	var dst io.Writer = conn1
+	if live != nil {
+		// statistics are on: count while the connection is open (a wrapped writer gives up the kernel's splice shortcut)
+		dst = &countingWriter{w: conn1, fn: live}
+	}
+	n, err := io.Copy(dst, conn2)
 	atomic.AddInt64(accumulator, n) //Add to accumulator, both directions run concurrently
 	conn1.Close()
 	if err != nil {
@@ -71,6 +76,11 @@ func WriteProxyProtocolHeader(dst net.Conn, src net.Conn, version ProxyProtocolV
 }
 
 func (c *ProxyRelayInstance) forward(conn1 net.Conn, conn2 net.Conn, aTob *int64, bToa *int64) {
+	c.forwardCounted(conn1, conn2, aTob, bToa, nil, nil)
+}
+
+// forwardCounted is forward with optional live byte counters (conn2 -> conn1 reports to liveAtoB, the other way to liveBtoA)
+func (c *ProxyRelayInstance) forwardCounted(conn1 net.Conn, conn2 net.Conn, aTob *int64, bToa *int64, liveAtoB, liveBtoA func(int64)) {
 	msg := fmt.Sprintf("[+] start transmit. [%s],[%s] <-> [%s],[%s]",
 		conn1.LocalAddr().String(), conn1.RemoteAddr().String(),
 		conn2.LocalAddr().String(), conn2.RemoteAddr().String())
@@ -78,8 +88,8 @@ func (c *ProxyRelayInstance) forward(conn1 net.Conn, conn2 net.Conn, aTob *int64
 
 	var wg sync.WaitGroup
 	wg.Add(2)
-	go c.connCopy(conn1, conn2, &wg, aTob)
-	go c.connCopy(conn2, conn1, &wg, bToa)
+	go c.connCopy(conn1, conn2, &wg, aTob, liveAtoB)
+	go c.connCopy(conn2, conn1, &wg, bToa, liveBtoA)
 	wg.Wait()
 }
 
@@ -203,6 +213,19 @@ func (c *ProxyRelayInstance) Port2host(allowPort string, targetAddress string, s
 				}
 			}
 
+			if c.statsOn() {
+				st := c.getStats()
+				ip := ""
+				if ta, ok := conn.RemoteAddr().(*net.TCPAddr); ok {
+					ip = ta.IP.String()
+				}
+				cs := st.open(ip)
+				defer st.close()
+				// conn -> target is the players talking to the server ("in"); target -> conn is the server answering ("out")
+				c.forwardCounted(target, conn, c.aTobAccumulatedByteTransfer, c.bToaAccumulatedByteTransfer,
+					func(n int64) { st.addIn(n, cs) }, func(n int64) { st.addOut(n, cs) })
+				return
+			}
 			c.forward(target, conn, c.aTobAccumulatedByteTransfer, c.bToaAccumulatedByteTransfer)
 		}(targetAddress)
 	}

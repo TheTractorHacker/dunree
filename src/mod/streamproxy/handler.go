@@ -111,6 +111,11 @@ func (m *Manager) HandleEditProxyConfigs(w http.ResponseWriter, r *http.Request)
 		proxyProtocolVersion, _ = utils.PostInt(r, "proxyProtocolVersion")
 	}
 	accessRuleUUID, _ := utils.PostPara(r, "accessRuleUUID")
+	var mcPing *bool
+	if _, has := r.Form["mcStatusPing"]; has {
+		v, _ := utils.PostBool(r, "mcStatusPing")
+		mcPing = &v
+	}
 
 	newTimeoutStr, _ := utils.PostPara(r, "timeout")
 	newTimeout := -1
@@ -161,6 +166,7 @@ func (m *Manager) HandleEditProxyConfigs(w http.ResponseWriter, r *http.Request)
 		EnableLogging:        enableLogging,
 		NewTimeout:           newTimeout,
 		NewAccessRuleUUID:    accessRuleUUID,
+		NewMCStatusPing:      mcPing,
 	}
 
 	// Call the EditConfig method to modify the configuration

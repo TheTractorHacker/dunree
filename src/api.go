@@ -328,6 +328,11 @@ func RegisterStreamProxyAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/streamprox/config/stop", streamProxyManager.HandleStopProxy)
 	authRouter.HandleFunc("/api/streamprox/config/delete", streamProxyManager.HandleRemoveProxy)
 	authRouter.HandleFunc("/api/streamprox/config/status", streamProxyManager.HandleGetProxyStatus)
+	authRouter.HandleFunc("/api/streamprox/game/presets", streamProxyManager.HandleListGamePresets)
+	authRouter.HandleFunc("/api/streamprox/game/add", streamProxyManager.HandleAddGameProxy)
+	authRouter.HandleFunc("/api/streamprox/stats", streamProxyManager.HandleGetStats)
+	authRouter.HandleFunc("/api/streamprox/stats/summary", streamProxyManager.HandleStatsSummary)
+	authRouter.HandleFunc("/api/streamprox/stats/reset", streamProxyManager.HandleResetStats)
 }
 
 // Register the APIs for mDNS service management functions

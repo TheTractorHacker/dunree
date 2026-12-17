@@ -5,8 +5,10 @@ import (
 	"errors"
 	"log"
 	"net"
+	"net/netip"
 	"os"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	proxyproto "github.com/pires/go-proxyproto"
@@ -19,11 +21,19 @@ import (
 // defaultUDPTimeout is the idle-session timeout used for UDP proxy sessions
 const defaultUDPTimeout = 60 * time.Second
 
+// maxUDPSessions bounds the sockets one rule keeps open (one per player address). Spoofed sources could otherwise
+// open sockets until the process runs out of file descriptors.
+var maxUDPSessions atomic.Int64
+
+func init() { maxUDPSessions.Store(4096) }
+
 // Information maintained for each client/server connection
 type udpClientServerConn struct {
-	ClientAddr *net.UDPAddr  // Address of the client
-	ServerConn *net.UDPConn  // UDP connection to server
-	timeout    time.Duration // Idle timeout for this session; 0 disables expiry
+	ClientAddr netip.AddrPort // Address of the client
+	ServerConn *net.UDPConn   // UDP connection to server
+	timeout    time.Duration  // Idle timeout for this session; 0 disables expiry
+	counted    bool           // this session is in the statistics (opened while the statistics switch was on)
+	cs         *clientStat    // per-client counters, nil when not counted or the client table is full
 }
 
 // udpIdleTimeout returns the timeout value of this rule
@@ -35,7 +45,7 @@ func (c *ProxyRelayInstance) udpIdleTimeout() time.Duration {
 }
 
 // Generate a new connection by opening a UDP connection to the server
-func createNewUDPConn(srvAddr, cliAddr *net.UDPAddr, timeout time.Duration) *udpClientServerConn {
+func createNewUDPConn(srvAddr *net.UDPAddr, cliAddr netip.AddrPort, timeout time.Duration) *udpClientServerConn {
 	conn := new(udpClientServerConn)
 	conn.ClientAddr = cliAddr
 	srvudp, err := net.DialUDP("udp", nil, srvAddr)
@@ -73,12 +83,17 @@ func initUDPConnections(listenAddr string, targetAddress string) (*net.UDPConn, 
 func (c *ProxyRelayInstance) RunUDPConnectionRelay(conn *udpClientServerConn, lisenter *net.UDPConn) {
 	// Fix for #1207:
 	// Release the per-client socket and remove the map entry on start
-	saddr := conn.ClientAddr.String()
+	saddr := conn.ClientAddr
 	defer func() {
 		conn.ServerConn.Close()
 		// Only delete if the map still points to *this* connection so we never
 		// clobber a freshly recreated session for the same client address.
-		c.udpClientMap.CompareAndDelete(saddr, conn)
+		if c.udpClientMap.CompareAndDelete(saddr, conn) {
+			atomic.AddInt64(&c.udpSessions, -1)
+		}
+		if conn.counted {
+			c.getStats().close()
+		}
 	}()
 
 	var buffer [1500]byte
@@ -97,15 +112,23 @@ func (c *ProxyRelayInstance) RunUDPConnectionRelay(conn *udpClientServerConn, li
 			}
 			if errors.Is(err, os.ErrDeadlineExceeded) {
 				// Session was idle for longer than the timeout window
-				c.LogMsg("[UDP] Idle session for client "+saddr+" expired after "+conn.timeout.String(), nil)
+				if c.EnableLogging {
+					c.LogMsg("[UDP] Idle session for client "+saddr.String()+" expired after "+conn.timeout.String(), nil)
+				}
 				return
 			}
 
-			c.LogMsg("[UDP] Read error for client "+saddr+", closing session: "+err.Error(), nil)
+			if c.EnableLogging {
+				c.LogMsg("[UDP] Read error for client "+saddr.String()+", closing session: "+err.Error(), nil)
+			}
 			return
 		}
+		atomic.AddInt64(c.bToaAccumulatedByteTransfer, int64(n))
+		if conn.counted && c.statsOn() {
+			c.getStats().addOut(int64(n), conn.cs)
+		}
 		// Relay it to client
-		_, err = lisenter.WriteToUDP(buffer[0:n], conn.ClientAddr)
+		_, err = lisenter.WriteToUDPAddrPort(buffer[0:n], conn.ClientAddr)
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				// Inbound listener gone (proxy stopping)
@@ -184,9 +207,11 @@ func (c *ProxyRelayInstance) ForwardUDP(address1, address2 string, stopChan chan
 
 	}()
 
+	// The hot path below allocates nothing per packet: the client key is a netip.AddrPort (a value, not a string),
+	// and log lines are only built when logging is on.
 	var buffer [1500]byte
 	for {
-		n, cliaddr, err := lisener.ReadFromUDP(buffer[0:])
+		n, cliaddr, err := lisener.ReadFromUDPAddrPort(buffer[0:])
 		if err != nil {
 			if errors.Is(err, net.ErrClosed) {
 				//Proxy stopped
@@ -194,15 +219,23 @@ func (c *ProxyRelayInstance) ForwardUDP(address1, address2 string, stopChan chan
 			}
 			continue
 		}
-		*c.aTobAccumulatedByteTransfer += int64(n)
-		saddr := cliaddr.String()
-		rawConn, found := c.udpClientMap.Load(saddr)
+		cliaddr = netip.AddrPortFrom(cliaddr.Addr().Unmap(), cliaddr.Port())
+		atomic.AddInt64(c.aTobAccumulatedByteTransfer, int64(n))
+		rawConn, found := c.udpClientMap.Load(cliaddr)
 		var conn *udpClientServerConn
 		if !found {
 			// Check if this new client is allowed by access control policy
 			accessRule := c.getEffectiveAccessRule()
-			if accessRule != nil && !accessRule.AllowIpAccess(cliaddr.IP.String()) {
-				c.LogMsg("[UDP] Connection from "+cliaddr.IP.String()+" rejected by access control policy", nil)
+			if accessRule != nil && !accessRule.AllowIpAccess(cliaddr.Addr().String()) {
+				if c.EnableLogging {
+					c.LogMsg("[UDP] Connection from "+cliaddr.Addr().String()+" rejected by access control policy", nil)
+				}
+				continue
+			}
+			if atomic.LoadInt64(&c.udpSessions) >= maxUDPSessions.Load() {
+				if c.EnableLogging {
+					c.LogMsg("[UDP] Too many open sessions, ignoring new client "+cliaddr.String(), nil)
+				}
 				continue
 			}
 
@@ -210,23 +243,32 @@ func (c *ProxyRelayInstance) ForwardUDP(address1, address2 string, stopChan chan
 			if conn == nil {
 				continue
 			}
-			c.udpClientMap.Store(saddr, conn)
-			c.LogMsg("[UDP] Created new connection for client "+saddr, nil)
+			if c.statsOn() {
+				conn.counted = true
+				conn.cs = c.getStats().open(cliaddr.Addr().String())
+			}
+			atomic.AddInt64(&c.udpSessions, 1)
+			c.udpClientMap.Store(cliaddr, conn)
+			if c.EnableLogging {
+				c.LogMsg("[UDP] Created new connection for client "+cliaddr.String(), nil)
+			}
 			// Fire up routine to manage new connection
 			go c.RunUDPConnectionRelay(conn, lisener)
 
 			// Send Proxy Protocol header if enabled
 			if c.ProxyProtocolVersion == ProxyProtocolV2 {
-				_ = WriteProxyProtocolHeaderUDP(conn.ServerConn, cliaddr, targetAddr)
+				_ = WriteProxyProtocolHeaderUDP(conn.ServerConn, net.UDPAddrFromAddrPort(cliaddr), targetAddr)
 			}
 		} else {
-			c.LogMsg("[UDP] Found connection for client "+saddr, nil)
 			conn = rawConn.(*udpClientServerConn)
 		}
 
 		// The client just sent a packet, update idle deadline
 		if conn.timeout > 0 {
 			conn.ServerConn.SetReadDeadline(time.Now().Add(conn.timeout))
+		}
+		if conn.counted && c.statsOn() {
+			c.getStats().addIn(int64(n), conn.cs)
 		}
 
 		// Relay to server
