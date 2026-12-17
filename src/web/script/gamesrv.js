@@ -188,12 +188,14 @@
             (hint ? "<span class='gs-tile__hint'>" + esc(hint) + "</span>" : "") + "</div>";
     }
 
-    function render($root, s, name, mode) {
+    function render($root, s, name, closeDrawer) {
         if (!s.Enabled) {
             $root.html("<div class='gs-off'><p><b>" + esc(tr("Statistics for game servers are off")) + "</b><br>" +
                 esc(tr("Nothing is counted while the switch is off. Turn it on in Statistics > Settings.")) + "</p>" +
                 "<button type='button' class='zx-btn zx-btn--primary gsOpenSettings'>" + esc(tr("Open the statistics settings")) + "</button></div>");
             $root.find(".gsOpenSettings").on("click", function () {
+                // the drawer and its backdrop would sit on top of the settings panel: close it first
+                if (closeDrawer) { closeDrawer(); }
                 if (typeof showSideWrapper === "function") { showSideWrapper("snippet/statsFilters.html?t=" + Date.now()); }
             });
             return;
@@ -201,7 +203,7 @@
         var backend = s.Backend === "up" ? ["gs-state--up", tr("Server answers")] : (s.Backend === "down" ? ["gs-state--down", tr("Server does not answer")] : ["", tr("Not checked (UDP only)")]);
         var h = "<div class='gs-statrow'>" +
             tile(tr("Playing now"), num(s.CurrentConnections), tr("peak {0}").replace("{0}", num(s.PeakConcurrent))) +
-            tile(tr("Connections"), num(s.TotalConnections), tr("since the counters started")) +
+            tile(tr("Connections"), num(s.TotalConnections), tr("since the start")) +
             tile(tr("Different players today"), num(s.UniqueClientsToday) + (s.UniqueCapped ? "+" : ""), tr("by address")) +
             tile(tr("Traffic"), humanBytes((s.BytesIn || 0) + (s.BytesOut || 0)), "↑ " + humanBytes(s.BytesOut) + "  ↓ " + humanBytes(s.BytesIn)) + "</div>";
         h += "<div class='gs-card'><div class='gs-state " + backend[0] + "'>" + esc(backend[1]) + "</div>" +
@@ -234,7 +236,7 @@
     }
 
     function openStats(uuid, name, opener, canEdit) {
-        var drw = ZxUI.drawer({ title: name || tr("Statistics"), returnFocus: opener, onClose: function () { clearInterval(timer); } });
+        var drw = ZxUI.drawer({ title: name || tr("Statistics"), returnFocus: opener, onClose: function () { clearInterval(timer); var $t = $("#proxyTable"); if ($t.length) { decorateRows($t); } } });
         var $b = $(drw.body);
         $b.html("<div class='gs-stats gs-loading'><div class='gs-card'>" + esc(tr("Loading")) + "</div></div>");
         var timer = null, busy = false;
@@ -244,7 +246,7 @@
             $.getJSON("/api/streamprox/stats", { uuid: uuid }, function (s) {
                 busy = false;
                 if (s.error) { $b.html("<p class='zx-help'></p>").find("p").text(s.error); return; }
-                render($b, s, name);
+                render($b, s, name, function () { drw.close(); });
             }).fail(function () { busy = false; $b.html("<p class='zx-help'></p>").find("p").text(tr("The statistics could not be loaded.")); });
         }
         load();
