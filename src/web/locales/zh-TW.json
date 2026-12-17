@@ -3,8 +3,8 @@
   "language": "Traditional Chinese",
   "reviewed": false,
   "author": "machine-assisted (Claude)",
-  "coverage": 8.7,
-  "coreCoverage": 16.4
+  "coverage": 8.0,
+  "coreCoverage": 16.0
  },
  "strings": {
   "\"Add Redirection Rule\"": "「新增重新導向規則」",
@@ -657,8 +657,6 @@
   "Quick Start": "快速入門",
   "Rate limit": "速率限制",
   "real client IP address": "真實用戶端 IP 位址",
-  "Realtime Network Input": "即時網路輸入",
-  "Realtime Network Output": "即時網路輸出",
   "Reason": "原因",
   "Recent": "最近",
   "Recent alerts": "最近警示",

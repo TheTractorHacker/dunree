@@ -3,8 +3,8 @@
   "language": "Brazilian Portuguese",
   "reviewed": false,
   "author": "machine-assisted (Claude)",
-  "coverage": 8.6,
-  "coreCoverage": 16.2
+  "coverage": 8.0,
+  "coreCoverage": 15.8
  },
  "strings": {
   "\"Add Redirection Rule\"": "\"Adicionar regra de redirecionamento\"",
@@ -649,8 +649,6 @@
   "Quick Start": "Início rápido",
   "Rate limit": "Limite de taxa",
   "real client IP address": "endereço IP real do cliente",
-  "Realtime Network Input": "Entrada de rede em tempo real",
-  "Realtime Network Output": "Saída de rede em tempo real",
   "Reason": "Motivo",
   "Recent": "Recentes",
   "Recent alerts": "Alertas recentes",

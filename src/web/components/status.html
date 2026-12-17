@@ -581,6 +581,58 @@
     }
 </style>
 <!-- Page title (same header as every other page); the hero banner below carries the live state -->
+<style>
+    /* Status layout (beta.12): one calm column of rows. Status strip, four numbers, traffic next to network, the map across the full
+       width, health, visitors, summary, then the machine. Ids and classes the scripts and smokes use are unchanged. */
+    #status .dashboard-card{ box-shadow: none; margin: 0; }
+    #status .standardContainer{ margin-bottom: var(--zx-space-4); }
+    #status .kpiGrid{ grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--zx-space-4); }
+    #status .kpiGrid > .kpiCard, #status .kpiGrid > .kpiCard:nth-child(n+5){ grid-column: auto; }
+    /* upstream, certificate and alert totals have their own cards further down; the tiles stay for the scripts */
+    #status #kpiUp, #status #kpiCert, #status #kpiAlerts{ display: none; }
+    #status .statusTrafficRow{ display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--zx-space-4); align-items: stretch; }
+    #status .statusTrafficCard .trafficChartWrapper{ height: 250px; }
+    #status .statusNetCard .netBlock + .netBlock{ margin-top: var(--zx-space-3); padding-top: var(--zx-space-3); border-top: 1px solid var(--zx-border); }
+    #status .netBlockHead{ display: flex; justify-content: space-between; align-items: baseline; gap: var(--zx-space-3); }
+    #status .netBlockName{ font-weight: 600; color: var(--zx-text); }
+    #status .netBlockName i.icon{ margin: 0 .3em 0 0; color: var(--zx-primary); }
+    #status .netBlock.netOut .netBlockName i.icon{ color: var(--zx-warn-solid, #d99a1f); }
+    #status .netBlockHead .realtimeNetValue{ font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #status .statusNetCard .netCardStats{ margin: 0; }
+    #status .statusNetCard .realtimeChartWrapper{ height: 84px; min-height: 0; margin-top: var(--zx-space-2); }
+    #status .diagramCard #trafficFlowDiagramWrapper{ flex: none; height: 520px; min-height: 0; transition: height var(--zx-dur-2, 180ms) var(--zx-ease-out, ease-out); }
+    #status #trafficFlowDiagram{ display: block; width: 100%; height: 100%; }
+    #status .healthGrid{ align-items: stretch; }
+    #status .cardHead{ flex-wrap: nowrap; }
+    #status .cardHead > div:first-child{ min-width: 0; }
+    #status .diagramCard #trafficFlowDiagram{ border-radius: var(--zx-radius-md, 8px); border: 1px solid var(--zx-border); }
+    #status .statusVisitorsRow{ display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--zx-space-4); align-items: start; }
+    #status .statusVisitorsRow:has(#foldLocations[hidden]){ grid-template-columns: minmax(0, 1fr); }
+    #status #foldLocations{ min-width: 0; }
+    #status .statusLocGrid{ display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--zx-space-4); margin-top: var(--zx-space-2); }
+    #status .statusMiniHead{ margin: 0 0 .4em; font-size: var(--zx-fs-sm, .9rem); font-weight: 600; }
+    #status .statusSummaryRow{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--zx-space-4); }
+    #status .statusSummaryRow > [hidden]{ display: none; }
+    #status .statusBottomRow{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--zx-space-4); align-items: start; }
+    #status #foldPaths{ display: contents; }
+    #status #foldPaths[hidden]{ display: none; }
+    #status .statusBottomRow:has(#foldPaths[hidden]){ grid-template-columns: minmax(0, 1fr); }
+    #status .statusResources .resourceGrid{ grid-template-columns: minmax(0, 1fr); gap: var(--zx-space-3); }
+    @media (max-width: 1100px){
+        #status .statusTrafficRow, #status .statusVisitorsRow{ grid-template-columns: minmax(0, 1fr); }
+        #status .statusBottomRow{ grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+        #status .statusResources{ grid-column: 1 / -1; }
+        #status .statusResources .resourceGrid{ grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 768px){
+        #status .kpiGrid, #status .statusSummaryRow{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zx-space-3); }
+        #status .kpiGrid > .kpiCard, #status .kpiGrid > .kpiCard:nth-child(n+5), #status .kpiGrid > .kpiCard:last-child:nth-child(odd){ grid-column: auto; }
+        #status .statusBottomRow, #status .statusLocGrid{ grid-template-columns: minmax(0, 1fr); }
+        #status .statusResources .resourceGrid{ grid-template-columns: minmax(0, 1fr); }
+        #status .statusTrafficCard .trafficChartWrapper{ height: 190px; }
+    }
+</style>
+
 <div class="standardContainer nobottom">
     <header class="zx-page-header">
         <div class="zx-page-header__main">
@@ -683,80 +735,72 @@
     </div>
 </div>
 
-<!-- Traffic over time -->
+<!-- Traffic: requests over time (left) and the network in and out (right), then the map across the full width -->
 <div class="standardContainer nobottom">
-    <div class="dashboard-card">
-        <div class="cardHead">
-            <div>
-                <h4>Traffic over time</h4>
-                <p class="cardSubtitle">Requests per minute, last 30 minutes</p>
+    <div class="statusTrafficRow">
+        <div class="dashboard-card statusTrafficCard">
+            <div class="cardHead">
+                <div>
+                    <h4>Traffic over time</h4>
+                    <p class="cardSubtitle">Requests per minute, last 30 minutes</p>
+                </div>
+                <div class="chartLegend">
+                    <span><i class="legendDot" style="background:#3b82f6"></i> Requests</span>
+                    <span><i class="legendDot" style="background:#ef4444"></i> Errors</span>
+                    <a href="#" class="legendLink" id="legendBlocked" title="See what was blocked and why"><i class="legendDot" style="background:#f59e0b"></i> Blocked <i class="angle right icon"></i></a>
+                </div>
             </div>
-            <div class="chartLegend">
-                <span><i class="legendDot" style="background:#3b82f6"></i> Requests</span>
-                <span><i class="legendDot" style="background:#ef4444"></i> Errors</span>
-                <a href="#" class="legendLink" id="legendBlocked" title="See what was blocked and why"><i class="legendDot" style="background:#f59e0b"></i> Blocked <i class="angle right icon"></i></a>
+            <div class="trafficChartWrapper">
+                <canvas id="trafficChart" role="img" aria-label="Requests, errors and blocked requests per minute over the last 30 minutes"></canvas>
+                <div class="chartEmpty" id="trafficChartEmpty" style="display:none;"><i class="chart line icon"></i> No traffic in the last 30 minutes</div>
             </div>
         </div>
-        <div class="trafficChartWrapper">
-            <canvas id="trafficChart" role="img" aria-label="Requests, errors and blocked requests per minute over the last 30 minutes"></canvas>
-            <div class="chartEmpty" id="trafficChartEmpty" style="display:none;"><i class="chart line icon"></i> No traffic in the last 30 minutes</div>
+        <div class="dashboard-card statusNetCard">
+            <div class="cardHead">
+                <div>
+                    <h4>Network</h4>
+                    <p class="cardSubtitle">Data in and out of this server, live</p>
+                </div>
+            </div>
+            <div class="netBlock netIn">
+                <div class="netBlockHead">
+                    <span class="netBlockName"><i class="download icon"></i> In</span>
+                    <span class="realtimeNetValue" id="netInValue">0 bps</span>
+                </div>
+                <div class="netCardStats" id="netInStats"></div>
+                <div class="realtimeChartWrapper"><canvas id="networkInChart"></canvas></div>
+            </div>
+            <div class="netBlock netOut">
+                <div class="netBlockHead">
+                    <span class="netBlockName"><i class="upload icon"></i> Out</span>
+                    <span class="realtimeNetValue" id="netOutValue">0 bps</span>
+                </div>
+                <div class="netCardStats" id="netOutStats"></div>
+                <div class="realtimeChartWrapper"><canvas id="networkOutChart"></canvas></div>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- Traffic Flow Diagram (left) + Realtime Network In / Out (right) -->
+<!-- Traffic map: full width, so a map with many rules is not cut off -->
 <div class="standardContainer nobottom">
-    <div class="statusTopRow">
-        <!-- Left: Architectural flow diagram -->
-        <div class="statusFlowCol">
-            <div class="dashboard-card diagramCard">
-                <div class="cardHead">
-                    <div>
-                        <h4>Traffic map</h4>
-                        <p class="cardSubtitle">Internet, proxy rules and upstream servers</p>
-                    </div>
-                    <div class="diagramTools">
-                        <button class="ui mini basic button" id="diagramTuneBtn" aria-expanded="false" aria-controls="tunePanel" title="Average and peak requests per second per rule, and the busiest client against its rate limit"><i class="sliders horizontal icon"></i> <span>Tune</span></button>
-                        <button class="ui mini basic button" id="diagramAnimBtn" title="Pause or resume the moving dashes and the live updates"><i class="pause icon"></i> <span>Pause animation</span></button>
-                        <button class="ui mini basic button" id="diagramHideBtn" title="Hide the map (also stops its updates)"><i class="eye slash icon"></i> <span>Hide</span></button>
-                    </div>
-                </div>
-                <div id="trafficFlowDiagramWrapper">
-                    <iframe id="trafficFlowDiagram" title="Traffic map" data-src="snippet/trafficFlowDiagram.html" allowfullscreen></iframe>
-                </div>
-                <div id="tunePanel" hidden></div>
-                <div id="diagramHiddenMsg" style="display:none;" class="chartEmpty"><i class="sitemap icon"></i> The traffic map is hidden. <a href="#" id="diagramShowLink">Show it</a></div>
+    <div class="dashboard-card diagramCard">
+        <div class="cardHead">
+            <div>
+                <h4>Traffic map</h4>
+                <p class="cardSubtitle">Internet, proxy rules and upstream servers. Wider lines carry more traffic.</p>
+            </div>
+            <div class="diagramTools">
+                <button class="ui mini basic button" id="diagramTuneBtn" aria-expanded="false" aria-controls="tunePanel" title="Average and peak requests per second per rule, and the busiest client against its rate limit"><i class="sliders horizontal icon"></i> <span>Tune</span></button>
+                <button class="ui mini basic button" id="diagramAnimBtn" title="Pause or resume the moving dashes and the live updates"><i class="pause icon"></i> <span>Pause animation</span></button>
+                <button class="ui mini basic button" id="diagramHideBtn" title="Hide the map (also stops its updates)"><i class="eye slash icon"></i> <span>Hide</span></button>
             </div>
         </div>
-        <!-- Right: Realtime network input (top) / output (bottom) -->
-        <div class="statusNetCol">
-            <div class="dashboard-card">
-                <div class="netCardHeader">
-                    <span class="netIconBadge netIn"><i class="download icon"></i></span>
-                    <div>
-                        <div class="netCardTitle">Realtime Network Input</div>
-                        <div class="realtimeNetValue" id="netInValue">0 bps</div>
-                        <div class="netCardStats" id="netInStats"></div>
-                    </div>
-                </div>
-                <div class="realtimeChartWrapper">
-                    <canvas id="networkInChart"></canvas>
-                </div>
-            </div>
-            <div class="dashboard-card">
-                <div class="netCardHeader">
-                    <span class="netIconBadge netOut"><i class="upload icon"></i></span>
-                    <div>
-                        <div class="netCardTitle">Realtime Network Output</div>
-                        <div class="realtimeNetValue" id="netOutValue">0 bps</div>
-                        <div class="netCardStats" id="netOutStats"></div>
-                    </div>
-                </div>
-                <div class="realtimeChartWrapper">
-                    <canvas id="networkOutChart"></canvas>
-                </div>
-            </div>
+        <div id="trafficFlowDiagramWrapper">
+            <iframe id="trafficFlowDiagram" title="Traffic map" data-src="snippet/trafficFlowDiagram.html" allowfullscreen></iframe>
         </div>
+        <div id="tunePanel" hidden></div>
+        <div id="diagramHiddenMsg" style="display:none;" class="chartEmpty"><i class="sitemap icon"></i> The traffic map is hidden. <a href="#" id="diagramShowLink">Show it</a></div>
     </div>
 </div>
 
@@ -792,14 +836,47 @@
     </div>
 </div>
 
-<!-- Latest visitors (from the Visitors page) -->
+<!-- Visitors: the latest requests next to where they come from (the locations card folds away when there is no data, see foldEmptyCards) -->
 <div class="standardContainer nobottom">
-    <div class="dashboard-card">
-        <div class="cardHead">
-            <div><h4>Latest visitors</h4><p class="cardSubtitle">Most recent requests, including traffic that came through Cloudflare</p></div>
-            <a class="cardLink" href="#" onclick="openTabById('visitors'); return false;">All visitors</a>
+    <div class="statusVisitorsRow">
+        <div class="dashboard-card" id="latestVisitorsCard">
+            <div class="cardHead">
+                <div><h4>Latest visitors</h4><p class="cardSubtitle">Most recent requests, including traffic that came through Cloudflare</p></div>
+                <a class="cardLink" href="#" onclick="openTabById('visitors'); return false;">All visitors</a>
+            </div>
+            <div class="healthList" id="latestVisitors"><div class="healthSkel"></div><div class="healthSkel"></div><div class="healthSkel"></div></div>
         </div>
-        <div class="healthList" id="latestVisitors"><div class="healthSkel"></div><div class="healthSkel"></div><div class="healthSkel"></div></div>
+        <div id="foldLocations">
+            <div class="dashboard-card">
+                <div class="cardHead">
+                    <div><h4>Visitor locations (today)</h4><p class="cardSubtitle">Unique visitors by country, from the embedded GeoIP database</p></div>
+                    <a class="cardLink" href="#" onclick="openTabById('stats'); return false;">All statistics</a>
+                </div>
+                <div class="statusLocGrid">
+                    <div>
+                        <div class="worldMapRow" id="worldMapRow">
+                            <div class="mapLegend">
+                                <span class="mapLegendLabel">High</span>
+                                <div class="mapLegendGradient"></div>
+                                <span class="mapLegendLabel">Low</span>
+                            </div>
+                            <div class="worldMapWrapper" id="worldMapWrapper">
+                                <div id="worldMap" style="width: 100%; height: 100%;"></div>
+                            </div>
+                        </div>
+                        <div id="countryChartNoData" style="display:none; text-align: center; padding: 3em; color: var(--text_color_secondary);">
+                            <i class="green circle check icon"></i> No visitor data recorded today
+                        </div>
+                    </div>
+                    <div>
+                        <h5 class="statusMiniHead">Top countries</h5>
+                        <div id="topCountriesList">
+                            <p style="color: var(--text_color_secondary);"><i class="ui loading circle notch icon"></i> Resolving GeoIP</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -808,104 +885,56 @@
     <div class="zx-foldline"><span id="emptyFoldText"></span> <button type="button" class="zx-btn zx-btn--ghost zx-btn--sm" id="emptyFoldShow">Show them anyway</button></div>
 </div>
 
-<!-- Visitor Locations -->
-<div class="standardContainer nobottom" id="foldLocations">
-    <div class="dashboard-card">
-        <h4>Visitor locations (today)</h4>
-        <p class="cardSubtitle">Unique visitor distribution resolved by GeoIP</p>
-        <div class="ui stackable grid" style="margin-top: 0.2em;">
-            <div class="ten wide column">
-                <div class="worldMapRow" id="worldMapRow">
-                    <div class="mapLegend">
-                        <span class="mapLegendLabel">High</span>
-                        <div class="mapLegendGradient"></div>
-                        <span class="mapLegendLabel">Low</span>
-                    </div>
-                    <div class="worldMapWrapper" id="worldMapWrapper">
-                        <div id="worldMap" style="width: 100%; height: 100%;"></div>
-                    </div>
-                </div>
-                <div id="countryChartNoData" style="display:none; text-align: center; padding: 3em; color: var(--text_color_secondary);">
-                    <i class="green circle check icon"></i> No visitor data recorded today
-                </div>
-            </div>
-            <div class="six wide column">
-                <h5 style="margin-bottom: 0.4em;">Top countries</h5>
-                <div id="topCountriesList">
-                    <p style="color: var(--text_color_secondary);"><i class="ui loading circle notch icon"></i> Resolving GeoIP</p>
-                </div>
-                <button class="ui fluid basic small button" style="margin-top: 1em;" onclick="openTabById('stats');">View all</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Summary Statistic Cards -->
+<!-- Summary numbers -->
 <div class="standardContainer nobottom">
-    <div class="ui four column stackable grid" style="margin: -0.5em;">
-        <div class="column" hidden>
-            <div class="dashboard-card dbstatCard">
-                <span class="dbstatLabel">Total Requests</span>
-                <span class="dbstatValue" id="cardTotalRequests">-</span>
-                <span class="dbstatDelta" id="cardTotalRequestsDelta"></span>
-            </div>
+    <div class="statusSummaryRow">
+        <div class="dashboard-card dbstatCard" hidden>
+            <span class="dbstatLabel">Total Requests</span>
+            <span class="dbstatValue" id="cardTotalRequests">-</span>
+            <span class="dbstatDelta" id="cardTotalRequestsDelta"></span>
         </div>
-        <div class="column">
-            <div class="dashboard-card dbstatCard">
-                <span class="dbstatLabel">Unique visitors</span>
-                <span class="dbstatValue" id="cardUniqueVisitors">-</span>
-                <span class="dbstatDelta" id="cardUniqueVisitorsDelta"></span>
-            </div>
+        <div class="dashboard-card dbstatCard">
+            <span class="dbstatLabel">Unique visitors</span>
+            <span class="dbstatValue" id="cardUniqueVisitors">-</span>
+            <span class="dbstatDelta" id="cardUniqueVisitorsDelta"></span>
         </div>
-        <div class="column" hidden>
-            <div class="dashboard-card dbstatCard">
-                <span class="dbstatLabel">Bandwidth (Today)</span>
-                <span class="dbstatValue" id="cardBandwidth">-</span>
-                <span class="dbstatDelta" id="cardBandwidthDetail"></span>
-            </div>
+        <div class="dashboard-card dbstatCard" hidden>
+            <span class="dbstatLabel">Bandwidth (Today)</span>
+            <span class="dbstatValue" id="cardBandwidth">-</span>
+            <span class="dbstatDelta" id="cardBandwidthDetail"></span>
         </div>
-        <div class="column" hidden>
-            <div class="dashboard-card dbstatCard">
-                <span class="dbstatLabel">Error Rate (Today)</span>
-                <span class="dbstatValue" id="cardErrorRate">-</span>
-                <span class="dbstatDelta" id="cardErrorRateDelta"></span>
-            </div>
+        <div class="dashboard-card dbstatCard" hidden>
+            <span class="dbstatLabel">Error Rate (Today)</span>
+            <span class="dbstatValue" id="cardErrorRate">-</span>
+            <span class="dbstatDelta" id="cardErrorRateDelta"></span>
         </div>
-        <div class="column" hidden>
-            <div class="dashboard-card dbstatCard">
-                <span class="dbstatLabel">Active Connections</span>
-                <span class="dbstatValue" id="cardActiveConns">-</span>
-                <span class="dbstatDelta">Established on proxy ports</span>
-            </div>
+        <div class="dashboard-card dbstatCard" hidden>
+            <span class="dbstatLabel">Active Connections</span>
+            <span class="dbstatValue" id="cardActiveConns">-</span>
+            <span class="dbstatDelta">Established on proxy ports</span>
         </div>
-        <div class="column">
-            <div class="dashboard-card dbstatCard">
-                <span class="dbstatLabel">Proxy hosts</span>
-                <span class="dbstatValue" id="cardProxyHosts">-</span>
-                <span class="dbstatDelta">Configured proxy rules</span>
-            </div>
+        <div class="dashboard-card dbstatCard">
+            <span class="dbstatLabel">Proxy hosts</span>
+            <span class="dbstatValue" id="cardProxyHosts">-</span>
+            <span class="dbstatDelta">Configured proxy rules</span>
         </div>
-        <div class="column">
-            <div class="dashboard-card dbstatCard">
-                <span class="dbstatLabel">Upstream servers</span>
-                <span class="dbstatValue" id="cardUpstreams">-</span>
-                <span class="dbstatDelta">Active upstream origins</span>
-            </div>
+        <div class="dashboard-card dbstatCard">
+            <span class="dbstatLabel">Upstream servers</span>
+            <span class="dbstatValue" id="cardUpstreams">-</span>
+            <span class="dbstatDelta">Active upstream origins</span>
         </div>
-        <div class="column">
-            <div class="dashboard-card dbstatCard">
-                <span class="dbstatLabel">Countries (today)</span>
-                <span class="dbstatValue" id="cardCountries">-</span>
-                <span class="dbstatDelta">Distinct visitor origins</span>
-            </div>
+        <div class="dashboard-card dbstatCard">
+            <span class="dbstatLabel">Countries (today)</span>
+            <span class="dbstatValue" id="cardCountries">-</span>
+            <span class="dbstatDelta">Distinct visitor origins</span>
         </div>
     </div>
 </div>
 
-<!-- Top Requested Paths & Request Methods -->
-<div class="standardContainer nobottom" id="foldPaths">
-    <div class="ui two column stackable grid" style="margin: 0;">
-        <div class="column" style="padding-left: 0;">
+<!-- Requests and the machine: top paths, methods, system resources -->
+<div class="standardContainer">
+    <div class="statusBottomRow">
+        <div id="foldPaths">
             <div class="dashboard-card">
                 <h4>Top requested paths</h4>
                 <p class="cardSubtitle">Most requested URLs today</p>
@@ -913,8 +942,6 @@
                     <p style="color: var(--text_color_secondary);"><i class="green circle check icon"></i> No data</p>
                 </div>
             </div>
-        </div>
-        <div class="column" style="padding-right: 0;">
             <div class="dashboard-card">
                 <h4>Request methods</h4>
                 <p class="cardSubtitle">HTTP methods of proxied requests today</p>
@@ -926,35 +953,22 @@
                 </div>
             </div>
         </div>
-    </div>
-</div>
-
-<!-- System Resources -->
-<div class="standardContainer">
-    <div class="dashboard-card">
-        <h4>System resources</h4>
-        <p class="cardSubtitle" id="hostInfoLine">Loading host information</p>
-        <div class="resourceGrid">
-            <div class="resourceBarRow">
-                <div class="resourceLabel">
-                    <span>CPU usage</span>
-                    <span id="cpuUsageText">-</span>
+        <div class="dashboard-card statusResources">
+            <h4>System resources</h4>
+            <p class="cardSubtitle" id="hostInfoLine">Loading host information</p>
+            <div class="resourceGrid">
+                <div class="resourceBarRow">
+                    <div class="resourceLabel"><span>CPU usage</span><span id="cpuUsageText">-</span></div>
+                    <div class="resourceBarTrack"><div class="resourceBarFill" id="cpuUsageBar" style="width: 0%;"></div></div>
                 </div>
-                <div class="resourceBarTrack"><div class="resourceBarFill" id="cpuUsageBar" style="width: 0%;"></div></div>
-            </div>
-            <div class="resourceBarRow">
-                <div class="resourceLabel">
-                    <span>Memory usage</span>
-                    <span id="ramUsageText">-</span>
+                <div class="resourceBarRow">
+                    <div class="resourceLabel"><span>Memory usage</span><span id="ramUsageText">-</span></div>
+                    <div class="resourceBarTrack"><div class="resourceBarFill" id="ramUsageBar" style="width: 0%;"></div></div>
                 </div>
-                <div class="resourceBarTrack"><div class="resourceBarFill" id="ramUsageBar" style="width: 0%;"></div></div>
-            </div>
-            <div class="resourceBarRow">
-                <div class="resourceLabel">
-                    <span>Disk usage</span>
-                    <span id="diskUsageText">-</span>
+                <div class="resourceBarRow">
+                    <div class="resourceLabel"><span>Disk usage</span><span id="diskUsageText">-</span></div>
+                    <div class="resourceBarTrack"><div class="resourceBarFill" id="diskUsageBar" style="width: 0%;"></div></div>
                 </div>
-                <div class="resourceBarTrack"><div class="resourceBarFill" id="diskUsageBar" style="width: 0%;"></div></div>
             </div>
         </div>
     </div>
@@ -2230,5 +2244,17 @@
         loadGlance();
         loadLatestVisitors();
     };
+})();
+</script>
+
+<script>
+/* The traffic map asks for a taller frame when its rules do not fit at a readable size */
+(function(){
+    window.addEventListener("message", function(e){
+        var f = document.getElementById("trafficFlowDiagram"), d = e.data;
+        if (!f || !d || d.type !== "zx-map-height" || e.source !== f.contentWindow) return;
+        var h = Math.max(440, Math.min(820, Math.round(+d.h || 0)));
+        document.getElementById("trafficFlowDiagramWrapper").style.height = h + "px";
+    });
 })();
 </script>
