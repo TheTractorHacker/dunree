@@ -662,6 +662,16 @@ def waf_coverage_selection(pg, names):
         settle(pg, 900)
         pg.wait_for_selector(".wafCovCk", timeout=8000)
         BODY_TOP = "document.getElementById('wafCoverageBody').getBoundingClientRect().top + scrollY"
+        # the baseline is taken once the page has stopped settling (placeholders turning into text, the page-enter rise): the check is about
+        # what the selection bar does, not about content that is still arriving
+        last, calm = None, 0
+        for _ in range(40):
+            cur = round(pg.evaluate(BODY_TOP), 1)
+            calm = calm + 1 if cur == last else 0
+            last = cur
+            if calm >= 4:
+                break
+            pg.wait_for_timeout(150)
         top0 = pg.evaluate(BODY_TOP)
         total = pg.evaluate("document.querySelectorAll('.wafCovCk').length")
         pg.locator(".wafCovCk").nth(1).click()
