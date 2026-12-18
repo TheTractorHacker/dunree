@@ -133,12 +133,16 @@ func TestBoundedIncrConcurrent(t *testing.T) {
 	}
 	wg.Wait()
 
-	// Soft cap — concurrent inserts may briefly overshoot while a trim is in
-	// flight. Allow some slop; the important invariant is that we're nowhere
-	// near the unbounded writers*perWriter = 32,000.
-	got := mapLen(m)
-	if got > capN+writers {
-		t.Fatalf("map size %d well above cap %d after %d concurrent inserts", got, capN, ctr.Load())
+	// The cap is soft on purpose: while one goroutine trims, the others keep inserting, so the size may overshoot
+	// for a moment by an amount that depends on the scheduler (this test used to assert a fixed overshoot and
+	// failed under load). What is guaranteed is: the map never grows without bound, and the next insert that
+	// finds nobody trimming brings it back under the cap. Check exactly that, which does not depend on timing.
+	if got := mapLen(m); got >= writers*perWriter {
+		t.Fatalf("map size %d: nothing was ever trimmed after %d concurrent inserts", got, ctr.Load())
+	}
+	boundedIncr(m, b, "after-the-storm", capN) // quiet now: no other trimmer, so this insert trims
+	if got := mapLen(m); got > capN {
+		t.Fatalf("map size %d above cap %d after a quiet insert", got, capN)
 	}
 }
 

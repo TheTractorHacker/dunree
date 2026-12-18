@@ -372,6 +372,7 @@ func startupSequence() {
 		Logger:               SystemWideLogger,
 		//The statistics switch (Statistics > Settings): off = game servers and stream rules collect and show nothing
 		StatsEnabled: func() bool { return statisticCollector == nil || statisticCollector.StreamStatsEnabled() },
+		PersistStats: true,
 	})
 	if err != nil {
 		panic(err)
@@ -610,6 +611,11 @@ func runShutdownSeq(drain, budget time.Duration) {
 		}
 	})
 	cp.run("checkpoint bandwidth counters", func() { dashboardBandwidth.save() })
+	cp.run("checkpoint game server statistics", func() {
+		if streamProxyManager != nil {
+			_ = streamProxyManager.SaveStats()
+		}
+	})
 	if drain > 0 && dynamicProxyRouter != nil && dynamicProxyRouter.Running {
 		SystemWideLogger.Println("Closing listeners and draining in-flight requests (up to " + drain.String() + ")")
 		drainProxy(dynamicProxyRouter, drain, shutdownLog)

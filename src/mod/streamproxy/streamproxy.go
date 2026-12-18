@@ -46,6 +46,7 @@ type ProxyRelayOptions struct {
 	AccessRuleUUID       string //The UUID of the access control rule, empty for default rule
 	GameType             string //Preset the rule was created from ("minecraft-java", ...), empty for a plain rule
 	MCStatusPing         bool   //Ask a Minecraft Java server for its player count (off by default)
+	GameGroup            string //Rules made together by one game preset that needs several ports (Valheim) share this id; empty for a single rule
 }
 
 // ProxyRuleUpdateConfig is used to update the proxy rule config
@@ -79,6 +80,7 @@ type ProxyRelayInstance struct {
 	Timeout              int                  //Timeout for connection in sec
 	GameType             string               //Game preset this rule was created from, empty for a plain rule
 	MCStatusPing         bool                 //Read the player count of a Minecraft Java server (read-only status request)
+	GameGroup            string               //Rules made together by one preset share this id (shown as one game server); empty for a single rule
 
 	/* Internal */
 	tcpStopChan                 chan bool //Stop channel for TCP listener
@@ -105,6 +107,7 @@ type Options struct {
 	ConfigStore          string             //Folder to store the config files, will be created if not exists
 	Logger               *logger.Logger     //Logger for the stream proxy
 	StatsEnabled         func() bool        //the statistics switch; nil = on. While it returns false nothing is counted.
+	PersistStats         bool               //keep the totals, the 24-hour chart and the answering history across restarts (a small file in ConfigStore)
 }
 
 type Manager struct {
@@ -118,6 +121,8 @@ type Manager struct {
 	//TargetCheck, if set, is asked about every new or changed target address ("host:port") before it is saved
 	//(the allowed backend destinations list). nil = no check = historical behaviour.
 	TargetCheck func(target string) error
+
+	saverStop chan struct{} //ends the five-minute statistics saver (see Close)
 }
 
 // checkTarget runs TargetCheck
@@ -205,9 +210,15 @@ func NewStreamProxy(options *Options) (*Manager, error) {
 		Connections: 0,
 	}
 
+	//Numbers kept from the last run (statistics for game servers), applied before any rule starts forwarding
+	keptStats := thisManager.loadStatsFile()
+
 	//Inject manager into the rules
 	for _, rule := range previousRules {
 		rule.parent = &thisManager
+		if p := keptStats[rule.UUID]; p != nil && thisManager.statsEnabled() {
+			rule.getStats().restore(p, time.Now())
+		}
 		if rule.Running {
 			//This was previously running. Start it again
 			thisManager.logf("Resuming stream proxy rule "+rule.Name, nil)
@@ -216,6 +227,7 @@ func NewStreamProxy(options *Options) (*Manager, error) {
 	}
 
 	thisManager.Configs = previousRules
+	thisManager.startStatsSaver()
 
 	return &thisManager, nil
 }
@@ -253,6 +265,7 @@ func (m *Manager) NewConfig(config *ProxyRelayOptions) string {
 		AccessRuleUUID:              config.AccessRuleUUID,
 		GameType:                    config.GameType,
 		MCStatusPing:                config.MCStatusPing,
+		GameGroup:                   config.GameGroup,
 		tcpStopChan:                 nil,
 		udpStopChan:                 nil,
 		aTobAccumulatedByteTransfer: &aAcc,

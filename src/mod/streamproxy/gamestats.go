@@ -25,6 +25,11 @@ const (
 	maxUniqueClients = 10000
 	maxTopClients    = 500
 	topClientsShown  = 5
+
+	hourSlots     = 25   // the 24 hours before now plus the hour in progress
+	healthEvery   = 12   // one answering check every 12 samples = once a minute
+	healthKeep    = 1440 // a day of one-minute checks
+	statsFileName = "gamestats.json"
 )
 
 type clientStat struct {
@@ -34,16 +39,40 @@ type clientStat struct {
 	last     int64 // unix seconds
 }
 
+// hourBucket is one hour of the 24-hour chart. hour is the absolute hour number (unix seconds / 3600).
+type hourBucket struct {
+	hour     int64
+	conns    int64
+	bytesIn  int64
+	bytesOut int64
+	peak     int64
+}
+
+// healthPoint is one "is the server answering" check
+type healthPoint struct {
+	At int64 `json:"at"`
+	Up bool  `json:"up"`
+}
+
 type streamStats struct {
 	startedAt int64 // unix seconds, when counting began
 
 	active   int64 // connections (TCP) and sessions (UDP) open now
 	total    int64
-	peak     int64
+	peak     int64 // highest number of connections open at once today
+	peakAt   int64 // when, unix seconds
+	pending  int64 // connections accepted that wait for the game server to answer
 	bytesIn  int64
 	bytesOut int64
 
+	clock    int64 // unix seconds, refreshed by the sampler: "last seen" without a clock read per packet (atomic)
+	hourNow  int64 // absolute hour number the byte counters currently add to (atomic)
+	hrs      [hourSlots]hourBucket
+	health   []healthPoint
+	lastDown int64
+
 	mu           sync.Mutex
+	peakDay      string
 	day          string
 	unique       map[string]struct{}
 	uniqueCapped bool
@@ -57,28 +86,70 @@ type streamStats struct {
 }
 
 func newStreamStats() *streamStats {
-	return &streamStats{startedAt: time.Now().Unix(), unique: map[string]struct{}{}, top: map[string]*clientStat{}}
+	s := &streamStats{startedAt: time.Now().Unix(), unique: map[string]struct{}{}, top: map[string]*clientStat{}}
+	s.mu.Lock()
+	s.rollHour(time.Now())
+	s.mu.Unlock()
+	return s
+}
+
+// rollHour starts a fresh hour bucket when the clock moved into a new hour (caller holds mu)
+func (s *streamStats) rollHour(now time.Time) {
+	h := now.Unix() / 3600
+	if h == atomic.LoadInt64(&s.hourNow) && s.hrs[h%hourSlots].hour == h {
+		return
+	}
+	b := &s.hrs[h%hourSlots]
+	if b.hour != h {
+		b.hour = h
+		atomic.StoreInt64(&b.conns, 0)
+		atomic.StoreInt64(&b.bytesIn, 0)
+		atomic.StoreInt64(&b.bytesOut, 0)
+		atomic.StoreInt64(&b.peak, atomic.LoadInt64(&s.active))
+	}
+	atomic.StoreInt64(&s.hourNow, h)
+}
+
+func (s *streamStats) bucket() *hourBucket {
+	return &s.hrs[atomic.LoadInt64(&s.hourNow)%hourSlots]
+}
+
+func raise(p *int64, v int64) {
+	for {
+		o := atomic.LoadInt64(p)
+		if v <= o || atomic.CompareAndSwapInt64(p, o, v) {
+			return
+		}
+	}
 }
 
 func today() string { return time.Now().Format("2006-01-02") }
 
 // open records a new connection/session from ip and returns its per-client counters (nil when the client table is full)
 func (s *streamStats) open(ip string) *clientStat {
-	n := atomic.AddInt64(&s.active, 1)
-	atomic.AddInt64(&s.total, 1)
-	for {
-		p := atomic.LoadInt64(&s.peak)
-		if n <= p || atomic.CompareAndSwapInt64(&s.peak, p, n) {
-			break
-		}
-	}
+	now := time.Now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.rollHour(now)
 	if d := today(); d != s.day {
 		s.day = d
 		s.unique = map[string]struct{}{}
 		s.top = map[string]*clientStat{}
 		s.uniqueCapped = false
+	}
+	if d := today(); d != s.peakDay {
+		s.peakDay = d
+		atomic.StoreInt64(&s.peak, 0)
+		atomic.StoreInt64(&s.peakAt, 0)
+	}
+	n := atomic.AddInt64(&s.active, 1)
+	atomic.AddInt64(&s.total, 1)
+	b := s.bucket()
+	atomic.AddInt64(&b.conns, 1)
+	raise(&b.peak, n)
+	if n > atomic.LoadInt64(&s.peak) {
+		atomic.StoreInt64(&s.peak, n)
+		atomic.StoreInt64(&s.peakAt, now.Unix())
 	}
 	if _, ok := s.unique[ip]; !ok {
 		if len(s.unique) < maxUniqueClients {
@@ -96,7 +167,8 @@ func (s *streamStats) open(ip string) *clientStat {
 		s.top[ip] = cs
 	}
 	atomic.AddInt64(&cs.conns, 1)
-	atomic.StoreInt64(&cs.last, time.Now().Unix())
+	atomic.StoreInt64(&cs.last, now.Unix())
+	atomic.StoreInt64(&s.clock, now.Unix())
 	return cs
 }
 
@@ -109,15 +181,43 @@ func (s *streamStats) close() {
 
 func (s *streamStats) addIn(n int64, cs *clientStat) {
 	atomic.AddInt64(&s.bytesIn, n)
+	atomic.AddInt64(&s.bucket().bytesIn, n)
 	if cs != nil {
 		atomic.AddInt64(&cs.bytesIn, n)
+		if c := atomic.LoadInt64(&s.clock); c != 0 {
+			atomic.StoreInt64(&cs.last, c)
+		}
 	}
 }
 
 func (s *streamStats) addOut(n int64, cs *clientStat) {
 	atomic.AddInt64(&s.bytesOut, n)
+	atomic.AddInt64(&s.bucket().bytesOut, n)
 	if cs != nil {
 		atomic.AddInt64(&cs.bytesOut, n)
+		if c := atomic.LoadInt64(&s.clock); c != 0 {
+			atomic.StoreInt64(&cs.last, c)
+		}
+	}
+}
+
+// waiting counts connections that were accepted and wait for the game server (d is +1 or -1)
+func (s *streamStats) waiting(d int64) {
+	if atomic.AddInt64(&s.pending, d) < 0 {
+		atomic.StoreInt64(&s.pending, 0)
+	}
+}
+
+// recordHealth adds one answering check (caller does not hold mu)
+func (s *streamStats) recordHealth(up bool, now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.health = append(s.health, healthPoint{At: now.Unix(), Up: up})
+	if len(s.health) > healthKeep {
+		s.health = append(s.health[:0], s.health[len(s.health)-healthKeep:]...)
+	}
+	if !up {
+		s.lastDown = now.Unix()
 	}
 }
 
@@ -126,6 +226,9 @@ func (s *streamStats) sample(now time.Time) {
 	in, out := atomic.LoadInt64(&s.bytesIn), atomic.LoadInt64(&s.bytesOut)
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.rollHour(now)
+	atomic.StoreInt64(&s.clock, now.Unix())
+	raise(&s.bucket().peak, atomic.LoadInt64(&s.active))
 	secs := now.Sub(s.lastSampleAt).Seconds()
 	if s.lastSampleAt.IsZero() || secs <= 0 {
 		s.lastSampleAt, s.lastIn, s.lastOut = now, in, out
@@ -155,6 +258,16 @@ type TopClient struct {
 	Connections int64
 	BytesIn     int64
 	BytesOut    int64
+	LastSeen    int64 // unix seconds
+}
+
+// HourPoint is one hour of the 24-hour chart, oldest first; Hour is unix seconds at the start of the hour
+type HourPoint struct {
+	Hour     int64
+	Peak     int64 // most players at once in that hour
+	Conns    int64
+	BytesIn  int64
+	BytesOut int64
 }
 
 // StatsSnapshot is what the admin panel shows
@@ -171,7 +284,15 @@ type StatsSnapshot struct {
 	RateOut            int64
 	RateInSeries       []int64
 	RateOutSeries      []int64
-	PeakConcurrent     int64
+	PeakConcurrent     int64 // most players at once today
+	PeakAt             int64 // when (unix seconds), 0 = nobody yet today
+	Waiting            int64 // connections waiting for the game server to answer
+	TodayBytesIn       int64 // since midnight, from the hourly counters
+	TodayBytesOut      int64
+	Hours              []HourPoint
+	AnsweringPct       int   // share of the checks of the last 24 hours that were answered, -1 = no check yet
+	LastDownAt         int64 // unix seconds, 0 = never in the last 24 hours
+	HealthChecks       int   // how many checks the percentage is based on
 	UniqueClientsToday int
 	UniqueCapped       bool // more addresses than are remembered; the number is a lower bound
 	TopClients         []TopClient
@@ -185,11 +306,50 @@ func (s *streamStats) snapshot() StatsSnapshot {
 		Since: s.startedAt, SampleSeconds: sampleSeconds,
 		CurrentConnections: atomic.LoadInt64(&s.active), TotalConnections: atomic.LoadInt64(&s.total),
 		BytesIn: atomic.LoadInt64(&s.bytesIn), BytesOut: atomic.LoadInt64(&s.bytesOut),
-		PeakConcurrent: atomic.LoadInt64(&s.peak),
-		RateInSeries:   []int64{}, RateOutSeries: []int64{}, TopClients: []TopClient{},
+		PeakConcurrent: atomic.LoadInt64(&s.peak), PeakAt: atomic.LoadInt64(&s.peakAt),
+		Waiting:      atomic.LoadInt64(&s.pending),
+		RateInSeries: []int64{}, RateOutSeries: []int64{}, TopClients: []TopClient{}, Hours: []HourPoint{}, AnsweringPct: -1,
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := time.Now()
+	s.rollHour(now)
+	if s.peakDay != today() {
+		snap.PeakConcurrent, snap.PeakAt = 0, 0
+	}
+	// the 24-hour chart: the 23 hours before this one and the hour in progress, oldest first
+	curHour := now.Unix() / 3600
+	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).Unix()
+	for h := curHour - 23; h <= curHour; h++ {
+		pt := HourPoint{Hour: h * 3600}
+		if b := &s.hrs[h%hourSlots]; b.hour == h {
+			pt.Peak, pt.Conns = atomic.LoadInt64(&b.peak), atomic.LoadInt64(&b.conns)
+			pt.BytesIn, pt.BytesOut = atomic.LoadInt64(&b.bytesIn), atomic.LoadInt64(&b.bytesOut)
+		}
+		if pt.Hour+3599 >= midnight {
+			snap.TodayBytesIn += pt.BytesIn
+			snap.TodayBytesOut += pt.BytesOut
+		}
+		snap.Hours = append(snap.Hours, pt)
+	}
+	// answering history of the last 24 hours
+	since := now.Unix() - 24*3600
+	up, n := 0, 0
+	for _, hp := range s.health {
+		if hp.At < since {
+			continue
+		}
+		n++
+		if hp.Up {
+			up++
+		} else if hp.At > snap.LastDownAt {
+			snap.LastDownAt = hp.At
+		}
+	}
+	snap.HealthChecks = n
+	if n > 0 {
+		snap.AnsweringPct = int(float64(up)*100/float64(n) + 0.5)
+	}
 	snap.RateInSeries = append(snap.RateInSeries, s.rateIn[:s.samples]...)
 	snap.RateOutSeries = append(snap.RateOutSeries, s.rateOut[:s.samples]...)
 	if s.samples > 0 {
@@ -200,7 +360,7 @@ func (s *streamStats) snapshot() StatsSnapshot {
 		snap.UniqueCapped = s.uniqueCapped
 		for ip, cs := range s.top {
 			snap.TopClients = append(snap.TopClients, TopClient{IP: ip, Connections: atomic.LoadInt64(&cs.conns),
-				BytesIn: atomic.LoadInt64(&cs.bytesIn), BytesOut: atomic.LoadInt64(&cs.bytesOut)})
+				BytesIn: atomic.LoadInt64(&cs.bytesIn), BytesOut: atomic.LoadInt64(&cs.bytesOut), LastSeen: atomic.LoadInt64(&cs.last)})
 		}
 		sort.Slice(snap.TopClients, func(i, j int) bool {
 			a, b := snap.TopClients[i], snap.TopClients[j]
@@ -252,19 +412,27 @@ func (c *ProxyRelayInstance) getStats() *streamStats {
 	return c.stats.Load()
 }
 
-// startSampler runs the graph sampler until done is closed
+// startSampler runs the graph sampler (and, once a minute, the answering check) until done is closed
 func (c *ProxyRelayInstance) startSampler(done <-chan struct{}) {
 	go func() {
 		t := time.NewTicker(sampleSeconds * time.Second)
 		defer t.Stop()
+		tick := 0
 		for {
 			select {
 			case <-done:
 				return
 			case now := <-t.C:
-				if c.statsOn() {
-					c.getStats().sample(now)
+				if !c.statsOn() {
+					continue
 				}
+				st := c.getStats()
+				st.sample(now)
+				if tick%healthEvery == 1 && c.UseTCP {
+					state, _ := c.backendStateForce()
+					st.recordHealth(state == "up", now)
+				}
+				tick++
 			}
 		}
 	}()
@@ -307,9 +475,32 @@ const backendCacheTTL = 10 * time.Second
 
 // backendState probes the target with a plain TCP connect (a connect, nothing is sent), cached for a few seconds.
 // A rule that only forwards UDP cannot be probed ("unknown").
-func (c *ProxyRelayInstance) backendState() (string, int64) {
+func (c *ProxyRelayInstance) backendState() (string, int64) { return c.backendStateMaybe(false) }
+
+// backendStateForce probes now, whatever the cache holds
+func (c *ProxyRelayInstance) backendStateForce() (string, int64) { return c.backendStateMaybe(true) }
+
+// backendCachedIfRunning is backendCached for a rule that is forwarding; a stopped rule reports "unknown"
+func (c *ProxyRelayInstance) backendCachedIfRunning() string {
+	if !c.IsRunning() {
+		return "unknown"
+	}
+	return c.backendCached()
+}
+
+// backendCached returns the last known state without connecting ("unknown" until the first check)
+func (c *ProxyRelayInstance) backendCached() string {
 	c.probeMu.Lock()
-	if c.backend != "" && time.Since(c.backendAt) < backendCacheTTL {
+	defer c.probeMu.Unlock()
+	if c.backend == "" {
+		return "unknown"
+	}
+	return c.backend
+}
+
+func (c *ProxyRelayInstance) backendStateMaybe(force bool) (string, int64) {
+	c.probeMu.Lock()
+	if !force && c.backend != "" && time.Since(c.backendAt) < backendCacheTTL {
 		b, at := c.backend, c.backendAt.Unix()
 		c.probeMu.Unlock()
 		return b, at
@@ -351,7 +542,7 @@ func (c *ProxyRelayInstance) minecraftState() *MCStatus {
 // Stats returns the statistics panel data. While the statistics switch is off it returns {Enabled:false} and touches nothing.
 func (c *ProxyRelayInstance) Stats() StatsSnapshot {
 	if !c.statsOn() {
-		return StatsSnapshot{Enabled: false, Running: c.IsRunning(), RateInSeries: []int64{}, RateOutSeries: []int64{}, TopClients: []TopClient{}, SampleSeconds: sampleSeconds, Backend: "unknown"}
+		return StatsSnapshot{Enabled: false, Running: c.IsRunning(), RateInSeries: []int64{}, RateOutSeries: []int64{}, TopClients: []TopClient{}, Hours: []HourPoint{}, AnsweringPct: -1, SampleSeconds: sampleSeconds, Backend: "unknown"}
 	}
 	snap := c.getStats().snapshot()
 	snap.Enabled = true

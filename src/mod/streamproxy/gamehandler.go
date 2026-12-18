@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/TheTractorHacker/dunree/mod/utils"
+	"github.com/google/uuid"
 )
 
 /*
@@ -66,6 +67,10 @@ func (m *Manager) BuildGameRules(presetID, name, listenHost, target, listenPort,
 		return nil, errString("this game uses fixed ports; leave the port fields empty")
 	}
 	var out []ProxyRelayOptions
+	group := ""
+	if len(preset.Ports) > 1 {
+		group = newGroupID()
+	}
 	for _, gp := range preset.Ports {
 		lp, tp := strconv.Itoa(gp.Port), strconv.Itoa(gp.Port)
 		if gp.Port == 0 || len(preset.Ports) == 1 {
@@ -91,18 +96,26 @@ func (m *Manager) BuildGameRules(presetID, name, listenHost, target, listenPort,
 		}
 		out = append(out, ProxyRelayOptions{
 			Name: rn, ListeningAddr: net.JoinHostPort(listenHost, lp), ProxyAddr: net.JoinHostPort(tHost, tp),
-			Timeout: timeout, UseTCP: gp.TCP, UseUDP: gp.UDP, GameType: gameTypeOf(preset),
+			Timeout: timeout, UseTCP: gp.TCP, UseUDP: gp.UDP, GameType: gameTypeOf(preset), GameGroup: group,
 		})
 	}
 	return out, nil
 }
 
-func gameTypeOf(p GamePreset) string {
-	if p.Generic {
-		return ""
+func newGroupID() string { return uuid.New().String() }
+
+// groupMembers returns the rules that belong to one game server (a preset with several ports); a plain rule is its own group of one
+func (m *Manager) groupMembers(id string) []*ProxyRelayInstance {
+	var out []*ProxyRelayInstance
+	for _, c := range m.Configs {
+		if c.UUID == id || (c.GameGroup != "" && c.GameGroup == id) {
+			out = append(out, c)
+		}
 	}
-	return p.ID
+	return out
 }
+
+func gameTypeOf(p GamePreset) string { return p.ID } // every rule made by the game flow knows its preset, generic ones too
 
 type errString string
 
@@ -171,8 +184,22 @@ func (m *Manager) HandleAddGameProxy(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONResponse(w, string(js))
 }
 
-// HandleGetStats returns the statistics of one rule
+// HandleGetStats returns the statistics of one rule, or of all the rules of one game server with ?group=
 func (m *Manager) HandleGetStats(w http.ResponseWriter, r *http.Request) {
+	if group, _ := utils.GetPara(r, "group"); group != "" {
+		members := m.groupMembers(group)
+		if len(members) == 0 {
+			utils.SendErrorResponse(w, "config not found")
+			return
+		}
+		parts := make([]StatsSnapshot, 0, len(members))
+		for _, c := range members {
+			parts = append(parts, c.Stats())
+		}
+		js, _ := json.Marshal(MergeStats(parts))
+		utils.SendJSONResponse(w, string(js))
+		return
+	}
 	uuid, err := utils.GetPara(r, "uuid")
 	if err != nil {
 		utils.SendErrorResponse(w, "invalid uuid given")
@@ -193,6 +220,11 @@ type StatsBrief struct {
 	Total    int64
 	BytesIn  int64
 	BytesOut int64
+	TodayIn  int64 // bytes since midnight
+	TodayOut int64
+	Peak     int64   // most players at once today
+	Backend  string  // "up", "down" or "unknown", as last checked (the list never connects by itself)
+	Spark    []int64 // bytes per second, in plus out, last 5 minutes
 }
 
 // HandleStatsSummary returns a few numbers for every rule (nothing at all while the statistics switch is off)
@@ -202,7 +234,15 @@ func (m *Manager) HandleStatsSummary(w http.ResponseWriter, r *http.Request) {
 	if m.statsEnabled() {
 		for _, c := range m.Configs {
 			s := c.getStats().snapshot()
-			rules[c.UUID] = StatsBrief{Current: s.CurrentConnections, Total: s.TotalConnections, BytesIn: s.BytesIn, BytesOut: s.BytesOut}
+			spark := make([]int64, len(s.RateInSeries))
+			for i := range spark {
+				spark[i] = s.RateInSeries[i]
+				if i < len(s.RateOutSeries) {
+					spark[i] += s.RateOutSeries[i]
+				}
+			}
+			rules[c.UUID] = StatsBrief{Current: s.CurrentConnections, Total: s.TotalConnections, BytesIn: s.BytesIn, BytesOut: s.BytesOut,
+				TodayIn: s.TodayBytesIn, TodayOut: s.TodayBytesOut, Peak: s.PeakConcurrent, Backend: c.backendCachedIfRunning(), Spark: spark}
 		}
 	}
 	out["Rules"] = rules
@@ -210,8 +250,20 @@ func (m *Manager) HandleStatsSummary(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONResponse(w, string(js))
 }
 
-// HandleResetStats starts the counters of a rule again from zero
+// HandleResetStats starts the counters of a rule (or of every rule of a game server, with group=) again from zero
 func (m *Manager) HandleResetStats(w http.ResponseWriter, r *http.Request) {
+	if group, _ := utils.PostPara(r, "group"); group != "" {
+		members := m.groupMembers(group)
+		if len(members) == 0 {
+			utils.SendErrorResponse(w, "config not found")
+			return
+		}
+		for _, c := range members {
+			c.ResetStats()
+		}
+		utils.SendOK(w)
+		return
+	}
 	uuid, err := utils.PostPara(r, "uuid")
 	if err != nil {
 		utils.SendErrorResponse(w, "invalid uuid given")

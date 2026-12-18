@@ -175,7 +175,7 @@ func TestBuildGameRules(t *testing.T) {
 		t.Fatal("a generic game needs a port")
 	}
 	r, err = m.BuildGameRules("generic-udp", "x", "0.0.0.0", "10.0.0.8", "5000", "")
-	if err != nil || r[0].ListeningAddr != "0.0.0.0:5000" || r[0].ProxyAddr != "10.0.0.8:5000" || r[0].GameType != "" {
+	if err != nil || r[0].ListeningAddr != "0.0.0.0:5000" || r[0].ProxyAddr != "10.0.0.8:5000" || r[0].GameType != "generic-udp" {
 		t.Fatalf("generic = %+v, %v", r, err)
 	}
 	if _, err = m.BuildGameRules("nope", "", "", "10.0.0.5", "", ""); err == nil {
@@ -529,5 +529,58 @@ func TestStatsIncludeMinecraftOnlyWhenOn(t *testing.T) {
 	on.Store(false)
 	if s := cfg.Stats(); s.Minecraft != nil || s.Enabled {
 		t.Fatalf("with the switch off nothing may be probed: %+v", s)
+	}
+}
+
+/* a game server of several ports is one thing in the statistics */
+
+func gget(h http.HandlerFunc, path string) map[string]interface{} {
+	w := httptest.NewRecorder()
+	h(w, httptest.NewRequest("GET", path, nil))
+	var out map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &out)
+	return out
+}
+
+func TestGroupStatsAndReset(t *testing.T) {
+	m := gameMgr(t, nil)
+	res := gpost(m.HandleAddGameProxy, "/x", url.Values{"preset": {"valheim"}, "target": {"10.0.0.6"}, "listenHost": {"127.0.0.1"}})
+	list, _ := res["list"].([]interface{})
+	if len(list) != 3 {
+		t.Fatalf("created: %v", res)
+	}
+	group := m.Configs[0].GameGroup
+	if group == "" {
+		t.Fatal("valheim rules must share a group")
+	}
+	// each port sees one player and some traffic
+	for _, c := range m.Configs {
+		s := c.Stats()
+		if !s.Enabled || s.AnsweringPct != -1 || len(s.Hours) != 24 {
+			t.Fatalf("fresh snapshot: %+v", s)
+		}
+	}
+	// the group call answers for all three, an unknown group is an error
+	got := gget(m.HandleGetStats, "/api/streamprox/stats?group="+group)
+	if got["Enabled"] != true || got["error"] != nil {
+		t.Fatalf("group stats: %v", got)
+	}
+	if bad := gget(m.HandleGetStats, "/api/streamprox/stats?group=nope"); bad["error"] == nil {
+		t.Fatalf("unknown group must be an error: %v", bad)
+	}
+	if r := gpost(m.HandleResetStats, "/x", url.Values{"group": {group}}); r != nil && r["error"] != nil {
+		t.Fatalf("reset group: %v", r)
+	}
+	// the list summary carries what the new list shows and nothing when the switch is off
+	sum := gget(m.HandleStatsSummary, "/api/streamprox/stats/summary")
+	rules, _ := sum["Rules"].(map[string]interface{})
+	one, _ := rules[m.Configs[0].UUID].(map[string]interface{})
+	for _, k := range []string{"Current", "TodayIn", "TodayOut", "Peak", "Backend", "Spark"} {
+		if _, ok := one[k]; !ok {
+			t.Fatalf("summary lacks %s: %v", k, one)
+		}
+	}
+	if one["Backend"] != "unknown" {
+		t.Fatalf("a stopped rule is never reported as up or down: %v", one["Backend"])
 	}
 }

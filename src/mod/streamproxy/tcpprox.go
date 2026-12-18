@@ -184,7 +184,14 @@ func (c *ProxyRelayInstance) Port2host(allowPort string, targetAddress string, s
 
 		go func(targetAddress string) {
 			c.LogMsg("[+] start connect host:["+targetAddress+"]", nil)
+			counted := c.statsOn()
+			if counted {
+				c.getStats().waiting(1)
+			}
 			target, err := net.Dial("tcp", targetAddress)
+			if counted {
+				c.getStats().waiting(-1)
+			}
 			if err == nil && adminallow.DialBlocked("tcp", target.RemoteAddr().String()) {
 				// never relay to the admin listener while the admin allow-list is on
 				target.Close()
