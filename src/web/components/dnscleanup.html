@@ -69,6 +69,19 @@
     #dnsPage .dcRet .zx-input { width: 100%; max-width: none; }
     #dnsPage .dcRet__text { flex: 1 1 18rem; margin: 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
     #dnsPage .dcBusy { display: flex; align-items: center; gap: var(--zx-space-3); color: var(--zx-text-muted); padding: var(--zx-space-4) 0; }
+
+    /* the three steps (concept: pages batch 3): done / current / to do, driven by what is on the page */
+    #dnsPage .dcSteps { list-style: none; margin: 0 0 var(--zx-space-4); padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--zx-space-4); }
+    #dnsPage .dcSteps li { display: flex; gap: var(--zx-space-2); align-items: flex-start; min-width: 0; color: var(--zx-text-muted); }
+    #dnsPage .dcSteps b { display: block; color: var(--zx-text); }
+    #dnsPage .dcSteps small { display: block; font-size: var(--zx-fs-sm); }
+    #dnsPage .dcSteps__n { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--zx-border-strong); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--zx-fs-sm); color: var(--zx-text); }
+    #dnsPage .dcSteps li.is-current .dcSteps__n { border-color: var(--zx-primary); color: var(--zx-primary); }
+    #dnsPage .dcSteps li.is-done .dcSteps__n { background: var(--zx-ok-solid); border-color: var(--zx-ok-solid); color: #fff; }
+    #dnsPage .dcSteps li.is-done .dcSteps__n::before { content: "\2713"; }
+    #dnsPage .dcSteps li.is-done .dcSteps__n { font-size: 0; }
+    #dnsPage .dcSteps li.is-done .dcSteps__n::before { font-size: var(--zx-fs-sm); }
+    @media (max-width: 720px) { #dnsPage .dcSteps { grid-template-columns: 1fr; gap: var(--zx-space-2); } }
 </style>
 <div class="standardContainer" id="dnsPage">
     <header class="zx-page-header">
@@ -92,6 +105,12 @@
 
     <div class="dcStack">
         <!-- 1. where the DNS access comes from -->
+        <ol class="dcSteps" id="dcSteps" aria-label="The three steps">
+            <li data-step="1"><span class="dcSteps__n">1</span><div><b>Connect</b><small>Give Dunree read and delete access at your DNS provider.</small></div></li>
+            <li data-step="2"><span class="dcSteps__n">2</span><div><b>Mark records</b><small>Each one says why it looks unused.</small></div></li>
+            <li data-step="3"><span class="dcSteps__n">3</span><div><b>Move to trash</b><small>Nothing is lost: restore it for 30 days.</small></div></li>
+        </ol>
+
         <section class="zx-card" id="dcAccess" aria-labelledby="dcAccessTitle">
             <div class="zx-card__head">
                 <h3 class="zx-card__title" id="dcAccessTitle">DNS access</h3>
@@ -289,7 +308,21 @@
     "use strict";
     var PAGE = 100;                       // rows shown before "Show more"
     var S = { state: null, zone: "", records: [], flags: {}, missing: [], marked: {}, filter: "all", shown: PAGE, look: {},
+
               plan: null, trash: [], tsel: {}, busy: false, loadedTrash: false };
+
+    /* step strip: 1 done once the records card is on screen, 2 current until something is marked, 3 current while marks wait */
+    function dcUpdateSteps(){
+        var connected = !$("#dcRecords").prop("hidden"), marked = Object.keys(S.marked || {}).length > 0;
+        var st = connected ? (marked ? [2, 2, 1] : [2, 1, 0]) : [1, 0, 0];   // 2 = done, 1 = current, 0 = to do
+        $("#dcSteps li").each(function(i){ $(this).toggleClass("is-done", st[i] === 2).toggleClass("is-current", st[i] === 1); });
+    }
+    if (window.MutationObserver){
+        var dcMo = new MutationObserver(dcUpdateSteps);
+        dcMo.observe(document.getElementById("dcRecords"), {attributes: true, attributeFilter: ["hidden"]});
+        dcMo.observe(document.getElementById("dcMarkedCount"), {childList: true, characterData: true, subtree: true, attributes: true});
+    }
+    dcUpdateSteps();
 
     function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
     function $id(i){ return $("#" + i); }
