@@ -2,6 +2,29 @@
      auto-renew), hosts without a certificate. "Add a certificate" is a guided choice of three paths (ACME, upload, self-signed), opened from the header.
      Shared styles: ui/zxpages.css, block "area: certs" (cx-*). -->
 <style>
+    /* ---- banner, timeline, expiry bars (beta.16) ---- */
+    #certPage .certBanner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-4) var(--zx-space-5); margin: var(--zx-space-4) 0; padding: var(--zx-space-4) var(--zx-space-5); border: 1px solid var(--zx-warn-border, #f0d9a0); background: var(--zx-warn-soft, #fdf3dc); border-radius: var(--zx-radius-lg, 12px); }
+    #certPage .certBanner[hidden] { display: none; }
+    #certPage .certBanner--bad { border-color: var(--zx-danger-border, #f3c1c1); background: var(--zx-danger-soft, #fdeaea); }
+    #certPage .certBanner--ok { border-color: var(--zx-ok-border, #bfe3cc); background: var(--zx-ok-soft, #e7f5ec); }
+    #certPage .certBanner__txt { flex: 1 1 320px; min-width: 0; }
+    #certPage .certBanner__title { margin: 0; font-size: 16px; font-weight: 600; }
+    #certPage .certBanner__text { margin: 4px 0 0; color: var(--zx-text); overflow-wrap: anywhere; }
+    #certPage .certBanner__why { margin-top: var(--zx-space-3); padding: 10px 12px; border: 1px solid var(--zx-danger-border, #f3c1c1); border-radius: 10px; background: var(--zx-surface); }
+    #certPage .certBanner__why b { display: block; }
+    #certPage .certBanner__act { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); }
+    #certPage .certTimeline__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--zx-space-3); }
+    #certPage .certTimeline__plot { position: relative; height: 112px; margin: 0 8px; }
+    #certPage .certTimeline__axis { position: absolute; left: 0; right: 0; top: 64px; height: 2px; background: var(--zx-border); }
+    #certPage .certTimeline__pt { position: absolute; transform: translateX(-50%); text-align: center; font-size: 12.5px; line-height: 1.25; white-space: nowrap; }
+    #certPage .certTimeline__pt b { display: block; font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+    #certPage .certTimeline__dot { position: absolute; top: 58px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--zx-ok-solid, #17803d); }
+    #certPage .certTimeline__dot.is-warn { background: var(--zx-warn-solid); }
+    #certPage .certTimeline__dot.is-bad { background: var(--zx-danger-solid); }
+    #certPage .certTimeline__tick { position: absolute; top: 84px; transform: translateX(-50%); font-size: 12px; color: var(--zx-text-muted); }
+    #certPage .certBar { display: block; width: 120px; max-width: 100%; height: 6px; margin-top: 6px; }
+    #certPage .certBar rect:first-child { fill: var(--zx-surface-sunk, rgba(0,0,0,.08)); }
+    #certPage .certBar .ok { fill: var(--zx-ok-solid, #17803d); } #certPage .certBar .warn { fill: var(--zx-warn-solid); } #certPage .certBar .bad { fill: var(--zx-danger-solid); }
     #certPage .zx-statrow { margin-top: 0; }
     /* an element with the hidden attribute stays hidden, whatever display its kit class sets (.zx-field, .zx-btn-row) */
     #certPage [hidden] { display: none; }
@@ -79,6 +102,23 @@
         <a href="#cert" data-nav-open="cert" aria-current="page">Certificates</a>
         <a href="#acme" data-nav-open="acme">ACME Client</a>
     </nav>
+
+    <section class="certBanner" id="certBanner" hidden aria-live="polite">
+        <div class="certBanner__txt">
+            <h3 class="certBanner__title" id="certBannerTitle"></h3>
+            <p class="certBanner__text" id="certBannerText"></p>
+            <div class="certBanner__why" id="certBannerWhy" hidden></div>
+        </div>
+        <div class="certBanner__act">
+            <button type="button" class="zx-btn zx-btn--secondary" id="certBannerUpload">Upload my own</button>
+            <button type="button" class="zx-btn zx-btn--primary" id="certBannerGet"></button>
+        </div>
+    </section>
+
+    <section class="zx-card certTimeline" id="certTimeline" hidden>
+        <div class="zx-card__head certTimeline__head"><h3 class="zx-card__title">Next 90 days</h3><span class="zx-help" style="margin:0">Where each certificate runs out</span></div>
+        <div class="zx-card__body"><div class="certTimeline__plot" id="certTimelinePlot" role="img" aria-label="Certificates and the day they run out"></div><p class="zx-help" id="certTimelineNote" style="margin:var(--zx-space-3) 0 0"></p></div>
+    </section>
 
     <div class="zx-statrow" id="certStats" aria-live="polite"></div>
 
@@ -733,6 +773,7 @@
             data = (data || []).slice().sort(function(a, b){ return a.RemainingDays - b.RemainingDays; });
             certList = data;
             certUsage = usage || {};
+            certTimeline(data, ctx);
             var tbody = $("#certifiedDomainList").empty();
             data.forEach(function(entry){
                 let isExpired = entry.RemainingDays <= 0;
@@ -746,7 +787,7 @@
                 tbody.append(`<tr>
                     <td data-label="${certEsc(t("Certificate"))}"><div class="cx-cell"><span class="certName"><span class="certNameText">${certEsc(entry.Domain || entry.Filename)}</span>${entry.IsFallback ? ` <span class="zx-badge zx-badge--info" title="${certEsc(t("Answers when no certificate matches the requested name"))}">${certEsc(t("Fallback"))}</span>` : ""}</span>
                         ${stored}${certCoveredHtml(entry, ctx.names)}<span class="cx-cell__sub" title="${certEsc(usedBy.join(", "))}">${certEsc(usedLine)}</span></div></td>
-                    <td data-label="${certEsc(t("Expires"))}" class="certdate ${isExpired?"expired":"valid"}"><div class="cx-cell">${badge}<span class="zx-sub">${certEsc(dateLine)}</span></div></td>
+                    <td data-label="${certEsc(t("Expires"))}" class="certdate ${isExpired?"expired":"valid"}"><div class="cx-cell">${badge}<span class="zx-sub">${certEsc(dateLine)}</span>${certBarHtml(entry.RemainingDays)}</div></td>
                     <td data-label="${certEsc(t("Issuer"))}"><div class="cx-cell"><span>${certEsc(entry.Issuer || t("Unknown"))}</span><span class="cx-cell__sub"${entry.ManagedBy == "mapdir" && entry.Source ? ` title="${certEsc(entry.Source)}"` : ""}>${certEsc(facts)}</span></div></td>
                     <td data-label="${certEsc(t("Auto-renew"))}"><div class="cx-cell">${renew.yes ? `<span class="cx-yes"><i class="check icon" aria-hidden="true"></i>${certEsc(t("Yes"))}</span>` : `<span class="cx-no">${certEsc(t("No"))}</span>`}<span class="cx-cell__sub">${certEsc(renew.why)}</span></div></td>
                     <td data-label="${certEsc(t("Actions"))}" class="zx-actions"><div class="zx-row-actions">
@@ -763,6 +804,94 @@
             }
             renderCertSummary(data, usage, ctx);
         });
+    }
+
+    /* ---- banner, timeline, expiry bar (beta.16) ---------------------------------------------------------------------------
+       One banner says what needs doing and offers one action; the reason of the last failed order comes from /api/cert/overview
+       (plain words, kept in memory by the server). The timeline shows where each certificate runs out in the next 90 days. */
+    function certBarHtml(days){
+        var pct = Math.max(0, Math.min(100, Math.round(days / 90 * 100))), kind = days <= 0 ? "bad" : (days <= 14 ? "bad" : (days <= 30 ? "warn" : "ok"));
+        return '<svg class="certBar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3"/><rect class="' + kind + '" width="' + pct + '" height="6" rx="3"/></svg>';
+    }
+    var certMissingNow = [];
+    function certBanner(missing, expired, expiringCount){
+        certMissingNow = missing.slice();
+        var box = $("#certBanner"), why = $("#certBannerWhy");
+        $.getJSON("/api/cert/overview", function(ov){
+            var fails = (ov && ov.Failures) || [], hit = null;
+            missing.some(function(h){ return fails.some(function(f){ if ((f.Domains || []).indexOf(h) >= 0 || f.Cert == h){ hit = {host: h, f: f}; return true; } }); });
+            paint(hit);
+        }).fail(function(){ paint(null); });
+        function paint(hit){
+            box.removeClass("certBanner--bad certBanner--ok");
+            if (missing.length){
+                var names = missing.slice(0, 3).join(", ") + (missing.length > 3 ? " " + tf("and {0} more", missing.length - 3) : "");
+                $("#certBannerTitle").text(missing.length == 1 ? t("1 site shows a browser warning") : tf("{0} sites show a browser warning", missing.length));
+                $("#certBannerText").text(tf("{0}: no certificate matches. Dunree can get free ones and renew them for you.", names));
+                $("#certBannerGet").text(missing.length == 1 ? t("Get a certificate") : tf("Get certificates for {0} sites", missing.length)).prop("hidden", false).prop("disabled", false);
+                $("#certBannerUpload").prop("hidden", false);
+                if (hit){
+                    box.addClass("certBanner--bad");
+                    why.html('<b>' + certEsc(tf("The last try for {0} did not work.", hit.host)) + '</b><span class="zx-help" style="margin:2px 0 0;display:block">' + certEsc(hit.f.Reason || hit.f.Detail || t("The authority refused the order.")) +
+                        ' <a href="#acme" data-nav-open="acme">' + certEsc(t("How to fix this")) + '</a></span>').prop("hidden", false);
+                } else { why.prop("hidden", true).empty(); }
+                box.prop("hidden", false);
+            } else if (expired){
+                box.addClass("certBanner--bad");
+                $("#certBannerTitle").text(expired == 1 ? t("1 certificate has expired") : tf("{0} certificates have expired", expired));
+                $("#certBannerText").text(t("Visitors see a browser warning until you renew it."));
+                $("#certBannerGet").prop("hidden", true); $("#certBannerUpload").prop("hidden", true); why.prop("hidden", true);
+                box.prop("hidden", false);
+            } else if (expiringCount){
+                $("#certBannerTitle").text(expiringCount == 1 ? t("1 certificate runs out within 30 days") : tf("{0} certificates run out within 30 days", expiringCount));
+                $("#certBannerText").text(t("Certificates Dunree gets itself renew by themselves. Your own files need you to replace them."));
+                $("#certBannerGet").prop("hidden", true); $("#certBannerUpload").prop("hidden", true); why.prop("hidden", true);
+                box.prop("hidden", false);
+            } else {
+                box.prop("hidden", true);
+            }
+        }
+    }
+    $(document).on("click", "#certBannerUpload", function(){ openCertAddCard("upload"); });
+    $(document).on("click", "#certBannerGet", function(){
+        var btn = $(this), hosts = certMissingNow.slice();
+        if (!hosts.length){ return; }
+        btn.prop("disabled", true);
+        var ok = 0, bad = 0, i = 0;
+        (function next(){
+            if (i >= hosts.length){
+                btn.prop("disabled", false);
+                msgbox(bad ? tf("{0} certificates installed, {1} did not work. The banner says why.", ok, bad) : (ok == 1 ? t("Certificate installed successfully") : tf("{0} certificates installed", ok)), bad == 0, 8000);
+                initManagedDomainCertificateList();
+                return;
+            }
+            var h = hosts[i++];
+            btn.text(tf("Working on {0} ({1} of {2})...", h, i, hosts.length));
+            requestAcmeCertificate(h, false, "Let's Encrypt", function(done, message){
+                if (done){ ok++; } else {
+                    bad++;
+                    if (/email not set/i.test(String(message))){ btn.prop("disabled", false); openCertAddCard("acme", h); return; }   // the guided form asks for the e-mail once
+                }
+                next();
+            });
+        })();
+    });
+    function certTimeline(data, ctx){
+        var inRange = (data || []).filter(function(e){ return e.RemainingDays > 0 && e.RemainingDays <= 90; });
+        var later = (data || []).length - inRange.length, plot = $("#certTimelinePlot").empty();
+        if (!inRange.length){ $("#certTimeline").prop("hidden", true); return; }
+        plot.append('<div class="certTimeline__axis"></div>');
+        [[0, t("Today")], [30, tf("+{0} days", 30)], [60, tf("+{0} days", 60)], [90, tf("+{0} days", 90)]].forEach(function(tk, k){
+            plot.append('<span class="certTimeline__tick" style="left:' + (tk[0] / 90 * 100) + '%' + (k == 0 ? ';transform:none' : (k == 3 ? ';transform:translateX(-100%)' : '')) + '">' + certEsc(tk[1]) + '</span>');
+        });
+        inRange.forEach(function(e, i){
+            var left = Math.max(2, Math.min(98, e.RemainingDays / 90 * 100)), kind = e.RemainingDays <= 14 ? "is-bad" : (e.RemainingDays <= 30 ? "is-warn" : ""), up = (i % 2 == 0);
+            plot.append('<span class="certTimeline__dot ' + kind + '" style="left:' + left + '%"></span>' +
+                '<div class="certTimeline__pt" style="left:' + left + '%;top:' + (up ? 0 : 82) + 'px"><b>' + certEsc(e.Domain || e.Filename) + '</b>' + certEsc(tf("{0} days", e.RemainingDays)) + '</div>');
+        });
+        var renew = inRange.filter(function(e){ return certAutoRenewState(e, ctx || {renewOn: false, renewList: ["*"], names: {}}).yes; }).length;
+        $("#certTimelineNote").text((renew == inRange.length ? t("All of these renew by themselves.") : (renew ? tf("{0} of these renew by themselves.", renew) : t("None of these renew by themselves."))) + (later > 0 ? " " + tf("{0} more run out later than 90 days and are not shown.", later) : ""));
+        $("#certTimeline").prop("hidden", false);
     }
 
     //Stat tiles, "Expiring soon" callout and "Sites without a certificate" panel
@@ -818,6 +947,7 @@
             $("#certMissingMore").attr("aria-expanded", "false").text(tf("Show all {0}", missing.length));
             $("#certMissingBox").prop("hidden", missing.length == 0);
             tiles(missing.length, siteCount);
+            certBanner(missing, expired, expiring.length);
         }).fail(function(){ tiles(null); });
     }
 

@@ -48,6 +48,9 @@
 
     /* a numbered step */
     #ssoPage .ssoStep > .zx-card__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px var(--zx-space-3); }
+    #ssoPage .ssoProg { display: flex; align-items: center; gap: var(--zx-space-3); margin: var(--zx-space-3) 0 var(--zx-space-4); }
+    #ssoPage .ssoProg__bg { fill: var(--zx-surface-sunk, rgba(0,0,0,.08)); } #ssoPage .ssoProg__fg { fill: var(--zx-primary); transition: width .28s ease; }
+    @media (prefers-reduced-motion: reduce) { #ssoPage .ssoProg__fg { transition: none; } }
     #ssoPage .ssoStep__num { grid-row: 1 / span 2; align-self: start; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
         font-size: var(--zx-fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; background: var(--zx-surface-2); color: var(--zx-text); border: 1px solid var(--zx-border-strong); }
     #ssoPage .ssoStep.is-done .ssoStep__num { background: var(--zx-ok-bg); color: var(--zx-ok-text); border-color: var(--zx-ok-line); }
@@ -195,6 +198,7 @@
             <p class="zx-sectionhead__desc">For every request to a protected site Dunree first asks your authorization server. An answer of 200 to 299 lets the request through; any other answer, usually a redirect to the login page, is sent to the visitor.</p>
         </header>
         <div class="zx-statrow" id="ssoStatsFwd" aria-live="polite"></div>
+        <div class="ssoProg" id="ssoFwdProg" aria-live="polite"><span class="zx-badge zx-badge--dot zx-badge--warn" id="ssoFwdProgText"></span><svg viewBox="0 0 120 6" width="120" height="6" aria-hidden="true"><rect width="120" height="6" rx="3" class="ssoProg__bg"/><rect width="0" height="6" rx="3" class="ssoProg__fg" id="ssoFwdProgBar"/></svg></div>
         <div class="zx-callout zx-callout--warn" role="note" id="ssoWarnFwd" hidden>
             <span class="zx-callout__icon" aria-hidden="true"><i class="exclamation triangle icon"></i></span>
             <div class="zx-callout__body"><span class="zx-callout__title">Sites use Forward auth, but no server is saved</span>Those sites cannot check their visitors until you save the address of an authorization server in step 1.</div>
@@ -270,6 +274,19 @@
                         </div>
                         <button type="button" class="zx-btn zx-btn--secondary" data-sso-open disabled>Open its security settings</button>
                     </div>
+                </div>
+            </section>
+
+            <section class="zx-card ssoStep" id="ssoFwdStep3">
+                <div class="zx-card__head">
+                    <span class="ssoStep__num" aria-hidden="true">3</span>
+                    <h3 class="zx-card__title">Test it</h3>
+                    <span class="zx-badge" id="ssoFwdTestBadge">Not tested</span>
+                    <p class="zx-card__desc">Check before real visitors meet it. Sends one harmless request to the address in step 1 and tells you whether the login server answers. Nothing is saved or changed.</p>
+                </div>
+                <div class="zx-card__body">
+                    <div class="zx-btn-row"><button type="button" class="zx-btn zx-btn--secondary" id="ssoFwdTestBtn"><i class="stethoscope icon" aria-hidden="true"></i> Test the login server</button>
+                        <span class="zx-help" id="ssoFwdTestMsg" role="status" aria-live="polite" style="margin:0"></span></div>
                 </div>
             </section>
 
@@ -1765,5 +1782,35 @@
             if (!ssoBar || !ssoBar.isDirty()) { getZorxAuthGatewaySettings(); }
         };
     }
+})();
+</script>
+
+<script>
+(function(){
+    /* Forward auth: "Step N of 3" line and the Test button (POST /api/sso/forward-auth/test, nothing saved) */
+    var PAGE = $("#ssoPage"), tested = false;
+    function done(id){ return $(id).hasClass("is-done"); }
+    function prog(){
+        var d1 = done("#ssoFwdStep1"), d2 = done("#ssoFwdStep2"), n = d1 ? (d2 ? (tested ? 3 : 3) : 2) : 1;
+        var finished = d1 && d2 && tested, count = (d1 ? 1 : 0) + (d2 ? 1 : 0) + (tested ? 1 : 0);
+        $("#ssoFwdProgText").text(finished ? t("All 3 steps done") : tf("Step {0} of 3", n)).toggleClass("zx-badge--ok", finished).toggleClass("zx-badge--warn", !finished);
+        $("#ssoFwdProgBar").attr("width", Math.round(count / 3 * 120));
+        $("#ssoFwdStep3").toggleClass("is-done", tested);
+    }
+    var mo = new MutationObserver(prog);
+    ["ssoFwdStep1", "ssoFwdStep2"].forEach(function(id){ var el = document.getElementById(id); if (el) mo.observe(el, {attributes: true, attributeFilter: ["class"]}); });
+    PAGE.on("click", "#ssoFwdTestBtn", function(){
+        var btn = $(this), addr = $.trim($("#forwardAuthAddress").val());
+        if (!addr){ $("#ssoFwdTestMsg").text(t("Fill in step 1 first.")); return; }
+        btn.prop("disabled", true); $("#ssoFwdTestMsg").text(t("Testing..."));
+        $.cjax({url: "/api/sso/forward-auth/test", method: "POST", data: {address: addr}, success: function(r){
+            if (r && r.error){ $("#ssoFwdTestMsg").text(r.error); $("#ssoFwdTestBadge").attr("class", "zx-badge zx-badge--dot zx-badge--danger").text(t("Not working")); return; }
+            tested = !!(r && r.ok);
+            $("#ssoFwdTestMsg").text((r.message || "") + (r.ms ? " (" + r.ms + " ms)" : ""));
+            $("#ssoFwdTestBadge").attr("class", "zx-badge zx-badge--dot " + (r.ok ? "zx-badge--ok" : "zx-badge--danger")).text(r.ok ? t("Works") : t("Not working"));
+            prog();
+        }, error: function(){ $("#ssoFwdTestMsg").text(t("The test did not reach Dunree.")); }, complete: function(){ btn.prop("disabled", false); }});
+    });
+    setTimeout(prog, 600); setTimeout(prog, 2500);
 })();
 </script>

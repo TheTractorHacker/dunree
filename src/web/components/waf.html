@@ -85,6 +85,44 @@
     #wafPage .wafNeed--ok .wafNeed__ic { color: var(--zx-ok-text); }
     #wafPage .wafNeed__txt { flex: 1 1 auto; min-width: 0; }
     #wafPage .wafNeed .zx-btn { flex: 0 0 auto; }
+    /* ---- page tabs, mode switch, new overview (beta.16) ---- */
+    #wafPage .wafSectioned > .zx-sectionnav { display: none; }
+    #wafPage .wafSectioned { display: block; }
+    #wafPage .wafTopTabs { margin-top: var(--zx-space-4); }
+    #wafPage .wafSubTabs { margin: 0 0 var(--zx-space-4); max-width: 100%; flex-wrap: wrap; }
+    #wafPage .wafSubTabs[hidden] { display: none; }
+    #wafPage .wafHeadMode { white-space: nowrap; }
+    #wafPage .wafOv { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--zx-space-4); margin-bottom: var(--zx-space-4); align-items: start; }
+    #wafPage .wafOv > .zx-card { margin: 0; }
+    #wafPage .wafOv__head { display: flex; align-items: center; justify-content: space-between; gap: var(--zx-space-3); }
+    #wafPage .wafOv__head .zx-card__title { margin: 0; }
+    #wafPage .wafOv__nums { display: flex; flex-wrap: wrap; gap: var(--zx-space-3) var(--zx-space-6); margin-bottom: var(--zx-space-3); }
+    #wafPage .wafOv__num b { display: block; font-size: 30px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #wafPage .wafOv__num span { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #wafPage .wafOv__num--blocked b { color: var(--zx-danger-text, var(--zx-danger-solid)); }
+    #wafPage .wafOv__num--let b { color: var(--zx-warn-text, var(--zx-warn-solid)); }
+    #wafPage .wafNeeds--steps .wafNeed { display: flex; align-items: flex-start; gap: var(--zx-space-3); padding: var(--zx-space-3) 0; border: 0; border-top: 1px solid var(--zx-border); background: transparent; border-radius: 0; }
+    #wafPage .wafNeeds--steps .wafNeed:first-child { border-top: 0; padding-top: 0; }
+    #wafPage .wafNeed__n { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--zx-border-strong); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; }
+    #wafPage .wafNeed:first-child .wafNeed__n { border-color: var(--zx-primary); color: var(--zx-primary); }
+    #wafPage .wafNeed--ok .wafNeed__n { background: var(--zx-ok-solid, #17803d); border-color: transparent; color: #fff; }
+    #wafPage .wafNeeds--steps .wafNeed__txt { flex: 1; min-width: 0; }
+    #wafPage .wafOvEv, #wafPage .wafOvSites { padding-top: 0; }
+    #wafPage .wafOvEv__row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; gap: var(--zx-space-3); align-items: center; padding: 10px 0; border-top: 1px solid var(--zx-border); }
+    #wafPage .wafOvEv__row:first-child { border-top: 0; }
+    #wafPage .wafOvEv__what { min-width: 0; overflow-wrap: anywhere; }
+    #wafPage .wafOvEv__what small { display: block; color: var(--zx-text-muted); }
+    #wafPage .wafOvEv__time { color: var(--zx-text-muted); font-variant-numeric: tabular-nums; font-size: var(--zx-fs-sm); }
+    #wafPage .wafOvSite { display: flex; align-items: center; gap: var(--zx-space-3); padding: 9px 0; border-top: 1px solid var(--zx-border); }
+    #wafPage .wafOvSite:first-child { border-top: 0; }
+    #wafPage .wafOvSite b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #wafPage .wafOvSite .zx-help { white-space: nowrap; }
+    #wafPage #wafHead { display: none; }
+    @media (max-width: 1200px) { #wafPage .wafOvSite .zx-help { display: none; } }
+    #wafPage .wafOvMore { padding: var(--zx-space-3) var(--zx-space-5); }
+    #wafPage .wafOvMore > summary { cursor: pointer; font-weight: 600; color: var(--zx-text-muted); }
+    #wafPage .wafOvMore[open] > summary { margin-bottom: var(--zx-space-4); }
+    @media (max-width: 900px) { #wafPage .wafOv { grid-template-columns: minmax(0, 1fr); } #wafPage .wafOvEv__row { grid-template-columns: 44px minmax(0, 1fr) auto; } #wafPage .wafOvEv__row .wafOvEv__why { display: none; } }
     #wafPage .wafSparkWrap { position: relative; }
     #wafPage .wafSpark { display: flex; align-items: flex-end; gap: 2px; height: 72px; border-bottom: 1px solid var(--zx-border-strong); }
     #wafPage .wafSpark > div { flex: 1; min-width: 2px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
@@ -350,7 +388,7 @@
             <p class="zx-page-header__sub">Checks every request for attacks such as SQL injection and cross-site scripting before it reaches your sites. Off until you pick a mode.</p>
         </div>
         <div class="zx-page-header__actions">
-            <div id="wafStatus" class="wafStatus"></div>
+            <div id="wafStatus" class="wafStatus" aria-live="polite"></div>
             <button type="button" class="zx-btn zx-btn--secondary" data-zx-history="WAF"><i class="history icon" aria-hidden="true"></i> History</button>
         </div>
     </header>
@@ -376,7 +414,16 @@
         </div>
     </div>
 
-    <div class="zx-sectioned">
+    <div class="ui tabular menu wafTopTabs" id="wafTopTabs" role="tablist" aria-label="WAF sections">
+        <a class="item active" role="tab" data-top="overview" data-t="waf-overview">Overview</a>
+        <a class="item" role="tab" data-top="coverage" data-t="waf-coverage">Coverage</a>
+        <a class="item" role="tab" data-top="events" data-t="waf-events">Events</a>
+        <a class="item" role="tab" data-top="tuning" data-t="waf-tuning">Tuning</a>
+        <a class="item" role="tab" data-top="library" data-t="waf-rules">Rule library</a>
+    </div>
+    <div class="zx-segmented wafSubTabs" id="wafSubTabs" role="tablist" aria-label="More in this section" hidden></div>
+
+    <div class="zx-sectioned wafSectioned">
         <nav class="zx-sectionnav" id="wafTabs" aria-label="WAF sections">
             <div class="zx-sectionnav__group">
                 <button type="button" class="zx-sectionnav__item item active" data-tab="waf-overview"><i class="tachometer alternate icon" aria-hidden="true"></i><span class="zx-sectionnav__text">Overview</span><span class="zx-sectionnav__desc" hidden>The mode the WAF runs in, what it caught in the last 24 hours and what needs your attention.</span></button>
@@ -408,40 +455,48 @@
 
     <!-- Overview -->
     <div class="wafPane" data-tab="waf-overview">
-        <section class="zx-card">
-            <div class="zx-card__head">
-                <h3 class="zx-card__title">Mode</h3>
-                <p class="zx-card__desc">What happens to a request that looks like an attack. It applies to every proxy rule that follows the global policy, and a click switches at once.</p>
-            </div>
-            <div class="zx-card__body">
-                <div class="wafModes" id="wafModeCards" role="radiogroup" aria-label="Global WAF mode"></div>
-            </div>
-        </section>
-        <div class="wafStats" id="wafTiles"></div>
-        <section class="zx-card">
-            <div class="zx-card__head"><h3 class="zx-card__title">Needs attention</h3></div>
-            <div class="zx-card__body"><div id="wafNeeds" class="wafNeeds"></div></div>
-        </section>
-        <section class="zx-card">
-            <div class="zx-card__head"><h3 class="zx-card__title">Events per hour</h3><p class="zx-card__desc">Flagged requests over the last 24 hours, the same time the numbers above cover.</p></div>
-            <div class="zx-card__body">
-                <div class="wafSparkWrap">
-                    <div class="wafSpark" id="wafSpark"></div>
-                    <div class="wafSparkEmpty" id="wafSparkEmpty" style="display:none">No events in the last 24 hours</div>
+        <div class="wafOv">
+            <section class="zx-card wafOv__chart">
+                <div class="zx-card__head wafOv__head"><h3 class="zx-card__title">Flagged requests, last 24 hours</h3>
+                    <span class="wafLegend"><span>Detected</span><span class="b">Blocked</span></span></div>
+                <div class="zx-card__body">
+                    <div class="wafOv__nums" id="wafOvNums"></div>
+                    <div class="wafSparkWrap">
+                        <div class="wafSpark" id="wafSpark"></div>
+                        <div class="wafSparkEmpty" id="wafSparkEmpty" style="display:none">No events in the last 24 hours</div>
+                    </div>
+                    <div class="wafSparkAxis"><span>24 h ago</span><span>12 h ago</span><span>Now</span></div>
                 </div>
-                <div class="wafSparkAxis"><span>24 h ago</span><span class="wafLegend"><span>Detected</span><span class="b">Blocked</span></span><span>Now</span></div>
-            </div>
-        </section>
-        <div class="wafPanels">
-            <section class="zx-card">
-                <div class="zx-card__head"><h3 class="zx-card__title">Rules that matched most</h3><p class="zx-card__desc">Last 24 hours. Pick a rule to see its events.</p></div>
-                <div class="zx-card__body"><div id="wafTopRules"></div></div>
             </section>
-            <section class="zx-card">
-                <div class="zx-card__head"><h3 class="zx-card__title">Clients flagged most</h3><p class="zx-card__desc">Last 24 hours. Pick an address to see what it sent.</p></div>
-                <div class="zx-card__body"><div id="wafTopIPs"></div></div>
+            <section class="zx-card wafOv__next">
+                <div class="zx-card__head"><h3 class="zx-card__title">Do this next</h3><p class="zx-card__desc" id="wafNextDesc">The safe order to switch the WAF on.</p></div>
+                <div class="zx-card__body"><div id="wafNeeds" class="wafNeeds wafNeeds--steps"></div></div>
             </section>
         </div>
+        <div class="wafOv wafOv--low">
+            <section class="zx-card">
+                <div class="zx-card__head wafOv__head"><h3 class="zx-card__title">Latest events</h3><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm wafGoTab" data-t="waf-events" id="wafOvAll">See all</button></div>
+                <div class="zx-card__body wafOvEv" id="wafOvEvents"><p class="zx-help">Loading...</p></div>
+            </section>
+            <section class="zx-card">
+                <div class="zx-card__head"><h3 class="zx-card__title">Per site</h3><p class="zx-card__desc">Each site follows the global mode unless you change it.</p></div>
+                <div class="zx-card__body wafOvSites" id="wafOvSites"><p class="zx-help">Loading...</p></div>
+            </section>
+        </div>
+        <details class="zx-card wafOvMore">
+            <summary>More numbers and what matched most</summary>
+            <div class="wafStats" id="wafTiles"></div>
+            <div class="wafPanels">
+                <section class="zx-card">
+                    <div class="zx-card__head"><h3 class="zx-card__title">Rules that matched most</h3><p class="zx-card__desc">Last 24 hours. Pick a rule to see its events.</p></div>
+                    <div class="zx-card__body"><div id="wafTopRules"></div></div>
+                </section>
+                <section class="zx-card">
+                    <div class="zx-card__head"><h3 class="zx-card__title">Clients flagged most</h3><p class="zx-card__desc">Last 24 hours. Pick an address to see what it sent.</p></div>
+                    <div class="zx-card__body"><div id="wafTopIPs"></div></div>
+                </section>
+            </div>
+        </details>
     </div>
 
     <!-- Events -->
@@ -1072,6 +1127,7 @@
         }
     }
     var modeFocus = null;
+    PAGE.on("click", "#wafStatus [data-wafmode]", function(){ setGlobalMode($(this).attr("data-wafmode")); });
     function setGlobalMode(m){
         if (m == effectiveGlobalMode()) return;
         var go = function(){
@@ -1226,7 +1282,10 @@
         var rg = (S.policy && S.policy.Response && S.policy.Response.Groups) || {}, rv = Object.keys(rg).map(function(k){ return rg[k]; });
         var rBlock = rv.some(function(v){ return v == "block" || v == "strip"; }), rLog = rv.some(function(v){ return v == "log"; });
         wafNav.state("waf-response", rBlock ? "on" : (rLog ? "warn" : "off"), rBlock ? t("Block") : (rLog ? t("Log") : t("Off")));
-        $("#wafStatus").html(html);
+        var segs = [["off", t("Off")], ["detection_only", t("Detection only")], ["block", t("Block")]].map(function(o){
+            return '<button type="button" role="radio" class="zx-segmented__item" data-wafmode="' + o[0] + '" aria-checked="' + (m == o[0]) + '">' + esc(o[1]) + '</button>';
+        }).join("");
+        $("#wafStatus").html('<div class="zx-segmented wafHeadMode" role="radiogroup" aria-label="' + esc(t("Global WAF mode")) + '">' + segs + '</div>');
         var first = S.policy && !S.policy.Enabled && (!S.cov || S.cov.every(function(r){ return r.Mode == "off"; }));
         $("#wafFirstRun").toggle(!!first);
     }
@@ -1310,7 +1369,41 @@
             spark(st.per_hour || []);
             respOverviewTile(sum, st);
             needs();
+            $("#wafOvNums").html(ovNum(sum.events, t("events"), "") + ovNum(sum.blocked, t("blocked"), "blocked") + ovNum(sum.detected, t("let through"), "let"));
+            ovEvents();
+            ovSites();
         });
+    }
+    function ovNum(v, l, k){ return '<div class="wafOv__num' + (k ? ' wafOv__num--' + k : '') + '"><b>' + esc(v) + '</b><span>' + esc(l) + '</span></div>'; }
+    /* the four latest events on the overview; "Why?" opens the same drawer as the events list */
+    function ovEvents(){
+        var el = $("#wafOvEvents");
+        loadRules(function(){
+            $.getJSON("/api/waf/events?" + $.param({limit: 4, since: Math.floor(Date.now() / 1000) - 86400}), function(ev){
+                if (fail(ev)) return;
+                S.ovEvents = (ev || []).slice(0, 4);
+                if (!S.ovEvents.length){ el.html('<p class="zx-help" style="margin:0">' + esc(t("No request was flagged in the last 24 hours.")) + '</p>'); return; }
+                el.html(S.ovEvents.map(function(e, i){
+                    var hits = visibleHits(e), what = hits.length ? ruleDesc(hits[0]) : t("Only the score evaluation rule");
+                    var d = new Date(e.time);
+                    return '<div class="wafOvEv__row"><span class="wafOvEv__time">' + esc(d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})) + '</span>' +
+                        '<span class="wafOvEv__what" data-i18n-skip>' + esc(clean(what, 90)) + '<small>' + esc(e.endpoint) + ' · ' + esc(e.client_ip) + '</small></span>' +
+                        '<span>' + resultHtml(e) + '</span><button type="button" class="zx-btn zx-btn--link wafOvWhy wafOvEv__why" data-i="' + i + '">' + esc(t("Why?")) + '</button></div>';
+                }).join(""));
+            });
+        });
+    }
+    PAGE.on("click", ".wafOvWhy", function(){ var e = (S.ovEvents || [])[parseInt($(this).attr("data-i"))]; if (e) openDrawer(e); });
+    /* every site with the mode it really runs in; the pill says what is in force, the link opens Coverage to change it */
+    function ovSites(){
+        var el = $("#wafOvSites"), cov = S.cov;
+        if (!cov){ return; }
+        if (!cov.length){ el.html('<p class="zx-help" style="margin:0">' + esc(t("No sites yet.")) + '</p>'); return; }
+        var words = {block: t("Block"), detection_only: t("Detection"), off: t("Off")}, kinds = {block: "ok", detection_only: "warn", off: ""};
+        el.html(cov.slice(0, 6).map(function(c){
+            var src = c.Source == "inherit" ? t("Follows the global mode") : (c.Mode == "off" ? t("Not inspected") : t("Own setting"));
+            return '<div class="wafOvSite"><b data-i18n-skip title="' + esc(c.Endpoint) + '">' + esc(c.Endpoint == "/" ? t("Default site") : c.Endpoint) + '</b><span class="zx-badge zx-badge--dot' + (kinds[c.Mode] ? ' zx-badge--' + kinds[c.Mode] : '') + '">' + esc(words[c.Mode] || c.Mode) + '</span><span class="zx-help" style="margin:0">' + esc(src) + '</span></div>';
+        }).join("") + (cov.length > 6 ? '<button type="button" class="zx-btn zx-btn--link wafGoTab" data-t="waf-coverage">' + esc(t("All {0} sites").replace("{0}", cov.length)) + '</button>' : ""));
     }
     /* a kit stat tile: label, number, one line of context; kind = "", "ok", "warn" or "danger" colours the number */
     function tile(v, l, hint, kind){
@@ -1341,12 +1434,14 @@
             return '<div title="' + esc(label) + '" role="img" aria-label="' + esc(label) + '">' + (ht - bl > 0 ? '<i class="d" style="height:' + (ht - bl) + 'px"></i>' : '') + (bl > 0 ? '<i class="b" style="height:' + bl + 'px"></i>' : '') + '</div>';
         }).join(""));
     }
+    var needN = 0;
     function need(kind, icon, text, tab, label, f){
-        return '<div class="wafNeed wafNeed--' + kind + '"><span class="wafNeed__ic" aria-hidden="true"><i class="' + icon + ' icon"></i></span><span class="wafNeed__txt">' + esc(text) + '</span>' +
+        needN++;
+        return '<div class="wafNeed wafNeed--' + kind + '"><span class="wafNeed__n" aria-hidden="true">' + (kind == "ok" ? '<i class="check icon" style="margin:0"></i>' : needN) + '</span><span class="wafNeed__txt">' + esc(text) + '</span>' +
             (tab ? '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm wafGoTab" data-t="' + tab + '"' + (f !== undefined ? ' data-f="' + f + '"' : '') + '>' + esc(label) + '</button>' : '') + '</div>';
     }
     function needs(){
-        var items = [];
+        var items = []; needN = 0;
         var m = effectiveGlobalMode();
         if (m == "off") items.push(need("danger", "exclamation circle", t("The global policy is off: proxy rules that follow it are not inspected."), "waf-policy", t("Choose a mode")));
         if (S.cov){
@@ -2419,6 +2514,7 @@
     function showTab(tab){
         activeTab = tab;
         wafNav.select(tab);
+        syncTop(tab);
         PAGE.find(".wafPane").each(function(){ this.hidden = this.getAttribute("data-tab") != tab; });
         if (tab == "waf-overview"){ loadOverview(); }
         else if (tab == "waf-policy"){ loadPolicy(); }
@@ -2430,6 +2526,23 @@
         else if (tab == "waf-response"){ respLoad(); }
         else if (tab == "waf-coverage"){ loadCoverage(); }
     }
+    /* page tabs: five groups; Tuning holds the settings sections as a second row. They drive the (hidden) section list, so every
+       data-tab name, id and old call such as gotoTab() keeps working. */
+    var TOP = {
+        overview: ["waf-overview"], coverage: ["waf-coverage"], events: ["waf-events"], library: ["waf-rules"],
+        tuning: ["waf-tuning", "waf-policy", "waf-api", "waf-response", "waf-profiles", "waf-exclusions"]
+    };
+    var SUBLABEL = {"waf-tuning": "Suggestions", "waf-policy": "Policy", "waf-api": "API protection", "waf-response": "Response leaks", "waf-profiles": "Profiles", "waf-exclusions": "Exclusions"};
+    function topOf(tab){ for (var k in TOP) if (TOP[k].indexOf(tab) >= 0) return k; return "overview"; }
+    function syncTop(tab){
+        var k = topOf(tab);
+        $("#wafTopTabs .item").each(function(){ var on = $(this).attr("data-top") == k; $(this).toggleClass("active", on).attr("aria-selected", on); });
+        var sub = $("#wafSubTabs");
+        if (TOP[k].length < 2){ sub.attr("hidden", "hidden").empty(); return; }
+        sub.html(TOP[k].map(function(n){ return '<button type="button" role="tab" class="zx-segmented__item" data-t="' + n + '" aria-selected="' + (n == tab) + '">' + esc(t(SUBLABEL[n])) + '</button>'; }).join("")).removeAttr("hidden");
+    }
+    PAGE.on("click", "#wafTopTabs .item", function(){ var k = $(this).attr("data-top"); gotoTab(k == topOf(activeTab) ? activeTab : TOP[k][0]); });
+    PAGE.on("click", "#wafSubTabs [data-t]", function(){ gotoTab($(this).attr("data-t")); });
     $("#wafTabs").on("click", ".item", function(){
         var head = document.getElementById("wafHead");
         showTab($(this).attr("data-tab"));

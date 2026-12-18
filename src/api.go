@@ -181,11 +181,13 @@ func RegisterTLSAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/cert/csr", tlsCertManager.HandleCSR)
 	authRouter.HandleFunc("/api/cert/mapdir", tlscert.HandleMapDir(certMapDirWatcher))
 	authRouter.HandleFunc("/api/cert/usage", handleCertUsage)
+	authRouter.HandleFunc("/api/cert/overview", handleCertOverview)
 }
 
 // Register the APIs for Authentication handlers like Forward Auth and OAUTH2
 func RegisterAuthenticationHandlerAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/sso/forward-auth", forwardAuthRouter.HandleAPIOptions)
+	authRouter.HandleFunc("/api/sso/forward-auth/test", HandleForwardAuthTest)
 	authRouter.HandleFunc("/api/sso/OAuth2", oauth2Router.HandleSetOAuth2Settings)
 	authRouter.HandleFunc("/api/sso/OAuth2/discovery", oauth2Router.HandleDiscoveryTest)
 	authRouter.HandleFunc("/api/sso/OAuth2/providers", oauth2Router.HandleProviders)

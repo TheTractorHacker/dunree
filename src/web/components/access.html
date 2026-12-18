@@ -1,4 +1,9 @@
 <style>
+    #accessPage .accessSum, .accessSum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zx-space-4); margin: var(--zx-space-4) 0; }
+    .accessSum__box { margin: 0; padding: var(--zx-space-3) var(--zx-space-4); display: flex; flex-direction: column; gap: 2px; }
+    .accessSum__lb { font-size: var(--zx-fs-xs); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--zx-text-muted); }
+    .accessSum__n { font-size: 24px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    @media (max-width: 640px) { .accessSum { grid-template-columns: minmax(0, 1fr); } }
     #currentEditingAccessRule { margin: 0 0 var(--zx-space-4); font-weight: 700; }
     #currentEditingAccessRule span { font-weight: 400; color: var(--zx-text-muted); }
     #accessPage .zx-section__title--sub, .standardContainer .zx-section__title--sub { margin: var(--zx-space-5) 0 var(--zx-space-1); font-size: var(--zx-fs-lg); }
@@ -83,6 +88,10 @@
         </div>
         <p id="accessRuleDesc" class="zx-help accessRuleBar__desc"></p>
     </section>
+    <div class="accessSum" id="accessSum" aria-live="polite">
+        <div class="zx-card accessSum__box"><span class="accessSum__lb">Always allow</span><b class="accessSum__n" id="accSumAllow">-</b><span class="zx-help" id="accSumAllowTxt"></span></div>
+        <div class="zx-card accessSum__box"><span class="accessSum__lb">Always block</span><b class="accessSum__n" id="accSumBlock">-</b><span class="zx-help" id="accSumBlockTxt"></span></div>
+    </div>
     <div class="accessMain">
         <div class="accessMain__col">
             <!-- Black / White list menu-->
@@ -776,6 +785,30 @@
     */
    $("#accessOptionsPane").load("./components/access_options.html");
    var currentEditingAccessRule = "default"; //ID of the current editing access rule
+
+    /* "Always allow / Always block" strip: how many addresses and countries the selected rule lists (read only, refreshed after every change) */
+    var accSumTimer = null;
+    function accSum(){
+        var id = encodeURIComponent(currentEditingAccessRule), out = {};
+        function one(kind, type, done){ $.get("/api/" + kind + "/list?type=" + type + "&id=" + id, function(d){ out[kind + type] = Array.isArray(d) ? d.length : 0; }).always(done); }
+        var left = 4, fin = function(){
+            if (--left) return;
+            function words(ip, c){
+                var a = [];
+                if (ip) a.push(ip == 1 ? t("1 address") : tf("{0} addresses", ip));
+                if (c) a.push(c == 1 ? t("1 country") : tf("{0} countries", c));
+                return a.join(" · ") || t("Nothing listed");
+            }
+            var al = (out.whitelistip || 0) + (out.whitelistcountry || 0), bl = (out.blacklistip || 0) + (out.blacklistcountry || 0);
+            $("#accSumAllow").text(al); $("#accSumAllowTxt").text(words(out.whitelistip, out.whitelistcountry));
+            $("#accSumBlock").text(bl); $("#accSumBlockTxt").text(words(out.blacklistip, out.blacklistcountry));
+        };
+        one("whitelist", "ip", fin); one("whitelist", "country", fin); one("blacklist", "ip", fin); one("blacklist", "country", fin);
+    }
+    function accSumSoon(){ clearTimeout(accSumTimer); accSumTimer = setTimeout(accSum, 400); }
+    $(document).ajaxComplete(function(e, xhr, opt){ if (opt && /\/api\/(blacklist|whitelist)\/(ip|country)\/(add|remove)|\/api\/access\/(attach|update)/.test(opt.url || "") && $("#accessSum").length) accSumSoon(); });
+    $(document).on("change", "#accessRuleSelector input[name=targetAccessRule]", accSumSoon);
+    setTimeout(accSumSoon, 800);
    var currentListOfAccessRules = [];
   
     $(".dropdown").dropdown();

@@ -45,6 +45,7 @@ func initCertHooks() {
 
 // acmeEventBridge converts ACME handler results into notify events.
 func acmeEventBridge(ev acme.CertEvent) {
+	recordCertEvent(ev)
 	if notifyManager == nil {
 		return
 	}
