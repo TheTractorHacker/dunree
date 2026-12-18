@@ -1193,3 +1193,8 @@ table.ptTable .ptProt { min-width: 21rem; }
     .zxp-side__item { flex: 0 0 auto; min-height: var(--zx-touch, 44px); white-space: nowrap; border: 1px solid var(--zx-border); }
     .zxp-side__item.active { border-color: var(--zx-primary); }
 }
+table.ptTable .ptProt { min-width: 23rem; }
+table.ptTable .ptTagsCell { width: 8rem; max-width: 12rem; }
+table.ptTable .ptLimit, table.ptTable .ptThLimit { width: 5.5rem; }
+@media (max-width: 1360px) { table.ptTable th.ptThTags, table.ptTable td.ptTagsCell { display: none; } table.ptTable .ptTagsInline { display: block; } }
+@media (max-width: 1200px) { table.ptTable .ptProt { min-width: 0; } }

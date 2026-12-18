@@ -4,6 +4,16 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.15 (2026-12-18)
+
+First batch of the approved page designs: the HTTP Proxy list, the site editor's tabs, Redirection and Listeners. Nothing you stored changes; every page, link and API keeps working.
+
+- **HTTP Proxy list.** One summary strip replaces the five tiles: Sites (how many answer, which one does not), Fully protected, Need a look (what is missing most) and Requests today. Sites and Need a look filter the list; the segmented control gets a "Needs a look" button. Each row has a monogram, the name over its address, a state pill with the real answer time, and protection as "4 of 5" with a bar and amber labels that name what is missing (HTTPS, WAF, login, rate limit, hardened headers). A new Limit column shows the rate limit or "No limit". The count and the summary use the same function, so they cannot disagree.
+- **Site editor.** The five sections are a tab strip across the top instead of a menu on the left; on a phone they share one row, nothing scrolls sideways.
+- **Redirection: Try an address.** Type an address and see which rule a visitor would meet and where they would be sent, with the same matching as a real visit (`GET /api/redirect/try?url=`, read only, nothing is sent). Each rule has a "Try it" button that fills the box.
+- **Listeners as a section list.** Seven sections on the left (Ports and HTTPS, Plain HTTP, TLS and protocols, Timeouts, Client IP and own network, Security headers for new sites, Development), one at a time; a phone gets the same list as a row. Saving behaves as before: the port, the HTTP address and the timeouts are staged under one Save bar, the switches still apply at once and say so. A remembered view that no longer exists falls back to the first.
+- **Not in this release.** The other pages keep the earlier layout; see `docs/ui-redesign-status.md` for exactly which pages are redone and which are not.
+
 # Dunree v1.0.0-beta.14 (2026-12-18)
 
 Your own computers no longer get rate limited. A rate limit is meant for strangers, but the computers on your own network share one address range with the busy page loads, backups and sync jobs, so they could be refused (429) like anybody else. No existing setting changes by itself: a new installation starts with the new option on, an existing installation keeps its behaviour until you choose.

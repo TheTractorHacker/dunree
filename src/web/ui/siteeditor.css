@@ -195,17 +195,23 @@
 #httprpEditModal .hrp-card .ui.fluid.input > input:not([type=checkbox]):not([type=radio]) { min-width: 6em; }
 #httprpEditModal .hrp-card small { font-size: var(--zx-fs-sm); line-height: 1.4; }
 
-/* ---- beta.15: the section list is a tab strip across the top (General, Routing, Security, HTTPS, Advanced), like the other pages ---- */
+/* ---- beta.15: the section list is a tab strip across the top (General, Routing, Security, HTTPS, Advanced), like the other pages.
+   On a phone the five tabs share the row (the rules above), so there is nothing to scroll sideways. ---- */
 #httprpEditModal .hrp-body { flex-direction: column; }
 #httprpEditModal .hrp-nav {
-    flex: 0 0 auto; flex-direction: row; flex-wrap: nowrap; gap: 4px; padding: 0 var(--zx-space-4); overflow-x: auto; overflow-y: hidden;
-    border-right: 0; border-bottom: 1px solid var(--zx-border); background: var(--zx-surface); scrollbar-width: none;
+    flex: 0 0 auto; flex-direction: row; gap: 4px; padding: 0 var(--zx-space-4);
+    border-right: 0; border-bottom: 1px solid var(--zx-border); background: var(--zx-surface);
 }
-#httprpEditModal .hrp-nav::-webkit-scrollbar { display: none; }
+@media (min-width: 769px) {
+    #httprpEditModal .hrp-nav { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+    #httprpEditModal .hrp-nav::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 768px) { #httprpEditModal .hrp-nav { flex-wrap: wrap; overflow: visible; gap: 0; padding-left: var(--zx-space-2); padding-right: var(--zx-space-2); } }
 #httprpEditModal .hrp-nav__item {
     position: relative; width: auto; flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 0; background: transparent;
     color: var(--zx-text-muted); font-weight: 500; justify-content: center; white-space: nowrap;
 }
+@media (max-width: 768px) { #httprpEditModal .hrp-nav__item { flex: 1 1 auto; white-space: normal; padding-left: var(--zx-space-2); padding-right: var(--zx-space-2); min-height: var(--zx-touch, 44px); } }
 #httprpEditModal .hrp-nav__item i.icon { display: none; }
 #httprpEditModal .hrp-nav__item:hover { background: transparent; color: var(--zx-text); }
 #httprpEditModal .hrp-nav__item[aria-selected="true"] { background: transparent; color: var(--zx-primary); font-weight: 600; }

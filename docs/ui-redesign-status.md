@@ -29,10 +29,10 @@ Legend: **R** own layout work (beta.11 or beta.12), **V** split into views in be
 | Area | Page | State | Notes |
 |---|---|---|---|
 | Overview | Home | R (beta.11) | Needs you, four numbers, 24 h chart, sites card |
-| Sites | HTTP Proxy | K | table with protection icons, live state, tags, drawer editor |
+| Sites | HTTP Proxy | R (beta.15) | summary strip, state pill with answer time, protection "N of 5" with named gaps, Limit column; editor sections as a tab strip (the single staged save bar of the concept is not built: the editor still saves per control) |
 | | Default Site | K | |
 | | Error pages | K | |
-| | Redirection | K | |
+| | Redirection | R (beta.15) | Try an address (server side, same matching as a visit), Try it per rule; add form unchanged |
 | | Folders (paths) | K | |
 | | Stream Proxy | K | |
 | | Static Web Server | K | |
@@ -54,7 +54,7 @@ Legend: **R** own layout work (beta.11 or beta.12), **V** split into views in be
 | | Update | K | |
 | | History | K | |
 | | Utilities | K | |
-| Advanced > Network | Listeners | V | Ports and HTTPS, TLS and protocols, Headers, Timeouts and more (3631 px down to about 1500) |
+| Advanced > Network | Listeners | R (beta.15) | seven sections as a list on the left, one at a time; port, HTTP address and timeouts staged under one Save bar, switches still apply at once (the concept staged everything: not done) |
 | | Trusted Proxies | K | |
 | | Tunnels (zrok) | V | Your tunnels, Install and connect |
 | | Encrypted Client Hello | V | Set up, Fallback certificate |
