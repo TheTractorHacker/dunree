@@ -66,6 +66,8 @@ def ech_fallback_ui(pg, ctx):
 
     def open_ech():
         js("openTabById('ech')")
+        pg.wait_for_selector("#ech .zx-viewbar [data-zx-view-btn=fallback]", state="attached", timeout=8000)
+        js("document.querySelector('#ech .zx-viewbar [data-zx-view-btn=fallback]').click()")   # the page shows one view at a time
         pg.wait_for_selector("#echFbCard", timeout=8000)
         pg.wait_for_timeout(900)
 
@@ -267,6 +269,7 @@ def ech_fallback_ui(pg, ctx):
         return None
 
     open_ech()
+    js("document.querySelector('#ech .zx-viewbar [data-zx-view-btn=setup]').click()")   # the request log option is in the Set up view
     if js("document.getElementById('echLogReqInput').checked") or js("fetch('/api/ech/status').then(r => r.json())")["Settings"].get("LogRequests"):
         fail("ech-log", "the request log option must be off by default")
     https_get("/ech-smoke-before")

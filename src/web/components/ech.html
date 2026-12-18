@@ -110,6 +110,10 @@
             <li><a href="#secoverview" data-nav-open="secoverview">Security Overview</a> <span>Where ECH counts in the TLS checks</span></li>
         </ul>
     </aside>
+    <div class="zx-viewbar zx-segmented" role="tablist" aria-label="Encrypted Client Hello">
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="setup"><i class="cog icon" aria-hidden="true"></i> Set up</button>
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="fallback"><i class="certificate icon" aria-hidden="true"></i> Fallback certificate</button>
+    </div>
 
     <div id="echErrorBox" class="echBanner bad" style="display:none" role="alert"><i class="exclamation triangle icon"></i><div class="t"><b>ECH is not available</b><span id="echErrorText"></span></div></div>
 
@@ -132,7 +136,7 @@
     <div id="echBanners"></div>
 
     <!-- step 1 -->
-    <section class="zx-card" aria-labelledby="echS1Title">
+    <section class="zx-card" aria-labelledby="echS1Title" data-zx-view="setup">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="echS1Title"><span class="echStep" id="echStep1">1</span> Generate a key and enable ECH</h3>
             <p class="zx-card__desc">Enabling with a public name generates the first key. Changing the public name generates a new key, and the old one keeps decrypting.</p>
@@ -183,7 +187,7 @@
     </section>
 
     <!-- step 2 -->
-    <section class="zx-card" aria-labelledby="echS2Title">
+    <section class="zx-card" aria-labelledby="echS2Title" data-zx-view="setup">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="echS2Title"><span class="echStep" id="echStep2">2</span> Publish the DNS record</h3>
             <p class="zx-card__desc">Add one <b>HTTPS (type 65)</b> record for each protected host at the DNS provider of the zone. A wildcard rule needs a record per concrete host.</p>
@@ -203,7 +207,7 @@
     </section>
 
     <!-- step 3 -->
-    <section class="zx-card" aria-labelledby="echS3Title">
+    <section class="zx-card" aria-labelledby="echS3Title" data-zx-view="setup">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="echS3Title"><span class="echStep">3</span> Verify</h3>
             <p class="zx-card__desc">Check that Dunree decrypts ECH and what DNS returns for your hosts.</p>
@@ -263,7 +267,7 @@
     </section>
 
     <!-- step 4 -->
-    <section class="zx-card" aria-labelledby="echS4Title">
+    <section class="zx-card" aria-labelledby="echS4Title" data-zx-view="setup">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="echS4Title"><span class="echStep">4</span> Rotate keys, export and import</h3>
             <p class="zx-card__desc">Rotating creates a new active key. The previous one keeps decrypting for the retention window.</p>
@@ -296,7 +300,7 @@
     </section>
 
     <!-- fallback diagnostics -->
-    <section class="zx-card" id="echFbCard" aria-labelledby="echFbTitle">
+    <section class="zx-card" id="echFbCard" aria-labelledby="echFbTitle" data-zx-view="fallback">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="echFbTitle">Fallback certificate served for these names</h3>
             <p class="zx-card__desc">Optional diagnostics. Names that reached this proxy, match no proxy rule or alias, and were answered with the fallback certificate. The list is for diagnosis only and never changes which certificate is served. Counted since the last restart.</p>

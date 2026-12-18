@@ -36,6 +36,7 @@ ap.add_argument("--securityfix-only", action="store_true", help="run only the se
 ap.add_argument("--certs-traffic-only", action="store_true", help="run only the Certificates / ACME / Statistics / Visitors / Uptime scenario (certs_traffic_smoke.py)")
 ap.add_argument("--netsys-only", action="store_true", help="run only the Network / System pages scenario (ux-fix-network-system audit)")
 ap.add_argument("--central-captcha-only", action="store_true", help="run only the central CAPTCHA provider scenario (central_captcha_smoke.py)")
+ap.add_argument("--navscroll-only", action="store_true", help="run only the nav wheel / scroll chaining check at a short viewport")
 ap.add_argument("--navpalette-only", action="store_true", help="run only the navigation / Ctrl K palette scenario (nav_palette: legacy tab ids and breadcrumbs, deep links, palette)")
 ap.add_argument("--overview-only", action="store_true", help="run only the Status / Security overview / History / palette / navigation fix scenario")
 ap.add_argument("--visitors-drawer-only", action="store_true", help="run only the Visitors drawer feedback scenario (visitors_drawer_smoke.py)")
@@ -712,6 +713,49 @@ def waf_coverage_selection(pg, names):
         settle(pg, 500)
 
 
+def nav_scroll(pg, ctx):
+    """the nav scrolls on the wheel, the page does not move with it (short viewport)"""
+    current["page"] = "nav-scroll"
+    if pg.evaluate("document.body.classList.contains('darkTheme')"):
+        pg.evaluate("toggleTheme()")
+    pg.set_viewport_size({"width": 1366, "height": 420})
+    pg.evaluate("openTabById('httprp')")  # a long page, so the page itself can scroll too
+    settle(pg)
+    pg.evaluate("document.querySelectorAll('#mainmenu .menugroup-items').forEach(e => e.style.display='block')")
+    info = pg.evaluate("""() => { const n = document.querySelector('.toolbar'); const r = n.getBoundingClientRect();
+        return {sh: n.scrollHeight, ch: n.clientHeight, bottom: r.bottom, ih: innerHeight,
+                pageScrollable: document.documentElement.scrollHeight > innerHeight} }""")
+    print("nav metrics", info)
+    if info["sh"] <= info["ch"]:
+        fail("nav", "nav is not taller than its box, cannot scroll (box not limited to the viewport?)")
+    if info["bottom"] > info["ih"] + 1:
+        fail("nav", f"nav box extends below the viewport ({info['bottom']} > {info['ih']})")
+    if not info["pageScrollable"]:
+        fail("nav", "test precondition: page is not scrollable")
+    # the page's own scroll-to-top after opening a tab must be over, then put the page in a known place: the test is about the wheel
+    pg.evaluate("() => new Promise(r => { if (window.jQuery) { jQuery('html,body').promise().done(r); } else { r(); } })")
+    pg.evaluate("window.scrollTo(0, 100)")
+    pg.wait_for_timeout(250)
+    pt = hoverpoint(pg, ".toolbar")
+    pg.mouse.move(pt["x"], pt["y"])
+    before = pg.evaluate("[document.querySelector('.toolbar').scrollTop, window.scrollY]")
+    pg.mouse.wheel(0, 300)
+    pg.wait_for_timeout(500)
+    after = pg.evaluate("[document.querySelector('.toolbar').scrollTop, window.scrollY]")
+    print("nav scrollTop/page scrollY before", before, "after", after, "page height", pg.evaluate("document.documentElement.scrollHeight"), "info", info)
+    if after[0] <= before[0]:
+        fail("nav", "mouse wheel over the nav did not scroll the nav")
+    if after[1] != before[1]:
+        fail("nav", "mouse wheel over the nav scrolled the page")
+    for _ in range(15):  # past the end of the nav: must not chain into the page
+        pg.mouse.wheel(0, 600)
+        pg.wait_for_timeout(30)
+    pg.wait_for_timeout(400)
+    if pg.evaluate("window.scrollY") != before[1]:
+        fail("nav", "scroll chaining: page scrolled once the nav hit its end")
+    pg.screenshot(path=os.path.join(args.out, "nav-scrolled-short.png"))
+
+
 def nav_palette(pg, ctx):
     """Navigation redesign: every legacy tab id still opens its page with the right breadcrumb, deep links, command palette
     (Ctrl+K: page, host, setting, XSS safety, keyboard), the settings index anchors, the UI kit page, and the save bar on
@@ -934,7 +978,7 @@ def nav_palette(pg, ctx):
     if pg.evaluate("document.querySelector('#globalsettings .zx-savebar').hidden") is not True:
         fail("listeners", "the save bar must be hidden while nothing changed")
     if not pg.is_visible("#readHeaderTimeoutInput"):
-        pg.click("#statusAdvanceSettings > .title")   # the timeouts sit in the Advance Settings accordion
+        pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=more]")   # the timeouts are in the "Timeouts and more" view
         pg.wait_for_timeout(500)
     old = pg.evaluate("$.get('/api/proxy/timeouts')")
     pg.fill("#readHeaderTimeoutInput", str(int(old["readHeaderTimeout"]) + 7))
@@ -956,6 +1000,7 @@ def nav_palette(pg, ctx):
     if pg.evaluate("document.querySelector('#globalsettings .zx-savebar').hidden") is not True:
         fail("listeners", "a programmatic change marked the form dirty")
     pg.evaluate("$('#readHeaderTimeoutInput').val(" + str(int(new["readHeaderTimeout"])) + ")")
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=ports]")   # one view of the page at a time
     pg.fill("#incomingPort", "99999")
     pg.click("#globalsettings [data-zx-save]")
     pg.wait_for_function("document.querySelector('#globalsettings .zx-savebar').classList.contains('is-error')", timeout=5000)
@@ -973,6 +1018,7 @@ def nav_palette(pg, ctx):
     if pg.evaluate("document.querySelector('#globalsettings .zx-savebar').hidden") is not True or pg.input_value("#incomingPort") == "99999":
         fail("listeners", "Discard did not restore the saved values")
     # put the timeouts back through the bar
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=more]")   # one view of the page at a time
     pg.fill("#readHeaderTimeoutInput", str(old["readHeaderTimeout"]))
     pg.fill("#idleTimeoutInput", str(old["idleTimeout"]))
     pg.click("#globalsettings [data-zx-save]")
@@ -2618,6 +2664,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     # ================= Listeners =================
     current["page"] = "netsys/listeners"
     go("globalsettings", 1200)
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=ports]")   # the page remembers the view it was left on
     # proxy port equal to the management port: refused, not "Saved"
     r = api("POST", "/api/proxy/setIncoming", {"incoming": admin_port})
     if not r["ok"] or not isinstance(r["body"], dict) or "management" not in str(r["body"].get("error", "")):
@@ -2654,7 +2701,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
 
     # timeouts: absurd values and decimals refused (the numeric field keeps what was typed)
     if not pg.is_visible("#readHeaderTimeoutInput"):
-        pg.click("#statusAdvanceSettings > .title")
+        pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=more]")
         pg.wait_for_timeout(500)
     before = pg.evaluate("$.get('/api/proxy/timeouts')")
     for bad in ("99999999999", "1.5"):
@@ -2672,10 +2719,11 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     pg.fill("#readHeaderTimeoutInput", "1.5")
     pg.click("#globalsettings [data-zx-save]")
     pg.wait_for_function("document.querySelector('#globalsettings .zx-savebar').classList.contains('is-error')", timeout=5000)
-    badges = pg.locator("#globalsettings .ingressLiveBadge").all_inner_texts()
+    badges = pg.evaluate("[...document.querySelectorAll('#globalsettings .ingressLiveBadge')].map(e => e.textContent)")   # all views, shown or not
     if sum("immediately" in b for b in badges) < 4 or not any("Save" in b for b in badges):
         fail("listeners", f"live vs Save bar sections must be labelled: {badges}")
     tls_before = pg.evaluate("$.get('/api/cert/tlsMinVersion')")
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=security]")   # one view of the page at a time
     pg.locator("#tlsVersionSlider button[data-version='1.0']").click()
     wait_msgbox("minimum tls version set to 1.0")
     if "Insecure" not in pg.inner_text("#tlsVersionHint"):
@@ -2687,6 +2735,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     pg.click("#globalsettings [data-zx-discard]")
     pg.wait_for_timeout(300)
     # HTTP listener address: inline validation
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=ports]")   # one view of the page at a time
     pg.fill("#httpListenAddrInput", "abc")
     pg.wait_for_timeout(200)
     if not pg.is_visible("#httpListenAddrErr"):
@@ -2698,7 +2747,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
         if re.search(r"Advance\b(?!d)", pg.inner_text("#" + tab)):
             fail("text", f"{tab}: 'Advance Settings' typo is back")
     go("globalsettings", 600)
-    pg.click("#statusAdvanceSettings > .title") if not pg.is_visible("#tlsVersionSlider") else None
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=security]") if not pg.is_visible("#tlsVersionSlider") else None
     pg.wait_for_timeout(400)
     shot("listeners-typo-Advance-Settings")
 
@@ -3305,6 +3354,10 @@ def main():
         pg.on("requestfailed", lambda r: fail("requestfailed", f"{r.url} {r.failure}"))
         pg.on("response", lambda r: r.status >= 400 and fail("http", f"{r.status} {r.url}"))
         pg.goto(args.url + "/", wait_until="networkidle")
+        # Pages with views (Listeners, Tunnels, ...) show one group at a time. The scenarios below were written for the whole page, so this
+        # browser shows every view at once (the "show all views" preference); motion_smoke.py tests the switch itself.
+        pg.evaluate("zxStore.set('dunree_views_all', '1')")
+        pg.reload(wait_until="networkidle")
         pg.wait_for_selector("#mainmenu .item", state="attached")
         pg.wait_for_timeout(800)
         current["page"] = "landing"
@@ -3464,6 +3517,10 @@ def main():
             certs_traffic_ui(pg, ctx)
             b.close()
             return
+        if args.navscroll_only:
+            nav_scroll(pg, ctx)
+            b.close()
+            return
         if args.navpalette_only:
             nav_palette(pg, ctx)
             b.close()
@@ -3600,41 +3657,7 @@ def main():
         pg.screenshot(path=os.path.join(args.out, "access-options.png"))
 
         # ---- nav scroll behaviour at a short viewport ----
-        current["page"] = "nav-scroll"
-        if pg.evaluate("document.body.classList.contains('darkTheme')"):
-            pg.evaluate("toggleTheme()")
-        pg.set_viewport_size({"width": 1366, "height": 420})
-        pg.evaluate("openTabById('httprp')")  # a long page, so the page itself can scroll too
-        settle(pg)
-        pg.evaluate("document.querySelectorAll('#mainmenu .menugroup-items').forEach(e => e.style.display='block')")
-        info = pg.evaluate("""() => { const n = document.querySelector('.toolbar'); const r = n.getBoundingClientRect();
-            return {sh: n.scrollHeight, ch: n.clientHeight, bottom: r.bottom, ih: innerHeight,
-                    pageScrollable: document.documentElement.scrollHeight > innerHeight} }""")
-        print("nav metrics", info)
-        if info["sh"] <= info["ch"]:
-            fail("nav", "nav is not taller than its box, cannot scroll (box not limited to the viewport?)")
-        if info["bottom"] > info["ih"] + 1:
-            fail("nav", f"nav box extends below the viewport ({info['bottom']} > {info['ih']})")
-        if not info["pageScrollable"]:
-            fail("nav", "test precondition: page is not scrollable")
-        pt = hoverpoint(pg, ".toolbar")
-        pg.mouse.move(pt["x"], pt["y"])
-        before = pg.evaluate("[document.querySelector('.toolbar').scrollTop, window.scrollY]")
-        pg.mouse.wheel(0, 300)
-        pg.wait_for_timeout(500)
-        after = pg.evaluate("[document.querySelector('.toolbar').scrollTop, window.scrollY]")
-        print("nav scrollTop/page scrollY before", before, "after", after)
-        if after[0] <= before[0]:
-            fail("nav", "mouse wheel over the nav did not scroll the nav")
-        if after[1] != before[1]:
-            fail("nav", "mouse wheel over the nav scrolled the page")
-        for _ in range(15):  # past the end of the nav: must not chain into the page
-            pg.mouse.wheel(0, 600)
-            pg.wait_for_timeout(30)
-        pg.wait_for_timeout(400)
-        if pg.evaluate("window.scrollY") != before[1]:
-            fail("nav", "scroll chaining: page scrolled once the nav hit its end")
-        pg.screenshot(path=os.path.join(args.out, "nav-scrolled-short.png"))
+        nav_scroll(pg, ctx)
 
         # ---- UX kit: menu filter, "/" shortcut, aria labels ----
         current["page"] = "uxkit"

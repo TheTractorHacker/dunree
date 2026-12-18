@@ -148,6 +148,7 @@
     function reveal(sel, focus) {
         var el = typeof sel === "string" ? document.querySelector(sel) : sel;
         if (!el) { return; }
+        if (window.zxOpenViewFor) { window.zxOpenViewFor(el); }   // the setting may sit in another view of its page
         // a target inside a closed <details> (an optional section) is opened first, or nothing visible would be scrolled to
         try { for (var d = el.closest && el.closest("details:not([open])"); d; d = d.parentElement && d.parentElement.closest("details:not([open])")) { d.open = true; } } catch (e) { /* not a details */ }
         var box = el.closest(".field, .ui.checkbox, .ui.input, .ui.dropdown, .zx-field, .zx-toggle-row") || el;

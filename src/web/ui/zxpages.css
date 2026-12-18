@@ -76,7 +76,7 @@
     }
 }
 /* no scroll area inside the page: tables and lists grow, the page scrolls (opt out inside a drawer/dialog with .zx-table-wrap--scroll) */
-.functiontab .zx-table-wrap:not(.zx-table-wrap--scroll) { max-height: none !important; overflow-y: visible !important; }
+.functiontab .zx-table-wrap:not(.zx-table-wrap--scroll) { max-height: none !important; overflow-y: hidden !important; }
 
 body.darkTheme .contentWindow { background-color: transparent; }
 
@@ -263,7 +263,7 @@ html body .contentWindow :not(.ui.checkbox) > input[type="radio"]:not(.hidden):d
 /* ---- messages = callouts ---- */
 html body .contentWindow .ui.message:not(.zx-legacy-off *) {
     --_bg: var(--zx-neutral-bg); --_fg: var(--zx-neutral-text); --_ln: var(--zx-neutral-line);
-    background: var(--_bg) !important; color: var(--_fg) !important; border: 1px solid var(--_ln) !important; border-left-width: 4px !important; border-radius: var(--zx-radius-md) !important; box-shadow: none !important;
+    background: var(--_bg) !important; color: var(--_fg) !important; border: 1px solid var(--_ln) !important; border-radius: var(--zx-radius-lg) !important; box-shadow: none !important;
     padding: var(--zx-space-3) var(--zx-space-4); line-height: var(--zx-lh);
 }
 html body .contentWindow .ui.message:is(.info, .blue, .teal, .violet, .purple) { --_bg: var(--zx-info-bg); --_fg: var(--zx-info-text); --_ln: var(--zx-info-line); }
@@ -1112,3 +1112,12 @@ html body .contentWindow label.zxs-choice > input[type="radio"]:not(.hidden), ht
     .zxs-export #exFormatNote, .zxs-export #exScopeNote:empty { display: none; }
     .zxs-export .zx-field { margin-bottom: var(--zx-space-3); }
 }
+
+/* Page views (zxpage.js, enhanceViews): a long page split into a few views, one shown at a time */
+.zx-viewbar { display: inline-flex; flex-wrap: wrap; max-width: 100%; margin: 0 0 var(--zx-space-4); }
+.zx-viewbar .zx-segmented__item i.icon { margin: 0 .4em 0 0; opacity: .7; }
+[data-zx-view].zx-view-off { display: none !important; }
+@media (max-width: 640px) {
+    .zx-viewbar { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+}
+

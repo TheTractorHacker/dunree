@@ -3,8 +3,8 @@
   "language": "Simplified Chinese",
   "reviewed": false,
   "author": "machine-assisted (Claude)",
-  "coverage": 30.1,
-  "coreCoverage": 28.8
+  "coverage": 27.8,
+  "coreCoverage": 28.0
  },
  "strings": {
   "\"Add Redirection Rule\"": "“添加重定向规则”",
@@ -1350,7 +1350,6 @@
   "Intermediate Certificate Converter": "中间证书转换器",
   "Internal CA": "内部 CA",
   "Internet → Proxy Rule": "互联网 → 代理规则",
-  "Internet, proxy rules and upstream servers": "互联网、代理规则和上游服务器",
   "Interval must be between 1 and 60 seconds": "间隔必须在 1 到 60 秒之间",
   "Invalid CIDR notation string given": "CIDR 表示法字符串无效",
   "Invalid custom acme server url given": "自定义 ACME 服务器 URL 无效",
@@ -2078,8 +2077,6 @@
   "Ready answer cache (seconds)": "就绪应答缓存（秒）",
   "Ready: the workload is running ({0} ms).": "就绪：工作负载正在运行（{0} ms）。",
   "real client IP address": "真实客户端 IP 地址",
-  "Realtime Network Input": "实时网络输入",
-  "Realtime Network Output": "实时网络输出",
   "Reason": "原因",
   "Rebuilding": "正在重新构建",
   "reCAPTCHA v2": "reCAPTCHA v2",
@@ -2731,7 +2728,6 @@
   "Unbound:": "Unbound:",
   "Undo": "撤销",
   "Unique IPs": "唯一 IP 数",
-  "Unique visitor distribution resolved by GeoIP": "通过 GeoIP 解析的独立访客分布",
   "United Arab Emirates": "阿拉伯联合酋长国",
   "United States": "美国",
   "unknown": "未知",

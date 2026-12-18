@@ -663,7 +663,6 @@ body.darkTheme .menudivider{
     background: var(--zx-surface-2, #f3f4f6);
     color: var(--zx-text, #1c2027);
     border: 1px solid var(--zx-border, #d9dde3);
-    border-left: 4px solid var(--zx-primary, #2563eb);
     border-radius: .6em;
     font-weight: 600;
 }
@@ -926,11 +925,11 @@ body.darkTheme .menudivider{
 }
 
 .GANetMember.authorized{
-    border-left: 6px solid #3c9c63 !important;
+    border-color: #3c9c63 !important;
 }
 
 .GANetMember.unauthorized{
-    border-left: 6px solid #9c3c3c !important;
+    border-color: #9c3c3c !important;
 }
 
 /*

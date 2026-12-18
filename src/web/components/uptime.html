@@ -187,6 +187,10 @@
             <li><a href="#stats" data-nav-open="stats">Statistics</a> <span>Requests and errors over time</span></li>
         </ul>
     </aside>
+    <div class="zx-viewbar zx-segmented" role="tablist" aria-label="Uptime monitor">
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="monitors"><i class="heartbeat icon" aria-hidden="true"></i> Monitors</button>
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="settings"><i class="sliders horizontal icon" aria-hidden="true"></i> Settings</button>
+    </div>
 
     <div class="zx-statrow" id="utmStats" aria-live="polite" hidden></div>
 
@@ -210,7 +214,7 @@
     </div>
 
     <div id="utmrender">
-        <section class="zx-card utmList" aria-busy="true">
+        <section class="zx-card utmList" aria-busy="true" data-zx-view="monitors">
             <div class="utmSkel"><span class="zx-skeleton"></span><span class="zx-skeleton"></span><span class="zx-skeleton"></span><span class="zx-skeleton"></span></div>
             <div class="utmSkel"><span class="zx-skeleton"></span><span class="zx-skeleton"></span><span class="zx-skeleton"></span><span class="zx-skeleton"></span></div>
             <div class="utmSkel"><span class="zx-skeleton"></span><span class="zx-skeleton"></span><span class="zx-skeleton"></span><span class="zx-skeleton"></span></div>
@@ -223,7 +227,7 @@
         <div class="zx-card__body" id="utmIncidentBody"></div>
     </section>
 
-    <section class="zx-card" id="utmStatusSetting">
+    <section class="zx-card" id="utmStatusSetting" data-zx-view="settings">
         <div class="zx-card__head"><h3 class="zx-card__title">What counts as up</h3></div>
         <p class="zx-card__desc">Which answers from a site are treated as online. By default any answer counts except gateway errors, so apps behind a login are not shown as down.</p>
         <div class="zx-card__body utmSetting">
@@ -242,7 +246,7 @@
             </div>
         </div>
     </section>
-    <section class="zx-card" id="utmHistorySetting">
+    <section class="zx-card" id="utmHistorySetting" data-zx-view="settings">
         <div class="zx-card__head"><h3 class="zx-card__title">History</h3></div>
         <p class="zx-card__desc">History is kept across restarts and upgrades. Dunree saves every check in its database, so the graphs and percentages continue where they were.</p>
         <div class="zx-card__body utmSetting">
@@ -688,6 +692,7 @@
     ZxUI.segmented("#utmRange", { onChange: function(v){ S.range = parseInt(v, 10); S.incShown = INCIDENT_PAGE; try { zxStore.set("dunree.utm.range", String(S.range)); } catch (e) {} renderAll(); } });
     $("#utmSettingsBtn").on("click", function(){
         var el = document.getElementById("utmStatusSetting");
+        $("#utm .zx-viewbar [data-zx-view-btn='settings']").click();
         try { el.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (e) { el.scrollIntoView(); }
         document.getElementById("utmHealthyStatus").focus({ preventScroll: true });
     });

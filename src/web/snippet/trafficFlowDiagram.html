@@ -491,9 +491,10 @@
 
     /* Layout orientation: "horizontal" (Internet on the left) or
        "vertical" (Internet on top, upstreams at the bottom).
-       Defaults to vertical to fit the status page's tall left column.
+       Defaults to horizontal on a wide window (the map has the full width of the page and grows taller with the number of rules)
+       and to vertical on a phone.
        Persisted in localStorage so the user's preference sticks. */
-    let orientation = zxStore.get("dunree_trafficflow_orientation") || "vertical";
+    let orientation = zxStore.get("dunree_trafficflow_orientation") || (window.innerWidth >= 700 ? "horizontal" : "vertical");
     let _lastData = null; // cache of the most recent API payload for re-render on rotate
 
     /* SVG namespace helper */
@@ -1071,6 +1072,7 @@
 
     /* Centre the diagram canvas within the viewport at the current zoom */
     function recenterDiagram() {
+        _userMoved = false;
         const wEl = document.getElementById("diagram-wrapper");
         const c = document.getElementById("diagram-canvas");
         const svgW = parseFloat(c.getAttribute("width") || 0);
@@ -1090,12 +1092,21 @@
                 if (fit < MIN_LABEL_ZOOM) { zoom = MIN_LABEL_ZOOM; overflow = true; }
             }
         }
-        panX = (vw - svgW * zoom) / 2; // also when it overflows: the Internet node is in the middle of the map, the outer rules are a drag away
+        let growing = false;
+        // Ask the page for a taller map when the rules do not fit at a readable size (the Status page sets the frame height).
+        if (svgW > 0 && svgH > 0 && vw > 0 && window.parent !== window) {
+            const wantZoom = Math.min(1, Math.max(0.75, (vw - 2 * padX) / svgW));
+            const wantH = Math.ceil(svgH * wantZoom + padTop + padBottom);
+            if (Math.abs(wantH - vh) > 8) { growing = Math.min(wantH, 820) > vh + 8; try { window.parent.postMessage({ type: "zx-map-height", h: wantH }, "*"); } catch (e) {} }
+        }
+        // A map wider than the frame starts at its left edge (never cut off on both sides); the rest is a drag away
+        panX = overflow && svgW * zoom > vw - 2 * padX ? padX : (vw - svgW * zoom) / 2;
         panY = padTop + (overflow ? 0 : Math.max(0, (vh - padTop - padBottom - svgH * zoom) / 2));
         applyTransform();
-        if (overflow) showFitHint();
+        if (overflow && !growing) showFitHint();
     }
 
+    let _userMoved = false;   // the visitor dragged or zoomed: a resize then keeps their view
     let _hintTimer = null;
     function showFitHint() {
         const h = document.getElementById("fit-hint");
@@ -1149,6 +1160,7 @@
 
     /* Zoom to a new level, centered on viewport point (ox, oy) */
     function zoomTo(newZoom, ox, oy) {
+        _userMoved = true;
         const wrapper = document.getElementById("diagram-wrapper");
         if (ox === undefined) ox = wrapper.clientWidth / 2;
         if (oy === undefined) oy = wrapper.clientHeight / 2;
@@ -1171,7 +1183,7 @@
 
     _wrapper.addEventListener("mousedown", e => {
         if (e.target.closest("#zoom-controls")) return;
-        _dragging = true;
+        _dragging = true; _userMoved = true;
         _dragSX = e.clientX; _dragSY = e.clientY;
         _panSX = panX;       _panSY = panY;
         _wrapper.classList.add("dragging");
@@ -1347,7 +1359,16 @@
             requestFlowDraw();
         }
     }
-    new ResizeObserver(() => { _flowDirtySize = true; requestFlowDraw(); }).observe(_wrapper);
+    let _roTimer = null, _roW = 0, _roH = 0;
+    new ResizeObserver(() => {
+        _flowDirtySize = true; requestFlowDraw();
+        // the frame got its size (it was hidden or 0 wide when the data arrived) or the page made it taller: fit the map again
+        const w = _wrapper.clientWidth, h = _wrapper.clientHeight;
+        if ((w !== _roW || h !== _roH) && _lastData && !_userMoved) {
+            clearTimeout(_roTimer); _roTimer = setTimeout(() => { if (!_userMoved) recenterDiagram(); }, 80);
+        }
+        _roW = w; _roH = h;
+    }).observe(_wrapper);
 
     if (REDUCED_MOTION && REDUCED_MOTION.addEventListener) REDUCED_MOTION.addEventListener("change", () => applyAnim());
 

@@ -31,6 +31,8 @@
         <script src="script/chart.js"></script>
         <script src="script/utils.js"></script>
         <script src="script/zxui.js"></script>
+        <script src="script/zxmotion.js"></script> <!-- motion helpers (ZxMotion): page enter, count-up, menu slide -->
+        <script>if (!window.zxSlide) { window.zxSlide = function (e, open) { $(e)[open ? "slideDown" : "slideUp"](180); }; }</script>
         <script src="script/updatesteps.js"></script>
         <script src="script/phonehome.js"></script>
         <script src="script/tablecards.js"></script>
@@ -44,6 +46,7 @@
         <link rel="stylesheet" href="ui/zxui.css">
         <link rel="stylesheet" href="ui/nav.css">
         <link rel="stylesheet" href="ui/gamesrv.css"> <!-- game servers: add drawer + statistics of a stream rule -->
+        <link rel="stylesheet" href="ui/zxmotion.css"> <!-- motion tokens, page transitions, side menu marker and rail (after nav.css, before topbar) -->
         <link rel="stylesheet" href="ui/topbar.css"> <!-- top bar: status pills, theme / language / account menus -->
         <link rel="stylesheet" href="ui/siteeditor.css"> <!-- site editor + app presets -->
 
@@ -554,13 +557,13 @@
                 $("#mainmenu").find(".item").removeClass("active");
                 $(targetBtn).addClass("active");
                 $(".functiontab").hide();
-                $("#" + tabID).fadeIn('fast', function(){
-                    setTimeout(function(){
-                        if (tabSwitchEventBind[tabID]){
-                            tabSwitchEventBind[tabID]();
-                        }
-                    },100)
-                });
+                $("#" + tabID).show();
+                if (window.ZxMotion) { ZxMotion.pageIn(document.getElementById(tabID)); }
+                setTimeout(function(){
+                    if (tabSwitchEventBind[tabID]){
+                        tabSwitchEventBind[tabID]();
+                    }
+                }, 100 + 180);
                 $('html,body').animate({scrollTop: 0}, 'fast');
 
                 if (tabID == "pluginContextWindow"){
@@ -789,7 +792,7 @@
                     // the Advanced wrapper stays open while one of the groups inside it is the one being opened
                     if (gid === 'advanced' && $('#group-' + keepId).closest('#group-advanced').length) return;
                     if (!$(this).is(':hidden')) {
-                        $(this).slideUp(180);
+                        zxSlide(this, false);
                         $('#chevron-' + gid).addClass('collapsed');
                     }
                     states[gid] = false;
@@ -805,12 +808,12 @@
                     if ($items.closest('#group-advanced').length && $wrap.is(':hidden')) {   // a group inside Advanced: show the wrapper too
                         $wrap.stop(true, true).show(); $('#chevron-advanced').removeClass('collapsed'); states.advanced = true;
                     }
-                    $items.slideDown(180);
+                    zxSlide($items, true);
                     $chevron.removeClass('collapsed');
                     states[groupId] = true;
                     if (groupId !== 'recent') collapseOtherMenuGroups(groupId, states);
                 } else {
-                    $items.slideUp(180);
+                    zxSlide($items, false);
                     $chevron.addClass('collapsed');
                     states[groupId] = false;
                 }
@@ -841,12 +844,12 @@
                 var $adv = $('#group-advanced');
                 if ($items.closest('#group-advanced').length) {   // a page inside Advanced: open the wrapper too
                     $adv.stop(true, true);
-                    if ($adv.is(':hidden')) { $adv.slideDown(180); $('#chevron-advanced').removeClass('collapsed'); }
+                    if ($adv.is(':hidden')) { zxSlide($adv, true); $('#chevron-advanced').removeClass('collapsed'); }
                     states.advanced = true;
                 }
                 $items.stop(true, true); //a slide that is still running (another page was opened a moment ago) must finish first, else :hidden is wrong
                 if ($items.is(':hidden')) {
-                    $items.slideDown(180);
+                    zxSlide($items, true);
                     $chevron.removeClass('collapsed');
                 }
                 states[groupId] = true;

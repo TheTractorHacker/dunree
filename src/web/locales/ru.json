@@ -3,8 +3,8 @@
   "language": "Russian",
   "reviewed": false,
   "author": "machine-assisted (Claude)",
-  "coverage": 8.8,
-  "coreCoverage": 16.6
+  "coverage": 8.1,
+  "coreCoverage": 16.2
  },
  "strings": {
   "\"Add Redirection Rule\"": "«Добавить правило перенаправления»",
@@ -662,8 +662,6 @@
   "Quick Start": "Быстрый старт",
   "Rate limit": "Ограничение частоты запросов",
   "real client IP address": "реальный IP-адрес клиента",
-  "Realtime Network Input": "Входящий трафик в реальном времени",
-  "Realtime Network Output": "Исходящий трафик в реальном времени",
   "Reason": "Причина",
   "Recent": "Недавние",
   "Recent alerts": "Недавние оповещения",

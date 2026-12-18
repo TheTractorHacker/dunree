@@ -410,6 +410,7 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
         if "inside your own network" not in p.inner_text(".ph-sheet--confirm"):
             fail("phone-blocked", "a private address needs the 'inside your own network' warning")
         p.click(".ph-sheet--confirm .zx-btn--secondary")
+        p.wait_for_selector(".ph-sheet--confirm", state="detached")   # the sheet leaves with a short animation
         # own address: refused
         p.click('.ph-blk[data-seq="903"] .ph-blk__block')
         p.wait_for_selector(".ph-sheet--confirm")

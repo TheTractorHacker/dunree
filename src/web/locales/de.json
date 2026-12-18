@@ -3,8 +3,8 @@
   "language": "German",
   "reviewed": false,
   "author": "machine-assisted (Claude)",
-  "coverage": 8.9,
-  "coreCoverage": 16.6
+  "coverage": 8.2,
+  "coreCoverage": 16.1
  },
  "strings": {
   "\"Add Redirection Rule\"": "„Weiterleitungsregel hinzufügen“",
@@ -651,8 +651,6 @@
   "Quick Start": "Schnellstart",
   "Rate limit": "Ratenbegrenzung",
   "real client IP address": "echte Client-IP-Adresse",
-  "Realtime Network Input": "Netzwerk-Eingang (Echtzeit)",
-  "Realtime Network Output": "Netzwerk-Ausgang (Echtzeit)",
   "Reason": "Grund",
   "Recent": "Zuletzt",
   "Recent alerts": "Letzte Warnungen",

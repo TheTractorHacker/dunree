@@ -971,6 +971,8 @@
         var box = refs.chart; if (!box) { return; }
         var d = S.day24, W = box.clientWidth, H = box.clientHeight;
         box.innerHTML = "";
+        var draw = !box.__zxDrew && !(window.ZxMotion && ZxMotion.reduced()) && !!(d && d.hours && d.hours.length);   // the lines draw themselves once per visit, not on every refresh
+        if (draw) { box.__zxDrew = true; }
         if (!d || !d.hours || !d.hours.length) { box.appendChild(el("p", "ph-note", S.loaded ? t("The hourly chart is not available.") : t("Loading..."))); return; }
         if (W < 120 || H < 80) { return; }
         var padL = 36, padR = 8, padT = 8, padB = 24, pw = W - padL - padR, ph = H - padT - padB, hrs = d.hours, n = hrs.length;
@@ -994,7 +996,9 @@
         });
         function line(key, cls) {
             var pts = hrs.map(function (x, i) { return X(i).toFixed(1) + "," + Y(x[key]).toFixed(1); });
-            svg.appendChild(svgEl("polyline", { points: pts.join(" "), "class": "ph-chart__line " + cls }));
+            var pl = svgEl("polyline", { points: pts.join(" "), "class": "ph-chart__line " + cls + (draw ? " zx-draw" : "") });
+            if (draw) { pl.setAttribute("pathLength", "1"); }
+            svg.appendChild(pl);
         }
         line("served", "ph-chart__line--served"); line("blocked", "ph-chart__line--blocked");
         // one invisible column per hour carries the native tooltip
@@ -1005,6 +1009,7 @@
         box.appendChild(svg);
         if (!d.totalServed && !d.totalBlocked) { var em = el("p", "ph-chart__empty", t("No requests in the last 24 hours.")); box.appendChild(em); }
     }
+    document.addEventListener("zx:tabopen", function () { if (refs && refs.chart) { refs.chart.__zxDrew = false; } });
     function shortNum(v) { return v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : v >= 1e3 ? (v / 1e3).toFixed(v % 1e3 ? 1 : 0) + "k" : String(Math.round(v)); }
     function renderTraffic() {
         if (S.mode !== "desktop" || !root) { return; }

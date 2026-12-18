@@ -3,8 +3,8 @@
   "language": "Japanese",
   "reviewed": false,
   "author": "machine-assisted (Claude)",
-  "coverage": 8.5,
-  "coreCoverage": 16.1
+  "coverage": 7.8,
+  "coreCoverage": 15.6
  },
  "strings": {
   "\"Add Redirection Rule\"": "「リダイレクトルールを追加」",
@@ -634,8 +634,6 @@
   "Quick Start": "クイックスタート",
   "Rate limit": "レート制限",
   "real client IP address": "実際のクライアントIPアドレス",
-  "Realtime Network Input": "リアルタイムネットワーク入力",
-  "Realtime Network Output": "リアルタイムネットワーク出力",
   "Reason": "理由",
   "Recent": "最近",
   "Recent alerts": "最近のアラート",

@@ -3,8 +3,8 @@
   "language": "French",
   "reviewed": false,
   "author": "machine-assisted (Claude)",
-  "coverage": 8.4,
-  "coreCoverage": 15.7
+  "coverage": 7.8,
+  "coreCoverage": 15.3
  },
  "strings": {
   "\"Add Redirection Rule\"": "« Ajouter une règle de redirection »",
@@ -634,8 +634,6 @@
   "Quick ban list": "Liste de bannissement rapide",
   "Quick Start": "Démarrage rapide",
   "Rate limit": "Limite de débit",
-  "Realtime Network Input": "Entrée réseau en temps réel",
-  "Realtime Network Output": "Sortie réseau en temps réel",
   "Reason": "Motif",
   "Recent": "Récents",
   "Recent alerts": "Alertes récentes",

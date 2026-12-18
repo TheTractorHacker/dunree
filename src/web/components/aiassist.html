@@ -15,6 +15,10 @@
             <p class="zx-page-header__sub">An optional helper that explains blocked requests and suggests rules. Off by default.</p>
         </div>
     </header>
+    <div class="zx-viewbar zx-segmented" role="tablist" aria-label="AI assistant">
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="ask"><i class="comments icon" aria-hidden="true"></i> Ask the assistant</button>
+        <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="setup"><i class="cog icon" aria-hidden="true"></i> Model and permissions</button>
+    </div>
 
     <!-- status: is it on, which model, how much of the budget is used -->
     <section class="zx-card ai-status" id="aiStatus" data-state="off" aria-label="AI assistant status">
@@ -35,7 +39,7 @@
     </section>
 
     <div id="aiForm">
-    <section class="zx-card">
+    <section class="zx-card" data-zx-view="setup">
         <div class="zx-card__head">
             <h3 class="zx-card__title">Model</h3>
             <p class="zx-card__desc">Which model the assistant talks to. Anthropic needs an API key; a model on your own machine usually does not.</p>
@@ -62,7 +66,7 @@
     </section>
 
     <div class="sy-grid2">
-        <section class="zx-card">
+        <section class="zx-card" data-zx-view="setup">
             <div class="zx-card__head">
                 <h3 class="zx-card__title">What it may help with</h3>
                 <p class="zx-card__desc">Each feature only appears where it is used once it is switched on here.</p>
@@ -75,7 +79,7 @@
                 </div>
             </div>
         </section>
-        <section class="zx-card">
+        <section class="zx-card" data-zx-view="setup">
             <div class="zx-card__head">
                 <h3 class="zx-card__title">What the model may see</h3>
                 <p class="zx-card__desc">You can preview the exact text before anything is sent.</p>
@@ -99,7 +103,7 @@
         </section>
     </div>
 
-    <section class="zx-card">
+    <section class="zx-card" data-zx-view="setup">
         <div class="zx-card__head">
             <h3 class="zx-card__title">Limits</h3>
             <p class="zx-card__desc">A ceiling on what the assistant can spend. Calls stop when a limit is reached.</p>
@@ -121,7 +125,7 @@
     </div>
     </div>
 
-    <section class="zx-card" id="aiSuggestions">
+    <section class="zx-card" id="aiSuggestions" data-zx-view="ask">
         <div class="zx-card__head">
             <h3 class="zx-card__title">Ask the assistant</h3>
             <p class="zx-card__desc">Each button first shows the exact text it will send, the first time you use it. Nothing is applied for you.</p>
@@ -231,7 +235,7 @@
     #aiPage .aiSavebar .zx-help { margin: 0; flex: 1 1 100%; }
     @media (max-width: 700px) { #aiPage .ai-status__hint { justify-content: flex-start; text-align: left; margin-top: calc(-1 * var(--zx-space-2)); } }
     #aiPage .aiPreviewBox { margin-top: 1em; }
-    #aiPage .aiProposal { border: 1px solid var(--zx-border); border-left: 4px solid var(--zx-primary); border-radius: var(--zx-radius-md); padding: .7em 1em; margin: .8em 0; }
+    #aiPage .aiProposal { border: 1px solid var(--zx-primary); border-radius: var(--zx-radius-lg); background: var(--zx-primary-soft); padding: .7em 1em; margin: .8em 0; }
     #aiPage .aiProposal code { display: block; white-space: pre-wrap; word-break: break-word; background: var(--zx-surface-3); padding: .4em .6em; border-radius: 4px; margin: .4em 0; }
     #aiPage .aiStep { margin: .7em 0; padding-left: .8em; border-left: 3px solid var(--zx-border-strong); }
     #aiPage .aiStep.p1 { border-left-color: var(--zx-danger-solid); }
