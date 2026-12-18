@@ -194,3 +194,24 @@
 #httprpEditModal .hrp-card .ui.labeled.input > .label { flex: 1 1 10em; min-width: 0; white-space: normal; display: flex; align-items: center; }
 #httprpEditModal .hrp-card .ui.fluid.input > input:not([type=checkbox]):not([type=radio]) { min-width: 6em; }
 #httprpEditModal .hrp-card small { font-size: var(--zx-fs-sm); line-height: 1.4; }
+
+/* ---- beta.15: the section list is a tab strip across the top (General, Routing, Security, HTTPS, Advanced), like the other pages ---- */
+#httprpEditModal .hrp-body { flex-direction: column; }
+#httprpEditModal .hrp-nav {
+    flex: 0 0 auto; flex-direction: row; flex-wrap: nowrap; gap: 4px; padding: 0 var(--zx-space-4); overflow-x: auto; overflow-y: hidden;
+    border-right: 0; border-bottom: 1px solid var(--zx-border); background: var(--zx-surface); scrollbar-width: none;
+}
+#httprpEditModal .hrp-nav::-webkit-scrollbar { display: none; }
+#httprpEditModal .hrp-nav__item {
+    position: relative; width: auto; flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 0; background: transparent;
+    color: var(--zx-text-muted); font-weight: 500; justify-content: center; white-space: nowrap;
+}
+#httprpEditModal .hrp-nav__item i.icon { display: none; }
+#httprpEditModal .hrp-nav__item:hover { background: transparent; color: var(--zx-text); }
+#httprpEditModal .hrp-nav__item[aria-selected="true"] { background: transparent; color: var(--zx-primary); font-weight: 600; }
+#httprpEditModal .hrp-nav__item::after {
+    content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--zx-primary);
+    transform: scaleX(0); transition: transform var(--zx-dur-base) var(--zx-ease-out);
+}
+#httprpEditModal .hrp-nav__item[aria-selected="true"]::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { #httprpEditModal .hrp-nav__item::after { transition: none; } }

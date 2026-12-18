@@ -8,6 +8,15 @@
         #redirectPage .zx-card__foot > [tourstep][hidden] { display: none; }
         #redirectPage #redirExample { margin: 0 0 var(--zx-space-4); }
         #redirectPage .zxs-url .zxs-addr { display: inline; }
+        #redirectPage .zxp-try { padding: var(--zx-space-4); margin: 0 0 var(--zx-space-4); }
+        #redirectPage .zxp-try__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: var(--zx-space-2); }
+        #redirectPage .zxp-try__head .zx-card__title { margin: 0; }
+        #redirectPage .zxp-try__row { display: flex; gap: var(--zx-space-2); }
+        #redirectPage .zxp-try__row .zx-input { flex: 1 1 auto; min-width: 0; }
+        #redirectPage .zxp-try__out { margin: var(--zx-space-2) 0 0; min-height: 1.4em; overflow-wrap: anywhere; }
+        #redirectPage .zxp-try__out.is-hit { color: var(--zx-ok-text); }
+        #redirectPage .zxp-try__out.is-miss { color: var(--zx-text-muted); }
+        #redirectPage .zxp-try__out .mono { font-family: var(--zx-font-mono); }
     </style>
     <header class="zx-page-header">
         <div class="zx-page-header__main">
@@ -96,6 +105,16 @@
             <button type="button" class="zx-btn zx-btn--primary" id="saveRedirectBtn" onclick="saveEditRule(this);" hidden><i class="check icon" aria-hidden="true"></i> Save changes</button>
             <button type="button" class="zx-btn zx-btn--secondary" onclick="closeRedirectForm();">Cancel</button>
         </div>
+    </section>
+
+    <!-- Try an address: asks the server which rule a visitor would meet, sends nothing -->
+    <section class="zx-card zxp-try" id="redirTry" aria-labelledby="redirTryTitle" hidden>
+        <div class="zxp-try__head"><h3 class="zx-card__title" id="redirTryTitle">Try an address</h3><span class="zxp-hint">See where a visitor would be sent. Nothing is sent and nothing changes.</span></div>
+        <div class="zxp-try__row">
+            <input type="text" class="zx-input" id="redirTryInput" placeholder="old.example.com/shop/item" spellcheck="false" autocomplete="off" aria-label="Address to try">
+            <button type="button" class="zx-btn zx-btn--secondary" id="redirTryBtn">Try it</button>
+        </div>
+        <p class="zxp-try__out" id="redirTryOut" role="status" aria-live="polite"></p>
     </section>
 
     <!-- Current list of redirection rules-->
@@ -328,7 +347,7 @@
 
     function renderRedirectStats(){
       let on = redirectRules.filter(function(r){ return r.Enabled; }).length, all = redirectRules.length;
-      $("#redirStats").prop("hidden", all == 0);
+      $("#redirStats").prop("hidden", all == 0); $("#redirTry").prop("hidden", all == 0);
       $("#redirStatAll").text(all);
       $("#redirStatOn").text(on);
       $("#redirStatOnHint").text(on == all ? t("all switched on") : t("{0} switched off").replace("{0}", all - on));
@@ -366,6 +385,7 @@
                   <td data-label="${ZxUI.esc(t("Behaviour"))}"><span class="zxs-facts">${facts.join("")}</span></td>
                   <td class="zx-actions">
                     <span class="zxs-actions">
+                    <button type="button" onclick="redirTryRule(this);" rurl="${encodeURIComponent(JSON.stringify(entry.RedirectURL))}" title="${ZxUI.esc(t("Test this rule with an address"))}" aria-label="${ZxUI.esc(t("Try the redirection for {0}").replace("{0}", entry.RedirectURL))}" class="zx-btn zx-btn--secondary zx-btn--sm redirTryBtn">${ZxUI.esc(t("Try it"))}</button>
                     <button type="button" onclick="editRule(this);" payload="${encodedEntry}" title="${ZxUI.esc(t("Edit redirection rule"))}" aria-label="${ZxUI.esc(t("Edit the redirection for {0}").replace("{0}", entry.RedirectURL))}" class="zx-btn zx-btn--secondary zx-btn--sm redirectEditBtn">${ZxUI.esc(t("Edit"))}</button>
                     <button type="button" onclick="deleteRule(this);" rurl="${encodeURIComponent(JSON.stringify(entry.RedirectURL))}" title="${ZxUI.esc(t("Delete redirection rule"))}" aria-label="${ZxUI.esc(t("Remove the redirection for {0}").replace("{0}", entry.RedirectURL))}" class="zxs-iconbtn zxs-iconbtn--danger"><i class="trash alternate outline icon" aria-hidden="true"></i></button>
                     </span>
@@ -531,4 +551,25 @@
       event.target.value = value;
     });
     
+
+    /* Try an address: GET /api/redirect/try?url=... (the same matching and target as a real visit) */
+    function redirTryRun(){
+        var v = $("#redirTryInput").val().trim(), out = $("#redirTryOut");
+        if (!v){ out.removeClass("is-hit is-miss").text(t("Type an address such as old.lan/shop/item")); return; }
+        $.getJSON("/api/redirect/try", { url: v }).done(function(d){
+            if (d && d.error){ out.removeClass("is-hit").addClass("is-miss").text(d.error); return; }
+            out.empty().toggleClass("is-hit", !!d.matched).toggleClass("is-miss", !d.matched);
+            if (d.matched){
+                out.append($("<b>").text(t("Sent to") + " "), $("<span class='mono'>").text(d.target),
+                    $("<span class='zxp-hint'>").text(" \u00b7 " + d.statusCode + " \u00b7 " + t("rule") + " " + d.rule));
+                if (d.note){ out.append($("<span class='zxp-hint' style='display:block'>").text(d.note)); }
+            } else { out.text(d.note || t("No redirection matches this address.")); }
+        }).fail(function(){ out.removeClass("is-hit").addClass("is-miss").text(t("Could not test the address.")); });
+    }
+    function redirTryRule(btn){
+        var rule = ""; try { rule = JSON.parse(decodeURIComponent($(btn).attr("rurl"))); } catch(e){}
+        $("#redirTryInput").val(rule).trigger("focus"); redirTryRun();
+    }
+    $(document).on("click", "#redirTryBtn", redirTryRun);
+    $(document).on("keydown", "#redirTryInput", function(e){ if (e.key === "Enter"){ e.preventDefault(); redirTryRun(); } });
 </script>

@@ -67,6 +67,17 @@ func handleListRedirectionRules(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONResponse(w, string(js))
 }
 
+// Handle request for testing an address: what would a visitor asking for it get? Nothing is sent and nothing is changed.
+func handleTryRedirectionRule(w http.ResponseWriter, r *http.Request) {
+	u, _ := utils.GetPara(r, "url")
+	if len(u) > 2048 {
+		utils.SendErrorResponse(w, "address is too long")
+		return
+	}
+	js, _ := json.Marshal(redirectTable.Try(u))
+	utils.SendJSONResponse(w, string(js))
+}
+
 // Handle request for adding new redirection rule
 func handleAddRedirectionRule(w http.ResponseWriter, r *http.Request) {
 	redirectUrl, err := utils.PostPara(r, "redirectUrl")

@@ -68,8 +68,8 @@
         table.ptTable svg.ptSpark{ flex:0 0 auto; display:block; width:64px; height:26px; overflow:visible; }
         table.ptTable svg.ptSpark path{ fill:none; stroke:var(--zx-primary); stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; }
         table.ptTable svg.ptSpark path.fill{ fill:var(--zx-primary); fill-opacity:0.14; stroke:none; }
-        table.ptTable .ptProt{ white-space:nowrap; width:1%; }
-        table.ptTable .ptTagsCell{ width:15rem; max-width:15rem; }
+        table.ptTable .ptProt{ white-space:normal; }
+        table.ptTable .ptTagsCell{ width:12rem; max-width:12rem; }
         table.ptTable .ptTagsCell .zxs-tag{ max-width:100%; }
         table.ptTable .ptTagsCell .zxs-tag, table.ptTable .ptTagsInline .zxs-tag{ margin-top:2px; margin-bottom:2px; }
         table.ptTable .ptStatusCell{ width:1%; white-space:nowrap; }
@@ -180,12 +180,11 @@
     </aside>
 
     <!-- What needs attention. Every tile is also a filter of the list below. -->
-    <div class="zx-statrow zxs-statrow" id="ptStats" role="group" aria-label="Summary of all hosts. Choose a tile to filter the list." hidden>
-        <button type="button" class="zx-stat zxs-stat" data-stat="sites" data-f="all" aria-pressed="false"><span class="zx-stat__label">Hosts</span><span class="zx-stat__value">0</span><span class="zx-stat__hint" id="ptStatSitesHint">proxy rules</span></button>
-        <button type="button" class="zx-stat zxs-stat" data-stat="down" data-f="errors" aria-pressed="false" title="Enabled hosts without an active upstream or whose upstream is offline"><span class="zx-stat__label">Upstream down</span><span class="zx-stat__value">0</span><span class="zx-stat__hint">the server does not answer</span></button>
-        <button type="button" class="zx-stat zxs-stat" data-stat="notls" data-f="notls" aria-pressed="false"><span class="zx-stat__label">Without HTTPS</span><span class="zx-stat__value">0</span><span class="zx-stat__hint">plain HTTP is allowed</span></button>
-        <button type="button" class="zx-stat zxs-stat" data-stat="nowaf" data-f="nowaf" aria-pressed="false"><span class="zx-stat__label">Without WAF</span><span class="zx-stat__value">0</span><span class="zx-stat__hint">requests are not inspected</span></button>
-        <button type="button" class="zx-stat zxs-stat" data-stat="noauth" data-f="noauth" aria-pressed="false"><span class="zx-stat__label">Without login</span><span class="zx-stat__value">0</span><span class="zx-stat__hint">no sign-in in front</span></button>
+    <div class="zxp-strip" id="ptStats" role="group" aria-label="Summary of all hosts" hidden>
+        <button type="button" class="zxp-cell" data-stat="sites" data-f="all" aria-pressed="false" title="Show every host"><span class="zxp-lab">Sites</span><span class="zxp-num"><span class="zxp-v">0</span> <span class="zxp-sub" id="ptStatSitesSub"></span></span><span class="zxp-hint" id="ptStatSitesHint"></span></button>
+        <div class="zxp-cell" data-stat="prot"><span class="zxp-lab">Fully protected</span><span class="zxp-num"><span class="zxp-v">0</span> <span class="zxp-sub" id="ptStatProtSub"></span></span><span class="zxp-hint">HTTPS, WAF, login, limit, headers</span></div>
+        <button type="button" class="zxp-cell" data-stat="attention" data-f="attention" aria-pressed="false" title="Show the hosts that miss a protection or do not answer"><span class="zxp-lab">Need a look</span><span class="zxp-num"><span class="zxp-v">0</span></span><span class="zxp-hint" id="ptStatAttHint"></span></button>
+        <div class="zxp-cell" data-stat="req"><span class="zxp-lab">Requests today</span><span class="zxp-num"><span class="zxp-v">-</span></span><span class="zxp-hint" id="ptStatReqHint"></span></div>
     </div>
 
     <div class="zxs-list" id="ptList">
@@ -198,6 +197,7 @@
             </div>
             <div class="zxs-seg ptSeg" id="ptSeg" role="group" aria-label="Filter by state">
                 <button type="button" data-f="all" aria-pressed="true">All <span class="n">0</span></button>
+                <button type="button" data-f="attention" aria-pressed="false">Needs a look <span class="n">0</span></button>
                 <button type="button" data-f="enabled" aria-pressed="false">Enabled <span class="n">0</span></button>
                 <button type="button" data-f="disabled" aria-pressed="false">Disabled <span class="n">0</span></button>
             </div>
@@ -232,25 +232,27 @@
                 <thead>
                     <tr>
                         <th class="no-sort ptSel"><input type="checkbox" class="zx-check" id="bulkSelectAll" title="Select every host on this page" aria-label="Select every host on this page"></th>
-                        <th class="no-sort ptThHost" data-sort="host" tabindex="0" aria-sort="none">Host <span class="ptArrow"></span><span class="ptThAlt" data-sort="upstream" tabindex="0" role="button" title="Sort by upstream address">Upstream <span class="ptArrow"></span></span></th>
-                        <th class="no-sort ptLiveTh" data-sort="status" tabindex="0" aria-sort="none" title="Is the server behind the host answering (uptime monitor), and the requests per second right now with the last two minutes. Click to put the hosts in trouble first.">Live <span class="ptArrow"></span></th>
-                        <th class="no-sort ptThProt">Protection<button type="button" class="zx-whatis" aria-expanded="false" aria-controls="ptProtWhat" aria-label="What do the protection icons mean?">?</button>
+                        <th class="no-sort ptThHost" data-sort="host" tabindex="0" aria-sort="none">Site <span class="ptArrow"></span><span class="ptThAlt" data-sort="upstream" tabindex="0" role="button" title="Sort by upstream address">Upstream <span class="ptArrow"></span></span></th>
+                        <th class="no-sort ptLiveTh" data-sort="status" tabindex="0" aria-sort="none" title="Is the server behind the host answering (uptime monitor), and the requests per second right now with the last two minutes. Click to put the hosts in trouble first.">State <span class="ptArrow"></span></th>
+                        <th class="no-sort ptThProt">Protection<button type="button" class="zx-whatis" aria-expanded="false" aria-controls="ptProtWhat" aria-label="What does the protection count mean?">?</button>
                             <div class="zx-popover" id="ptProtWhat" hidden>
+                                <p class="zx-help" style="margin:0 0 6px;">Protection counts five things per host. Amber labels name what is missing.</p>
                                 <ul class="zxs-legend">
-                                    <li><span class="zxs-protchip is-on" aria-hidden="true"><i class="shield alternate icon"></i></span><span><b>On.</b> This protection is active for the host.</span></li>
-                                    <li><span class="zxs-protchip is-watch" aria-hidden="true"><i class="shield alternate icon"></i></span><span><b>Detection only.</b> The WAF records attacks but lets them through.</span></li>
-                                    <li><span class="zxs-protchip is-warn" aria-hidden="true"><i class="lock open icon"></i></span><span><b>Weaker than it could be.</b> For example plain HTTP is allowed.</span></li>
-                                    <li><span class="zxs-protchip is-off" aria-hidden="true"><i class="key icon"></i></span><span><b>Off.</b> Not used on this host.</span></li>
+                                    <li><span><b>HTTPS.</b> The host is served over TLS and plain HTTP is not allowed.</span></li>
+                                    <li><span><b>WAF.</b> Attacks inside requests are blocked (detection only does not count).</span></li>
+                                    <li><span><b>Login.</b> A sign-in stands in front of the host.</span></li>
+                                    <li><span><b>Rate limit.</b> One visitor cannot flood the host.</span></li>
+                                    <li><span><b>Headers.</b> The hardened security headers are on.</span></li>
                                 </ul>
-                                <p class="zx-help" style="margin:8px 0 0;">The icons are HTTPS, WAF, login and rate limit. Point at one, or move to the set with Tab, to read what it does.</p>
                             </div></th>
+                        <th class="no-sort ptThLimit">Limit</th>
                         <th class="no-sort ptThTags" data-sort="tags" tabindex="0" aria-sort="none">Tags <span class="ptArrow"></span></th>
-                        <th class="no-sort ptThOn">Enabled</th>
+                        <th class="no-sort ptThOn">On</th>
                         <th class="no-sort ptThAct"><span class="zx-sr-only">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody id="httpProxyList">
-                    <tr class="ptEmptyRow"><td colspan="7"><div class="zx-empty"><div class="zx-empty__icon"><i class="notched circle loading icon" aria-hidden="true"></i></div><p class="zx-empty__text">Loading the hosts...</p></div></td></tr>
+                    <tr class="ptEmptyRow"><td colspan="8"><div class="zx-empty"><div class="zx-empty__icon"><i class="notched circle loading icon" aria-hidden="true"></i></div><p class="zx-empty__text">Loading the hosts...</p></div></td></tr>
                 </tbody>
             </table>
         </div>

@@ -60,24 +60,7 @@ func (t *RuleTable) HandleRedirect(w http.ResponseWriter, r *http.Request) int {
 	requestPath := r.Host + r.URL.Path
 	rr := t.MatchRedirectRule(requestPath)
 	if rr != nil {
-		redirectTarget := rr.TargetURL
-
-		if rr.ForwardChildpath {
-			//Remove the first / in the path if the redirect target already have tailing slash
-			if strings.HasSuffix(redirectTarget, "/") {
-				redirectTarget += strings.TrimPrefix(r.URL.Path, "/")
-			} else {
-				redirectTarget += r.URL.Path
-			}
-
-			if r.URL.RawQuery != "" {
-				redirectTarget += "?" + r.URL.RawQuery
-			}
-		}
-
-		if !strings.HasPrefix(redirectTarget, "http://") && !strings.HasPrefix(redirectTarget, "https://") {
-			redirectTarget = "http://" + redirectTarget
-		}
+		redirectTarget := buildTarget(rr, r.URL.Path, r.URL.RawQuery)
 
 		redirectTarget = rewrite.ExpandTemplateVars(r, redirectTarget) //{{host}} {{client_ip}} {{request_id}} {{external_ip}}
 
@@ -90,4 +73,67 @@ func (t *RuleTable) HandleRedirect(w http.ResponseWriter, r *http.Request) int {
 		t.log("Target request URL do not have matching redirect rule. Check with IsRedirectable before calling HandleRedirect!", errors.New("invalid usage"))
 		return 500
 	}
+}
+
+// buildTarget is where a matched rule sends a request for path (and raw query), before the template variables are expanded
+func buildTarget(rr *RedirectRule, path string, rawQuery string) string {
+	redirectTarget := rr.TargetURL
+	if rr.ForwardChildpath {
+		//Remove the first / in the path if the redirect target already have tailing slash
+		if strings.HasSuffix(redirectTarget, "/") {
+			redirectTarget += strings.TrimPrefix(path, "/")
+		} else {
+			redirectTarget += path
+		}
+
+		if rawQuery != "" {
+			redirectTarget += "?" + rawQuery
+		}
+	}
+
+	if !strings.HasPrefix(redirectTarget, "http://") && !strings.HasPrefix(redirectTarget, "https://") {
+		redirectTarget = "http://" + redirectTarget
+	}
+	return redirectTarget
+}
+
+// TryResult is the answer of Try: what a visitor asking for an address would get
+type TryResult struct {
+	Matched    bool   `json:"matched"`
+	Rule       string `json:"rule,omitempty"`       //the redirection address that matched
+	Target     string `json:"target,omitempty"`     //where the visitor is sent ({{host}}-style variables are not expanded)
+	StatusCode int    `json:"statusCode,omitempty"` //301, 307 ...
+	Device     string `json:"device,omitempty"`     //"all", "desktop" or "mobile": which visitors the rule is for
+	Note       string `json:"note,omitempty"`       //what to know about the result, in plain words
+}
+
+// Try says what would happen to a request for "host/path?query" without sending anything: the same matching and the same target
+// as HandleRedirect, so the owner can test a rule before a visitor meets it. A rule that is limited to one device type still matches
+// here and says so in Note.
+func (t *RuleTable) Try(requested string) TryResult {
+	requested = strings.TrimSpace(requested)
+	requested = strings.TrimPrefix(strings.TrimPrefix(requested, "https://"), "http://")
+	query := ""
+	if i := strings.Index(requested, "?"); i >= 0 {
+		requested, query = requested[:i], requested[i+1:]
+	}
+	if requested == "" {
+		return TryResult{Note: "Type an address such as old.lan/shop/item"}
+	}
+	path := "/"
+	if i := strings.Index(requested, "/"); i >= 0 {
+		path = requested[i:]
+	}
+	rr := t.MatchRedirectRule(requested)
+	if rr == nil {
+		return TryResult{Note: "No redirection matches this address. It goes to the host that answers for it."}
+	}
+	res := TryResult{Matched: true, Rule: rr.RedirectURL, Target: buildTarget(rr, path, query), StatusCode: rr.StatusCode, Device: rr.DeviceType}
+	if res.Device == "" {
+		res.Device = "all"
+	}
+	if res.Device != "all" {
+		res.Note = "This rule is only for " + res.Device + " visitors."
+	}
+	return res
 }

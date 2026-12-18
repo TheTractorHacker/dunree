@@ -152,7 +152,7 @@
             bar.setAttribute("data-zx-enhanced", "1");
             var root = viewRoot(bar), first = bar.querySelector("[data-zx-view-btn]"), v = first && first.getAttribute("data-zx-view-btn"), saved = null;
             try { saved = root.id ? zxStore.get("dunree_view_" + root.id) : null; } catch (e) { saved = null; }
-            if (saved) { v = saved; }
+            if (saved && bar.querySelector("[data-zx-view-btn=\"" + saved + "\"]")) { v = saved; }   // a view that no longer exists (renamed in an update) falls back to the first
             if (v) { setView(bar, v, false); }
         });
     }

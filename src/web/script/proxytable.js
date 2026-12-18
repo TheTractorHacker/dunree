@@ -103,6 +103,7 @@
                 case "noauth": return !(r.AuthenticationProvider && r.AuthenticationProvider.AuthMethod);
                 case "notls": return !r.Disabled && noTls(r);
                 case "nowaf": return !r.Disabled && noWaf(r);
+                case "attention": return needsLook(r);
             }
             return true;
         });
@@ -142,42 +143,50 @@
     }
     function fmt(s, a) { return tr(s).replace("{0}", a); }
 
-    // Protection: four fixed chips (HTTPS, WAF, login, rate limit) so the column lines up and a gap is visible at a glance,
-    // then one "+n" chip for the rest. The label is the tooltip (data-zxs-tip) and the accessible name.
-    function protHtml(r) {
-        function chip(cls, st, icon, label) {
-            return '<span class="zxs-protchip ptBadge ' + cls + ' is-' + st + '" role="img" aria-label="' + esc(label) + '" data-zxs-tip="' + esc(label) + '"><i class="' + icon + ' icon" aria-hidden="true"></i></span>';
-        }
-        var out = [], sum = [], al = authLabel(r), ws = wafSource(r);
-        var chip0 = chip;
-        chip = function (cls, st, icon, label) { sum.push(label); return chip0(cls, st, icon, label); };
-        if (!tlsGlobalOn()) { out.push(chip("tls", "warn", "lock open", tr("Plain HTTP: HTTPS is off on the listener"))); }
-        else if (r.BypassGlobalTLS) { out.push(chip("tls", "warn", "lock open", tr("HTTPS, and plain HTTP is allowed too (HTTPS bypass)"))); }
-        else { out.push(chip("tls", "on", "lock", tr("HTTPS: served over TLS"))); }
-
+    // Protection: five things count (HTTPS, WAF, login, rate limit, hardened headers). The cell says "N of 5", draws a bar and
+    // names what is missing in amber labels (the first two, the rest behind "+n"). The full sentence per item is the tooltip and the
+    // accessible name. protInfo() is also what the summary above the list counts, so the two cannot disagree.
+    function protInfo(r) {
+        var items = [], al = authLabel(r), ws = wafSource(r);
+        function add(key, on, okText, missLabel, missText) { items.push({ key: key, on: on, label: on ? okText : missLabel, text: on ? okText : missText }); }
+        if (!tlsGlobalOn()) { add("tls", false, "", tr("No HTTPS"), tr("Plain HTTP: HTTPS is off on the listener")); }
+        else if (r.BypassGlobalTLS) { add("tls", false, "", tr("HTTP allowed"), tr("HTTPS, and plain HTTP is allowed too (HTTPS bypass)")); }
+        else { add("tls", true, tr("HTTPS: served over TLS")); }
+        var wafOn = false, wafText = tr("WAF: off for this host"), wafMiss = tr("No WAF");
         if (ws && ws !== "inherit" && ws !== "off") {
-            var det = ws === "detection_only";
-            out.push(chip("waf" + (det ? " detect" : ""), det ? "watch" : "on", "shield alternate", (det ? tr("WAF: detection only") : tr("WAF: on")) + (r.WAFProfile ? " (" + r.WAFProfile + ")" : "")));
+            if (ws === "detection_only") { wafMiss = tr("WAF detects only"); wafText = tr("WAF: detection only, attacks are recorded but let through"); }
+            else { wafOn = true; wafText = tr("WAF: on") + (r.WAFProfile ? " (" + r.WAFProfile + ")" : ""); }
         } else if ((!ws || ws === "inherit") && state.waf && state.waf.Enabled) {
-            var blocking = state.waf.DefaultMode === "block";
-            out.push(chip("waf" + (blocking ? "" : " detect"), blocking ? "on" : "watch", "shield alternate", blocking ? tr("WAF: follows the global policy (blocking)") : tr("WAF: follows the global policy (detection only)")));
-        } else {
-            out.push(chip("nowaf", "off", "shield alternate", tr("WAF: off for this host")));
+            if (state.waf.DefaultMode === "block") { wafOn = true; wafText = tr("WAF: follows the global policy (blocking)"); }
+            else { wafMiss = tr("WAF detects only"); wafText = tr("WAF: follows the global policy (detection only)"); }
         }
-        out.push(al ? chip("auth", "on", "key", fmt("Login required: {0}", al)) : chip("noauth", "off", "key", tr("No login: everyone who reaches the host gets in")));
-        out.push(r.RequireRateLimit ? chip("rate", "on", "tachometer alternate", fmt("Rate limit: {0} requests per second per address", r.RateLimit))
-            : chip("norate", "off", "tachometer alternate", tr("No rate limit")));
-
-        var more = [];
-        if (r.RequireCaptcha) { more.push(tr("CAPTCHA challenge")); }
-        if (r.BlockCommonExploits) { more.push(tr("Blocks common exploit payloads")); }
-        if (r.BlockAICrawlers) { more.push(tr("Blocks AI crawlers and bots")); }
-        if (more.length) {
-            out.push('<span class="zxs-protchip ptBadge is-more" role="img" aria-label="' + esc(more.join(", ")) + '" data-zxs-tip="' + esc(more.join("\n")) + '">+' + more.length + '</span>');
-            sum = sum.concat(more);
-        }
-        // one Tab stop per row: the keyboard gets the same summary the mouse gets chip by chip
-        return '<span class="zxs-prot" tabindex="0" role="group" aria-label="' + esc(fmt("Protection of {0}", r.RootOrMatchingDomain) + ": " + sum.join("; ")) + '" data-zxs-sum="' + esc(sum.join("\n")) + '">' + out.join("") + '</span>';
+        add("waf", wafOn, wafText, wafMiss, wafText);
+        add("auth", !!al, al ? fmt("Login required: {0}", al) : "", tr("No login"), tr("No login: everyone who reaches the host gets in"));
+        add("rate", !!r.RequireRateLimit, r.RequireRateLimit ? fmt("Rate limit: {0} requests per second per address", r.RateLimit) : "", tr("No rate limit"), tr("No rate limit"));
+        add("hdr", !!r.HardenedHeaders, tr("Hardened security headers: on"), tr("No hardened headers"), tr("Hardened security headers are off"));
+        var n = items.filter(function (i) { return i.on; }).length;
+        var extra = [];
+        if (r.RequireCaptcha) { extra.push(tr("CAPTCHA challenge")); }
+        if (r.BlockCommonExploits) { extra.push(tr("Blocks common exploit payloads")); }
+        if (r.BlockAICrawlers) { extra.push(tr("Blocks AI crawlers and bots")); }
+        return { n: n, total: items.length, items: items, missing: items.filter(function (i) { return !i.on; }), extra: extra };
+    }
+    function protHtml(r) {
+        var pi = protInfo(r), tone = pi.n === pi.total ? "ok" : (pi.n >= 3 ? "warn" : "bad");
+        var w = Math.round(46 * pi.n / pi.total);
+        var sum = pi.items.map(function (i) { return i.text; }).concat(pi.extra);
+        var chips = pi.missing.slice(0, 2).map(function (i) { return '<span class="zxp-miss">' + esc(i.label) + '</span>'; }).join("");
+        if (pi.missing.length > 2) { chips += '<span class="zxp-miss zxp-miss--more">+' + (pi.missing.length - 2) + '</span>'; }
+        return '<span class="zxs-prot zxp-prot" tabindex="0" role="group" aria-label="' + esc(fmt("Protection of {0}", r.RootOrMatchingDomain) + ": " + fmt("{0} of {1}", pi.n).replace("{1}", pi.total) + ". " + sum.join("; ")) + '" data-zxs-sum="' + esc(sum.join("\n")) + '">' +
+            '<span class="zxp-count n">' + esc(fmt("{0} of {1}", pi.n).replace("{1}", pi.total)) + '</span>' +
+            '<svg class="zxp-bar is-' + tone + '" viewBox="0 0 46 6" width="46" height="6" aria-hidden="true"><rect width="46" height="6" rx="3" class="bg"/><rect width="' + w + '" height="6" rx="3" class="fg"/></svg>' + chips + '</span>';
+    }
+    function limitHtml(r) {
+        return r.RequireRateLimit ? '<span class="n">' + esc(fmt("{0} / s", r.RateLimit)) + '</span>' : '<span class="n zxp-mut">' + esc(tr("No limit")) + '</span>';
+    }
+    function monogram(name) {
+        var h = String(name || "").replace(/^\*\./, "").replace(/[^A-Za-z0-9]/g, "");
+        return (h.slice(0, 2) || "?").toUpperCase();
     }
 
     // at most three tag chips per row (the ones being filtered on first), the rest behind "+n"; a long tag is cut with an ellipsis
@@ -234,12 +243,13 @@
         var on = !r.Disabled;
         return '<tr class="subdEntry ptRow ' + (r.Disabled ? "isOff is-disabled " : "") + (state.sel[name] ? "isSel is-selected " : "") + (state.flash === name ? "ptFlash" : "") + '" eptuuid="' + e + '" data-ep="' + e + '">' +
             '<td class="ptSel"><input type="checkbox" class="zx-check bulkSel" data-ep="' + e + '" aria-label="' + esc(fmt("Select {0}", name)) + '"' + (state.sel[name] ? " checked" : "") + '></td>' +
-            '<td class="ptName"><div class="ptNameBody">' +
+            '<td class="ptName"><span class="zxp-mono" aria-hidden="true">' + esc(monogram(name)) + '</span><div class="ptNameBody">' +
             '<a class="ptHost zxs-cell__main zxs-clamp2" href="' + esc(hostLink(r, name)) + '" target="_blank" rel="noopener" title="' + esc(name + "\n" + tr("Open this host in a new tab")) + '">' + e + '<i class="external alternate icon" aria-hidden="true"></i></a>' +
             '<span class="ptSub zxs-cell__sub">' + sub.join('<span class="zxs-dotsep"></span>') + '</span>' +
             '<div class="ptTagsInline">' + tags + '</div></div></td>' +   // shown under the host while the Tags column is folded away (narrow windows)
             '<td class="ptLive" data-live="' + e + '">' + liveCellHtml(name, r) + '</td>' +
             '<td class="ptProt">' + protHtml(r) + '</td>' +
+            '<td class="ptLimit">' + limitHtml(r) + '</td>' +
             '<td class="ptTagsCell">' + tags + '</td>' +
             '<td class="ptStatusCell"><input type="checkbox" class="zx-switch ptPill" role="switch" data-act="toggle"' + (on ? " checked" : "") + ' aria-label="' + esc(fmt("{0} is enabled", name)) + '" title="' + esc(tr(stateText(r))) + ". " + esc(on ? tr("Click to disable") : tr("Click to enable")) + '"></td>' +
             '<td class="ptAct"><span class="zxs-actions"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm editBtn" data-act="edit" aria-label="' + esc(fmt("Edit {0}", name)) + '">' + esc(tr("Edit")) + '</button>' +
@@ -340,7 +350,7 @@
         var start = (state.page - 1) * state.pageSize;
         var rows = state.view.slice(start, start + state.pageSize);
         var $body = $("#httpProxyList");
-        var cols = 7;
+        var cols = 8;
         // an empty installation has nothing to search, filter or page through: only the explanation and the two ways to start
         $("#ptTools, #ptFooter").prop("hidden", !state.list.length);
         // one primary button per view: the empty state carries it while there is no host at all
@@ -376,14 +386,25 @@
 
     var FILTER_NAMES = { errors: "Upstream down", notls: "Without HTTPS", nowaf: "Without WAF", noauth: "Without login" };
 
+    // a host "needs a look" when it is enabled and misses a protection or does not answer
+    function needsLook(r) { return !r.Disabled && (ruleState(r) === "err" || protInfo(r).n < 5); }
+
     function renderTools() {
-        var counts = { all: state.list.length, enabled: 0, disabled: 0, errors: 0, noauth: 0, notls: 0, nowaf: 0 };
+        var counts = { all: state.list.length, enabled: 0, disabled: 0, errors: 0, noauth: 0, notls: 0, nowaf: 0, attention: 0, full: 0, up: 0 };
+        var downNames = [], miss = { waf: 0, auth: 0, tls: 0, rate: 0, hdr: 0 };
         state.list.forEach(function (r) {
             if (r.Disabled) { counts.disabled++; } else { counts.enabled++; }
             if (ruleState(r) === "err") { counts.errors++; }
             if (!(r.AuthenticationProvider && r.AuthenticationProvider.AuthMethod)) { counts.noauth++; }
             if (!r.Disabled && noTls(r)) { counts.notls++; }
             if (!r.Disabled && noWaf(r)) { counts.nowaf++; }
+            if (!r.Disabled) {
+                var pi = protInfo(r);
+                if (pi.n === pi.total) { counts.full++; }
+                pi.missing.forEach(function (i) { miss[i.key]++; });
+                if (ruleState(r) === "err") { downNames.push(r.RootOrMatchingDomain); } else { counts.up++; }
+                if (needsLook(r)) { counts.attention++; }
+            }
         });
         $("#ptSeg button").each(function () {
             var f = $(this).attr("data-f");
@@ -391,16 +412,25 @@
                 .find(".n").text(counts[f]);
         });
 
-        // summary tiles above the list: each one is a filter (the same state as the segmented control)
-        var tiles = { sites: counts.all, down: counts.errors, notls: counts.notls, nowaf: counts.nowaf, noauth: counts.noauth };
-        $("#ptStats [data-stat]").each(function () {
-            var k = $(this).attr("data-stat"), f = $(this).attr("data-f");
-            $(this).find(".zx-stat__value").text(tiles[k]);
-            $(this).attr("aria-pressed", f !== "all" && state.status === f ? "true" : "false");
-            if (k === "down") { $(this).toggleClass("zx-stat--danger", tiles[k] > 0); }
-            if (k === "notls" || k === "nowaf") { $(this).toggleClass("zx-stat--warn", tiles[k] > 0); }
-        });
-        $("#ptStatSitesHint").text(counts.disabled ? tr("{0} enabled, {1} disabled").replace("{0}", counts.enabled).replace("{1}", counts.disabled) : tr("all enabled"));
+        // summary strip above the list: Sites and Need a look are filters (the same state as the segmented control)
+        var $st = $("#ptStats"), enabledN = counts.enabled;
+        function cell(k, v) { return $st.find('[data-stat="' + k + '"]').find(".zxp-v").text(v).end(); }
+        cell("sites", counts.all).attr("aria-pressed", "false");
+        $("#ptStatSitesSub").text(enabledN ? fmt("{0} up", counts.up) : "");
+        $("#ptStatSitesHint").text(downNames.length ? (downNames.length === 1 ? fmt("1 not answering: {0}", downNames[0]) : fmt("{0} not answering", downNames.length)) : (counts.disabled ? fmt("{0} enabled, {1} disabled", counts.enabled).replace("{1}", counts.disabled) : tr("All answering")));
+        cell("prot", counts.full); $("#ptStatProtSub").text(fmt("of {0}", enabledN));
+        cell("attention", counts.attention).attr("aria-pressed", state.status === "attention" ? "true" : "false").toggleClass("is-warn", counts.attention > 0);
+        var parts = [];
+        if (miss.waf) { parts.push(fmt("{0} without WAF", miss.waf)); }
+        if (miss.auth) { parts.push(fmt("{0} without login", miss.auth)); }
+        if (miss.rate) { parts.push(fmt("{0} without rate limit", miss.rate)); }
+        if (miss.tls) { parts.push(fmt("{0} without HTTPS", miss.tls)); }
+        if (miss.hdr) { parts.push(fmt("{0} without headers", miss.hdr)); }
+        $("#ptStatAttHint").text(counts.attention ? parts.slice(0, 2).join(", ") : tr("Nothing to fix"));
+        var tdy = state.today;
+        cell("req", tdy ? Number(tdy.TotalRequest || 0).toLocaleString() : "-");
+        $("#ptStatReqHint").text(tdy ? fmt("{0} errors", Number(tdy.ErrorRequest || 0).toLocaleString()) : "");
+        $("#ptStatSitesHint, #ptStatAttHint").attr("title", "");
         $("#ptStats").prop("hidden", counts.all === 0);
         $("#ptExport").prop("disabled", counts.all === 0);
         // a tile filter has no button in the segmented control: say which one is on, next to it
@@ -481,6 +511,9 @@
     }
 
     /* ------------------------------------------------------------------ data */
+    function loadToday() {
+        $.ajax({ url: "/api/stats/summary?fast=true", dataType: "json", cache: false, timeout: 8000, global: false }).done(function (d) { state.today = d && !d.error ? d : null; if (state.loaded) { renderTools(); } }).fail(function () { state.today = null; });
+    }
     function loadHealth() {
         $.get("/api/utm/list", function (data) {
             var h = {};
@@ -541,7 +574,7 @@
         if (preserveFilters === false) { state.tags = []; state.status = "all"; state.q = ""; $("#searchInput").val(""); }
         return $.get("/api/proxy/list?type=host", function (data) {
             if (data && data.error !== undefined) {
-                $("#httpProxyList").html('<tr class="ptEmptyRow"><td colspan="7"><div class="zx-empty ptEmpty"><div class="zx-empty__icon"><i class="exclamation triangle icon" aria-hidden="true"></i></div><p class="zx-empty__title">' + esc(tr("Could not load the hosts")) + '</p><p class="zx-empty__text">' + esc(data.error) + '</p>' +
+                $("#httpProxyList").html('<tr class="ptEmptyRow"><td colspan="8"><div class="zx-empty ptEmpty"><div class="zx-empty__icon"><i class="exclamation triangle icon" aria-hidden="true"></i></div><p class="zx-empty__title">' + esc(tr("Could not load the hosts")) + '</p><p class="zx-empty__text">' + esc(data.error) + '</p>' +
                     '<button type="button" class="zx-btn zx-btn--secondary" onclick="ProxyTable.reload()">' + esc(tr("Try again")) + '</button></div></td></tr>');
                 return;
             }
@@ -551,7 +584,7 @@
             Object.keys(state.sel).forEach(function (k) { if (!byName(k)) { delete state.sel[k]; } });
             state.loaded = true;
             render();
-            loadHealth();
+            loadHealth(); loadToday();
             loadAccess(); loadWaf();
         });
     }
