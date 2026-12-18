@@ -636,9 +636,59 @@ func handleWhitelistTrustProxy(w http.ResponseWriter, r *http.Request) {
 */
 
 // List all trusted proxies
+// trustedProxyView is one row of the list: the stored entry plus the managed group it belongs to, if any.
+// Group is computed on every call and never stored.
+type trustedProxyView struct {
+	access.TrustedProxy
+	Group string `json:"Group,omitempty"`
+}
+
+// markTrustedProxyGroups adds the managed group to the rows that are part of the built-in list
+// (the published Cloudflare address ranges).
+func markTrustedProxyGroups(proxies, builtIn []access.TrustedProxy) []trustedProxyView {
+	managed := map[string]bool{}
+	for _, d := range builtIn {
+		managed[d.IP] = true
+	}
+	out := make([]trustedProxyView, 0, len(proxies))
+	for _, p := range proxies {
+		v := trustedProxyView{TrustedProxy: p}
+		if managed[p.IP] {
+			v.Group = "cloudflare"
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
 func handleListTrustedProxies(w http.ResponseWriter, r *http.Request) {
-	proxies := accessController.ListTrustedProxies()
-	js, _ := json.Marshal(proxies)
+	out := markTrustedProxyGroups(accessController.ListTrustedProxies(), access.DefaultTrustedProxyList())
+	js, _ := json.Marshal(out)
+	utils.SendJSONResponse(w, string(js))
+}
+
+// handleTrustedProxyPresets lists the services the page offers to add with one click. Only ranges that are
+// stable or published by the service itself are shipped: the Cloudflare list that is built in, and the shared
+// address block (RFC 6598) that NetBird and Tailscale hand out to their peers.
+func handleTrustedProxyPresets(w http.ResponseWriter, r *http.Request) {
+	type preset struct {
+		ID     string                `json:"id"`
+		Label  string                `json:"label"`
+		Note   string                `json:"note"`
+		Ranges []access.TrustedProxy `json:"ranges"`
+	}
+	cf := access.DefaultTrustedProxyList()
+	for i := range cf {
+		if cf[i].Desc == "" {
+			cf[i].Desc = "Cloudflare"
+		}
+	}
+	out := []preset{
+		{"cloudflare", "Cloudflare", "The address ranges Cloudflare publishes.", cf},
+		{"vpn", "NetBird or Tailscale", "Peers of a mesh VPN get addresses from the shared block 100.64.0.0/10.",
+			[]access.TrustedProxy{{IP: "100.64.0.0/10", Desc: "NetBird / Tailscale peers"}}},
+	}
+	js, _ := json.Marshal(out)
 	utils.SendJSONResponse(w, string(js))
 }
 

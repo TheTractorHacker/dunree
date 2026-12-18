@@ -258,6 +258,7 @@ func RegisterAccessRuleAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/quickban/list", handleListQuickBan)
 	/* Trusted Proxies */
 	authRouter.HandleFunc("/api/trustedproxy/list", handleListTrustedProxies)
+	authRouter.HandleFunc("/api/trustedproxy/presets", handleTrustedProxyPresets)
 	authRouter.HandleFunc("/api/trustedproxy/add", handleAddTrustedProxy)
 	authRouter.HandleFunc("/api/trustedproxy/remove", handleRemoveTrustedProxy)
 	authRouter.HandleFunc("/api/trustedproxy/update", handleUpdateTrustedProxy)
@@ -318,6 +319,7 @@ func RegisterStatisticalAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/utm/healthyStatus", HandleUptimeHealthyStatus)
 	authRouter.HandleFunc("/api/utm/retention", HandleUptimeRetention)
 	authRouter.HandleFunc("/api/utm/history", HandleUptimeHistory)
+	authRouter.HandleFunc("/api/utm/daily", HandleUptimeDaily)
 	authRouter.HandleFunc("/api/utm/history/cleanup", HandleUptimeHistoryCleanup)
 }
 
