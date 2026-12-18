@@ -372,6 +372,7 @@ with sync_playwright() as pw:
     msg = pg.inner_text(".gs-form [role=alert]").lower()
     check("already" in msg or "used" in msg, "adding Valheim again is refused with a plain message")
     pg.keyboard.press("Escape")
+    pg.wait_for_selector(".zx-drawer", state="detached", timeout=10000)
     n = pg.request.get(args.url + "/api/streamprox/config/list").json()
     check(len(n) == 5, f"the refused game left no rules behind ({len(n)})")
     # editing a grouped server changes all three rules
@@ -385,7 +386,7 @@ with sync_playwright() as pw:
         pg.screenshot(path=os.path.join(args.out, "edit-valheim-fail.png"))
     n = pg.request.get(args.url + "/api/streamprox/config/list").json()
     vh_rules = [c for c in n if c["GameType"] == "valheim"]
-    check(len(vh_rules) == 3 and all(c["ProxyTargetAddr"].startswith("10.0.0.7:") for c in vh_rules), "editing Valheim moved all three ports to the new address")
+    check(len(vh_rules) == 3 and all(c["ProxyTargetAddr"].startswith("10.0.0.7:") for c in vh_rules), "editing Valheim moved all three ports to the new address: %r" % [(c["ListeningAddress"], c["ProxyTargetAddr"]) for c in vh_rules])
     check(len({c["GameGroup"] for c in vh_rules}) == 1, "the three rules still share one group")
 
     # ---- a TCP server nobody answers on: the amber state
