@@ -272,8 +272,8 @@ def sites_ui(pg, ctx):
     post("/api/waf/policy", {"policy": json.dumps(dict(orig_pol, Enabled=True, DefaultMode="block"))})
     js("openTabById('httprp')")
     pg.wait_for_timeout(900)
-    # the Protection column is a row of icon chips; the name of a chip is its title / aria-label
-    if not js("[...document.querySelectorAll('#httpProxyList .ptBadge.waf')].some(b => (b.getAttribute('aria-label') || '').indexOf('global policy') >= 0)"):
+    # the Protection column is "N of 5" with a bar and amber labels for what is missing; the group's name lists every item
+    if not js("[...document.querySelectorAll('#httpProxyList .zxp-prot')].some(b => (b.getAttribute('aria-label') || '').indexOf('global policy') >= 0)"):
         fail("list", "the Protection column shows no WAF although the global WAF is on and the rule follows it")
     js("""h => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => { initHttpProxyRuleEditorModal(l.filter(x => x.RootOrMatchingDomain === h)[0]); })""", SITES_HOSTS[0])
     pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=8000)
