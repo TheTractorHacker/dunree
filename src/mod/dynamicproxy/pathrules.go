@@ -435,8 +435,12 @@ func (h *ProxyHandler) handlePathRules(w http.ResponseWriter, r *http.Request, s
 			if ip == "" {
 				return false
 			}
+			if h.Parent.skipLocal(r, ip, sep) {
+				return false
+			}
 			key := "path|" + sep.RootOrMatchingDomain + "|" + strconv.Itoa(i)
 			if !h.Parent.rateLimitCounter.Allow(key, ip, rule.RateLimit, rule.RateBurst) {
+				h.Parent.noteLocalRefused(ip)
 				h.Parent.Option.Metrics.Event(metrics.EventRateLimited, sep.RootOrMatchingDomain, "path")
 				h.Parent.logRequest(r, false, 429, "path-rule-ratelimit", r.Host, "", sep)
 				w.Header().Set("Retry-After", "1")

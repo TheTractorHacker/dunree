@@ -83,6 +83,19 @@ Dunree decides who a visitor is in the same careful way as the limit does. Only 
 
 See [NetBird and other streaming apps](netbird-and-streaming-apps.md) for apps that hold a connection open.
 
+## My own computers get a 429 (own network)
+<!-- topic: own-network -->
+
+A rate limit is meant for strangers. But your own computers, phones and servers share one address range, and a busy page, a backup or a sync job on your network can use up a site's limit like anybody else. Then you see a 429 from your own desk.
+
+Turn on **Visitors on my own network skip rate limits** under **Settings, then Headers, then Your own network and rate limits**. Computers with a home or office address (192.168.x.x, 10.x.x.x, 172.16 to 172.31.x.x, 127.0.0.1 and the matching IPv6 addresses) are then never limited by a site's rate limit, a path rule limit or a rules limit.
+
+- **VPN addresses.** NetBird and Tailscale use 100.64.x.x to 100.127.x.x. Tick **Also VPN addresses** only when everybody on that VPN is someone you trust.
+- **One site is different.** Under **Limit requests** a site can say **Never limit them on this site** or **Limit them like everybody else**, whatever the setting in Settings says.
+- **What still applies.** Logins keep their own protection against guessing passwords, and the web application firewall, access rules and blocks still apply to everybody. Dunree never bans an address on your own network by itself anyway.
+- **New installs and updates.** A new Dunree starts with this switched on. After an update it stays as it was. If your own network was refused, Home shows a card that offers to turn it on.
+- **Behind another proxy or tunnel.** If your traffic arrives through a proxy on your network that Dunree does not trust, Dunree cannot tell who the visitor really is, so those visitors are limited like anybody else and Settings shows a note. Add the proxy under **Trusted Proxies** to fix it.
+
 ## Where do I set it?
 
 - Open a site on **HTTP Proxy**, then **Security**, then **Rate limit**. This is the way on a phone too, and the Burst traffic panel is right there.

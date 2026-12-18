@@ -586,6 +586,16 @@
                             </div>
                             <button type="button" class="zx-helpbtn" data-help="rate-limiting#dry-run" aria-label="What is a dry run?">?</button>
                             </div>
+                            <div class="hrp-ratefield hrp-localrow">
+                            <label>Visitors on my own network<br>
+                            <small>Computers with a home or office address (192.168.x.x, 10.x.x.x and similar).</small></label>
+                            <select class="RateLimitLocal hrp-select" aria-label="Rate limit for visitors on my own network">
+                                <option value="">Follow the setting in Settings</option>
+                                <option value="skip">Never limit them on this site</option>
+                                <option value="limit">Limit them like everybody else</option>
+                            </select>
+                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#own-network" aria-label="What is my own network?">?</button>
+                            </div>
                             <div class="hrp-burstpanel" data-hrp-burst></div>
                             <div class="hrp-burstpanel" data-hrp-exempt></div>
 </div>
@@ -1706,6 +1716,7 @@
         let rateLimit = $(editor).find(".RateLimit").val();
         let rateLimitBurst = $(editor).find(".RateLimitBurst").val();
         let rateLimitDryRun = $(editor).find(".RateLimitDryRun")[0].checked;
+        let rateLimitLocal = $(editor).find(".RateLimitLocal").val() || "";
         let bypassGlobalTLS = $(editor).find(".BypassGlobalTLS")[0].checked;
         let enableConnectSupport = $(editor).find(".EnableConnectSupport")[0].checked;
         let enableUpgradeForwarding = $(editor).find(".EnableUpgradeForwarding")[0].checked;
@@ -1788,6 +1799,7 @@
                 "ratenum" :rateLimit,
                 "rateburst": rateLimitBurst,
                 "ratedry": rateLimitDryRun,
+                "ratelocal": rateLimitLocal,
                 "captcha": requireCaptcha,
                 "captchaProvider": captchaProvider,
                 "captchaFriendlyEndpoint": $(editor).find(".friendlyEndpointSelect").val() || "global",
@@ -2590,6 +2602,11 @@
         // Dry run: the limit counts what it would reject but blocks nothing
         editor.find(".RateLimitDryRun").off("change").prop("checked", !!subd.RateLimitDryRun).on("change", function() {
             subd.RateLimitDryRun = this.checked;
+            hrpEdited(uuid, this);
+        });
+        // own network: follow the global setting, never limit, or limit like everybody else
+        editor.find(".RateLimitLocal").off("change").val(subd.RateLimitLocal || "").on("change", function() {
+            subd.RateLimitLocal = this.value;
             hrpEdited(uuid, this);
         });
         // the dry run only means something while the limit itself is on

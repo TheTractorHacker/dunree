@@ -22,6 +22,7 @@ var routeTable = []routeLabel{
 	{"/api/proxy/toggle", "Proxy rule enabled or disabled"},
 	{"/api/proxy/enable", "Proxy service switched"},
 	{"/api/proxy/ratelimit/exempt", "Rate limit exemptions changed"},
+	{"/api/proxy/ratelimit/local", "Own network rate limit option changed"},
 	{"/api/proxy/bulk", "Proxy rules changed in bulk"},
 	{"/api/proxy/setTags", "Proxy rule tags changed"},
 	{"/api/proxy/setAlias", "Proxy rule aliases changed"},

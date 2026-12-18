@@ -283,6 +283,7 @@ func RegisterStatisticalAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/stats/livetune", HandleLiveTune)
 	authRouter.HandleFunc("/api/proxy/ratelimit/analytics", HandleRateLimitAnalytics) //burst traffic of one site, read only (ratelimit_analytics_api.go)
 	authRouter.HandleFunc("/api/proxy/ratelimit/exempt", HandleRateLimitExempt)       //never rate limit these visitors (ratelimit_exempt_api.go)
+	authRouter.HandleFunc("/api/proxy/ratelimit/local", HandleRateLimitLocal)         //own network skips the limits (ratelimit_local_api.go)
 	authRouter.HandleFunc("/api/stats/countries", HandleCountryDistrSummary)
 	authRouter.HandleFunc("/api/stats/netstat", netstatBuffers.HandleGetNetworkInterfaceStats)
 	authRouter.HandleFunc("/api/stats/netstatgraph", netstatBuffers.HandleGetBufferedNetworkInterfaceStats)

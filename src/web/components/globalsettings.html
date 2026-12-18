@@ -358,6 +358,39 @@
         </div>
     </section>
 
+    <!-- ============ own network skips the rate limits (API /api/proxy/ratelimit/local) ============ -->
+    <section class="zx-card" id="lsLocalCard" aria-labelledby="lsLocalTitle" data-zx-view="headers" data-zx-ignore>
+        <div class="zx-card__head lsHead">
+            <div>
+                <h3 class="zx-card__title" id="lsLocalTitle">Your own network and rate limits</h3>
+                <p class="zx-card__desc">Rate limits are meant for strangers. Let the computers on your own network use your sites without ever being limited.</p>
+            </div>
+            <span class="zx-badge zx-badge--info ingressLiveBadge">Applies immediately</span>
+        </div>
+        <div class="zx-card__body">
+            <div id="lsLocalSuggest" class="zx-callout zx-callout--warn" role="note" hidden>
+                <span class="zx-callout__icon" aria-hidden="true"><i class="warning icon"></i></span>
+                <div class="zx-callout__body"><span class="zx-callout__title">Your own network was limited</span><span id="lsLocalSuggestText"></span></div>
+            </div>
+            <div id="lsLocalSkip" class="ui toggle checkbox">
+                <input type="checkbox">
+                <label>Visitors on my own network skip rate limits
+                <small>Applies to computers with a home or office address (10.x.x.x, 172.16-31.x.x, 192.168.x.x, 127.0.0.1 and similar). The admin login keeps its own protection for everybody.</small></label>
+            </div>
+            <div id="lsLocalVpn" class="ui checkbox" style="margin-top:0.8em;">
+                <input type="checkbox">
+                <label>Also VPN addresses (NetBird, Tailscale)<br>
+                <small>These use the 100.64.x.x to 100.127.x.x range. Only tick this if everybody on your VPN is someone you trust.</small></label>
+            </div>
+            <p class="zx-muted" id="lsLocalStats" style="margin-top:0.8em;" hidden></p>
+            <div id="lsLocalWarn" class="zx-callout zx-callout--info" role="note" style="margin-top:0.8em;" hidden>
+                <span class="zx-callout__icon" aria-hidden="true"><i class="info circle icon"></i></span>
+                <div class="zx-callout__body" id="lsLocalWarnText"></div>
+            </div>
+            <p class="zx-muted" style="margin-top:0.8em;">A single site can overrule this in its own settings, under Limit requests.</p>
+        </div>
+    </section>
+
     <!-- ============ hardened headers default (API /api/securityheaders/default; the per-site editor is snippet/hardenedHeaders.html) ============ -->
     <section class="zx-card" id="lsHdrCard" aria-labelledby="lsHdrTitle" data-zx-view="headers" data-zx-ignore>
         <div class="zx-card__head lsHead">
@@ -857,6 +890,38 @@
         });
     }
     initSanitiseClientIP();
+
+    function initLocalRateSkip(){
+        var $skip = $("#lsLocalSkip"), $vpn = $("#lsLocalVpn");
+        function paint(d){
+            setToggleStateSilently("#lsLocalSkip", !!d.enabled);
+            setToggleStateSilently("#lsLocalVpn", !!d.vpn);
+            $vpn.toggleClass("disabled", !d.enabled);
+            var sug = d.suggest === "enable";
+            $("#lsLocalSuggest").prop("hidden", !sug);
+            if (sug) { $("#lsLocalSuggestText").text(" " + d.refused + " requests from your own computers were refused by a rate limit. Turn the option below on if that is not what you want."); }
+            var parts = [];
+            if (d.skipped) { parts.push(d.skipped + " requests from your own network skipped a limit since Dunree started."); }
+            if (d.enabled && d.refused) { parts.push(d.refused + " were still refused (a site is set to limit everybody)."); }
+            $("#lsLocalStats").text(parts.join(" ")).prop("hidden", !parts.length);
+            $("#lsLocalWarnText").text(d.warning || "");
+            $("#lsLocalWarn").prop("hidden", !d.warning);
+        }
+        function load(){ $.getJSON("/api/proxy/ratelimit/local", paint); }
+        function save(){
+            var on = $skip.find("input")[0].checked, vpn = $vpn.find("input")[0].checked;
+            $.cjax({url: "/api/proxy/ratelimit/local", method: "POST", data: {enable: on ? "true" : "false", vpn: vpn ? "true" : "false"}}).done(function(){
+                msgbox("Your own network " + (on ? "now skips" : "no longer skips") + " rate limits");
+                load();
+            });
+        }
+        $skip.off("change").on("change", save);
+        $vpn.off("change").on("change", save);
+        load();
+        //the page stays in memory: read the option and its counters again every time it is opened
+        document.addEventListener("zx:tabopen", function(e){ if (e.detail && e.detail.tag === "globalsettings"){ load(); } });
+    }
+    initLocalRateSkip();
 
     //Set a toggle's state without firing change (checkbox("set checked") would re-trigger handlers)
     function setToggleStateSilently(selector, checked){

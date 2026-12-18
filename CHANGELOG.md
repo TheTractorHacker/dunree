@@ -4,6 +4,18 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.14 (2026-12-18)
+
+Your own computers no longer get rate limited. A rate limit is meant for strangers, but the computers on your own network share one address range with the busy page loads, backups and sync jobs, so they could be refused (429) like anybody else. No existing setting changes by itself: a new installation starts with the new option on, an existing installation keeps its behaviour until you choose.
+
+- **"Visitors on my own network skip rate limits".** One switch under Listeners > Headers > "Your own network and rate limits". Visitors with a loopback, private (10.x.x.x, 172.16-31.x.x, 192.168.x.x, fc00::/7) or link-local address then skip the site's rate limit, the path rule "rate_limit" action and the rules engine "rate_limit" action. A second box, "Also VPN addresses (NetBird, Tailscale)", adds 100.64.0.0/10. Before this the only way was to exempt each address by hand, and the path rule and rules engine limits had no exemption at all.
+- **Per site.** The site editor (Security > Rate limit) has "Visitors on my own network": follow the setting in Settings, never limit them on this site, or limit them like everybody else (`RateLimitLocal` in the rule, form field `ratelocal`; copied by the cluster sync and the export).
+- **It cannot be tricked into switching the limit off for strangers.** The address is the one the limiter already uses: forwarded headers are only believed from proxies you trust, so a made-up X-Forwarded-For from a public address is never "local". When Dunree sits behind a proxy or tunnel on your network that it does NOT trust, every visitor arrives from that private address with forwarded headers; such a request is NOT treated as local (it is limited like anybody else, counted, and Settings shows a plain note pointing at Trusted Proxies).
+- **What stays on for everybody.** The admin login protection against guessing passwords, the CAPTCHA and SSO login limits, the WAF, access rules and blocks. The auto-ban never bans a private address by itself (unchanged).
+- **A suggestion for existing installs.** When your own network was refused while the option is off, Home > Needs you shows "Your own network is being rate limited" with a "Turn it on" button, and Settings shows the same note. The card also shows how many requests from your own network skipped a limit.
+- **API.** `GET` and `POST /api/proxy/ratelimit/local` (and `/api/v1/proxy/ratelimit/local`, read scope for GET, read-write for POST); viewers can read, not change.
+- Help: the rate limiting guide has a new section, "My own computers get a 429". New smoke: `tools/ui-smoke/ratelocal_run.sh` (real requests through a throw-away instance).
+
 # Dunree v1.0.0-beta.13 (2026-12-18)
 
 Game servers. Stream Proxy gets a guided way to put a game server, such as a Minecraft world, behind Dunree, and statistics for it. No existing setting or stored rule changes: plain stream rules keep working and appear under "Other stream rules".

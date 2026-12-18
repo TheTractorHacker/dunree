@@ -382,6 +382,43 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "429": {$ref: "#/components/responses/TooManyRequests"}
+  /api/v1/proxy/ratelimit/local:
+    get:
+      summary: Do visitors on the own network skip the rate limits
+      description: >
+        "Visitors on my own network skip rate limits": whether loopback, private and link-local visitors (and with `vpn`
+        the 100.64.0.0/10 range of NetBird and Tailscale) skip a site's rate limit, a path rule limit and a rules engine
+        limit, how many requests skipped a limit or were refused since the proxy started, and `suggest` = `enable` when the own network
+        was refused while the option is off. `warning` is set when a local address sent forwarded headers that Dunree
+        does not trust (a proxy or tunnel in front): those visitors are limited like anybody else. A site can overrule the
+        option with `RateLimitLocal` (`skip` or `limit`).
+      operationId: getRateLimitLocal
+      responses:
+        "200": {description: The option and its counters, content: {application/json: {schema: {type: object}}}}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+    post:
+      summary: Change whether the own network skips the rate limits
+      description: >
+        Needs a read-write token. `enable` true or false (required until the owner has chosen once), `vpn` true or false
+        (optional). Applies at once and is kept across restarts.
+      operationId: changeRateLimitLocal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enable: {type: boolean}
+                vpn: {type: boolean}
+      responses:
+        "200": {description: Changed}
+        "400": {description: A value is missing or not valid}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/Forbidden"}
+        "429": {$ref: "#/components/responses/TooManyRequests"}
   /api/v1/security/posture:
     get:
       summary: Security overview (posture score and checks)

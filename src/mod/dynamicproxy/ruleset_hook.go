@@ -145,7 +145,11 @@ func (router *Router) handleRuleset(w http.ResponseWriter, r *http.Request, sep 
 			if clientIP == "" {
 				continue
 			}
+			if router.skipLocal(r, clientIP, sep) {
+				continue
+			}
 			if !router.rateLimitCounter.Allow("rule:"+m.Site+":"+m.ID, clientIP, a.Rate, a.Burst) {
+				router.noteLocalRefused(clientIP)
 				router.ruleRateLimited(w, r, sep, m)
 				return true, skips
 			}

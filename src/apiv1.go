@@ -82,6 +82,7 @@ type v1Backend struct {
 	Posture                                                  http.HandlerFunc
 	RateLimitAnalytics                                       http.HandlerFunc
 	RateLimitExempt                                          http.HandlerFunc
+	RateLimitLocal                                           http.HandlerFunc
 }
 
 func defaultV1Backend() v1Backend {
@@ -102,6 +103,7 @@ func defaultV1Backend() v1Backend {
 		Posture:            func(w http.ResponseWriter, r *http.Request) { HandlePostureGet(w, r) },
 		RateLimitAnalytics: func(w http.ResponseWriter, r *http.Request) { HandleRateLimitAnalytics(w, r) },
 		RateLimitExempt:    func(w http.ResponseWriter, r *http.Request) { HandleRateLimitExempt(w, r) },
+		RateLimitLocal:     func(w http.ResponseWriter, r *http.Request) { HandleRateLimitLocal(w, r) },
 	}
 }
 
@@ -262,6 +264,8 @@ func v1Routes(b v1Backend, guard func(http.Handler) http.Handler) []v1Route {
 		{"GET /api/v1/proxy/ratelimit/analytics", read("/api/proxy/ratelimit/analytics", b.RateLimitAnalytics, nil)},
 		{"GET /api/v1/proxy/ratelimit/exempt", read("/api/proxy/ratelimit/exempt", b.RateLimitExempt, nil)},
 		{"POST /api/v1/proxy/ratelimit/exempt", write("/api/proxy/ratelimit/exempt", b.RateLimitExempt, http.StatusOK, nil)},
+		{"GET /api/v1/proxy/ratelimit/local", read("/api/proxy/ratelimit/local", b.RateLimitLocal, nil)},
+		{"POST /api/v1/proxy/ratelimit/local", write("/api/proxy/ratelimit/local", b.RateLimitLocal, http.StatusOK, nil)},
 		{"GET /api/v1/security/posture", read("/api/security/posture", b.Posture, nil)},
 	}
 }

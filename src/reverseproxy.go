@@ -402,6 +402,7 @@ func ReverseProxyInit() {
 	dprouter.Option.PersistProxyEndpoint = saveReverseProxyConfigQuietly //no proxyRuleEdited event for a hash upgrade
 	initOpsGlobals()
 	dynamicProxyRouter = dprouter
+	initLocalRateSkip() //"own network skips the rate limits": on for a new installation, the owner's choice otherwise (ratelimit_local_api.go)
 	if sysdb != nil {
 		dprouter.SetBurstStore(sysdb) //burst traffic history survives a restart (mod/dynamicproxy/ratelimit_burst.go)
 	}
@@ -1231,6 +1232,16 @@ func ReverseProxyHandleEditEndpoint(w http.ResponseWriter, r *http.Request) {
 	newProxyEndpoint.RequireRateLimit = requireRateLimit
 	newProxyEndpoint.RateLimit = proxyRateLimit
 	newProxyEndpoint.RateLimitDryRun = postBoolOr(r, "ratedry", cur.RateLimitDryRun)
+	newProxyEndpoint.RateLimitLocal = cur.RateLimitLocal
+	if lv, lerr := utils.PostPara(r, "ratelocal"); lerr == nil {
+		switch lv = strings.TrimSpace(lv); lv {
+		case "", dynamicproxy.RateLocalSkip, dynamicproxy.RateLocalLimit:
+			newProxyEndpoint.RateLimitLocal = lv
+		default:
+			utils.SendErrorResponse(w, "ratelocal must be empty (follow the global setting), skip or limit")
+			return
+		}
+	}
 	if proxyRateLimitBurst >= 0 {
 		newProxyEndpoint.RateLimitBurst = proxyRateLimitBurst
 	}

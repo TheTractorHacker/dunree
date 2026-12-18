@@ -274,6 +274,11 @@ func (router *Router) handleRateLimit(w http.ResponseWriter, r *http.Request, pe
 		return nil
 	}
 
+	//Visitors on the owner's own network skip the limiter when the option is on (locallimit.go)
+	if router.skipLocal(r, ip, pe) {
+		return nil
+	}
+
 	//Exempt visitors, paths and streams skip the limiter (ratelimit_exempt.go). An empty list costs a nil check
 	if ex := pe.RateLimitExempt; ex != nil {
 		if ex.match(r, ip, router.rateLimitCounter.clock()) != "" {
@@ -292,6 +297,7 @@ func (router *Router) handleRateLimit(w http.ResponseWriter, r *http.Request, pe
 		if !router.serveCustomErrorPage(w, r, 429, errorpages.ClassRateLimit) { //the owner's 429 page, if any (errorpages_hook.go)
 			w.WriteHeader(429)
 		}
+		router.noteLocalRefused(ip)
 		router.Option.Metrics.Event(metrics.EventRateLimited, pe.RootOrMatchingDomain, "limit")
 		return errors.New("rate limit exceeded")
 	}

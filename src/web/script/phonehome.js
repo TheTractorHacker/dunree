@@ -313,6 +313,7 @@
         S.needsAt = Date.now();
         quiet("/api/security/posture").done(function (d) { S.posture = d && d.checks ? d : null; renderNeeds(); }).fail(function () { S.posture = null; renderNeeds(); });
         if (!isViewer()) {
+            quiet("/api/proxy/ratelimit/local").done(function (d) { S.rateLocal = d && !d.error ? d : null; renderNeeds(); }).fail(function () { S.rateLocal = null; renderNeeds(); });
             quiet("/api/crowdsec/status").done(function (d) { S.crowdsec = d && !d.error ? d : null; renderNeeds(); }).fail(function () { S.crowdsec = null; renderNeeds(); });
         }
     }
@@ -338,6 +339,13 @@
         var certs = (S.glance && S.glance.CertsExpiring) || [];
         if (certs.length) {
             out.push({ id: "certs-expiring", tone: "warn", title: certs.length === 1 ? tf("The certificate for {0} runs out soon", certs[0].Name) : tf("{0} certificates run out soon", certs.length), body: t("Renew them before visitors see a warning."), action: t("Open certificates"), go: function () { openTabById("cert"); } });
+        }
+        var rl = S.rateLocal;
+        if (rl && rl.suggest === "enable" && !isViewer()) {
+            out.push({ id: "ratelocal", tone: "warn", title: t("Your own network is being rate limited"), body: tf("{0} requests from your own computers were refused. Turn on 'Visitors on my own network skip rate limits' to stop that.", rl.refused),
+                action: t("Turn it on"), go: function () {
+                    $.cjax({ method: "POST", url: "/api/proxy/ratelimit/local", data: { enable: "true" }, success: function () { toast(t("Your own network now skips rate limits."), "success"); S.rateLocal = null; S.needsAt = 0; loadNeeds(); }, error: function () { toast(t("Could not change the setting."), "error"); } });
+                } });
         }
         var cs = S.crowdsec;
         if (cs && cs.enabled && cs.mode === "log") {

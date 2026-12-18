@@ -92,6 +92,7 @@ func abuseScope(sep *ProxyEndpoint) string {
 // abuseBegin returns handled=true if the request was rejected because the
 // client is banned. Otherwise the returned done must be deferred.
 func (router *Router) abuseBegin(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint) (http.ResponseWriter, *http.Request, func(), bool) {
+	r = router.markLocalPeer(r) //before any header sanitising: see locallimit.go
 	if router.crowdsecBegin(w, r, sep) {
 		return w, r, noopDone, true
 	}
