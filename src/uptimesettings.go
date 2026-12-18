@@ -124,6 +124,25 @@ func HandleUptimeHistory(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONResponse(w, string(js))
 }
 
+// HandleUptimeDaily returns the day rollups (UTC) of every monitored site: GET /api/utm/daily?days=30
+func HandleUptimeDaily(w http.ResponseWriter, r *http.Request) {
+	days := 30
+	if d, err := utils.GetPara(r, "days"); err == nil && d != "" {
+		n, err := strconv.Atoi(d)
+		if err != nil || n < 1 || n > 90 {
+			utils.SendErrorResponse(w, "invalid days")
+			return
+		}
+		days = n
+	}
+	if uptimeMonitor == nil {
+		utils.SendErrorResponse(w, "the uptime monitor is still starting")
+		return
+	}
+	js, _ := json.Marshal(uptimeMonitor.DailyHistory(days))
+	utils.SendJSONResponse(w, string(js))
+}
+
 // HandleUptimeHistoryCleanup deletes the stored history of sites that are not monitored any more
 func HandleUptimeHistoryCleanup(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
