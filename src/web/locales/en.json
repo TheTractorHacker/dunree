@@ -8819,6 +8819,7 @@
   "The list could not be loaded. Press Refresh to try again.": "The list could not be loaded. Press Refresh to try again.",
   "The list of apps could not be loaded, or your sources are empty. Press Refresh to download it again.": "The list of apps could not be loaded, or your sources are empty. Press Refresh to download it again.",
   "The list of calls could not be loaded. The OpenAPI file link below may still work.": "The list of calls could not be loaded. The OpenAPI file link below may still work.",
+  "The list of sites is still loading. Try again in a moment.": "The list of sites is still loading. Try again in a moment.",
   "The list of your sites: a site created here appears there": "The list of your sites: a site created here appears there",
   "the list “{0}”": "the list “{0}”",
   "The list “{0}” is used by {1} and cannot be deleted. Remove it from those rules first.": "The list “{0}” is used by {1} and cannot be deleted. Remove it from those rules first.",

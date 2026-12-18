@@ -1739,6 +1739,14 @@
         let captchaPageFields = collectCaptchaPageFields($(editor));
 
         let tags = getTagsArrayFromEndpoint(uuid);
+        if (tags === null){
+            // the list of sites is being reloaded at this moment: try again shortly instead of saving without the tags
+            opts = opts || {};
+            opts._retries = (opts._retries || 0) + 1;
+            if (opts._retries <= 10){ setTimeout(function(){ saveProxyInlineEdit(uuid, opts); }, 300); }
+            else { msgbox("The list of sites is still loading. Try again in a moment.", false, 5000); }
+            return;
+        }
         if (tags.length > 0){
             tags = tags.join(",");
         }else{
@@ -2008,7 +2016,7 @@
 
     function getTagsArrayFromEndpoint(endpoint){
         let subd = getEditingHttpProxyCachedSubd();
-        return tags = subd.Tags || [];
+        return subd ? (subd.Tags || []) : null;
     }
     
     /* Modal Events */

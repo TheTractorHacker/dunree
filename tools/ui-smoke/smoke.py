@@ -3089,7 +3089,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     if '<a href="https://github.com/o/r/releases/tag/v1" target="_blank" rel="noopener noreferrer">fork.16</a>' not in lk or "javascript:" in lk.replace("[bad](javascript:alert(1))", "") or 'href="javascript' in lk or "onmouseover=alert(1)\"" in lk:
         fail("updater", f"release notes links: https links must render, anything else must stay text: {lk!r}")
     pg.evaluate("md => { $('#upNotesWrap').show(); $('#upNotes').html(md) }", md)
-    pg.locator("#upNotesWrap").scroll_into_view_if_needed()
+    pg.evaluate("document.getElementById('upNotesWrap').scrollIntoView({block: 'center'})")  # a live update check can keep the card moving, so do not wait for it to hold still
     shot("update-release-notes-raw-markdown-and-red-rollback-text")
 
     # ================= Fleet and Cluster =================
