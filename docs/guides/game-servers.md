@@ -5,7 +5,9 @@ A game server, like a Minecraft world you run for friends, is not a web site. Pl
 ## How does it work?
 <!-- topic: how -->
 
-Go to **Stream Proxy** and press **Add a game server**. Pick your game, then type where the game server is, for example `192.168.1.50`. Dunree knows the ports each game needs, so that is all it asks. Press **Add game server**.
+Go to **Stream Proxy** and press **Add a game server**. The drawer has three steps. First pick your game. Then type where the game server is, for example `192.168.1.50`: Dunree knows the ports each game needs, so that is all it asks, and it shows the address your players will type while you fill it in, with a **Copy** button. Press **Add game server**. The last step repeats the address for your players.
+
+Your game servers have a tab of their own on the Stream Proxy page, **Game servers**. Any other port you forward by hand is under **Other stream rules**.
 
 Dunree then opens the game's port on this server and passes everything players send to your game server, and everything the game server answers back to the players.
 
@@ -16,7 +18,7 @@ Players join with the address of **this** server and the game's port, for exampl
 
 - **Minecraft: Java Edition** uses TCP port 25565.
 - **Minecraft: Bedrock Edition** (phones, consoles, Windows) uses UDP port 19132.
-- **Valheim** uses three UDP ports, 2456 to 2458. Dunree makes one rule for each.
+- **Valheim** uses three UDP ports, 2456 to 2458. Dunree makes one rule for each and shows them as one server. Start, stop, edit and remove act on all three together.
 - **Terraria** uses TCP port 7777.
 - **Rust** uses UDP port 28015. Do not forward the remote console (RCON) port.
 - **Counter-Strike 2 and other Source games** use port 27015 on both TCP and UDP. One rule covers both.
@@ -28,9 +30,9 @@ TCP and UDP are two different ways to send data. You do not need to understand t
 ## Can I see who is playing?
 <!-- topic: statistics -->
 
-Yes. Press the chart button on a rule to open its statistics. You see how many players are connected now, how many connections there have been, how many different players connected today, how much traffic went through, a small graph of the last five minutes, and the busiest players by address. It also tells you whether the game server answers.
+Yes. Press **Stats** on a game server. The top shows four numbers: how many players are connected now, the most at once today and when, how many different players connected today (counted by address), and today's traffic. Below them a chart shows the last 5 minutes of traffic, or the last 24 hours of players and traffic, and a list shows the busiest players with when each was last seen. A card tells you whether the game server answers, how much of the last 24 hours it did, and the last time it did not. The list on the Stream Proxy page shows players online now, a small graph and a state for every server, and an amber **Not answering** when Dunree cannot reach it.
 
-Statistics are counted in memory on this server. They start again from zero when Dunree restarts, and nothing is saved to disk.
+The numbers that matter over time (totals, today's peak, the 24-hour chart and the answering history) are kept in a small file next to your stream rules, so a restart does not wipe them. The 5-minute graph, the player list and the count of different players start again, because they describe who is connected right now. **Reset counters** at the bottom of the panel clears everything. The file holds no player addresses.
 
 There is one switch for all of it: **Statistics > Settings > Show statistics for game servers**. It is on by default. When you turn it off, nothing is counted and the statistics panel says so.
 
@@ -39,7 +41,7 @@ There is one switch for all of it: **Statistics > Settings > Show statistics for
 
 For a **Minecraft: Java Edition** rule you can turn on **Show how many players are online**. Dunree then asks your game server for its player count, in the same way the server list in the game does, and shows players online, the maximum, the version and the message of the day.
 
-It only reads. Nothing is sent that could change the server, and it asks at most once every 15 seconds while the panel is open. It is off by default.
+It only reads. Nothing is sent that could change the server, and it asks at most once every 15 seconds while the panel is open. It is off by default. The same switch is on the **Minecraft status** card in the statistics, so you can turn it on or off later without editing the server.
 
 ## Can the game server see the real address of each player?
 <!-- topic: real-addresses -->
@@ -51,7 +53,7 @@ Turn it on only if your game server is set up to expect it, for example a Veloci
 ## Something does not work
 <!-- topic: trouble -->
 
-- **Players cannot connect.** Check that the rule says **Running**. Open its statistics: if it says the server does not answer, Dunree cannot reach your game server, so check its address and that it is running.
+- **Players cannot connect.** Check that the server says **Running**. If it says **Not answering**, Dunree cannot reach your game server, so check its address and that it is running. A UDP-only server cannot be checked this way, because a UDP game cannot be asked without joining it.
 - **It works at home but not from the internet.** Your router or firewall must pass the port to this server. Remember UDP games need a UDP rule, not TCP.
 - **The port is already used.** Another rule or program uses the port. Open **Advanced** while adding and choose a different port for players, then tell the players the new one.
 - **No statistics.** Check the switch in **Statistics > Settings**.

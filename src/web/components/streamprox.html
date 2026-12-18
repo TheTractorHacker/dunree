@@ -13,11 +13,11 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Stream Proxy</h2>
-            <p class="zx-page-header__sub">Forward raw TCP and UDP ports to a server on your network, for everything that is not a web site.</p>
+            <p class="zx-page-header__sub">Let players reach your game servers through Dunree. It forwards any other TCP or UDP port too.</p>
         </div>
         <div class="zx-page-header__actions">
-            <button type="button" class="zx-btn zx-btn--secondary" id="gsAddBtn" onclick="GameSrv.openAdd(this);"><i class="gamepad icon" aria-hidden="true"></i> Add a game server</button>
-            <button type="button" class="zx-btn zx-btn--primary" id="spAddBtn" onclick="cancelStreamProxyEdit(); openStreamForm();"><i class="plus icon" aria-hidden="true"></i> Add stream rule</button>
+            <button type="button" class="zx-btn zx-btn--secondary" id="spAddBtn" onclick="cancelStreamProxyEdit(); openStreamForm();">Add stream rule</button>
+            <button type="button" class="zx-btn zx-btn--primary" id="gsAddBtn" onclick="GameSrv.openAdd(this);"><i class="gamepad icon" aria-hidden="true"></i> Add a game server</button>
         </div>
     </header>
     <aside class="zx-related" aria-label="Related pages">
@@ -28,6 +28,18 @@
         </ul>
     </aside>
 
+    <div class="gs-tabs" role="tablist" aria-label="Stream Proxy">
+        <button type="button" class="gs-tab" role="tab" id="gsTabGames" aria-selected="true" aria-controls="gsPanel" onclick="setStreamTab('games');">Game servers <span class="gs-tab__n" id="gsTabGamesN">0</span></button>
+        <button type="button" class="gs-tab" role="tab" id="gsTabRules" aria-selected="false" aria-controls="spPanel" tabindex="-1" onclick="setStreamTab('rules');">Other stream rules <span class="gs-tab__n" id="gsTabRulesN">0</span></button>
+        <span class="gs-tabs__end">
+            <span class="gs-chip-stats is-on" id="gsStatsChip"><span class="gs-chip__text">Statistics on</span></span>
+            <button type="button" class="gs-tabs__link" id="gsStatsLink" onclick="if (typeof showSideWrapper === 'function'){ showSideWrapper('snippet/statsFilters.html?t=' + Date.now()); }">Change in Settings</button>
+        </span>
+    </div>
+
+    <div class="gs-panel" id="gsPanel" role="tabpanel" aria-labelledby="gsTabGames"></div>
+
+    <div class="gs-panel" id="spPanel" role="tabpanel" aria-labelledby="gsTabRules" hidden>
     <div class="zx-statrow zxs-statrow" id="spStats" hidden>
         <div class="zx-stat"><span class="zx-stat__label">Stream rules</span><span class="zx-stat__value" id="spStatAll">0</span><span class="zx-stat__hint">ports forwarded by this host</span></div>
         <div class="zx-stat"><span class="zx-stat__label">Running</span><span class="zx-stat__value" id="spStatRun">0</span><span class="zx-stat__hint">listening and forwarding now</span></div>
@@ -141,6 +153,7 @@
             </table>
         </div>
     </section>
+    </div>
 </div>
     <script>
         let editingStreamProxyConfigUUID = ""; //The current editing TCP Proxy config UUID
@@ -173,7 +186,22 @@
             setStreamProto(v == "tcp" || v == "both", v == "udp" || v == "both");
         });
 
+        //The two tabs: game servers (the default) and the plain stream rules
+        function setStreamTab(which, focus){
+            let games = which !== "rules";
+            document.getElementById("gsPanel").hidden = !games;
+            document.getElementById("spPanel").hidden = games;
+            $("#gsTabGames").attr({"aria-selected": games, tabindex: games ? 0 : -1});
+            $("#gsTabRules").attr({"aria-selected": !games, tabindex: games ? -1 : 0});
+            try { sessionStorage.setItem("streamTab", which); } catch (e) { /* private mode */ }
+            if (focus){ $(games ? "#gsTabGames" : "#gsTabRules").trigger("focus"); }
+        }
+        $("#streamProxyPage .gs-tabs").on("keydown", function(e){
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft"){ e.preventDefault(); setStreamTab($("#gsTabGames").attr("aria-selected") === "true" ? "rules" : "games", true); }
+        });
+
         function openStreamForm(){
+            setStreamTab("rules");
             let card = document.getElementById("addproxyConfig");
             card.hidden = false;
             syncStreamHeaderBtn();
@@ -189,8 +217,8 @@
 
         //One primary button per view: the header button steps back while the form is open or the empty state offers the same action
         function syncStreamHeaderBtn(){
-            let quiet = !document.getElementById("addproxyConfig").hidden || $("#proxyTable tbody tr.streamproxConfig").length == 0;
-            $("#spAddBtn").toggleClass("zx-btn--primary", !quiet).toggleClass("zx-btn--secondary", quiet);
+            //the game server button is the primary one; the plain rule button stays secondary
+            $("#gsAddBtn").toggle(!window.ZxIsViewer);
         }
 
         //Field checks before anything is sent: the message sits under the field, the first wrong field gets the focus
@@ -336,7 +364,19 @@
         }
 
         function renderProxyConfigs(proxyConfigs) {
-            proxyConfigs = proxyConfigs || [];
+            let allConfigs = proxyConfigs || [];
+            //Rules made by the game flow live in the Game servers tab; the table below is for every other rule
+            GameSrv.render(document.getElementById("gsPanel"), allConfigs, {});
+            proxyConfigs = allConfigs.filter(function(c){ return !GameSrv.isGame(c); });
+            let gameServers = GameSrv.group(allConfigs).length;
+            $("#gsTabGamesN").text(gameServers);
+            $("#gsTabRulesN").text(proxyConfigs.length);
+            if (!streamTabChosen){
+                streamTabChosen = true;
+                let saved = null;
+                try { saved = sessionStorage.getItem("streamTab"); } catch (e) { /* private mode */ }
+                setStreamTab(saved || (gameServers == 0 && proxyConfigs.length > 0 ? "rules" : "games"));
+            }
             var tableBody = $('#proxyTable tbody');
             tableBody.empty();
             var running = proxyConfigs.filter(function(c){ return c.Running; }).length;
@@ -382,7 +422,7 @@
                     row.append($('<td class="zx-actions">').html(`
                         <span class="zxs-actions">
                         ${startButton}
-                        <button type="button" onclick="GameSrv.openStats(this.dataset.uuid, this.dataset.name, this, !window.ZxIsViewer);" data-uuid="${uuid}" data-name="${nameAttr}" class="zx-btn zx-btn--secondary zx-btn--sm zxs-statsbtn" title="${ZxUI.esc(t("Statistics"))}" aria-label="${ZxUI.esc(t("Statistics of {0}").replace("{0}", config.Name))}"><i class="chart bar outline icon" aria-hidden="true"></i></button>
+                        <button type="button" onclick="GameSrv.openStats(GameSrv.single(getConfigDetailsFromDOM(this.dataset.uuid)), this);" data-uuid="${uuid}" class="zx-btn zx-btn--secondary zx-btn--sm" title="${ZxUI.esc(t("Statistics"))}" aria-label="${ZxUI.esc(t("Statistics of {0}").replace("{0}", config.Name))}">${ZxUI.esc(t("Stats"))}</button>
                         <button type="button" onclick="editTCPProxyConfig('${uuid}');" class="zx-btn zx-btn--secondary zx-btn--sm" title="${ZxUI.esc(t("Edit rule"))}" aria-label="${ZxUI.esc(t("Edit {0}").replace("{0}", config.Name))}">${ZxUI.esc(t("Edit"))}</button>
                         <button type="button" onclick="deleteTCPProxyConfig('${uuid}');" class="zxs-iconbtn zxs-iconbtn--danger" title="${ZxUI.esc(t("Remove rule"))}" aria-label="${ZxUI.esc(t("Remove {0}").replace("{0}", config.Name))}"><i class="trash alternate outline icon" aria-hidden="true"></i></button>
                         </span>
@@ -391,9 +431,8 @@
                 });
             }
             syncStreamHeaderBtn();
-            $("#gsAddBtn").toggle(!window.ZxIsViewer);
-            if (window.GameSrv && GameSrv.decorateRows) { GameSrv.decorateRows($("#proxyTable")); }
         }
+        let streamTabChosen = false;
 
         function getConfigDetailsFromDOM(configUUID){
             let thisConfig = null;
