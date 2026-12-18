@@ -22,6 +22,7 @@ import (
 	GET  /api/visitors/summary                         headline numbers + filter choices
 	GET  /api/visitors/list     filters + sort,dir,page,size   one page of client IPs
 	GET  /api/visitors/recent   filters + after,limit  individual recent visits (live tail: after=<last seq>)
+	GET  /api/visitors/hourly?hours=24                 requests and refusals per hour for the chart
 	GET  /api/visitors/detail?ip=                      one IP: hosts, paths, daily timeline, recent visits
 	GET  /api/visitors/export   filters + scope=visitors|visits, format=csv|json
 	GET  /api/visitors/settings
@@ -132,6 +133,23 @@ func HandleVisitorSummary(w http.ResponseWriter, r *http.Request) {
 		"Summary": visitorTracker.Summary(time.Now()),
 		"Stats":   visitorTracker.Stats(),
 	})
+}
+
+// HandleVisitorHourly returns the last N hours (default 24, at most 48) of requests, refusals and new addresses
+func HandleVisitorHourly(w http.ResponseWriter, r *http.Request) {
+	if !visitorsReady(w) {
+		return
+	}
+	hours := 24
+	if v := r.URL.Query().Get("hours"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 48 {
+			utils.SendErrorResponse(w, "invalid hours")
+			return
+		}
+		hours = n
+	}
+	visitorJSON(w, map[string]interface{}{"Hours": visitorTracker.Hourly(time.Now().Unix(), hours)})
 }
 
 func HandleVisitorList(w http.ResponseWriter, r *http.Request) {
@@ -326,6 +344,7 @@ func RegisterVisitorAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/visitors/summary", HandleVisitorSummary)
 	authRouter.HandleFunc("/api/visitors/list", HandleVisitorList)
 	authRouter.HandleFunc("/api/visitors/recent", HandleVisitorRecent)
+	authRouter.HandleFunc("/api/visitors/hourly", HandleVisitorHourly)
 	authRouter.HandleFunc("/api/visitors/detail", HandleVisitorDetail)
 	authRouter.HandleFunc("/api/visitors/export", HandleVisitorExport)
 	authRouter.HandleFunc("/api/visitors/settings", HandleVisitorSettings)

@@ -31,6 +31,8 @@ const (
 	maxHostsPerIP = 16
 	maxPathsPerIP = 12
 	maxDailyKeep  = 30
+	maxReasons    = 8
+	hourKeep      = 48 // hourly buckets kept for the chart
 	maxHostLen    = 253
 	maxPathLen    = 300
 	maxUALen      = 200
@@ -98,6 +100,7 @@ type Event struct {
 	ViaHeader string // header the client address was taken from, when via != direct
 	Status    int
 	Blocked   bool
+	Reason    string // why a blocked request was refused (a blocklog reason key such as waf or rate-limit)
 }
 
 // DayCount is the number of hits on one UTC day (days since the Unix epoch)
@@ -123,6 +126,7 @@ type Visitor struct {
 	Via        string            `json:"via"`
 	ViaHeader  string            `json:"viaHeader,omitempty"`
 	Daily      []DayCount        `json:"daily,omitempty"`
+	Reasons    map[string]uint32 `json:"reasons,omitempty"` // why this address was refused, by reason key
 }
 
 // Visit is one entry of the recent visit ring buffer
@@ -138,6 +142,7 @@ type Visit struct {
 	UA        string `json:"ua"`
 	Via       string `json:"via"`
 	Blocked   bool   `json:"blocked"`
+	Reason    string `json:"reason,omitempty"`
 	NewVisitr bool   `json:"new,omitempty"` // first ever hit of this IP
 }
 
@@ -167,6 +172,7 @@ type Tracker struct {
 	ringNext  int
 	ringCount int
 	seq       uint64
+	hourly    []HourBucket
 	countries map[string]struct{}
 	dirty     bool
 
@@ -405,7 +411,14 @@ func (t *Tracker) apply(evs []Event) {
 		v.Hits++
 		if ev.Blocked {
 			v.Blocked++
+			if r := trunc(ev.Reason, 24); r != "" {
+				if v.Reasons == nil {
+					v.Reasons = map[string]uint32{}
+				}
+				bump(v.Reasons, r, maxReasons)
+			}
 		}
+		t.bumpHourLocked(ts, ev.Blocked, isNew)
 		if cc != "" {
 			v.Country = cc
 		}
@@ -428,7 +441,7 @@ func (t *Tracker) apply(evs []Event) {
 
 		t.seq++
 		t.pushRingLocked(Visit{Seq: t.seq, Time: ts, IP: ev.IP, Host: host, Method: trunc(ev.Method, 10), Path: path,
-			Status: ev.Status, Country: cc, UA: trunc(ua, maxRingUALen), Via: via, Blocked: ev.Blocked, NewVisitr: isNew})
+			Status: ev.Status, Country: cc, UA: trunc(ua, maxRingUALen), Via: via, Blocked: ev.Blocked, Reason: trunc(ev.Reason, 24), NewVisitr: isNew})
 		t.dirty = true
 
 		if cc != "" {
@@ -611,17 +624,24 @@ func cloneVisitor(v *Visitor) *Visitor {
 		c.Paths[k] = n
 	}
 	c.Daily = append([]DayCount(nil), v.Daily...)
+	if len(v.Reasons) > 0 {
+		c.Reasons = make(map[string]uint32, len(v.Reasons))
+		for k, n := range v.Reasons {
+			c.Reasons[k] = n
+		}
+	}
 	return &c
 }
 
 // ---- persistence ----
 
 type fileFormat struct {
-	Version  int       `json:"version"`
-	Saved    int64     `json:"saved"`
-	Seq      uint64    `json:"seq"`
-	Visitors []Visitor `json:"visitors"`
-	Visits   []Visit   `json:"visits"`
+	Hourly   []HourBucket `json:"hourly,omitempty"`
+	Version  int          `json:"version"`
+	Saved    int64        `json:"saved"`
+	Seq      uint64       `json:"seq"`
+	Visitors []Visitor    `json:"visitors"`
+	Visits   []Visit      `json:"visits"`
 }
 
 // Save writes the store to disk if something changed (atomic replace)
@@ -634,7 +654,7 @@ func (t *Tracker) Save() error {
 		t.mu.Unlock()
 		return nil
 	}
-	ff := fileFormat{Version: fileVersion, Saved: time.Now().Unix(), Seq: t.seq, Visits: t.recentLocked(0, 0)}
+	ff := fileFormat{Hourly: append([]HourBucket(nil), t.hourly...), Version: fileVersion, Saved: time.Now().Unix(), Seq: t.seq, Visits: t.recentLocked(0, 0)}
 	ff.Visitors = make([]Visitor, 0, len(t.visitors))
 	for _, v := range t.visitors {
 		ff.Visitors = append(ff.Visitors, *v)
@@ -711,6 +731,7 @@ func (t *Tracker) load() {
 		}
 	}
 	t.seq = ff.Seq
+	t.hourly = sanitizeHours(ff.Hourly)
 	for _, v := range ff.Visits {
 		if isNonPublicIP(v.IP) {
 			v.Country = LocalCountry
