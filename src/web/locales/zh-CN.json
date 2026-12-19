@@ -968,7 +968,6 @@
   "Events (none selected = all events)": "事件（未选择 = 所有事件）",
   "Events (none selected = all)": "事件（未选择 = 全部）",
   "Events during quiet hours are held and sent as one digest when they end (server local time).": "免打扰时段内的事件会被暂存，并在时段结束时合并为一条摘要发送（服务器本地时间）。",
-  "Events per hour": "每小时事件数",
   "every 6 hours": "每 6 小时",
   "every day": "每天",
   "every hour": "每小时",
