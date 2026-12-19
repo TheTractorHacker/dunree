@@ -3,14 +3,14 @@
      Shared styles: ui/zxpages.css, block "area: certs" (cx-*). -->
 <style>
     /* ---- banner, timeline, expiry bars (beta.16) ---- */
-    #certPage .certBanner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-4) var(--zx-space-5); margin: var(--zx-space-4) 0; padding: var(--zx-space-4) var(--zx-space-5); border: 1px solid var(--zx-warn-border, #f0d9a0); background: var(--zx-warn-soft, #fdf3dc); border-radius: var(--zx-radius-lg, 12px); }
+    #certPage .certBanner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-4) var(--zx-space-5); margin: var(--zx-space-4) 0; padding: var(--zx-space-4) var(--zx-space-5); border: 1px solid var(--zx-warn-line); background: var(--zx-warn-bg); border-radius: var(--zx-radius-lg, 12px); }
     #certPage .certBanner[hidden] { display: none; }
-    #certPage .certBanner--bad { border-color: var(--zx-danger-border, #f3c1c1); background: var(--zx-danger-soft, #fdeaea); }
-    #certPage .certBanner--ok { border-color: var(--zx-ok-border, #bfe3cc); background: var(--zx-ok-soft, #e7f5ec); }
+    #certPage .certBanner--bad { border-color: var(--zx-danger-line); background: var(--zx-danger-bg); }
+    #certPage .certBanner--ok { border-color: var(--zx-ok-line); background: var(--zx-ok-bg); }
     #certPage .certBanner__txt { flex: 1 1 320px; min-width: 0; }
-    #certPage .certBanner__title { margin: 0; font-size: 16px; font-weight: 600; }
+    #certPage .certBanner__title { margin: 0; font-size: 16px; font-weight: 600; color: var(--zx-text); }
     #certPage .certBanner__text { margin: 4px 0 0; color: var(--zx-text); overflow-wrap: anywhere; }
-    #certPage .certBanner__why { margin-top: var(--zx-space-3); padding: 10px 12px; border: 1px solid var(--zx-danger-border, #f3c1c1); border-radius: 10px; background: var(--zx-surface); }
+    #certPage .certBanner__why { margin-top: var(--zx-space-3); padding: 10px 12px; border: 1px solid var(--zx-danger-line); border-radius: 10px; background: var(--zx-surface); }
     #certPage .certBanner__why b { display: block; }
     #certPage .certBanner__act { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); }
     #certPage .certTimeline__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--zx-space-3); }
