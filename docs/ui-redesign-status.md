@@ -48,22 +48,22 @@ Legend: **R** own layout work (beta.11 or beta.12), **V** split into views in be
 | | ACME Client | K | |
 | Traffic | Status | R | see above |
 | | Statistics | V | Sites, Visitors, Devices and software, Requests (3141 px down to 1241 px at 1366) |
-| | Visitors | K | |
-| | Uptime Monitor | V | Monitors, Settings |
+|  | Visitors | R (beta.16) | hourly chart with requests and refusals, chip filters, side panel with the sites it asked for, why it was blocked, Block this address / Never block |
+|  | Uptime Monitor | R (beta.16) | monitors and settings views, 30 daily bars per site in the row detail (from /api/utm/daily) |
 | Settings | Settings | K | |
-| | Update | K | |
+|  | Update | R (beta.16) | what is new and the four steps in the hero, history of changes with See changes (diff), installed updates, rollback box |
 | | History | K | |
 | | Utilities | K | |
 | Advanced > Network | Listeners | R (beta.15) | seven sections as a list on the left, one at a time; port, HTTP address and timeouts staged under one Save bar, switches still apply at once (the concept staged everything: not done) |
-| | Trusted Proxies | K | |
+|  | Trusted Proxies | R (beta.16) | Cloudflare as one managed group, one-click presets (Cloudflare, NetBird or Tailscale), My own |
 | | Tunnels (zrok) | V | Your tunnels, Install and connect |
 | | Encrypted Client Hello | V | Set up, Fallback certificate |
-| | Network Interfaces | K | |
+|  | Network Interfaces | R (beta.16) | one card per network card with its addresses and what kind they are |
 | | Network Tools | K | |
-| | DNS Cleanup | K | step guide and trash |
+|  | DNS Cleanup | P (beta.16) | three-step strip (connect, mark, move to trash) that follows the page state |
 | Advanced > Fleet & HA | Fleet | K | |
-| | Cluster / HA | P (beta.11) | |
-| Advanced > Plugins | Plugin Manager | P (beta.11) | |
+| | Cluster / HA | R (beta.16) (beta.11) | |
+| Advanced > Plugins | Plugin Manager | R (beta.16) (beta.11) | |
 | | Add-ons | K | explained empty state with three ways to add a source |
 | Advanced > System | AI assistant | V | Ask the assistant, Model and permissions |
 | | API Tokens | K | |

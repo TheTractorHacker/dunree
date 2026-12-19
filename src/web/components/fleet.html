@@ -39,6 +39,24 @@
         #fleetPage .flHistTable td:first-child { white-space: nowrap; }
         #fleetPage .flHistTable td { vertical-align: top; }
         #fleetPage .flNodesTable tr.flRow { cursor: pointer; }
+        /* nodes as cards: name and state on top, what the node runs and how it is doing below, actions at the foot */
+        #fleetPage #flNodesCard .zx-table-wrap { overflow: visible; }
+        #fleetPage #flNodesCard .zx-table { display: block; width: 100%; }
+        #fleetPage #flNodesCard { border: 0; background: none; padding: 0; }
+        #fleetPage #flNodesCard > .zx-card__body { padding: 0; }
+        #fleetPage #flNodesCard .zx-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        #fleetPage #flNodesCard .zx-table tbody#flNodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); gap: var(--zx-space-4); }
+        #fleetPage #flNodes tr.flRow { display: grid; grid-template-columns: 1fr auto; gap: var(--zx-space-3) var(--zx-space-3); align-content: start; padding: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg, 12px); background: var(--zx-surface); transition: border-color var(--zx-dur-fast, .12s), background var(--zx-dur-fast, .12s); }
+        #fleetPage #flNodes tr.flRow:hover { border-color: var(--zx-primary); }
+        #fleetPage #flNodes tr.flRow > td { display: block; padding: 0; border: 0; background: none; min-width: 0; text-align: left; }
+        #fleetPage #flNodes tr.flRow > td::before { display: none; }
+        #fleetPage #flNodes tr.flRow > td:nth-child(1) { grid-column: 1; grid-row: 1; }
+        #fleetPage #flNodes tr.flRow > td:nth-child(2) { grid-column: 2; grid-row: 1; text-align: right; }
+        #fleetPage #flNodes tr.flRow > td:nth-child(2) .cx-cell { align-items: flex-end; }
+        #fleetPage #flNodes tr.flRow > td:nth-child(3), #fleetPage #flNodes tr.flRow > td:nth-child(4) { grid-column: 1 / -1; padding-top: var(--zx-space-3); border-top: 1px solid var(--zx-border); }
+        #fleetPage #flNodes tr.flRow > td:nth-child(3)::before, #fleetPage #flNodes tr.flRow > td:nth-child(4)::before { display: block; content: attr(data-label); font-size: var(--zx-fs-xs); color: var(--zx-text-faint); margin-bottom: 2px; }
+        #fleetPage #flNodes tr.flRow > td.flActs { grid-column: 1 / -1; padding-top: var(--zx-space-3); border-top: 1px solid var(--zx-border); text-align: right; }
+        #fleetPage #flNodes tr.flRow .flReason { max-width: none; }
         #fleetPage .flNodesTable .flBad { color: var(--zx-danger-text); }
         #fleetPage .flNodesTable td.zx-actions { white-space: nowrap; }
         #fleetPage .flSubline { display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }

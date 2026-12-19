@@ -453,6 +453,23 @@
             '<path d="' + area + '" style="fill:var(--zx-primary)" opacity="0.1"/><path d="' + line + '" fill="none" style="stroke:var(--zx-primary)" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>' +
             '<div class="utmChart__x" aria-hidden="true"><span>' + esc(fmtWhen(lp.from)) + '</span><span>' + esc(tr("now")) + '</span></div></div>';
     }
+    /* the last 30 days, one bar per UTC day, from /api/utm/daily (hourly history rolled up on the server) */
+    function days30(s){
+        var d = S.daily && S.daily[s.id];
+        if (!d) return "";
+        var today = Math.floor(nowSec() / 86400) * 86400, by = {}, checks = 0, up = 0;
+        d.forEach(function(x){ by[x.day] = x; checks += x.checks; up += x.up; });
+        var bars = "";
+        for (var i = 29; i >= 0; i--){
+            var day = today - i * 86400, x = by[day], cls = "", ok = x ? x.up : 0, bad = x ? x.checks - x.up : 0;
+            if (x && x.checks) cls = bad === 0 ? "ok" : ok === 0 ? "bad" : "part";
+            bars += '<i class="' + cls + '" data-tip="' + esc(JSON.stringify([day, day + 86400, ok, bad, x && x.latency ? x.latency : -1, ""])) + '"></i>';
+        }
+        var pct = checks ? 100 * up / checks : null;
+        return '<h4>' + esc(tr("Last 30 days")) + (pct == null ? "" : ' <span class="utmMuted">' + esc(trf("{0} answered", fmtPct(pct))) + '</span>') + '</h4>' +
+            '<div class="utmStripCell"><div class="utmStrip" role="img" aria-label="' + esc(pct == null ? tr("No history yet") : trf("{0} answered {1} of its checks in the last 30 days", s.name, fmtPct(pct))) + '">' + bars + '</div>' +
+            '<div class="utmStripAxis" aria-hidden="true"><span>' + esc(tr("30 days ago")) + '</span><span>' + esc(tr("today")) + '</span></div></div>';
+    }
     function detail(s){
         var isUrl = /^https?:\/\//i.test(s.url), fails = s.inRange.length - s.okCount;
         var facts = [[tr("Site"), esc(s.name)], [tr("Checked address"), isUrl ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.url) + '</a>' : esc(s.url)],
@@ -465,7 +482,7 @@
         else mini = '<ul class="utmMini">' + inc.slice(0, 5).map(function(i){
             return '<li class="' + (i.end == null ? "is-now" : "") + '"><span class="utmMini__what">' + esc((i.end == null ? trf("Down for {0}, still down", fmtDur(nowSec() - i.start)) : trf("Down for {0}", fmtDur(i.end - i.start))) + " · " + codeText(i.code)) + '</span><span class="utmMini__when">' + esc(fmtWhen(i.start)) + '</span></li>';
         }).join("") + '</ul>' + (inc.length > 5 ? '<p class="utmMuted" style="margin:var(--zx-space-2) 0 0;font-size:var(--zx-fs-xs)">' + esc(trf("and {0} more in the incident list below", inc.length - 5)) + '</p>' : "");
-        return '<div class="utmDetail"><div><h4>' + esc(tr("Response time")) + '</h4>' + chart(s) + '</div>' +
+        return '<div class="utmDetail"><div><h4>' + esc(tr("Response time")) + '</h4>' + chart(s) + days30(s) + '</div>' +
             '<div><dl class="utmFacts">' + facts.map(function(f){ return "<dt>" + esc(f[0]) + "</dt><dd>" + f[1] + "</dd>"; }).join("") + '</dl>' +
             '<h4>' + esc(tr("Incidents")) + '</h4>' + mini +
             '<div class="utmDetail__actions"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-utm-open="httprp"><i class="exchange icon" aria-hidden="true"></i> ' + esc(tr("Open HTTP Proxy")) + '</button></div></div></div>';
@@ -596,6 +613,7 @@
             S.records = (data && typeof data === "object") ? data : {};
             S.loadedAt = Date.now();
             renderAll();
+            if (!quiet || !S.daily) $.get("/api/utm/daily?days=30", function(dd){ if (dd && typeof dd === "object"){ S.daily = dd; renderAll(); } });
         }).fail(function(jqXHR){
             if (quiet && S.records) return;   // keep what is on screen when a background refresh fails
             if (jqXHR.status === 500) utmUnavailable("clock outline", tr("Uptime Monitor is still starting"), tr("The service is starting up. Wait a moment and try again."));

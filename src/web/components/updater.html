@@ -138,6 +138,26 @@
         #upPage .up-prefl-table td:first-child { width: 2.2em; }
     }
     @media (prefers-reduced-motion: reduce) { .up-notes-sum i.icon { transition: none; } }
+
+    /* what is new + what happens (concept: pages batch 3) */
+    #upPage .up-label { font-size: var(--zx-fs-sm); font-weight: 600; color: var(--zx-text-muted); margin: 0 0 var(--zx-space-1); }
+    #upPage .up-news { margin-top: var(--zx-space-4); max-width: var(--up-measure); }
+    #upPage .up-news ul { margin: 0; padding-left: 1.2em; }
+    #upPage .up-news li { margin: .15em 0; }
+    #upPage .up-plan { list-style: none; margin: var(--zx-space-4) 0 0; padding: var(--zx-space-4) 0 0; border-top: 1px solid var(--zx-border); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--zx-space-4); }
+    #upPage .up-plan li { display: flex; gap: var(--zx-space-2); align-items: flex-start; min-width: 0; }
+    #upPage .up-plan b { display: block; }
+    #upPage .up-plan small { display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #upPage .up-plan__n { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--zx-border-strong); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--zx-fs-sm); }
+    @media (max-width: 720px) { #upPage .up-plan { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 420px) { #upPage .up-plan { grid-template-columns: 1fr; } }
+    #upPage .up-ch-act { width: 1%; white-space: nowrap; text-align: right; }
+    #upPage .up-ch-all { margin: var(--zx-space-3) 0 0; font-size: var(--zx-fs-sm); }
+    #upPage .up-diff { font-family: var(--zx-font-mono); font-size: 12.5px; background: var(--zx-surface-2); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); padding: var(--zx-space-3) var(--zx-space-4); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #upPage .up-diff .add { color: var(--zx-ok-text); }
+    #upPage .up-diff .del { color: var(--zx-danger-text); }
+    #upPage .up-diff .file { color: var(--zx-text-muted); display: block; margin-top: var(--zx-space-2); }
+    #upPage .up-diff .file:first-child { margin-top: 0; }
 </style>
 <div class="standardContainer" id="upPage">
     <header class="zx-page-header">
@@ -174,6 +194,14 @@
                     <button type="button" class="zx-btn zx-btn--secondary" id="upCheckBtn" onclick="window.upCheck(true);"><i class="refresh icon" aria-hidden="true"></i> <span id="upCheckLabel">Check for updates</span></button>
                 </div>
                 <div class="up-hero__why" id="upBtnReasons"></div>
+                <div class="up-news" id="upNews" style="display:none;"><div class="up-label">What is new</div><ul id="upNewsList"></ul></div>
+                <ol class="up-plan" id="upPlan" aria-label="What happens when you install" style="display:none;">
+                    <li><span class="up-plan__n">1</span><div><b>Back up</b><small>Config and database are copied first.</small></div></li>
+                    <li><span class="up-plan__n">2</span><div><b>Download and check</b><small>Signature and checksum are verified.</small></div></li>
+                    <li><span class="up-plan__n">3</span><div><b>Restart</b><small>A few seconds of downtime.</small></div></li>
+                    <li><span class="up-plan__n">4</span><div><b>Watch</b><small>Rolls back by itself if the new version is unhealthy.</small></div></li>
+                </ol>
+
             </div>
         </div>
         <dl class="up-facts">
@@ -281,6 +309,19 @@
                 </table></div>
                 </div>
             </details>
+        </div>
+    </section>
+
+    <!-- History of settings changes -->
+    <section class="zx-card up-card" id="upChanges">
+        <div class="zx-card__head"><h3 class="zx-card__title">History of changes</h3>
+            <p class="zx-card__desc">Every setting change is kept. Open a change to see exactly what it did; restoring always asks first.</p></div>
+        <div class="zx-card__body">
+            <div class="zx-table-wrap zx-table-wrap--flush"><table class="zx-table up-hist-table">
+                <thead><tr><th>When</th><th>What changed</th><th>By</th><th class="up-ch-act"><span class="zx-sr-only">Actions</span></th></tr></thead>
+                <tbody id="upChangeRows"><tr><td class="zx-empty-cell" colspan="4">Loading...</td></tr></tbody>
+            </table></div>
+            <p class="up-ch-all"><a href="#history" data-nav-open="history">Open the full history</a></p>
         </div>
     </section>
 
@@ -521,6 +562,11 @@
         }else{
             $("#upNotesWrap").hide();
         }
+        // the short version in the hero: the first three bullet points of the notes, and the plan, only when there is something to install
+        let items = []; $("#upNotes li").slice(0, 3).each(function(){ items.push($("<li>").text($(this).text().replace(/\s+/g, " ").trim())); });
+        $("#upNewsList").empty().append(items);
+        $("#upNews").toggle(!!res.update_available && items.length > 0);
+        $("#upPlan").toggle(!!res.update_available);
         updateButtons();
     }
 
@@ -552,6 +598,52 @@
 
     var HIST_ACTION = {app_update: "App update", db_update: "Database update", rollback: "Rollback", auto_rollback: "Automatic rollback"};
     var HIST_RESULT = {success: ["ok", "Success"], installed: ["ok", "Installed"], failed: ["danger", "Failed"], rolled_back: ["warn", "Rolled back"]};
+
+    /* ---------- History of changes (configuration versions, from /api/history/*) ---------- */
+    function chWhen(ts){
+        let d = new Date(ts * 1000), now = new Date(), hm = d.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+        if (d.toDateString() === now.toDateString()) return T("Today") + " " + hm;
+        let y = new Date(now.getTime() - 86400000); if (d.toDateString() === y.toDateString()) return T("Yesterday") + " " + hm;
+        return d.toLocaleDateString([], {month: "short", day: "numeric"}) + " " + hm;
+    }
+    function loadChanges(){
+        $.ajax({url: "./api/history/list?pageSize=6", dataType: "json", cache: false}).done(function(d){
+            let items = (d && d.items) || [];
+            if (!items.length){ $("#upChangeRows").html("<tr><td class='zx-empty-cell' colspan='4'>" + esc(T("No changes recorded yet. The next time a setting changes, it shows up here.")) + "</td></tr>"); return; }
+            let rows = "";
+            items.forEach(function(v){
+                rows += "<tr data-id='" + v.id + "'><td style='white-space:nowrap'>" + esc(chWhen(v.time)) + "</td><td>" + esc(v.summary || "") + "</td><td>" + esc(v.actor || "-") + "</td>" +
+                    "<td class='up-ch-act'><button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-ch='diff'>" + esc(T("See changes")) + "</button> " +
+                    "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-ch='restore'>" + esc(T("Restore")) + "</button></td></tr>";
+            });
+            $("#upChangeRows").html(rows);
+        }).fail(function(x){
+            $("#upChangeRows").html("<tr><td class='zx-empty-cell' colspan='4'>" + esc(x.status === 403 ? T("Only administrators can see the history of changes.") : T("The history could not be loaded.")) + "</td></tr>");
+        });
+    }
+    $("#upChangeRows").on("click", "button[data-ch]", function(){
+        let $tr = $(this).closest("tr"), id = $tr.data("id");
+        if ($(this).data("ch") === "restore"){ if (window.ZxNav && ZxNav.open) ZxNav.open("history"); else location.hash = "history"; return; }
+        let $next = $tr.next("tr.up-diffrow");
+        if ($next.length){ $next.remove(); return; }
+        $("#upChangeRows tr.up-diffrow").remove();
+        let $row = $("<tr class='up-diffrow'><td colspan='4'><pre class='up-diff'></pre></td></tr>").insertAfter($tr), $pre = $row.find("pre").text(T("Loading..."));
+        $.ajax({url: "./api/history/diff?to=" + encodeURIComponent(id), dataType: "json", cache: false}).done(function(d){
+            let files = (d && d.files) || [];
+            if (!files.length){ $pre.text(T("Nothing differs from the version before.")); return; }
+            $pre.empty();
+            files.slice(0, 8).forEach(function(f){
+                $pre.append($("<span class='file'>").text(f.label || f.path));
+                if (f.hidden){ $pre.append($("<span>").text((f.note || T("Contents are hidden")) + "\n")); return; }
+                (f.hunks || []).slice(0, 3).forEach(function(h){ (h.lines || []).slice(0, 40).forEach(function(l){
+                    let k = l.t || "", txt = l.s || "";
+                    if (k === "add" || k === "+") $pre.append($("<span class='add'>").text("+ " + txt + "\n"));
+                    else if (k === "del" || k === "-" || k === "remove") $pre.append($("<span class='del'>").text("- " + txt + "\n"));
+                }); });
+            });
+        }).fail(function(){ $pre.text(T("The changes could not be loaded.")); });
+    });
+
     function loadHistory(){
         $.get("./api/updater/history", function(data){
             if (!data || !data.length){ $("#upHistory").html("<tr><td class='zx-empty-cell' colspan='5'>" + esc(T("No updates installed yet. Updates, migrations and rollbacks you run here are listed with their result.")) + "</td></tr>"); return; }
@@ -681,7 +773,7 @@
         }
         loadInfo(function(){
             state.check = null;
-            loadHistory();
+            loadHistory(); loadChanges();
             if (st.state == "idle"){
                 // fresh process: reload so the UI matches the new binary
                 setTimeout(function(){ location.reload(); }, 2500);
@@ -695,7 +787,7 @@
             if (info && info.status && info.status.state == "running"){ state.active = true; poll(); }
             else window.upCheck(false);
         });
-        loadHistory();
+        loadHistory(); loadChanges();
     };
 })();
 </script>

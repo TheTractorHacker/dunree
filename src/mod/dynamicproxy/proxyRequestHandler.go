@@ -552,6 +552,10 @@ func (router *Router) logRequestRule(r *http.Request, succ bool, statusCode int,
 		statURL = statistic.BuildStatURL(r.Host, r.URL.EscapedPath(), r.URL.RawQuery, collector.QueryMode())
 	}
 	blocked := statistic.IsBlockedForwardType(forwardType)
+	blockReason := ""
+	if blocked {
+		blockReason, _, _ = blocklog.Classify(forwardType)
+	}
 
 	go func() {
 		countryISOCode := ""
@@ -564,7 +568,7 @@ func (router *Router) logRequestRule(r *http.Request, succ bool, statusCode int,
 			tracker.Record(visitors.Event{
 				Time: time.Now(), IP: clientIP, Host: originalHostname, Rule: endpoint.RootOrMatchingDomain,
 				Method: method, Path: pathForVisitor, UA: ua, Country: countryISOCode,
-				Via: via, ViaHeader: viaHeader, Status: statusCode, Blocked: blocked,
+				Via: via, ViaHeader: viaHeader, Status: statusCode, Blocked: blocked, Reason: blockReason,
 			})
 		}
 		if collector != nil {

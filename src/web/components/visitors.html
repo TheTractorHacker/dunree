@@ -127,6 +127,42 @@
     #visitorDrawer .vdEmpty { padding: var(--zx-space-6) 0; text-align: center; color: var(--zx-text-muted); }
     #visitorDrawerShade { position: fixed; inset: 0; background: var(--zx-overlay); z-index: calc(var(--zx-z-drawer, 1100) - 1); display: none; }
     #visitorDrawerShade.open { display: block; }
+
+    /* the hourly chart card and the one-line facts under it (concept: pages batch 3) */
+    #visitorsPage .vHours { padding: var(--zx-space-4) var(--zx-space-5); margin: 0 0 var(--zx-space-4); }
+    #visitorsPage .vHours__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--zx-space-2) var(--zx-space-4); }
+    #visitorsPage .vHours__head .zx-card__title { margin: 0; flex: 1 1 auto; }
+    #visitorsPage .vHours__legend, #visitorsPage .vHours__sum { font-size: var(--zx-fs-xs); color: var(--zx-text-muted); }
+    #visitorsPage .vDot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 4px 0 8px; vertical-align: baseline; }
+    #visitorsPage .vDot--hits { background: var(--zx-primary); }
+    #visitorsPage .vDot--blocked { background: var(--zx-danger-solid); }
+    #visitorsPage .vHours__chart { height: 84px; margin-top: var(--zx-space-3); }
+    #visitorsPage .vHours__chart svg { display: block; width: 100%; height: 100%; }
+    #visitorsPage .vHours__chart rect { transition: opacity var(--zx-dur-fast, 120ms) ease; }
+    #visitorsPage .vHours__chart rect:hover { opacity: .75; }
+    #visitorsPage .vHours__axis { display: flex; justify-content: space-between; font-size: var(--zx-fs-xs); color: var(--zx-text-muted); margin-top: 4px; }
+    #visitorsPage .vFacts { list-style: none; margin: var(--zx-space-3) 0 0; padding: var(--zx-space-3) 0 0; border-top: 1px solid var(--zx-border); display: flex; flex-wrap: wrap; gap: 4px var(--zx-space-5); font-size: var(--zx-fs-sm); color: var(--zx-text-muted); }
+    #visitorsPage .vFacts li { white-space: nowrap; }
+    #visitorsPage .vFacts li > span { font-weight: 700; color: var(--zx-text); font-variant-numeric: tabular-nums; }
+    #visitorsPage .vFacts small:not(:empty)::before { content: '\00b7  '; }
+    #visitorsPage .vFacts small { color: var(--zx-text-muted); }
+    /* filters as chips: same controls, pill look */
+    #visitorsPage .vFilters .zx-select { height: 30px; border-radius: 999px; padding: 0 28px 0 12px; font-size: var(--zx-fs-sm); font-weight: 500; }
+    #visitorsPage .vFilters .zx-select:not([value=""]):not(:has(option:checked[value=""])) { border-color: var(--zx-primary); color: var(--zx-primary-soft-text); background-color: var(--zx-primary-soft); }
+    #visitorsPage .vFilters .zx-check { height: 30px; padding: 0 12px; border: 1px solid var(--zx-border-strong, var(--zx-border)); border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: var(--zx-fs-sm); font-weight: 500; cursor: pointer; }
+    #visitorsPage .vFilters .zx-check:has(input:checked) { border-color: var(--zx-primary); background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); }
+    /* side panel for one address */
+    #visitorDrawer .vdHead { display: flex; align-items: center; gap: var(--zx-space-2); flex-wrap: wrap; }
+    #visitorDrawer .vdHead .vdIp { font-family: var(--zx-font-mono); font-size: var(--zx-fs-lg, 1.1rem); font-weight: 600; flex: 1 1 auto; word-break: break-all; }
+    #visitorDrawer .vdNums { display: grid; grid-template-columns: 1fr 1fr; gap: var(--zx-space-3); margin: var(--zx-space-4) 0; }
+    #visitorDrawer .vdNums b { display: block; font-size: 1.6rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    #visitorDrawer .vdNums .bad b { color: var(--zx-danger-text); }
+    #visitorDrawer .vdLabel { font-size: var(--zx-fs-xs); font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--zx-text-muted); margin: var(--zx-space-4) 0 var(--zx-space-2); }
+    #visitorDrawer .vdChips { display: flex; flex-wrap: wrap; gap: 6px; }
+    #visitorDrawer .vdChips span { display: inline-flex; gap: 6px; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--zx-border-strong, var(--zx-border)); border-radius: 999px; font-size: var(--zx-fs-sm); max-width: 100%; }
+    #visitorDrawer .vdChips span b { font-variant-numeric: tabular-nums; color: var(--zx-text-muted); font-weight: 600; }
+    #visitorDrawer .vdMain { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); margin-top: var(--zx-space-4); }
+    #visitorDrawer .vdMore > summary { cursor: pointer; font-size: var(--zx-fs-sm); color: var(--zx-text-muted); margin: var(--zx-space-4) 0 var(--zx-space-2); }
 </style>
 
 <div class="standardContainer" id="visitorsPage">
@@ -156,13 +192,20 @@
         <div class="zx-callout zx-callout--warn vOff" id="vOff" role="note" hidden><span class="zx-callout__icon" aria-hidden="true"><i class="pause circle icon"></i></span>
             <div class="zx-callout__body"><span class="zx-callout__title">Recording is switched off</span> New visitors are not added; the lists show what was kept before. <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="vOffOpen">Open settings</button></div></div>
 
-        <div class="zx-statrow vKpis" id="vKpis">
-            <div class="zx-stat"><div class="zx-stat__label">Known IP addresses</div><div class="zx-stat__value" id="vkIps">-</div><div class="zx-stat__hint" id="vkIpsSub"></div></div>
-            <div class="zx-stat"><div class="zx-stat__label">Active, last 24 hours</div><div class="zx-stat__value" id="vkActive">-</div><div class="zx-stat__hint" id="vkActiveSub"></div></div>
-            <div class="zx-stat"><div class="zx-stat__label">New in the last hour</div><div class="zx-stat__value" id="vkNew">-</div><div class="zx-stat__hint" id="vkNewSub"></div></div>
-            <div class="zx-stat"><div class="zx-stat__label">With blocked requests</div><div class="zx-stat__value" id="vkBlocked">-</div><div class="zx-stat__hint">refused at least once</div></div>
-            <div class="zx-stat"><div class="zx-stat__label">Behind a proxy</div><div class="zx-stat__value" id="vkVia">-</div><div class="zx-stat__hint" id="vkViaSub"></div></div>
-        </div>
+        <section class="zx-card vHours" id="vHours" aria-label="Visitors per hour">
+            <div class="vHours__head"><h3 class="zx-card__title">Visitors per hour</h3>
+                <span class="vHours__legend"><i class="vDot vDot--hits" aria-hidden="true"></i> Requests <i class="vDot vDot--blocked" aria-hidden="true"></i> Refused</span>
+                <span class="vHours__sum" id="vHoursSum" aria-live="polite"></span></div>
+            <div class="vHours__chart" id="vHoursChart" role="img" aria-label="Requests per hour, last 24 hours"></div>
+            <div class="vHours__axis" aria-hidden="true"><span>24 h ago</span><span>12 h ago</span><span>Now</span></div>
+            <ul class="vFacts" id="vKpis">
+                <li><span id="vkIps">-</span> known addresses <small id="vkIpsSub"></small></li>
+                <li><span id="vkActive">-</span> active today <small id="vkActiveSub"></small></li>
+                <li><span id="vkNew">-</span> new in the last hour <small id="vkNewSub"></small></li>
+                <li><span id="vkBlocked">-</span> refused at least once</li>
+                <li><span id="vkVia">-</span> behind a proxy <small id="vkViaSub"></small></li>
+            </ul>
+        </section>
 
         <!-- Visitors -->
         <div class="vPane" data-vpane="list">
@@ -369,8 +412,27 @@
         return p.join("&") + (extra ? "&" + extra : "");
     }
 
+    /* ---------- hourly chart ---------- */
+    function loadHourly(){
+        api("./api/visitors/hourly?hours=24", function(d){
+            var hs = d.Hours || [], max = 1, hits = 0, blk = 0;
+            hs.forEach(function(b){ if (b.hits > max) max = b.hits; hits += b.hits; blk += b.blocked; });
+            var W = 960, H = 84, bw = W / Math.max(hs.length, 1), svg = "";
+            hs.forEach(function(b, i){
+                var ok = b.hits - b.blocked, hOk = ok ? Math.max(2, (H - 4) * ok / max) : 0, hBl = b.blocked ? Math.max(2, (H - 4) * b.blocked / max) : 0;
+                var x = i * bw + 2, w = Math.max(bw - 4, 2), label = new Date(b.h * 3600000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) + ": " + b.hits + " requests, " + b.blocked + " refused";
+                svg += '<g><title>' + esc(label) + '</title>' +
+                    (hOk ? '<rect x="' + x + '" y="' + (H - hOk) + '" width="' + w + '" height="' + hOk + '" rx="2" fill="var(--zx-primary)"/>' : (b.hits ? "" : '<rect x="' + x + '" y="' + (H - 1) + '" width="' + w + '" height="1" fill="var(--zx-border)"/>')) +
+                    (hBl ? '<rect x="' + x + '" y="' + (H - hOk - hBl) + '" width="' + w + '" height="' + hBl + '" rx="2" fill="var(--zx-danger-solid)"/>' : "") + '</g>';
+            });
+            $("#vHoursChart").html('<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" focusable="false">' + svg + "</svg>");
+            $("#vHoursSum").text(tf("{0} requests, {1} refused in 24 hours", hits.toLocaleString(), blk.toLocaleString()));
+        });
+    }
+
     /* ---------- KPIs ---------- */
     function loadSummary(){
+        loadHourly();
         api("./api/visitors/summary", function(d){
             var s = d.Summary, st = d.Stats;
             $("#vkIps").text(s.ips.toLocaleString());
@@ -514,20 +576,25 @@
             for (var i = 13; i >= 0; i--) bars.push(byDay[today - i] || 0);
             var spark = '<svg width="100%" height="48" viewBox="0 0 140 48" preserveAspectRatio="none" role="img" aria-label="hits per day, last 14 days">' +
                 bars.map(function(n, i){ var h = Math.max(n ? 3 : 1, 44 * n / max); return '<rect x="' + (i * 10 + 1) + '" y="' + (46 - h) + '" width="8" height="' + h + '" rx="1" style="fill:var(--zx-primary)" opacity="' + (n ? 0.9 : 0.25) + '"><title>' + n + " hits</title></rect>"; }).join("") + "</svg>";
-            var html = '<div class="vdActions">' +
-                '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="blacklist"><i class="ban icon" aria-hidden="true"></i> Blacklist</button>' +
-                '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="whitelist"><i class="check icon" aria-hidden="true"></i> Whitelist</button>' +
+            var reasonText = {blacklist: "the address list", whitelist: "the allow list", "auto-ban": "an automatic ban", ratelimit: "too many requests", waf: "the web firewall", exploit: "the exploit detector", bot: "a bot rule", "header-rule": "a header rule", captcha: "a CAPTCHA", "country-challenge": "a country challenge", "path-rule": "a path rule", "client-cert": "a client certificate rule", peer: "the allowed peers list", auth: "a sign-in rule", plugin: "a plugin", rule: "a rule", crowdsec: "CrowdSec"};
+            var why = Object.keys(v.reasons || {}).sort(function(a, b){ return v.reasons[b] - v.reasons[a]; }).map(function(k){ return v.reasons[k] + (v.reasons[k] === 1 ? " time by " : " times by ") + (reasonText[k] || k); });
+            var chips = hosts.slice(0, 6).map(function(h){ return "<span title='" + esc(h) + "'>" + esc(h) + " <b>" + v.hosts[h] + "</b></span>"; }).join("");
+            var html = '<div class="vFaint">' + country(v.country) + " &middot; " + esc(t("first seen")) + " " + esc(new Date(v.first * 1000).toLocaleString()) + "</div>" +
+                '<div class="vdNums"><div><b>' + v.hits.toLocaleString() + '</b><span class="vFaint">' + esc(t("requests")) + '</span></div><div class="bad"><b>' + v.blocked.toLocaleString() + '</b><span class="vFaint">' + esc(t("blocked")) + "</span></div></div>" +
+                '<div class="vdLabel">' + esc(t("Sites it asked for")) + '</div><div class="vdChips">' + (chips || "-") + "</div>" +
+                (v.blocked ? '<div class="vdLabel">' + esc(t("Why it was blocked")) + "</div><p>" + esc(why.length ? why.join(", ") : t("The reason was not recorded for older requests.")) + "</p>" : "") +
+                '<div class="vdActions vdMain">' +
+                '<button type="button" class="zx-btn zx-btn--primary" data-act="blacklist"><i class="ban icon" aria-hidden="true"></i> Block this address</button>' +
+                '<button type="button" class="zx-btn zx-btn--secondary" data-act="whitelist"><i class="check icon" aria-hidden="true"></i> Never block</button></div>' +
+                '<details class="vdMore"><summary>' + esc(t("More actions")) + '</summary><div class="vdActions">' +
                 '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="ban"><i class="gavel icon" aria-hidden="true"></i> Ban 24h</button>' +
                 '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="exclude"><i class="eye slash icon" aria-hidden="true"></i> Exclude from stats</button>' +
                 '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="whois"><i class="search icon" aria-hidden="true"></i> Whois / lookup</button>' +
-                '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="delete"><i class="trash icon" aria-hidden="true"></i> Delete record</button></div>' +
+                '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="delete"><i class="trash icon" aria-hidden="true"></i> Delete record</button></div></details>' +
                 '<div id="vdStatus" class="vdStatus" role="status" aria-live="polite"></div>' +
                 '<div class="vdKV">' +
-                "<div>Country</div><div>" + country(v.country) + "</div>" +
                 "<div>Route</div><div>" + viaChip(v.via, v.viaHeader) + (v.viaHeader ? " <small>(" + esc(v.viaHeader) + ")</small>" : "") + "</div>" +
-                "<div>First seen</div><div>" + esc(new Date(v.first * 1000).toLocaleString()) + "</div>" +
                 "<div>Last seen</div><div>" + esc(new Date(v.last * 1000).toLocaleString()) + " (" + ago(v.last) + ")</div>" +
-                "<div>Hits</div><div>" + v.hits.toLocaleString() + (v.blocked ? ' <span class="vChip blocked">' + v.blocked + " blocked</span>" : "") + "</div>" +
                 "<div>Last request</div><div class='vMono' style='word-break:break-all'>" + esc(v.lastHost) + esc(v.lastPath) + " <span class='" + statusCls(v.status) + "'>" + esc(v.status) + "</span></div>" +
                 "<div>User agent</div><div style='word-break:break-all'>" + esc(v.ua) + "</div></div>" +
                 "<h4>Hits per day (14 days)</h4>" + spark +

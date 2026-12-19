@@ -21,6 +21,22 @@
         #trustedProxyCard .zx-card__head #toggleTextEditBtn { flex: 1 0 100%; margin-left: 0 !important; }
     }
     @media (max-width: 748px) { #trustedProxyCard .tpTextBar .tpReset { margin-left: 0; } #trustedProxyCard .tpTools .ui.input { max-width: none; } }
+
+    /* managed group + service presets (concept: pages batch 3) */
+    #trustedProxyCard .tpPresets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2); margin: 0 0 var(--zx-space-3); }
+    #trustedProxyCard .tpPresets__label { font-size: var(--zx-fs-sm); font-weight: 600; color: var(--zx-text-muted); margin-right: var(--zx-space-1); }
+    #trustedProxyCard .tpChip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border: 1px solid var(--zx-border-strong); border-radius: 999px; background: var(--zx-surface); color: var(--zx-text); font: inherit; font-size: var(--zx-fs-sm); font-weight: 500; cursor: pointer; }
+    #trustedProxyCard .tpChip:hover { background: var(--zx-surface-2); }
+    #trustedProxyCard .tpChip:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+    #trustedProxyCard .tpChip[disabled] { opacity: .55; cursor: default; }
+    #trustedProxyCard tr.tpGroup td { padding-top: var(--zx-space-3); padding-bottom: var(--zx-space-3); background: var(--zx-surface-2); }
+    #trustedProxyCard .tpGroup__row { display: flex; align-items: center; gap: var(--zx-space-3); flex-wrap: wrap; }
+    #trustedProxyCard .tpGroup__mark { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+    #trustedProxyCard .tpGroup__text { flex: 1 1 14rem; min-width: 0; }
+    #trustedProxyCard .tpGroup__text b { display: block; }
+    #trustedProxyCard .tpGroup__text small { color: var(--zx-text-muted); }
+    #trustedProxyCard tr.tpInGroup td { background: var(--zx-surface); }
+    #trustedProxyCard tr.tpInGroup[hidden] { display: none; }
 </style>
 <div class="standardContainer">
     <header class="zx-page-header">
@@ -56,6 +72,7 @@
         <div class="zx-card__body">
             <!-- Table view (default) -->
             <div id="trustedProxyTableView">
+                <div class="tpPresets" id="tpPresets" role="group" aria-label="Add a service"><span class="tpPresets__label">Add a service</span></div>
                 <div class="tpTools">
                     <div class="ui icon input">
                         <input type="search" id="trustedProxyFilter" placeholder="Filter by address or description" aria-label="Filter the list">
@@ -195,12 +212,25 @@
                 updateCount(0);
             } else {
                 data = data.slice().sort(function(a, b){ var x = ipSortKey(a.IP), y = ipSortKey(b.IP); return x < y ? -1 : (x > y ? 1 : 0); });
+                // the ranges Cloudflare publishes are one managed group: one line, ranges behind a button
+                var cf = data.filter(function(p){ return p.Group === 'cloudflare'; });
+                if (cf.length) {
+                    data = cf.concat(data.filter(function(p){ return p.Group !== 'cloudflare'; }));
+                    var open = $('#trustedProxyTable').data('cfOpen') === true;
+                    $('#trustedProxyTable').append(
+                        '<tr class="tpGroup" data-group="cloudflare"><td colspan="3"><div class="tpGroup__row">' +
+                        '<span class="tpGroup__mark" aria-hidden="true">CF</span>' +
+                        '<div class="tpGroup__text"><b>Cloudflare</b><small>' + tf('Managed list: {0} ranges. No need to edit them.', cf.length) + '</small></div>' +
+                        '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="tpGroupToggle" aria-expanded="' + open + '" onclick="window.toggleTrustedProxyGroup();">' + (open ? t('Hide ranges') : t('Show ranges')) + '</button>' +
+                        '<button type="button" class="zx-btn zx-btn--danger-outline zx-btn--sm" onclick="window.removeTrustedProxyGroup(\'cloudflare\');">' + t('Remove group') + '</button>' +
+                        '</div></td></tr>');
+                }
                 $.each(data, function(index, proxy) {
                     let ipRaw = proxy.IP;
                     let ip = esc(proxy.IP);
                     let desc = esc(proxy.Desc || '');
                     $('#trustedProxyTable').append(`
-                        <tr class="trustedProxyItem" data-ip="${encodeURIComponent(ipRaw)}">
+                        <tr class="trustedProxyItem${proxy.Group ? ' tpInGroup' : ''}" data-ip="${encodeURIComponent(ipRaw)}"${proxy.Group && $('#trustedProxyTable').data('cfOpen') !== true ? ' hidden' : ''}>
                             <td class="proxy-ip-cell" data-label="IP / CIDR">
                                 <span class="proxy-ip-display">${ip}</span>
                                 <div class="ui mini fluid input proxy-ip-edit" style="display:none;">
@@ -240,6 +270,55 @@
         });
     }
 
+    function renderPresets(){
+        $.get('/api/trustedproxy/presets', function(list){
+            var box = $('#tpPresets').find('.tpChip').remove().end();
+            (list || []).forEach(function(p){
+                var $b = $('<button type="button" class="tpChip">').text(p.label).attr('title', p.note || '').data('preset', p);
+                box.append($b);
+            });
+            box.append($('<button type="button" class="tpChip" data-own="1">').text(t('My own')));
+            // a service that is already fully on the list is shown as added
+            $.get('/api/trustedproxy/list', function(cur){
+                var have = {}; (cur || []).forEach(function(x){ have[x.IP] = 1; });
+                box.find('.tpChip').each(function(){
+                    var p = $(this).data('preset');
+                    if (p && p.ranges.every(function(r){ return have[r.IP]; })) $(this).prop('disabled', true).text(p.label + ' \u2713');
+                });
+            });
+        });
+    }
+    $(document).off('click.tpPreset').on('click.tpPreset', '#tpPresets .tpChip', function(){
+        var p = $(this).data('preset');
+        if (!p){ $('#trustedProxyIpInput').focus(); return; }
+        $.get('/api/trustedproxy/list', function(cur){
+            var seen = {}, lines = [];
+            (cur || []).forEach(function(x){ seen[x.IP] = 1; lines.push(x.IP + ', ' + (x.Desc || '')); });
+            p.ranges.forEach(function(r){ if (!seen[r.IP]) lines.push(r.IP + ', ' + (r.Desc || p.label)); });
+            $.cjax({type: 'POST', url: '/api/trustedproxy/bulkUpdate', data: {csv: lines.join('\n')}, success: function(d){
+                if (d && d.error){ msgbox(d.error, false); return; }
+                msgbox(tf('{0} added to the trusted proxies', p.label), true);
+                initTrustedProxyTable(); renderPresets();
+            }});
+        });
+    });
+    window.toggleTrustedProxyGroup = function(){
+        var tb = $('#trustedProxyTable'), open = tb.data('cfOpen') !== true;
+        tb.data('cfOpen', open);
+        tb.find('tr.tpInGroup').prop('hidden', !open).toggle(open);
+        $('#tpGroupToggle').attr('aria-expanded', open).text(open ? t('Hide ranges') : t('Show ranges'));
+    };
+    window.removeTrustedProxyGroup = function(g){
+        if (!window.confirm(t('Remove all Cloudflare ranges from the trusted proxies? Visitors that come through Cloudflare will then show Cloudflare\'s address instead of their own.'))) return;
+        $.get('/api/trustedproxy/list', function(cur){
+            var keep = (cur || []).filter(function(x){ return x.Group !== g; }).map(function(x){ return x.IP + ', ' + (x.Desc || ''); });
+            $.cjax({type: 'POST', url: '/api/trustedproxy/bulkUpdate', data: {csv: keep.join('\n')}, success: function(d){
+                if (d && d.error){ msgbox(d.error, false); return; }
+                msgbox(t('Group removed'), true); initTrustedProxyTable(); renderPresets();
+            }});
+        });
+    };
+
     function updateCount(n){
         var b = $('#tpCountBadge');
         if (n > 0) { b.text(n + (n === 1 ? ' entry' : ' entries')).prop('hidden', false); } else { b.prop('hidden', true); }
@@ -250,7 +329,9 @@
         var rows = $('#trustedProxyTable tr.trustedProxyItem'), shown = 0;
         rows.each(function(){
             var hit = q === '' || $(this).text().toLowerCase().indexOf(q) >= 0 || decodeURIComponent($(this).attr('data-ip') || '').toLowerCase().indexOf(q) >= 0;
-            $(this).toggle(hit); if (hit) shown++;
+            // the Cloudflare ranges stay folded behind their group row unless it is open or the filter is looking for something
+            var folded = $(this).hasClass('tpInGroup') && q === '' && $('#trustedProxyTable').data('cfOpen') !== true;
+            $(this).toggle(hit && !folded); if (hit) shown++;
         });
         $('#trustedProxyTable tr.tpNoMatch').remove();
         if (rows.length && shown === 0) {
@@ -458,5 +539,6 @@
     window.resetDefaultTrustedProxies  = resetDefaultTrustedProxies;
 
     initTrustedProxyTable();
+    renderPresets();
 })();
 </script>

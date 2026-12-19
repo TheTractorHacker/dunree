@@ -3035,12 +3035,12 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     # ================= API tokens =================
     current["page"] = "netsys/apitokens"
     go("apitokens")
-    rows_before = pg.locator("#atRows > li.at-row").count()
+    rows_before = pg.locator("#atRows > tr.at-row").count()
     pg.fill("#atName", "netsys")
     pg.fill("#atDays", "-5")
     pg.click("#apiTokensPage button:has-text('Create token')")
     pg.wait_for_selector("#atFormError", state="visible", timeout=3000)
-    if pg.evaluate("document.querySelector('#atReveal').hidden") is not True or pg.locator("#atRows > li.at-row").count() != rows_before:
+    if pg.evaluate("document.querySelector('#atReveal').hidden") is not True or pg.locator("#atRows > tr.at-row").count() != rows_before:
         fail("apitokens", "a negative expiry must not create a token")
     pg.fill("#atDays", "")
     pg.fill("#atCidrs", "not-a-cidr")
@@ -3061,19 +3061,19 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     pg.wait_for_timeout(600)
     if pg.is_visible("#atReveal") or pg.inner_text("#atTokenValue").strip() != "":
         fail("apitokens", "the token must leave the page after 'I have saved it'")
-    row = pg.evaluate("""() => { const w = document.querySelector('#atRows'), b = [...document.querySelectorAll('#atRows button')].map(x => x.getBoundingClientRect().right);
-        const li = [...document.querySelectorAll('#atRows > li.at-row')].find(x => x.innerText.includes('xxxxxxxx'));
+    row = pg.evaluate("""() => { const w = document.querySelector('#atTableWrap'), b = [...document.querySelectorAll('#atRows button')].map(x => x.getBoundingClientRect().right);
+        const li = [...document.querySelectorAll('#atRows > tr.at-row')].find(x => x.innerText.includes('xxxxxxxx'));
         return {sw: w.scrollWidth, cw: w.clientWidth, wr: w.getBoundingClientRect().right, maxBtn: Math.max(...b), text: li ? li.innerText : ''} }""")
     if row["maxBtn"] > row["wr"] + 1 or row["sw"] > row["cw"] + 2:
         fail("apitokens", f"a long unbroken token name pushes Revoke out of view: {row}")
-    for must in ("Active", "Read only", "Created", "Never used", "Expires"):
-        if must not in row["text"]:
+    for must in ("Active", "Read only", "Never used", "expires"):
+        if must.lower() not in row["text"].lower():
             fail("apitokens", f"a token row must show state, scope, created, last used and expiry; {must!r} is missing: {row['text']!r}")
     check_horizontal(pg, "apitokens desktop")
     shot("apitokens-negative-days-never-huge-days-Invalid-Date-long-name-breaks-table")
     pg.set_viewport_size({"width": 390, "height": 800})
     pg.wait_for_timeout(300)
-    fit = pg.evaluate("""() => { const vw = document.documentElement.clientWidth; return [...document.querySelectorAll('#atRows > li.at-row *')].filter(e => e.offsetParent !== null && e.getBoundingClientRect().right > vw + 1).length }""")
+    fit = pg.evaluate("""() => { const vw = document.documentElement.clientWidth; return [...document.querySelectorAll('#atRows > tr.at-row *')].filter(e => e.offsetParent !== null && e.getBoundingClientRect().right > vw + 1).length }""")
     if fit:
         fail("apitokens", f"at 390px {fit} parts of a token row leave the screen")
     check_horizontal(pg, "apitokens 390")

@@ -152,6 +152,9 @@ func (c *Controller) LoadTrustedProxies() error {
 
 // GetDefaultTrustedProxies returns the built-in default trusted proxy list
 // parsed from the embedded CSV, without modifying the running configuration.
+// DefaultTrustedProxyList is the built-in list (the Cloudflare ranges); it needs no controller
+func DefaultTrustedProxyList() []TrustedProxy { return loadDefaultTrustedProxiesFromCSV() }
+
 func (c *Controller) GetDefaultTrustedProxies() []TrustedProxy {
 	return loadDefaultTrustedProxiesFromCSV()
 }

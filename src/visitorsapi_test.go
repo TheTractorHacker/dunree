@@ -203,3 +203,31 @@ func TestVisitorHonoursStatisticExclusions(t *testing.T) {
 		t.Fatalf("expected only 198.51.100.10, got %d IPs", st.IPs)
 	}
 }
+
+func TestVisitorHourlyAPI(t *testing.T) {
+	tr := setupVisitorAPI(t)
+	now := time.Now()
+	tr.Record(visitors.Event{Time: now, IP: "203.0.113.5", Host: "a.lan", Path: "/", Status: 200})
+	tr.Record(visitors.Event{Time: now, IP: "203.0.113.5", Host: "a.lan", Path: "/x", Status: 403, Blocked: true, Reason: "waf"})
+	deadline := time.Now().Add(2 * time.Second)
+	for tr.Stats().Recorded < 2 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	w := vGet(HandleVisitorHourly, "/api/visitors/hourly?hours=24")
+	var out struct{ Hours []struct{ Hits, Blocked uint64 } }
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil || len(out.Hours) != 24 {
+		t.Fatalf("hourly: %v %s", err, w.Body.String())
+	}
+	if last := out.Hours[23]; last.Hits != 2 || last.Blocked != 1 {
+		t.Fatalf("last hour: %+v", last)
+	}
+	for _, bad := range []string{"0", "49", "x"} {
+		if w := vGet(HandleVisitorHourly, "/api/visitors/hourly?hours="+bad); !strings.Contains(w.Body.String(), "error") {
+			t.Fatalf("hours=%s should be refused: %s", bad, w.Body.String())
+		}
+	}
+	d := vGet(HandleVisitorDetail, "/api/visitors/detail?ip=203.0.113.5")
+	if !strings.Contains(d.Body.String(), `"reasons":{"waf":1}`) {
+		t.Fatalf("detail should list why the address was blocked: %s", d.Body.String())
+	}
+}

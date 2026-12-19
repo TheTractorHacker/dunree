@@ -1,4 +1,4 @@
-<!-- System > API Tokens (tag apitokens). Tokens are a list of rows (#atRows > li): name, state, scope, created, last used, expiry,
+<!-- System > API Tokens (tag apitokens). Tokens are a table (#atRows > tr.at-row): name, state, scope, created, last used, expiry,
      allowed addresses. A new token is shown once in #atReveal (copy, then "I have saved it"); only its hash is stored. -->
 <div class="standardContainer" id="apiTokensPage">
     <style>
@@ -8,7 +8,11 @@
         #apiTokensPage .at-meta { display: flex; flex-wrap: wrap; gap: 2px var(--zx-space-4); margin: 3px 0 0; padding: 0; list-style: none; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); line-height: 1.5; }
         #apiTokensPage .at-meta li { min-width: 0; overflow-wrap: anywhere; }
         #apiTokensPage .at-meta b { font-weight: 400; color: var(--zx-text); }
-        #apiTokensPage .at-row.is-off .sy-row__icon, #apiTokensPage .at-row.is-off .at-name { color: var(--zx-text-muted); }
+        #apiTokensPage .at-row.is-off td { color: var(--zx-text-muted); }
+        #apiTokensPage .at-table td { vertical-align: middle; }
+        #apiTokensPage .at-table td:first-child { min-width: 11rem; }
+        #apiTokensPage .at-table td.zx-actions { white-space: nowrap; }
+        #apiTokensPage #atTableWrap[hidden] { display: none; }
         #apiTokensPage .at-row.is-off .at-name { text-decoration: line-through; }
         #apiTokensPage .at-reveal { margin: 0 0 var(--zx-space-4); padding: var(--zx-card-pad); background: var(--zx-ok-bg); border: 1px solid var(--zx-ok-line); border-radius: var(--zx-radius-lg); color: var(--zx-text); }
         #apiTokensPage .at-reveal[hidden] { display: none; }
@@ -77,7 +81,12 @@
                 <div class="zx-empty__title">No tokens yet</div>
                 <p class="zx-empty__text">Only a signed-in browser can use the API right now. Create a token below when a script, a monitoring tool or a deployment needs access.</p>
             </div>
-            <ul class="sy-rows" id="atRows" aria-live="polite"><li class="sy-row"><span class="zx-help">Loading...</span></li></ul>
+            <div class="zx-table-wrap zx-table-wrap--flush" id="atTableWrap" role="region" aria-label="API tokens">
+                <table class="zx-table zx-table--comfortable at-table">
+                    <thead><tr><th scope="col">Token</th><th scope="col">Access</th><th scope="col">Created</th><th scope="col">Last used</th><th scope="col">Expires</th><th scope="col">Allowed from</th><th scope="col" class="zx-actions"><span class="zx-sr-only">Actions</span></th></tr></thead>
+                    <tbody id="atRows" aria-live="polite"><tr><td colspan="7"><span class="zx-help">Loading...</span></td></tr></tbody>
+                </table>
+            </div>
         </div>
     </section>
 
@@ -153,7 +162,7 @@
         $.get("./api/apitoken/list", function(list){
             var rows = $("#atRows").empty();
             var none = !Array.isArray(list) || !list.length;
-            $("#atEmpty").prop("hidden", !none); rows.prop("hidden", none);
+            $("#atEmpty").prop("hidden", !none); $("#atTableWrap").prop("hidden", none);
             $("#atCount").text("");
             if (none){ return; }
             var active = list.filter(function(k){ return !k.revoked && !k.expired; }).length;
@@ -162,19 +171,15 @@
                 var off = tok.revoked || tok.expired;
                 var state = tok.revoked ? ["zx-badge--danger", t("Revoked")] : (tok.expired ? ["zx-badge--warn", t("Expired")] : ["zx-badge--ok", t("Active")]);
                 var ex = expiry(tok), cidrs = tok.allowedCidrs || [];
-                var li = $("<li class='sy-row at-row'>").toggleClass("is-off", !!off);
-                li.append("<span class='sy-row__icon' aria-hidden='true'><i class='key icon'></i></span>");
-                var main = $("<div class='sy-row__main'>");
-                main.append("<span class='sy-row__title'><span class='at-name' data-i18n-skip>" + esc(tok.name) + "</span>" +
-                    "<span class='zx-badge zx-badge--dot " + state[0] + "'>" + esc(state[1]) + "</span>" +
-                    "<span class='zx-badge" + (tok.scope === "readwrite" ? " zx-badge--warn" : "") + "'>" + esc(tok.scope === "readwrite" ? t("Read / write") : t("Read only")) + "</span></span>");
-                main.append("<ul class='at-meta'>" +
-                    "<li title='" + esc(full(tok.created)) + "'>" + esc(tf("Created {0}", day(tok.created) || "-")) + "</li>" +
-                    "<li title='" + esc(full(tok.lastUsed)) + "'>" + esc(valid(tok.lastUsed) ? tf("Last used {0}", ago(tok.lastUsed)) : t("Never used")) + "</li>" +
-                    "<li title='" + esc(ex.title || "") + "'>" + (ex.soon && !off ? "<b>" + esc(ex.text) + "</b>" : esc(ex.text)) + "</li>" +
-                    "<li>" + esc(cidrs.length ? tf("Only from {0}", cidrs.join(", ")) : t("From any address")) + "</li></ul>");
-                li.append(main);
-                var end = $("<div class='sy-row__end'>");
+                var li = $("<tr class='at-row'>").toggleClass("is-off", !!off);
+                var due = ex.soon && !off ? "<b>" + esc(ex.text) + "</b>" : esc(ex.text);
+                li.append("<td data-label='" + esc(t("Token")) + "'><span class='at-name' data-i18n-skip>" + esc(tok.name) + "</span> <span class='zx-badge zx-badge--dot " + state[0] + "'>" + esc(state[1]) + "</span></td>" +
+                    "<td data-label='" + esc(t("Access")) + "'><span class='zx-badge" + (tok.scope === "readwrite" ? " zx-badge--warn" : "") + "'>" + esc(tok.scope === "readwrite" ? t("Read / write") : t("Read only")) + "</span></td>" +
+                    "<td data-label='" + esc(t("Created")) + "' title='" + esc(full(tok.created)) + "'>" + esc(day(tok.created) || "-") + "</td>" +
+                    "<td data-label='" + esc(t("Last used")) + "' title='" + esc(full(tok.lastUsed)) + "'>" + esc(valid(tok.lastUsed) ? ago(tok.lastUsed) : t("Never used")) + "</td>" +
+                    "<td data-label='" + esc(t("Expires")) + "' title='" + esc(ex.title || "") + "'>" + due + "</td>" +
+                    "<td data-label='" + esc(t("Allowed from")) + "'>" + esc(cidrs.length ? tf("Only from {0}", cidrs.join(", ")) : t("From any address")) + "</td>");
+                var end = $("<td class='zx-actions' data-label='" + esc(t("Actions")) + "'>");
                 if (!tok.revoked){
                     end.append($("<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm sy-quiet-danger'>").text(t("Revoke")).attr("aria-label", tf("Revoke token {0}", tok.name)).on("click", function(){
                         atAct("revoke", tok.id, {title: t("Revoke this token?"), message: tf("Anything that uses \"{0}\" stops working at once. This cannot be undone: you would have to create a new token.", tok.name), confirmLabel: t("Revoke token")});
@@ -189,7 +194,7 @@
             });
         }).fail(function(){
             $("#atEmpty").prop("hidden", true);
-            $("#atRows").prop("hidden", false).html("<li class='sy-row'><span class='sy-msg' style='margin:0'>" + esc(t("The tokens could not be loaded. Reload the page to try again.")) + "</span></li>");
+            $("#atTableWrap").prop("hidden", false); $("#atRows").html("<tr><td colspan='7'><span class='sy-msg' style='margin:0'>" + esc(t("The tokens could not be loaded. Reload the page to try again.")) + "</span></td></tr>");
         });
     };
 
