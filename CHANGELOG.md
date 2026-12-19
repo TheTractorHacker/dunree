@@ -4,6 +4,21 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.16 (2026-12-19)
+
+The rest of the approved page designs: Security, Certificates and the Traffic, Settings and Advanced pages. Nothing you stored changes; every page, link and API keeps working.
+
+- **WAF.** Five tabs across the top (Overview, Coverage, Events, Tuning, Rule library); the settings sections (Policy, API protection, Response leaks, Profiles, Exclusions) sit under Tuning. The mode switch (Off, Detection only, Block) is in the header on every tab. The overview shows the last 24 hours as one chart with the numbers, a numbered "Do this next", the latest events with "Why?" and every site with the mode it really runs in.
+- **Certificates.** One banner says how many sites show a browser warning and has one button that gets a free certificate for each of them (it asks for the ACME e-mail once). When the last order failed, the banner says why in plain words, with a link to fix it (`GET /api/cert/overview`; failures are kept in memory only, at most 64). A 90-day timeline shows where each certificate runs out, with expiry bars in the table. The four numbers are a quiet single line.
+- **SSO / Forward auth.** A "Step N of 3" line and a new step 3, "Test the login server": one harmless request to the address in step 1, nothing saved (`POST /api/sso/forward-auth/test`; metadata and link-local addresses are refused; viewers cannot use it).
+- **Access Rules.** An "Always allow / Always block" strip above the lists. **Rules:** a "Try a request" button next to "New rule".
+- **Visitors.** An hourly chart, filter chips, and a side panel for one address: which sites it asked for and why it was blocked (new hourly counters and per-address block reasons).
+- **Update.** What is new and the four steps in the hero, and a history of changes with "See changes".
+- **Network.** Trusted proxies keep Cloudflare as one managed group with one-click presets for other services; network interfaces are cards; network tools show example results.
+- **DNS Cleanup and Uptime Monitor.** A three-step strip, the reason beside each record, a selection bar; uptime as 30 daily bars (`/api/utm/daily`).
+- **Fleet, cluster, plugins, API tokens.** Nodes, followers and plugins as cards with state; API tokens as a table.
+- **Not in this release.** CAPTCHA, ACME Client and some simple pages keep their earlier layout, which already matched the designs; `docs/ui-redesign-status.md` lists every page.
+
 # Dunree v1.0.0-beta.15 (2026-12-19)
 
 First batch of the approved page designs: the HTTP Proxy list, the site editor's tabs, Redirection and Listeners. Nothing you stored changes; every page, link and API keeps working.
