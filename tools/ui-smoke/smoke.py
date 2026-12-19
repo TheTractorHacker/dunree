@@ -988,7 +988,7 @@ def nav_palette(pg, ctx):
     if pg.evaluate("document.querySelector('#globalsettings .zx-savebar').hidden") is not True:
         fail("listeners", "the save bar must be hidden while nothing changed")
     if not pg.is_visible("#readHeaderTimeoutInput"):
-        pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=more]")   # the timeouts are in the "Timeouts and more" view
+        pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=timeouts]")   # the timeouts are in the "Timeouts" section
         pg.wait_for_timeout(500)
     old = pg.evaluate("$.get('/api/proxy/timeouts')")
     pg.fill("#readHeaderTimeoutInput", str(int(old["readHeaderTimeout"]) + 7))
@@ -1028,7 +1028,7 @@ def nav_palette(pg, ctx):
     if pg.evaluate("document.querySelector('#globalsettings .zx-savebar').hidden") is not True or pg.input_value("#incomingPort") == "99999":
         fail("listeners", "Discard did not restore the saved values")
     # put the timeouts back through the bar
-    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=more]")   # one view of the page at a time
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=timeouts]")   # one view of the page at a time
     pg.fill("#readHeaderTimeoutInput", str(old["readHeaderTimeout"]))
     pg.fill("#idleTimeoutInput", str(old["idleTimeout"]))
     pg.click("#globalsettings [data-zx-save]")
@@ -2711,7 +2711,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
 
     # timeouts: absurd values and decimals refused (the numeric field keeps what was typed)
     if not pg.is_visible("#readHeaderTimeoutInput"):
-        pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=more]")
+        pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=timeouts]")
         pg.wait_for_timeout(500)
     before = pg.evaluate("$.get('/api/proxy/timeouts')")
     for bad in ("99999999999", "1.5"):
@@ -2733,7 +2733,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     if sum("immediately" in b for b in badges) < 4 or not any("Save" in b for b in badges):
         fail("listeners", f"live vs Save bar sections must be labelled: {badges}")
     tls_before = pg.evaluate("$.get('/api/cert/tlsMinVersion')")
-    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=security]")   # one view of the page at a time
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=tls]")   # one view of the page at a time
     pg.locator("#tlsVersionSlider button[data-version='1.0']").click()
     wait_msgbox("minimum tls version set to 1.0")
     if "Insecure" not in pg.inner_text("#tlsVersionHint"):
@@ -2757,7 +2757,7 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
         if re.search(r"Advance\b(?!d)", pg.inner_text("#" + tab)):
             fail("text", f"{tab}: 'Advance Settings' typo is back")
     go("globalsettings", 600)
-    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=security]") if not pg.is_visible("#tlsVersionSlider") else None
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=tls]") if not pg.is_visible("#tlsVersionSlider") else None
     pg.wait_for_timeout(400)
     shot("listeners-typo-Advance-Settings")
 
