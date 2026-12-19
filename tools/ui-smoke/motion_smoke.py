@@ -161,7 +161,7 @@ def views(b, url, out):
     VIS = "() => [...document.querySelectorAll('#listenersPage [data-zx-view]')].filter(e => e.offsetParent !== null).map(e => e.dataset.zxView)"
     first = pg.evaluate(VIS)
     check(len(first) > 0 and set(first) == {"ports"}, f"Listeners opens on its first view only ({sorted(set(first))})")
-    for v in ("security", "headers", "more", "ports"):
+    for v in ("tls", "headers", "timeouts", "ip", "dev", "http", "ports"):
         pg.click(f"#listenersPage .zx-viewbar [data-zx-view-btn={v}]"); pg.wait_for_timeout(250)
         shown = set(pg.evaluate(VIS))
         check(shown == {v}, f"view {v}: only its sections are shown ({sorted(shown)})")

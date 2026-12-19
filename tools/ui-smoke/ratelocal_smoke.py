@@ -165,7 +165,7 @@ with sync_playwright() as pw:
             theme(th)
             pg.evaluate("openTabById('globalsettings')")
             pg.wait_for_selector("#lsLocalCard", state="attached", timeout=15000)
-            pg.evaluate("document.querySelector('[data-zx-view-btn=headers]').click()")
+            pg.evaluate("document.querySelector('[data-zx-view-btn=ip]').click()")
             pg.wait_for_selector("#lsLocalCard", state="visible", timeout=10000)
             pg.wait_for_timeout(600)
             check(pg.evaluate("document.querySelector('#lsLocalSkip input').checked") is True, f"{w}-{th}: the switch shows on")
@@ -179,7 +179,7 @@ with sync_playwright() as pw:
     # turn it off in Settings and back, via the page
     pg.evaluate("openTabById('globalsettings')")
     pg.wait_for_selector("#lsLocalCard", state="attached", timeout=15000)
-    pg.evaluate("document.querySelector('[data-zx-view-btn=headers]').click()")
+    pg.evaluate("document.querySelector('[data-zx-view-btn=ip]').click()")
     pg.wait_for_selector("#lsLocalSkip", state="visible", timeout=10000)
     pg.locator("#lsLocalSkip").click()
     pg.wait_for_timeout(1200)
