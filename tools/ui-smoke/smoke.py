@@ -394,11 +394,11 @@ def proxy_ux(pg, ctx):
         pg.click("#ptClear")
         pg.wait_for_timeout(300)
         # sorting
-        pg.click("#httpProxyTable th[data-sort=host]")
+        pg.click("#httpProxyTable th[data-sort=host]", position={"x": 26, "y": 12})   # on the word "Site", not on the "Upstream" sort that shares the header
         pg.wait_for_timeout(300)
         if pg.evaluate("ProxyTable.state.sort.dir") != -1:
             fail("table", "clicking the sorted Host header did not reverse the order")
-        pg.click("#httpProxyTable th[data-sort=host]")
+        pg.click("#httpProxyTable th[data-sort=host]", position={"x": 26, "y": 12})   # on the word "Site", not on the "Upstream" sort that shares the header
         pg.wait_for_timeout(300)
 
         # selection: click + shift range, bulk preview, Esc, select all on the page
