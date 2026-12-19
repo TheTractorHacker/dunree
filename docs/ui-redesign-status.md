@@ -39,12 +39,12 @@ Legend: **R** own layout work (beta.11 or beta.12), **V** split into views in be
 | | Advanced: new rule form | K | |
 | Security | Security Overview | R (beta.11) | protections wall, do these first |
 | | Security Center | V | overview in three views (baseline, blocked traffic and events, backends and system); the other sections were already single-purpose |
-| | WAF | K | has its own section menu (Overview, Policy, Coverage, Events, Tuning, Reference) |
-| | Rules | K | |
-| | Access Rules | K | |
-| | SSO / OAuth2 | K | method cards, numbered steps, advanced options folded |
-| | CAPTCHA | K | provider card and sites table |
-| Certificates | TLS / SSL Certificates | K | |
+| | WAF | R (beta.16) | five page tabs (Overview, Coverage, Events, Tuning, Rule library), the mode switch in the header, overview with 24 h chart, numbered Do this next, latest events with Why?, per-site list; the settings sections sit under Tuning |
+| | Rules | P (beta.16) | Try a request button next to New rule; the rule list and request tester were already in place |
+| | Access Rules | P (beta.16) | Always allow / Always block strip above the lists |
+| | SSO / OAuth2 | R (beta.16) | Step N of 3 line, new step 3 Test it (Test the login server, nothing saved) |
+| | CAPTCHA | K | provider card, sites table and live preview already match the concept board |
+| Certificates | TLS / SSL Certificates | R (beta.16) | one banner with one action for every site without a certificate and the plain reason of the last failed order, 90-day timeline, expiry bars, quiet one-line numbers |
 | | ACME Client | K | |
 | Traffic | Status | R | see above |
 | | Statistics | V | Sites, Visitors, Devices and software, Requests (3141 px down to 1241 px at 1366) |

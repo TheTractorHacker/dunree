@@ -12,6 +12,7 @@
             <p class="zx-page-header__sub">Your own rules for requests: WHEN a request looks a certain way (path, country, address, header), THEN block, redirect, challenge, rate limit or just log it. For one site or for all of them.</p>
         </div>
         <div class="zx-page-header__actions rb-headactions">
+            <button type="button" class="zx-btn zx-btn--secondary" id="rbTryIt"><i class="play icon" aria-hidden="true"></i>Try a request</button>
             <button type="button" class="zx-btn zx-btn--secondary" id="rbToggleTpl" aria-expanded="false" aria-controls="rbTemplatesCard">Templates</button>
             <button type="button" class="zx-btn zx-btn--primary" id="rbNew"><i class="plus icon" aria-hidden="true"></i>New rule</button>
         </div>
@@ -220,3 +221,9 @@
 <script src="script/rulesmodel.js"></script>
 <script src="script/rulesbuilder.js"></script>
 <script src="script/rulesedit.js"></script>
+<script>
+(function(){
+    /* "Try a request": the request tester is one click away from the rule list (it only simulates, nothing is done or counted) */
+    $("#rbPage").on("click", "#rbTryIt", function(){ var tab = document.querySelector('#rbTabs [data-zx-panel="rbPanelTest"]'); if (tab) tab.click(); });
+})();
+</script>

@@ -25,6 +25,11 @@
     #certPage .certBar { display: block; width: 120px; max-width: 100%; height: 6px; margin-top: 6px; }
     #certPage .certBar rect:first-child { fill: var(--zx-surface-sunk, rgba(0,0,0,.08)); }
     #certPage .certBar .ok { fill: var(--zx-ok-solid, #17803d); } #certPage .certBar .warn { fill: var(--zx-warn-solid); } #certPage .certBar .bad { fill: var(--zx-danger-solid); }
+    /* the four numbers are a quiet one-line strip now: the banner above says what to do */
+    #certPage #certStats { display: flex; flex-wrap: wrap; gap: var(--zx-space-2) var(--zx-space-5); margin: 0 0 var(--zx-space-4); }
+    #certPage #certStats .zx-stat { flex-direction: row; align-items: baseline; gap: var(--zx-space-2); padding: 0; border: 0; background: transparent; box-shadow: none; min-height: 0; }
+    #certPage #certStats .zx-stat__value { font-size: 18px; order: -1; }
+    #certPage #certStats .zx-stat__hint { display: none; }
     #certPage .zx-statrow { margin-top: 0; }
     /* an element with the hidden attribute stays hidden, whatever display its kit class sets (.zx-field, .zx-btn-row) */
     #certPage [hidden] { display: none; }
@@ -940,7 +945,7 @@
                 ul.append(`<tr class="certMissingHost${i >= cap ? " certMissingExtra" : ""}"${i >= cap ? " hidden" : ""}>
                     <td data-label="${certEsc(t("Host"))}">${certEsc(h)}</td>
                     <td data-label="${certEsc(t("Status"))}"><span class="zx-badge zx-badge--dot zx-badge--warn">${certEsc(t("No certificate"))}</span></td>
-                    <td data-label="${certEsc(t("Action"))}" class="zx-actions"><div class="zx-row-actions"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="usehost" data-host="${certEsc(h)}" aria-label="${certEsc(tf("Add a certificate for {0}", h))}"><i class="plus icon" aria-hidden="true"></i> ${certEsc(t("Add a certificate"))}</button></div></td>
+                    <td data-label="${certEsc(t("Action"))}" class="zx-actions"><div class="zx-row-actions"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="usehost" data-host="${certEsc(h)}" aria-label="${certEsc(tf("Add a certificate for {0}", h))}">${certEsc(t("Get one"))}</button></div></td>
                 </tr>`);
             });
             $("#certMissingMoreRow").prop("hidden", missing.length <= cap);
