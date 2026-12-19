@@ -152,7 +152,9 @@
     #upPage .up-plan__n { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--zx-border-strong); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--zx-fs-sm); }
     @media (max-width: 720px) { #upPage .up-plan { grid-template-columns: 1fr 1fr; } }
     @media (max-width: 420px) { #upPage .up-plan { grid-template-columns: 1fr; } }
-    #upPage .up-ch-act { width: 1%; white-space: nowrap; text-align: right; }
+    #upPage .up-ch-act { width: 1%; text-align: right; }
+    #upPage .up-ch-act .zx-btn { white-space: nowrap; margin: 2px 0; }
+    #upPage .up-ch-when { min-width: 7em; }
     #upPage .up-ch-all { margin: var(--zx-space-3) 0 0; font-size: var(--zx-fs-sm); }
     #upPage .up-diff { font-family: var(--zx-font-mono); font-size: 12.5px; background: var(--zx-surface-2); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); padding: var(--zx-space-3) var(--zx-space-4); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
     #upPage .up-diff .add { color: var(--zx-ok-text); }
@@ -613,7 +615,7 @@
             if (!items.length){ $("#upChangeRows").html("<tr><td class='zx-empty-cell' colspan='4'>" + esc(T("No changes recorded yet. The next time a setting changes, it shows up here.")) + "</td></tr>"); return; }
             let rows = "";
             items.forEach(function(v){
-                rows += "<tr data-id='" + v.id + "'><td style='white-space:nowrap'>" + esc(chWhen(v.time)) + "</td><td>" + esc(v.summary || "") + "</td><td>" + esc(v.actor || "-") + "</td>" +
+                rows += "<tr data-id='" + v.id + "'><td class='up-ch-when'>" + esc(chWhen(v.time)) + "</td><td>" + esc(v.summary || "") + "</td><td>" + esc(v.actor || "-") + "</td>" +
                     "<td class='up-ch-act'><button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-ch='diff'>" + esc(T("See changes")) + "</button> " +
                     "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-ch='restore'>" + esc(T("Restore")) + "</button></td></tr>";
             });
