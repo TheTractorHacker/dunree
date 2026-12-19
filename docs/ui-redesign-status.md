@@ -62,8 +62,8 @@ Legend: **R** own layout work (beta.11 or beta.12), **V** split into views in be
 | | Network Tools | K | |
 |  | DNS Cleanup | P (beta.16) | three-step strip (connect, mark, move to trash) that follows the page state |
 | Advanced > Fleet & HA | Fleet | K | |
-| | Cluster / HA | P (beta.11) | |
-| Advanced > Plugins | Plugin Manager | P (beta.11) | |
+| | Cluster / HA | R (beta.16) (beta.11) | |
+| Advanced > Plugins | Plugin Manager | R (beta.16) (beta.11) | |
 | | Add-ons | K | explained empty state with three ways to add a source |
 | Advanced > System | AI assistant | V | Ask the assistant, Model and permissions |
 | | API Tokens | K | |
