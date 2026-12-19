@@ -167,6 +167,10 @@
     #networktool .ntRunItem__when { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); text-align: right; white-space: nowrap; }
     #networktool .ntCardHead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--zx-space-2) var(--zx-space-3); }
     #networktool .ntCardHead > div { flex: 1 1 16rem; min-width: 0; }
+    #networktool .ntExample { margin: var(--zx-space-4) auto 0; max-width: 28rem; padding: var(--zx-space-3) var(--zx-space-4); border: 1px dashed var(--zx-border); border-radius: var(--zx-radius-md); text-align: left; opacity: .85; }
+    #networktool .ntExample__title { font-size: var(--zx-fs-xs); color: var(--zx-text-faint); margin-bottom: var(--zx-space-2); }
+    #networktool .ntExample__list { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--zx-space-4); margin: 0; font-size: var(--zx-fs-sm); }
+    #networktool .ntExample__list dt { color: var(--zx-text-muted); } #networktool .ntExample__list dd { margin: 0; font-variant-numeric: tabular-nums; }
     #networktool .ntCardHead .zx-card__title, #networktool .ntCardHead .zx-card__desc { margin-top: 0; }
     #networktool .ntCardHead > .zx-btn, #networktool .ntCardHead > .zx-badge { flex: 0 0 auto; }
 
@@ -1196,9 +1200,27 @@ window.ntConsole = (function(){
         var box = el("div", "zx-empty zx-empty--inline");
         box.append($("<span class='zx-empty__icon' aria-hidden='true'><i class='terminal icon'></i></span>"));
         box.append(el("p", "zx-empty__text", tf("Nothing run yet. Enter a target above and press \"{0}\"; the answer appears here, and every run is kept in a list below so you can compare before and after a change.", runLabel(tool))));
+        var ex = EXAMPLES[tool];
+        if (ex){
+            var sample = el("div", "ntExample");
+            sample.append(el("div", "ntExample__title", t("What an answer looks like (an example, not a real result)")));
+            var dl = $("<dl class='ntExample__list'></dl>");
+            ex.forEach(function(r){ dl.append(el("dt", "", t(r[0]))).append(el("dd", "", r[1])); });
+            sample.append(dl);
+            box.append(sample);
+        }
         $("#ntResult").empty().append(box);
         markRuns();
     }
+    var EXAMPLES = {
+        ping: [["Answered", "4 of 4"], ["Average time", "1.2 ms"], ["Slowest", "2.0 ms"]],
+        trace: [["Steps", "3"], ["Step 1", "10.1.0.1  0.4 ms"], ["Step 3", "10.1.0.25  1.1 ms"]],
+        dns: [["Address (A)", "10.1.0.25"], ["Answered by", "10.1.0.1"], ["Time to live", "300 s"]],
+        port: [["Port 443", "Open"], ["Port 8000", "Open"], ["Port 3389", "Closed"]],
+        tls: [["Valid until", "in 62 days"], ["Issued by", "Your own certificate authority"], ["Valid for", "10.1.0.25"]],
+        http: [["Status", "200 OK"], ["Time", "38 ms"], ["Redirects", "None"]],
+        scan: [["Machines found", "5"], ["10.1.0.25", "Dunree"], ["10.1.0.31", "Dunree"]]
+    };
 
     /* ---------- recent runs ---------- */
     function load(){

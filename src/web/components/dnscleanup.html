@@ -36,6 +36,8 @@
     #dnsPage .dcBar .zx-input, #dnsPage .dcBar .zx-select { width: 100%; max-width: none; }
     #dnsPage .dcBar__gap { flex: 1 1 0; }
     #dnsPage .dcFilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-3); margin-top: var(--zx-space-3); }
+    #dnsPage .dcWhy { margin-top: 4px; font-size: var(--zx-fs-sm); color: var(--zx-text-muted); line-height: 1.4; max-width: 34rem; }
+    #dnsPage .dcAct.has-marks { position: sticky; bottom: var(--zx-space-3); z-index: 5; padding: var(--zx-space-3) var(--zx-space-4); background: var(--zx-surface); border: 1px solid var(--zx-primary); border-radius: var(--zx-radius-lg); }
     #dnsPage .dcAct { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-3); margin: var(--zx-space-4) 0 var(--zx-space-3); }
     #dnsPage .dcAct__count { font-weight: 700; margin-right: auto; }
     #dnsPage .dcAct__count.is-none { font-weight: 400; color: var(--zx-text-muted); }
@@ -510,7 +512,9 @@
             if (r.comment){ meta.push(r.comment); }
             tr.append(cell("Content", [$("<div class=\"dcContent\">").text(contentOf(r)), meta.length ? $("<div class=\"dcMeta\">").text(meta.join(" · ")) : null]));
             var fl = $("<div class=\"dcFlags\">"); recFlags(r).forEach(function(f){ fl.append(flagBadge(f)); });
-            tr.append(cell("Notes", fl));
+            //the reason in plain words: the most serious flag first, so nobody has to hover a badge to learn why a record is flagged
+            var all = recFlags(r), rank = {danger: 0, warn: 1}, top = all.slice().sort(function(a, b){ return (rank[a.level] != null ? rank[a.level] : 2) - (rank[b.level] != null ? rank[b.level] : 2); })[0];
+            tr.append(cell("Notes", [fl, top ? $("<div class=\"dcWhy\">").text(flagLong(top)) : null]));
             body.append(tr);
         });
         $id("dcShowMore").prop("hidden", list.length <= S.shown).text(tf("Show more ({0} more)", Math.max(0, list.length - S.shown)));
@@ -530,6 +534,7 @@
     function paintMarked(){
         var n = markedIds().length, el = $id("dcMarkedCount");
         el.toggleClass("is-none", !n).text(n ? tf("{0} marked", n) : t("Nothing marked"));
+        $(".dcAct").toggleClass("has-marks", n > 0);
         $id("dcToTrash").prop("disabled", !n || S.busy);
         $id("dcForever").prop("disabled", !n || S.busy); $id("dcClearMarks").prop("disabled", !n);
     }

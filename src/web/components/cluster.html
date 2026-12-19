@@ -20,6 +20,18 @@
     #clusterPage .clSecretLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2); margin: 0 0 var(--zx-space-4); }
     #clusterPage #clSecretOnce { display: block; margin: var(--zx-space-2) 0 var(--zx-space-3); word-break: break-all; user-select: all; }
     #clusterPage .clNodes td { vertical-align: top; }
+    /* followers as cards: name and snapshot state on top, last seen and last error below */
+    #clusterPage #clNodesWrap .zx-table-wrap { overflow: visible; }
+    #clusterPage #clNodesWrap .zx-table { display: block; width: 100%; }
+    #clusterPage #clNodesWrap .zx-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #clusterPage #clNodesWrap .zx-table tbody#clNodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: var(--zx-space-4); }
+    #clusterPage #clNodes tr.clRow { display: grid; grid-template-columns: 1fr auto; gap: var(--zx-space-3); align-content: start; padding: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); background: var(--zx-surface); }
+    #clusterPage #clNodes tr.clRow > td { display: block; padding: 0; border: 0; background: none; min-width: 0; text-align: left; }
+    #clusterPage #clNodes tr.clRow > td::before { display: none; }
+    #clusterPage #clNodes tr.clRow > td:nth-child(2) { grid-column: 2; grid-row: 1; text-align: right; }
+    #clusterPage #clNodes tr.clRow > td:nth-child(2) .cx-cell { align-items: flex-end; }
+    #clusterPage #clNodes tr.clRow > td:nth-child(3), #clusterPage #clNodes tr.clRow > td:nth-child(4) { grid-column: 1 / -1; padding-top: var(--zx-space-3); border-top: 1px solid var(--zx-border); }
+    #clusterPage #clNodes tr.clRow > td:nth-child(3)::before, #clusterPage #clNodes tr.clRow > td:nth-child(4)::before { display: block; content: attr(data-label); font-size: var(--zx-fs-xs); color: var(--zx-text-faint); margin-bottom: 2px; }
     /* the role belongs to Fleet: why the roles are off, and the one way out */
     #clusterPage .clLock { flex-wrap: wrap; align-items: center; }
     #clusterPage .clLock .zx-callout__body { flex: 1 1 12rem; }
@@ -1297,7 +1309,7 @@
             let rows = "";
             (s.nodes || []).forEach(function(n){
                 let behind = s.snapshotVersion && n.appliedVersion != s.snapshotVersion;
-                rows += "<tr><td data-label='" + esc(t("Node")) + "'><div class='cx-cell'><span class='cx-cell__main'>" + esc(n.name || n.id) + "</span><span class='cx-cell__sub'>" + esc([n.addr, n.version ? "v" + n.version : "", n.name ? n.id : ""].filter(Boolean).join(" · ")) + "</span></div></td>" +
+                rows += "<tr class='clRow'><td data-label='" + esc(t("Node")) + "'><div class='cx-cell'><span class='cx-cell__main'>" + esc(n.name || n.id) + "</span><span class='cx-cell__sub'>" + esc([n.addr, n.version ? "v" + n.version : "", n.name ? n.id : ""].filter(Boolean).join(" · ")) + "</span></div></td>" +
                     "<td data-label='" + esc(t("Snapshot")) + "'><div class='cx-cell'>" + dot(behind ? "warn" : "ok", behind ? t("Behind") : t("Up to date")) + "<span class='cx-cell__sub'>" + esc(tf("runs version {0}", n.appliedVersion || "-")) + "</span></div></td>" +
                     "<td data-label='" + esc(t("Last seen")) + "'><div class='cx-cell'><span>" + esc(ago(n.lastSeen)) + "</span><span class='cx-cell__sub'>" + esc(ts(n.lastSeen)) + "</span></div></td>" +
                     "<td data-label='" + esc(t("Last error")) + "'>" + (n.lastError ? "<span class='cx-cell__sub is-danger'>" + esc(String(n.lastError).charAt(0).toUpperCase() + String(n.lastError).slice(1)) + "</span>" : "<span class='cx-no'>" + esc(t("None")) + "</span>") + "</td></tr>";

@@ -1,4 +1,20 @@
 <style>
+    /* installed plugins as cards: name and status on top, description and health in the middle, actions at the foot; an open Details row spans the whole grid */
+    #pluginTable { display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); gap: var(--zx-space-4); }
+    .zx-table:has(> #pluginTable) { display: block; width: 100%; }
+    #pluginTable > tr[data-pid]:not(.pm-detail) { display: grid; grid-template-columns: 1fr auto; gap: var(--zx-space-3); align-content: start; padding: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); background: var(--zx-surface); }
+    #pluginTable > tr[data-pid]:not(.pm-detail) > td { display: block; padding: 0; border: 0; background: none; min-width: 0; text-align: left; }
+    #pluginTable > tr[data-pid]:not(.pm-detail) > td::before { display: none; }
+    #pluginTable > tr[data-pid]:not(.pm-detail) > td:nth-child(1) { grid-column: 1; grid-row: 1; }
+    #pluginTable > tr[data-pid]:not(.pm-detail) > td:nth-child(2) { grid-column: 2; grid-row: 1; text-align: right; }
+    #pluginTable > tr[data-pid]:not(.pm-detail) > td:nth-child(4) { grid-column: 1 / -1; grid-row: 2; }
+    #pluginTable > tr[data-pid]:not(.pm-detail) > td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; padding-top: var(--zx-space-3); border-top: 1px solid var(--zx-border); }
+    #pluginTable > tr[data-pid]:not(.pm-detail) > td:nth-child(5) { grid-column: 1; grid-row: 4; color: var(--zx-text-faint); font-size: var(--zx-fs-xs); align-self: center; }
+    #pluginTable > tr[data-pid]:not(.pm-detail) > td:nth-child(6) { grid-column: 1 / -1; grid-row: 5; padding-top: var(--zx-space-3); border-top: 1px solid var(--zx-border); }
+    #pluginTable > tr.pm-detail { display: block; grid-column: 1 / -1; }
+    #pluginTable > tr.pm-detail > td { display: block; width: 100%; }
+    .zx-table-wrap:has(#pluginTable) { overflow: visible; }
+    .zx-table:has(#pluginTable) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #selectablePluginList{
     border-radius: 0.4em;
   }
