@@ -4022,10 +4022,10 @@ def main():
         try:
             pg.evaluate("openTabById('waf')")
             settle(pg, 900)
-            if pg.locator("#wafModeCards .wafCard").count() != 3:
+            if pg.locator("#wafStatus [data-wafmode]").count() != 3:
                 fail("waf", "mode selector does not show three modes")
             for t in ("events", "coverage", "policy", "profiles", "exclusions", "rules"):
-                pg.click(f"#wafTabs .item[data-tab=waf-{t}]")
+                pg.dispatch_event(f"#wafTabs .item[data-tab=waf-{t}]", "click")
                 settle(pg, 700)
                 pg.screenshot(path=os.path.join(args.out, f"waf-{t}.png"), full_page=True)
             pg.dispatch_event("#wafTabs .item[data-tab=waf-exclusions]", "click")

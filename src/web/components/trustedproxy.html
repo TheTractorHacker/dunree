@@ -26,6 +26,7 @@
     #trustedProxyCard .tpPresets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2); margin: 0 0 var(--zx-space-3); }
     #trustedProxyCard .tpPresets__label { font-size: var(--zx-fs-sm); font-weight: 600; color: var(--zx-text-muted); margin-right: var(--zx-space-1); }
     #trustedProxyCard .tpChip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border: 1px solid var(--zx-border-strong); border-radius: 999px; background: var(--zx-surface); color: var(--zx-text); font: inherit; font-size: var(--zx-fs-sm); font-weight: 500; cursor: pointer; }
+    @media (max-width: 720px) { #trustedProxyCard .tpChip { min-height: var(--zx-touch, 44px); } }
     #trustedProxyCard .tpChip:hover { background: var(--zx-surface-2); }
     #trustedProxyCard .tpChip:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
     #trustedProxyCard .tpChip[disabled] { opacity: .55; cursor: default; }
