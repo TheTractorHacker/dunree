@@ -24,7 +24,7 @@
     #clusterPage #clNodesWrap .zx-table-wrap { overflow: visible; }
     #clusterPage #clNodesWrap .zx-table { display: block; width: 100%; }
     #clusterPage #clNodesWrap .zx-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    #clusterPage #clNodesWrap .zx-table tbody#clNodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: var(--zx-space-4); }
+    #clusterPage #clNodesWrap .zx-table tbody#clNodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); gap: var(--zx-space-4); }
     #clusterPage #clNodes tr.clRow { display: grid; grid-template-columns: 1fr auto; gap: var(--zx-space-3); align-content: start; padding: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); background: var(--zx-surface); }
     #clusterPage #clNodes tr.clRow > td { display: block; padding: 0; border: 0; background: none; min-width: 0; text-align: left; }
     #clusterPage #clNodes tr.clRow > td::before { display: none; }

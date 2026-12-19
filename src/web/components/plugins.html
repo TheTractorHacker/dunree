@@ -1,6 +1,6 @@
 <style>
     /* installed plugins as cards: name and status on top, description and health in the middle, actions at the foot; an open Details row spans the whole grid */
-    #pluginTable { display: grid; grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); gap: var(--zx-space-4); }
+    #pluginTable { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr)); gap: var(--zx-space-4); }
     .zx-table:has(> #pluginTable) { display: block; width: 100%; }
     #pluginTable > tr[data-pid]:not(.pm-detail) { display: grid; grid-template-columns: 1fr auto; gap: var(--zx-space-3); align-content: start; padding: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); background: var(--zx-surface); }
     #pluginTable > tr[data-pid]:not(.pm-detail) > td { display: block; padding: 0; border: 0; background: none; min-width: 0; text-align: left; }

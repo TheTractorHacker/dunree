@@ -45,7 +45,7 @@
         #fleetPage #flNodesCard { border: 0; background: none; padding: 0; }
         #fleetPage #flNodesCard > .zx-card__body { padding: 0; }
         #fleetPage #flNodesCard .zx-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-        #fleetPage #flNodesCard .zx-table tbody#flNodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: var(--zx-space-4); }
+        #fleetPage #flNodesCard .zx-table tbody#flNodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); gap: var(--zx-space-4); }
         #fleetPage #flNodes tr.flRow { display: grid; grid-template-columns: 1fr auto; gap: var(--zx-space-3) var(--zx-space-3); align-content: start; padding: var(--zx-space-4); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg, 12px); background: var(--zx-surface); transition: border-color var(--zx-dur-fast, .12s), background var(--zx-dur-fast, .12s); }
         #fleetPage #flNodes tr.flRow:hover { border-color: var(--zx-primary); }
         #fleetPage #flNodes tr.flRow > td { display: block; padding: 0; border: 0; background: none; min-width: 0; text-align: left; }
