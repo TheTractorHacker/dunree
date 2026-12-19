@@ -305,7 +305,7 @@
     window.toggleTrustedProxyGroup = function(){
         var tb = $('#trustedProxyTable'), open = tb.data('cfOpen') !== true;
         tb.data('cfOpen', open);
-        tb.find('tr.tpInGroup').prop('hidden', !open);
+        tb.find('tr.tpInGroup').prop('hidden', !open).toggle(open);
         $('#tpGroupToggle').attr('aria-expanded', open).text(open ? t('Hide ranges') : t('Show ranges'));
     };
     window.removeTrustedProxyGroup = function(g){
@@ -329,7 +329,9 @@
         var rows = $('#trustedProxyTable tr.trustedProxyItem'), shown = 0;
         rows.each(function(){
             var hit = q === '' || $(this).text().toLowerCase().indexOf(q) >= 0 || decodeURIComponent($(this).attr('data-ip') || '').toLowerCase().indexOf(q) >= 0;
-            $(this).toggle(hit); if (hit) shown++;
+            // the Cloudflare ranges stay folded behind their group row unless it is open or the filter is looking for something
+            var folded = $(this).hasClass('tpInGroup') && q === '' && $('#trustedProxyTable').data('cfOpen') !== true;
+            $(this).toggle(hit && !folded); if (hit) shown++;
         });
         $('#trustedProxyTable tr.tpNoMatch').remove();
         if (rows.length && shown === 0) {
