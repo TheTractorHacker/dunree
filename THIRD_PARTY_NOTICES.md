@@ -52,3 +52,9 @@ Used by `src/mod/dynamicproxy/waf/openapi.go`. All are pure Go and compatible wi
   handler / hook (`src/mod/luascript`). Licence text: [gopher-lua-MIT.txt](third_party/licenses/gopher-lua-MIT.txt). The Lua pattern
   matcher in `src/mod/luascript/lpattern.go` is an original Go port of the algorithm in the Lua 5.1 reference implementation
   (`lstrlib.c`, MIT, Copyright (C) 1994-2012 Lua.org, PUC-Rio) with a step budget added.
+
+## Web interface font
+
+| Component | Version | Licence | Copyright | Licence text |
+|---|---|---|---|---|
+| [Inter](https://rsms.me/inter/) (variable, via `@fontsource-variable/inter` 5.3.2), shipped as self-hosted WOFF2 files in `src/web/fonts/inter/` | 4.x | SIL Open Font License 1.1 | Copyright 2016 The Inter Project Authors | [fonts/inter/OFL.txt](src/web/fonts/inter/OFL.txt) |
