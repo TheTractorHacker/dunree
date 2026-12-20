@@ -173,15 +173,15 @@ with sync_playwright() as p:
     # with the marker the host's own floating IP is read without saved settings: calm ("ok") when it runs and stands by, "unknown" when it cannot be read
     check(pp.get_attribute("#cdVerdict", "data-level") in (("ok", "unknown") if os.path.exists("/etc/keepalived/dunree-installed") else ("ok",)), "primary page: the verdict", pp.inner_text("#cdVerdict"))
     srv = " | ".join(" ".join(t.split()) for t in pp.eval_on_selector_all("#clDash .cd-server", "els => els.map(e => e.innerText)"))
-    check("This server" in srv and "Primary" in srv and "Follower" in srv and "Healthy" in srv, "primary page: both servers as cards", srv)
-    check("1 of 1 followers up to date" in " ".join(pp.inner_text("#cdSync").split()), "primary page: the sync tile counts the follower", pp.inner_text("#cdSync"))
+    check("This server" in srv and "Main server" in srv and "Backup server" in srv and "Working" in srv, "primary page: both servers as cards", srv)
+    check("Last copy" in pp.inner_text("#cdSync") and "1 of 2" not in pp.inner_text("#cdSync") and "2 of 2" in pp.inner_text("#clDash .zb-strip"), "primary page: the sync tile counts the follower", pp.inner_text("#cdSync"))
     check("joined the cluster" in pp.inner_text("#cdEvents"), "primary page: the event list says the follower joined", pp.inner_text("#cdEvents"))
     shots(pp, "primary-dashboard")
 
     # ---- the follower's Dashboard, Sync now ----
     open_cluster(fp, args.follower, "dashboard")
     fp.wait_for_selector("#cdVerdict", timeout=8000)
-    check("Up to date" in fp.inner_text("#cdSync") or "Updated" in fp.inner_text("#cdSync"), "follower page: the sync tile says what happened in words", fp.inner_text("#cdSync"))
+    check("Last copy" in fp.inner_text("#cdSync") and "every" in fp.inner_text("#cdSync"), "follower page: the sync tile says what happened in words", fp.inner_text("#cdSync"))
     # the follower restarts itself after an apply, which invalidates the CSRF token this page was loaded with: load it again and retry
     for attempt in range(3):
         with fp.expect_response(lambda r: r.url.endswith("/api/cluster/syncNow"), timeout=30000) as resp:
