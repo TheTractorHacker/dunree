@@ -63,8 +63,8 @@ PAGES = {
     "dns-cleanup-phone": (None, "dnscleanup", "light", 390, "mock-dns"),
     "dns-cleanup-dark": (None, "dnscleanup", "dark", 1366, "mock-dns"),
     # second round of boards (approved later): Home, Cluster/HA, Floating IP, Settings
-    "home": ("Home", "status", "light", 1366, None),
-    "home-dark": ("HomeDark", "status", "dark", 1366, None),
+    "home": ("Home", "home", "light", 1366, None),
+    "home-dark": ("HomeDark", "home", "dark", 1366, None),
     "home-phone": ("HomePhone", "home", "dark", 390, None),
     "cluster": ("Cluster", "cluster", "light", 1366, None),
     "cluster-dark": ("ClusterDark", "cluster", "dark", 1366, None),

@@ -37,7 +37,7 @@
     var S = {
         root: null, sites: [], rootSite: null, glance: null, blocked: [], reasons: {}, role: "admin", me: { ip: "", direct: "" },
         mode: "phone", cluster: null, today: null, day24: null, foldOpen: false, sitesAll: false, proxyDown: false, pop: null,
-        update: null, updateInfo: null, posture: null, crowdsec: null, needsAll: false, loaded: false, offline: false, filter: "", problemsOnly: false, busyToggle: {}, explain: {}, timer: null, loading: false, wake: null
+        update: null, updChecked: false, updateInfo: null, dash: null, sys: null, waf: null, tlsOn: false, todayFull: null, reasonCounts: [], loadedAt: 0, updateInfo: null, posture: null, crowdsec: null, needsAll: false, loaded: false, offline: false, filter: "", problemsOnly: false, busyToggle: {}, explain: {}, timer: null, loading: false, wake: null
     };
 
     /* ---------------------------------------------------------------- small helpers */
@@ -135,12 +135,12 @@
         var calls = {
             glance: getJSON("/api/stats/glance"),
             sites: getJSON("/api/proxy/list?type=host"),
-            blocked: getJSON("/api/blocked/list?since=24&limit=" + (S.mode === "desktop" ? 8 : 5))
+            blocked: getJSON("/api/blocked/list?since=24&limit=" + (S.mode === "phone" ? 5 : 8))
         };
         var rootCall = getJSON("/api/proxy/list?type=root").then(function (r) { return r; }, function () { return null; });
         $.when(calls.glance, calls.sites, calls.blocked).done(function (g, s, b) {
             S.glance = g[0]; S.sites = Array.isArray(s[0]) ? s[0] : []; S.blocked = (b[0] && b[0].items) || [];
-            S.offline = false; S.loaded = true;
+            S.offline = false; S.loaded = true; S.loadedAt = Date.now();
             rootCall.then(function (r) { S.rootSite = r && r.RootOrMatchingDomain !== undefined ? r : null; render(); });
             render();
             loadReasons();
@@ -161,19 +161,22 @@
     function loadExtras(minAgeMs) {
         if (minAgeMs && Date.now() - (S.extrasAt || 0) < minAgeMs) { return; }   // a window dragged back and forth does not ask again each time
         S.extrasAt = Date.now();
-        quiet("/api/stats/summary?fast=true").done(function (d) { S.today = d && !d.error ? d : null; renderHealth(); renderTraffic(); }).fail(function () { S.today = null; renderHealth(); renderTraffic(); });
-        if (S.mode !== "desktop") { return; }
+        quiet("/api/stats/summary").done(function (d) { S.todayFull = d && !d.error ? d : null; S.today = S.todayFull; renderHealth(); renderTraffic(); }).fail(function () { S.todayFull = null; S.today = null; renderHealth(); renderTraffic(); });
         quiet("/api/cluster/dashboard").done(function (d) {
-            S.cluster = d && !d.error && d.verdict ? { level: d.verdict.level, title: d.verdict.title || "", reason: d.verdict.reason || "" } : null;
-            renderNeeds();
-        }).fail(function () { S.cluster = null; renderNeeds(); });
+            S.dash = d && !d.error && d.verdict ? d : null;
+            S.cluster = S.dash ? { level: d.verdict.level, title: d.verdict.title || "", reason: d.verdict.reason || "", role: d.role || "", paired: d.verdict.level !== "off" && (d.nodes || []).length > 1 } : null;
+            renderNeeds(); renderBoard();
+        }).fail(function () { S.cluster = null; S.dash = null; renderNeeds(); renderBoard(); });
         quiet("/api/stats/day24").done(function (d) { S.day24 = d && d.hours ? d : null; renderTraffic(); }).fail(function () { S.day24 = null; renderTraffic(); });
+        quiet("/api/stats/system").done(function (d) { S.sys = d && !d.error && d.Ready ? d : null; renderBoard(); }).fail(function () { S.sys = null; renderBoard(); });
+        quiet("/api/cert/tls").done(function (d) { S.tlsOn = d === true; renderBoard(); });
+        quiet("/api/waf/policy").done(function (d) { S.waf = d && !d.error ? d : null; renderBoard(); });
     }
     function loadReasons() {
-        if (Object.keys(S.reasons).length) { return; }
-        getJSON("/api/blocked/summary?since=24").done(function (s) {
-            ((s && s.reasonInfo) || []).forEach(function (r) { S.reasons[r.key] = r.label; });
-            renderBlocked();
+        getJSON("/api/blocked/summary?since=24").done(function (r) {
+            ((r && r.reasonInfo) || []).forEach(function (x) { S.reasons[x.key] = x.label; });
+            S.reasonCounts = (r && r.reasons) || [];
+            renderBlocked(); renderBoard();
         });
     }
     var UPDATE_KEY = "dunree.topbar.update";
@@ -199,6 +202,7 @@
     function loadUpdate() {
         (window.ZxTopbar && ZxTopbar.badge ? ZxTopbar.badge() : getJSON("/api/updater/badge")).done(function (b) {
             if (b && b.auto_check) {
+                S.updChecked = true;
                 if (b.update_available) { S.update = { latest: b.latest || "", current: b.current || "" }; }
                 else { S.update = null; if (b.current) { S.running = b.current; } }
                 renderUpdate(); return;
@@ -263,32 +267,31 @@
     function renderHealth() { keepFocus(drawHealth); }
     function drawHealth() {
         var box = refs.health; box.innerHTML = "";
-        if (!S.loaded) { var sk = el("div", "ph-skel"); sk.appendChild(el("span", "zx-skeleton zx-skeleton--title")); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); sk.appendChild(el("span", "zx-skeleton zx-skeleton--text")); box.appendChild(sk); return; }
-        var on = S.sites.filter(function (s) { return !s.Disabled; });
-        var down = on.filter(function (s) { return siteState(s) === "down" || siteState(s) === "partial"; });
-        var up = on.length - down.length;
-        // label first, then the number, then one short line of context
-        function tile(label, num, sub, tone, onClick, id) {
-            var b = el("button", "ph-tile ph-tile--" + tone); b.type = "button"; if (id) { b.id = id; }
-            b.appendChild(el("span", "ph-tile__label", label));
-            b.appendChild(el("span", "ph-tile__num", String(num)));
-            if (sub) { var sp = el("span", "ph-tile__sub", sub); sp.title = sub; b.appendChild(sp); }
-            b.addEventListener("click", onClick); return b;
+        function cell(id, label, val, sub, go) {
+            var c = el("button", "zxp-cell"); c.type = "button"; c.id = id;
+            c.appendChild(el("span", "zxp-lab", label));
+            var n = el("span", "zxp-num"); n.appendChild(el("span", "zxp-v ph-tile__num", val)); c.appendChild(n);
+            var h = el("span", "zxp-hint", sub); h.title = sub; c.appendChild(h);
+            if (go) { c.addEventListener("click", go); }
+            return c;
         }
-        var g = S.glance || {};
-        var row = el("div", "ph-tiles");
-        var reqs = S.today ? num(S.today.TotalRequest) : "-";
-        row.appendChild(tile(t("Requests today"), reqs, S.today && S.today.ErrorRequest ? tf("{0} errors", num(S.today.ErrorRequest)) : "", "plain", function () { openTabById("stats"); }, "phTileReq"));
-        row.appendChild(tile(t("Blocked"), num(g.BlockedToday || 0), t("today"), "plain", function () { scrollTo(refs.blockedHead); }, "phTileBlocked"));
-        var slow = slowestSite();
-        row.appendChild(tile(t("Slowest site"), slow ? slow.ms + " ms" : "-", slow ? slow.name : t("Not measured yet"), "plain", function () { openTabById("status"); }, "phTileSlow"));
-        row.appendChild(tile(t("Sites up"), on.length ? up + " / " + on.length : "0", down.length ? tf("{0} not answering", down.length) : (on.length ? t("All answering") : t("No sites are turned on")), down.length ? "bad" : "ok", function () { S.problemsOnly = down.length > 0; renderSites(); scrollTo(refs.sitesHead); }, "phTileUp"));
-        box.appendChild(row);
-        var chips = el("div", "ph-chips");
-        var certs = (S.glance && S.glance.CertsExpiring) || [];
-        if (certs.length) { chips.appendChild(chip("warn", certs.length === 1 ? tf("1 certificate expires soon: {0}", certs[0].Name) : tf("{0} certificates expire soon", certs.length))); }
-        if (S.proxyDown) { chips.appendChild(chip("bad", t("The proxy is not running"))); }
-        if (chips.children.length) { box.appendChild(chips); }
+        if (!S.loaded) { ["phTileReq", "phTileBlocked", "phTileVisitors", "phTileAnswer"].forEach(function (id) { box.appendChild(cell(id, " ", "-", " ")); }); return; }
+        var g = S.glance || {}, td = S.todayFull || S.today, total = td ? td.TotalRequest : null, blk = g.BlockedToday || 0;
+        box.appendChild(cell("phTileReq", t("Requests today"), total === null ? "-" : num(total), t("since midnight"), function () { openTabById("stats"); }));
+        box.appendChild(cell("phTileBlocked", t("Blocked"), num(blk), total && blk <= total ? tf("{0}% of requests", (blk * 100 / total).toFixed(total > 0 && blk * 100 / total < 10 ? 1 : 0)) : t("today"), function () { if (typeof window.statsOpenBlocked === "function") { window.statsOpenBlocked({}); } else { openTabById("stats"); } }));
+        var vis = S.todayFull && S.todayFull.RequestClientIp ? Object.keys(S.todayFull.RequestClientIp).length : null;
+        var cc = S.todayFull && S.todayFull.RequestOrigin ? Object.keys(S.todayFull.RequestOrigin).filter(function (k) { return k && k !== "-" && k.toLowerCase() !== "unknown"; }).length : 0;
+        box.appendChild(cell("phTileVisitors", t("Visitors"), vis === null ? "-" : num(vis), vis === null ? t("not available") : (cc ? (cc === 1 ? t("from 1 country") : tf("from {0} countries", cc)) : t("unique addresses today")), function () { openTabById("visitors"); }));
+        var ans = typicalAnswer();
+        box.appendChild(cell("phTileAnswer", t("Answer time"), ans ? ans.ms + " ms" : "-", ans ? tf("typical across {0} sites", ans.n) : t("Not measured yet"), function () { openTabById("utm"); }));
+    }
+    // The middle answer time of the sites Dunree checks (the uptime monitor), right now. No history is kept.
+    function typicalAnswer() {
+        var v = [];
+        ((S.glance && S.glance.Upstreams) || []).forEach(function (u) { if (u.Online && u.LatencyMs > 0) { v.push(u.LatencyMs); } });
+        if (!v.length) { return null; }
+        v.sort(function (a, b) { return a - b; });
+        return { ms: Math.round(v[Math.floor(v.length / 2)]), n: v.length };
     }
     // The slowest answer among the sites Dunree checks (the uptime monitor). No history is kept, so this is "now", not a 95th percentile.
     function slowestSite() {
@@ -329,9 +332,12 @@
         }
         var on = S.sites.filter(function (x) { return !x.Disabled; });
         var down = on.filter(function (x) { var st = siteState(x); return st === "down" || st === "partial"; });
-        if (down.length) {
+        if (down.length === 1) {
+            var d1 = down[0], o1 = originsOf(d1);
+            out.push({ id: "sites-down", tone: "bad", title: tf("{0} is not answering", d1.RootOrMatchingDomain), body: o1 ? tf("Dunree cannot reach {0}. Check that the server is on.", o1) : t("Dunree cannot reach its server. Check that it is on."), action: t("Open site"), go: function () { openSiteEditor(d1.RootOrMatchingDomain); } });
+        } else if (down.length) {
             var names = down.slice(0, 3).map(function (x) { return x.RootOrMatchingDomain; }).join(", ") + (down.length > 3 ? ", ..." : "");
-            out.push({ id: "sites-down", tone: "bad", title: down.length === 1 ? t("1 site is not answering") : tf("{0} sites are not answering", down.length), body: names, action: t("Show them"), go: function () { S.problemsOnly = true; renderSites(); scrollTo(refs.sitesHead); } });
+            out.push({ id: "sites-down", tone: "bad", title: tf("{0} sites are not answering", down.length), body: names, action: t("Show them"), go: function () { if (S.mode === "phone") { S.problemsOnly = true; renderSites(); scrollTo(refs.sitesHead); } else { openTabById("httprp"); } } });
         }
         var c = S.cluster;
         if (c && (c.level === "problem" || c.level === "attention")) {
@@ -339,7 +345,7 @@
         }
         var certs = (S.glance && S.glance.CertsExpiring) || [];
         if (certs.length) {
-            out.push({ id: "certs-expiring", tone: "warn", title: certs.length === 1 ? tf("The certificate for {0} runs out soon", certs[0].Name) : tf("{0} certificates run out soon", certs.length), body: t("Renew them before visitors see a warning."), action: t("Open certificates"), go: function () { openTabById("cert"); } });
+            out.push({ id: "certs-expiring", tone: "warn", title: certs.length === 1 ? (certs[0].DaysLeft >= 0 ? tf("The certificate for {0} runs out in {1} days", certs[0].Name, certs[0].DaysLeft) : tf("The certificate for {0} has run out", certs[0].Name)) : tf("{0} certificates run out soon", certs.length), body: t("Renew them before visitors see a warning."), action: t("Open certificates"), go: function () { openTabById("cert"); } });
         }
         var rl = S.rateLocal;
         if (rl && rl.suggest === "enable" && !isViewer()) {
@@ -389,55 +395,88 @@
         // red before amber; inside a tone the order above stays
         return out.map(function (n, i) { n.i = i; return n; }).sort(function (a, b) { return ((b.tone === "bad") - (a.tone === "bad")) || (a.i - b.i); });
     }
-    function renderNeeds() { keepFocus(drawNeeds); }
+    function renderNeeds() { keepFocus(drawNeeds); renderChips(); }
+    function plural(n, one, many) { return n === 1 ? one : tf(many, n); }
     function drawNeeds() {
-        var sec = refs.needs, list = refs.needsList; if (!sec || !list) { return; }
-        var head = refs.headline, sub = refs.headSub;
-        if (!S.loaded) { if (head) { head.textContent = t("Checking..."); } if (sub) { sub.textContent = ""; } sec.hidden = true; return; }
+        var sec = refs.needs, list = refs.needsList, card = refs.verdict;
+        if (!sec || !list || !card) { return; }
+        var head = refs.headline, sub = refs.headSub, pill = refs.pill;
+        function setPill(tone, text) { pill.className = "hb-pill hb-pill--" + tone; pill.lastChild.textContent = text; }
+        if (!S.loaded) { head.textContent = t("Checking..."); sub.textContent = ""; sec.hidden = true; card.setAttribute("data-state", "loading"); setPill("mut", t("Checking")); return; }
         var later = laterMap(), now = Date.now();
         var all = computeNeeds();
         var items = all.filter(function (n) { return !(later[n.id] > now); });
         var hidden = all.length - items.length;
         var bad = items.filter(function (n) { return n.tone === "bad"; }).length;
-        if (head) {
-            if (S.proxyDown) { head.textContent = t("The proxy is not running."); }
-            else if (bad) { head.textContent = t("Something needs you now."); }
-            else if (items.length) { head.textContent = items.length === 1 ? t("One thing needs a look.") : tf("{0} things need a look.", items.length); }
-            else { head.textContent = t("Everything is running."); }
-        }
-        if (sub) {
-            sub.textContent = !items.length ? (hidden ? tf("Nothing new. {0} reminders are set to Later.", hidden) : t("Nothing needs your attention."))
-                : (bad ? t("Start with the red items.") : (items.length === 1 ? t("One thing would like your attention. Nothing is broken.") : tf("{0} things would like your attention. Nothing is broken.", items.length)));
+        var on = S.sites.filter(function (x) { return !x.Disabled; });
+        var down = on.filter(function (x) { var st = siteState(x); return st === "down" || st === "partial"; });
+        var sitesLine = on.length ? tf("{0} of {1} sites answer.", on.length - down.length, on.length) : t("No site is turned on yet.");
+        var extra = [];
+        if (S.cluster && S.cluster.level === "ok" && S.cluster.paired) { extra.push(t("your servers are in sync")); }
+        if (S.updChecked && !S.update) { extra.push(t("Dunree is up to date")); }
+        card.setAttribute("data-state", items.length ? (bad ? "bad" : "warn") : "calm");
+        if (!items.length) {
+            setPill("ok", t("All good"));
+            head.textContent = t("Nothing needs you today");
+            sub.textContent = sitesLine + (hidden ? " " + tf("{0} reminders are set to Later.", hidden) : (extra.length ? " " + sentence(extra.join(t(" and "))) + "." : ""));
+        } else {
+            setPill(bad ? "bad" : "warn", bad ? t("Needs you now") : t("Needs you"));
+            head.textContent = items.length === 1 ? t("1 thing needs you today") : tf("{0} things need you today", items.length);
+            sub.textContent = sitesLine + (extra.length ? " " + t("Nothing else is wrong:") + " " + extra.join(t(" and ")) + "." : "");
         }
         list.innerHTML = "";
         sec.hidden = !items.length;
-        var shown = S.needsAll ? items : items.slice(0, S.mode === "phone" ? 3 : 2);
-        shown.forEach(function (n, i) {
-            var li = el("li", "ph-need ph-need--" + n.tone);
+        var cap = 3;
+        var shown = S.needsAll ? items : items.slice(0, cap);
+        shown.forEach(function (n) {
+            var li = el("li", "hb-todo__row hb-todo__row--" + n.tone);
             li.setAttribute("data-need", n.id);
-            li.appendChild(el("span", "ph-need__num", String(i + 1)));
-            var main = el("div", "ph-need__main");
-            var tp = el("p", "ph-need__title", n.title); if (n.tip) { tp.title = n.tip; tp.className += " ph-need__title--list"; } main.appendChild(tp);
-            if (n.body) { main.appendChild(el("p", "ph-need__body", n.body)); }
+            li.appendChild(el("span", "hb-dot hb-dot--" + (n.tone === "bad" ? "bad" : "warn")));
+            var main = el("div", "hb-todo__main");
+            var tp = el("b", "hb-todo__title", n.title); if (n.tip) { tp.title = n.tip; } main.appendChild(tp);
+            if (n.body) { main.appendChild(el("div", "hb-hint", n.body)); }
             li.appendChild(main);
-            var acts = el("div", "ph-need__acts");
+            var acts = el("div", "hb-todo__acts");
+            var lb = btn(t("Later"), "zx-btn zx-btn--ghost zx-btn--sm hb-later", function () { snooze(n.id); renderNeeds(); });
+            lb.title = t("Hide this on this browser for a day");
+            acts.appendChild(lb);
             if (n.go) {
-                var b = btn(n.action, "zx-btn zx-btn--primary ph-need__btn", n.go);
+                var b = btn(n.action, "zx-btn " + (n.tone === "bad" ? "zx-btn--primary" : "zx-btn--secondary") + " hb-todo__btn", n.go);
                 if (n.newTab) { b.title = t("Opens in a new tab"); }
                 acts.appendChild(b);
             }
-            var lb = btn(t("Later"), "zx-btn zx-btn--ghost ph-need__later", function () { snooze(n.id); renderNeeds(); });
-            lb.title = t("Hide this on this browser for a day");
-            acts.appendChild(lb);
             li.appendChild(acts);
             list.appendChild(li);
         });
-        var foot = refs.needsFoot, more = refs.needsMore;
-        var extra = items.length - (S.mode === "phone" ? 3 : 2);
+        var foot = refs.needsFoot, more = refs.needsMore, rest = items.length - cap;
         if (foot && more) {
-            foot.hidden = extra <= 0;
-            more.textContent = S.needsAll ? t("Show fewer") : tf("Show {0} more", extra);
+            foot.hidden = rest <= 0;
+            more.textContent = S.needsAll ? t("Show fewer") : tf("Show {0} more", rest);
         }
+    }
+    // The chips under the verdict: only what is known. A chip is never shown for a thing Dunree could not check.
+    function renderChips() {
+        var box = refs.chips; if (!box) { return; }
+        box.innerHTML = "";
+        if (!S.loaded) { return; }
+        function c(tone, text) { var s = el("span", "hb-pill hb-pill--" + tone); s.appendChild(el("i")); s.appendChild(el("span", "", text)); box.appendChild(s); }
+        if (S.proxyDown) { c("bad", t("Proxy stopped")); } else { c("ok", t("Proxy running")); }
+        if (S.cluster && S.cluster.paired) {
+            if (S.cluster.level === "ok") { c("ok", S.cluster.role === "follower" ? t("Main server answering") : t("Backup server in sync")); }
+            else { c(S.cluster.level === "problem" ? "bad" : "warn", t("Servers need a look")); }
+        }
+        if (S.update) { c("warn", t("Update ready")); } else if (S.updChecked) { c("ok", t("Up to date")); }
+    }
+    function drawChecked() {
+        if (!refs.checked) { return; }
+        refs.checked.textContent = S.loadedAt ? tf("Checked {0}", agoShort(Math.floor(S.loadedAt / 1000))) + " · " : "";
+    }
+    function agoShort(sec) {
+        var d = Math.max(0, Math.floor(Date.now() / 1000) - sec);
+        if (d < 5) { return t("just now"); }
+        if (d < 60) { return tf("{0} seconds ago", d); }
+        if (d < 3600) { return tf("{0} min ago", Math.floor(d / 60)); }
+        return tf("{0} h ago", Math.floor(d / 3600));
     }
 
     /* ---------------------------------------------------------------- update banner and sheet */
@@ -999,61 +1038,190 @@
     function hh(ts) { return ("0" + new Date(ts * 1000).getHours()).slice(-2) + ":00"; }
     function drawChart() {
         var box = refs.chart; if (!box) { return; }
-        var d = S.day24, W = box.clientWidth, H = box.clientHeight;
+        var d = S.day24;
         box.innerHTML = "";
-        var draw = !box.__zxDrew && !(window.ZxMotion && ZxMotion.reduced()) && !!(d && d.hours && d.hours.length);   // the lines draw themselves once per visit, not on every refresh
+        var draw = !box.__zxDrew && !(window.ZxMotion && ZxMotion.reduced()) && !!(d && d.hours && d.hours.length);   // the line draws itself once per visit
         if (draw) { box.__zxDrew = true; }
         if (!d || !d.hours || !d.hours.length) { box.appendChild(el("p", "ph-note", S.loaded ? t("The hourly chart is not available.") : t("Loading..."))); return; }
-        if (W < 120 || H < 80) { return; }
-        var padL = 36, padR = 8, padT = 8, padB = 24, pw = W - padL - padR, ph = H - padT - padB, hrs = d.hours, n = hrs.length;
+        var ph = S.mode === "phone", hrs = d.hours, n = hrs.length, W = ph ? 340 : 640, H = ph ? 170 : 190, x0 = ph ? 40 : 46, x1 = W - (ph ? 8 : 10), yb = H - 24, yt = 10;
         var max = 1; hrs.forEach(function (x) { max = Math.max(max, x.served, x.blocked); });
         var nice = function (v) { var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
-        max = nice(max);
-        var X = function (i) { return padL + (n > 1 ? i * pw / (n - 1) : 0); }, Y = function (v) { return padT + ph - (v / max) * ph; };
-        var svg = svgEl("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img", "class": "ph-chart__svg" });
+        var step = nice(max / 3), top = step * 3;
+        var X = function (i) { return x0 + (n > 1 ? i * (x1 - x0) / (n - 1) : 0); }, Y = function (v) { return yb - (v / top) * (yb - yt); };
+        var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", role: "img", "class": "hb-chart__svg" });
         svg.setAttribute("aria-label", tf("Requests per hour for the last 24 hours: {0} served, {1} blocked.", num(d.totalServed), num(d.totalBlocked)));
-        for (var g = 0; g <= 4; g++) {
-            var gy = padT + ph - g * ph / 4;
-            svg.appendChild(svgEl("line", { x1: padL, x2: W - padR, y1: gy, y2: gy, "class": "ph-chart__grid" }));
-            var gl = svgEl("text", { x: padL - 6, y: gy + 4, "text-anchor": "end", "class": "ph-chart__tick" }); gl.textContent = g === 0 ? "0" : shortNum(max * g / 4); svg.appendChild(gl);
+        for (var g = 0; g <= 3; g++) {
+            var gy = yb - g * (yb - yt) / 3;
+            svg.appendChild(svgEl("line", { x1: x0, x2: x1, y1: gy, y2: gy, "class": "hb-chart__grid" }));
+            var gl = svgEl("text", { x: x0 - 6, y: gy + 4, "text-anchor": "end", "class": "hb-chart__tick" }); gl.textContent = g === 0 ? "0" : num(step * g); svg.appendChild(gl);
         }
         hrs.forEach(function (x, i) {
-            var hr = new Date(x.t * 1000).getHours();
-            if (i === n - 1 || (hr % 6 === 0 && i < n - 3)) {
-                var tx = svgEl("text", { x: X(i), y: H - 6, "text-anchor": i === n - 1 ? "end" : (i === 0 ? "start" : "middle"), "class": "ph-chart__tick" });
-                tx.textContent = i === n - 1 ? t("Now") : ("0" + hr).slice(-2) + ":00"; svg.appendChild(tx);
+            if (i === n - 1 || (i % 6 === 0 && i < n - 3)) {   // 0, 6, 12, 18 and Now
+                var tx = svgEl("text", { x: X(i), y: H - 6, "text-anchor": i === n - 1 ? "end" : (i === 0 ? "start" : "middle"), "class": "hb-chart__tick" });
+                tx.textContent = i === n - 1 ? t("Now") : hh(x.t); svg.appendChild(tx);
             }
         });
-        function line(key, cls) {
-            var pts = hrs.map(function (x, i) { return X(i).toFixed(1) + "," + Y(x[key]).toFixed(1); });
-            var pl = svgEl("polyline", { points: pts.join(" "), "class": "ph-chart__line " + cls + (draw ? " zx-draw" : "") });
-            if (draw) { pl.setAttribute("pathLength", "1"); }
-            svg.appendChild(pl);
-        }
-        line("served", "ph-chart__line--served"); line("blocked", "ph-chart__line--blocked");
-        // one invisible column per hour carries the native tooltip
+        var pts = hrs.map(function (x, i) { return X(i).toFixed(1) + " " + Y(x.served).toFixed(1); });
+        svg.appendChild(svgEl("path", { d: "M" + pts.join(" L") + " L" + x1 + " " + yb + " L" + x0 + " " + yb + " Z", "class": "hb-chart__area" }));
         hrs.forEach(function (x, i) {
-            var cw = n > 1 ? pw / (n - 1) : pw, r = svgEl("rect", { x: X(i) - cw / 2, y: padT, width: cw, height: ph, "class": "ph-chart__hit" });
+            if (!(x.blocked > 0)) { return; }
+            var h = Math.max(2, (x.blocked / top) * (yb - yt));
+            svg.appendChild(svgEl("rect", { x: X(i) - 2, y: yb - h, width: 4, height: h, rx: 1, "class": "hb-chart__bar" }));
+        });
+        var ln = svgEl("path", { d: "M" + pts.join(" L"), "class": "hb-chart__line" + (draw ? " zx-draw" : "") });
+        if (draw) { ln.setAttribute("pathLength", "1"); }
+        svg.appendChild(ln);
+        svg.appendChild(svgEl("circle", { cx: X(n - 1), cy: Y(hrs[n - 1].served), r: 4, "class": "hb-chart__dot" }));
+        hrs.forEach(function (x, i) {
+            var cw = n > 1 ? (x1 - x0) / (n - 1) : x1 - x0, r = svgEl("rect", { x: X(i) - cw / 2, y: yt, width: cw, height: yb - yt, "class": "ph-chart__hit" });
             var ti = svgEl("title"); ti.textContent = hh(x.t) + ": " + tf("{0} served, {1} blocked", num(x.served), num(x.blocked)); r.appendChild(ti); svg.appendChild(r);
         });
         box.appendChild(svg);
-        if (!d.totalServed && !d.totalBlocked) { var em = el("p", "ph-chart__empty", t("No requests in the last 24 hours.")); box.appendChild(em); }
+        if (!d.totalServed && !d.totalBlocked) { box.appendChild(el("p", "hb-chart__empty", t("No requests in the last 24 hours."))); }
     }
     document.addEventListener("zx:tabopen", function () { if (refs && refs.chart) { refs.chart.__zxDrew = false; } });
     function shortNum(v) { return v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : v >= 1e3 ? (v / 1e3).toFixed(v % 1e3 ? 1 : 0) + "k" : String(Math.round(v)); }
     function renderTraffic() {
-        if (S.mode !== "desktop" || !root) { return; }
+        if (!root) { return; }
         var d = S.day24;
-        if (refs.legendServed) { refs.legendServed.textContent = d ? num(d.totalServed) : "-"; }
-        if (refs.legendBlocked) { refs.legendBlocked.textContent = d ? num(d.totalBlocked) : "-"; }
         if (refs.chartNote) {
-            refs.chartNote.textContent = d && d.blockedOff ? t("The blocked request log is switched off, so the blocked line stays at zero.") : (d && d.blockedPartial ? t("The blocked log is full, so the blocked line can be too low for the busiest hours.") : "");
+            refs.chartNote.textContent = d && d.blockedOff ? t("The blocked request log is switched off, so there are no amber bars.") : (d && d.blockedPartial ? t("The blocked log is full, so the amber bars can be too low for the busiest hours.") : "");
             refs.chartNote.hidden = !refs.chartNote.textContent;
         }
         drawChart();
     }
+    /* ---------------------------------------------------------------- board cards: sites, servers, blocked reasons, certificates */
+    function protN(s) {
+        var n = 0, ws = s.WAFSource || (s.WAF ? "custom" : "");
+        if (S.tlsOn && !s.BypassGlobalTLS) { n++; }
+        if (ws && ws !== "inherit" && ws !== "off") { if (ws !== "detection_only") { n++; } }
+        else if ((!ws || ws === "inherit") && S.waf && S.waf.Enabled && S.waf.DefaultMode === "block") { n++; }
+        if (s.AuthenticationProvider && s.AuthenticationProvider.AuthMethod) { n++; }
+        if (s.RequireRateLimit) { n++; }
+        if (s.HardenedHeaders) { n++; }
+        return n;
+    }
+    function siteMs(s) {
+        var best = null;
+        ((S.glance && S.glance.Upstreams) || []).forEach(function (u) { if (u.Online && u.LatencyMs > 0 && matchUp(u.Name || "", s.RootOrMatchingDomain) && (best === null || u.LatencyMs < best)) { best = u.LatencyMs; } });
+        return best;
+    }
+    function pill(tone, text) { var p = el("span", "hb-pill hb-pill--" + tone); p.appendChild(el("i")); p.appendChild(el("span", "", text)); return p; }
+    function mono(name, big) { return el("span", "hb-mono" + (big ? " hb-mono--lg" : ""), String(name || "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?"); }
+    function renderBoard() { keepFocus(drawBoard); }
+    function drawBoard() { drawSitesBoard(); drawServers(); drawReasons(); drawCerts(); }
+    function drawSitesBoard() {
+        var box = refs.siteRows; if (!box) { return; }
+        box.innerHTML = "";
+        var list = S.sites.slice();
+        if (!S.loaded) { return; }
+        var rank = { down: 0, partial: 1, on: 2, up: 2, off: 3 };
+        list.sort(function (a, b) { return (rank[siteState(a)] - rank[siteState(b)]) || (protN(a) - protN(b)) || a.RootOrMatchingDomain.localeCompare(b.RootOrMatchingDomain); });
+        refs.allSites.textContent = list.length === 1 ? t("All 1 site") : tf("All {0} sites", list.length);
+        if (!list.length) { box.appendChild(el("p", "hb-empty", t("No sites yet. Create the first proxy rule to see it here."))); return; }
+        var head = el("div", "hb-tr hb-th"); ["Site", "State", "Protection"].forEach(function (x) { head.appendChild(el("span", "", t(x))); }); box.appendChild(head);
+        list.slice(0, S.mode === "phone" ? 3 : 5).forEach(function (s) {
+            var row = el("div", "hb-tr hb-site"); row.setAttribute("data-host", s.RootOrMatchingDomain);
+            var main = el("button", "hb-site__main"); main.type = "button";
+            main.appendChild(mono(s.RootOrMatchingDomain));
+            var tx = el("span", "hb-site__txt"); tx.appendChild(el("b", "", s.RootOrMatchingDomain)); tx.appendChild(el("span", "hb-mono-txt", originsOf(s) || ""));
+            main.appendChild(tx);
+            main.addEventListener("click", function () { openSiteEditor(s.RootOrMatchingDomain); });
+            row.appendChild(main);
+            var st = siteState(s), cell = el("span", "hb-site__state"), ms = siteMs(s);
+            if (st === "down") { cell.appendChild(pill("bad", t("Not answering"))); }
+            else if (st === "partial") { cell.appendChild(pill("warn", t("Partly down"))); }
+            else if (st === "off") { cell.appendChild(pill("mut", t("Off"))); }
+            else if (st === "up") { cell.appendChild(pill("ok", ms ? ms + " ms" : t("Answering"))); }
+            else { cell.appendChild(pill("mut", t("Not checked"))); }
+            row.appendChild(cell);
+            var n = protN(s); row.appendChild(el("span", "hb-prot hb-prot--" + (n >= 5 ? "ok" : n >= 3 ? "warn" : "bad"), tf("{0} of 5", n)));
+            box.appendChild(row);
+        });
+    }
+    var CL_PILL = { ok: ["ok", N_("Pair healthy")], attention: ["warn", N_("Needs a look")], problem: ["bad", N_("Problem")] };
+    function drawServers() {
+        var nodes = refs.nodes; if (!nodes) { return; }
+        nodes.innerHTML = ""; refs.serversPill.innerHTML = "";
+        var c = S.cluster, d = S.dash;
+        if (c && c.paired && d) {
+            var cp = CL_PILL[c.level]; if (cp) { refs.serversPill.appendChild(pill(cp[0], t(cp[1]))); }
+            (d.nodes || []).forEach(function (n) {
+                var row = el("div", "hb-node");
+                row.appendChild(mono(n.name, true));
+                var tx = el("div", "hb-node__txt"); tx.appendChild(el("b", "", n.name));
+                var isMain = n.role === "primary" || n.vipRole === "main" || (n.role === "standalone");
+                var sub = isMain ? t("Main") + (d.vip && d.vip.enabled && d.vip.vip ? tf(", answers on {0}", d.vip.vip) : (n.address ? ", " + n.address : "")) : t("Backup");
+                var ls = n.lastSync || (n.self && d.sync && d.sync.lastAt) || 0;
+                if (!isMain && ls) { sub += tf(", copied settings {0}", agoShort(ls)); }
+                tx.appendChild(el("div", "hb-hint", sub)); row.appendChild(tx);
+                var p;
+                if (n.health === "down") { p = pill("bad", t("Not answering")); }
+                else if (n.health === "unknown") { p = pill("mut", t("Unknown")); }
+                else if (isMain) { p = pill("ok", t("Working")); }
+                else if (n.syncFailed) { p = pill("warn", t("Not syncing")); }
+                else if (n.upToDate === false) { p = pill("warn", t("Behind")); }
+                else { p = pill("ok", t("In sync")); }
+                row.appendChild(p); nodes.appendChild(row);
+            });
+        } else {
+            var row = el("div", "hb-node"), nm = (d && d.self && d.self.name) || location.hostname;
+            row.appendChild(mono(nm, true));
+            var tx = el("div", "hb-node__txt"); tx.appendChild(el("b", "", nm));
+            tx.appendChild(el("div", "hb-hint", t("Main. No backup server is paired.")));
+            row.appendChild(tx);
+            var go = btn(t("Set up"), "zx-btn zx-btn--secondary zx-btn--sm", function () { openTabById("cluster"); }); go.title = t("Pair a second server as a backup");
+            if (!isViewer()) { row.appendChild(go); }
+            nodes.appendChild(row);
+        }
+        var res = refs.res; res.innerHTML = "";
+        var sy = S.sys;
+        if (!sy) { res.appendChild(el("p", "hb-hint", t("Not available."))); return; }
+        function bar(label, pct) {
+            var r = el("div", "hb-bar"); r.appendChild(el("span", "hb-m", label));
+            var tone = pct >= 85 ? "bad" : pct >= 60 ? "warn" : "ok";
+            var sv = svgEl("svg", { viewBox: "0 0 200 6", width: "100%", height: 6, "aria-hidden": "true" });
+            sv.appendChild(svgEl("rect", { width: 200, height: 6, rx: 3, "class": "hb-bar__bg" }));
+            sv.appendChild(svgEl("rect", { width: Math.max(2, Math.min(200, pct * 2)), height: 6, rx: 3, "class": "hb-bar__fg hb-bar__fg--" + tone }));
+            r.appendChild(sv); r.appendChild(el("span", "hb-bar__v", Math.round(pct) + "%")); r.title = label + " " + pct.toFixed(1) + "%"; res.appendChild(r);
+        }
+        bar(t("CPU"), sy.CPUUsage || 0); bar(t("Memory"), sy.RAMUsage || 0);
+        if (sy.DiskTotal > 0) { bar(t("Disk"), sy.DiskUsage || 0); }
+    }
+    function drawReasons() {
+        var sec = refs.reasons; if (!sec) { return; }
+        var rs = (S.reasonCounts || []).filter(function (r) { return r.n > 0; });
+        sec.hidden = !rs.length;
+        if (!rs.length) { return; }
+        var total = rs.reduce(function (a, r) { return a + r.n; }, 0), mx = rs[0].n;
+        refs.reasonsTotal.textContent = num(total);
+        refs.reasonRows.innerHTML = "";
+        rs.slice(0, 4).forEach(function (r) {
+            var row = el("div", "hb-bar hb-bar--reason"); row.appendChild(el("span", "", reasonLabel(r.key)));
+            var sv = svgEl("svg", { viewBox: "0 0 200 6", width: "100%", height: 6, "aria-hidden": "true" });
+            sv.appendChild(svgEl("rect", { width: 200, height: 6, rx: 3, "class": "hb-bar__bg" }));
+            sv.appendChild(svgEl("rect", { width: Math.max(4, 200 * r.n / mx), height: 6, rx: 3, "class": "hb-bar__fg hb-bar__fg--warn" }));
+            row.appendChild(sv); row.appendChild(el("span", "hb-bar__v hb-m", num(r.n))); refs.reasonRows.appendChild(row);
+        });
+    }
+    function drawCerts() {
+        var sec = refs.certs; if (!sec) { return; }
+        var g = S.glance || {}, list = g.CertList || [];
+        sec.hidden = !list.length;
+        if (!list.length) { return; }
+        var okN = list.filter(function (c) { return c.DaysLeft >= 0; }).length;
+        refs.certsCount.textContent = g.CertsTotal ? tf("{0} valid", Math.max(0, g.CertsTotal - list.filter(function (c) { return c.DaysLeft < 0; }).length)) : tf("{0} valid", okN);
+        refs.certRows.innerHTML = "";
+        list.slice(0, 3).forEach(function (c, i) {
+            var row = el("div", "hb-node hb-cert"); var tx = el("div", "hb-node__txt"); tx.appendChild(el("b", "", c.Name));
+            tx.appendChild(el("div", "hb-hint", c.DaysLeft < 0 ? t("Expired") : (i === 0 ? t("Next to run out") : tf("Runs out {0}", new Date(c.NotAfter * 1000).toLocaleDateString()))));
+            row.appendChild(tx);
+            row.appendChild(pill(c.DaysLeft < 7 ? "bad" : c.DaysLeft < 30 ? "warn" : "ok", c.DaysLeft < 0 ? t("Expired") : tf("{0} days", c.DaysLeft)));
+            refs.certRows.appendChild(row);
+        });
+    }
     function render() {
-        renderOffline(); renderHealth(); renderNeeds(); renderUpdate(); renderSites(); renderBlocked(); renderReadonly(); renderTraffic();
+        renderOffline(); renderHealth(); renderNeeds(); renderUpdate(); renderSites(); renderBlocked(); renderReadonly(); renderTraffic(); renderBoard(); drawChecked();
         applyFocus();
     }
     /* ---------------------------------------------------------------- window size: switch the layout live, keep every bit of state */
@@ -1108,13 +1276,18 @@
         watchWindow();
         root.querySelector("#phRetry").addEventListener("click", function () { loadAll(); });
         refs.needs = root.querySelector("#phNeeds"); refs.needsList = root.querySelector("#phNeedsList"); refs.needsFoot = root.querySelector("#phNeedsFoot"); refs.needsMore = root.querySelector("#phNeedsMore");
+        refs.verdict = root.querySelector("#hbVerdict"); refs.pill = root.querySelector("#hbPill"); refs.chips = root.querySelector("#hbChips"); refs.checked = root.querySelector("#hbChecked");
+        refs.siteRows = root.querySelector("#hbSiteRows"); refs.allSites = root.querySelector("#hbAllSites"); refs.nodes = root.querySelector("#hbNodes"); refs.serversPill = root.querySelector("#hbServersPill"); refs.res = root.querySelector("#hbRes");
+        refs.reasons = root.querySelector("#hbReasons"); refs.reasonsTotal = root.querySelector("#hbReasonsTotal"); refs.reasonRows = root.querySelector("#hbReasonRows"); refs.certs = root.querySelector("#hbCerts"); refs.certsCount = root.querySelector("#hbCertsCount"); refs.certRows = root.querySelector("#hbCertRows");
         refs.headline = root.querySelector("#phHeadline"); refs.headSub = root.querySelector("#phHeadSub");
-        refs.chart = root.querySelector("#phChartBox"); refs.legendServed = root.querySelector("#phLegServed"); refs.legendBlocked = root.querySelector("#phLegBlocked"); refs.chartNote = root.querySelector("#phChartNote");
+        refs.chart = root.querySelector("#phChartBox"); refs.chartNote = root.querySelector("#phChartNote");
         refs.fold = root.querySelector("#phFold"); refs.blockedSec = root.querySelector(".ph-blocked");
         root.querySelector("#phFoldShow").addEventListener("click", function () { S.foldOpen = true; drawFold(); });
-        if (window.ResizeObserver && refs.chart) { var rt = null; new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(function () { if (S.mode === "desktop") { drawChart(); } }, 80); }).observe(refs.chart); }
+        if (window.ResizeObserver && refs.chart) { var rt = null; new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(function () { drawChart(); }, 80); }).observe(refs.chart); }
         refs.needsMore.addEventListener("click", function () { S.needsAll = !S.needsAll; renderNeeds(); });
         root.querySelector("#phRefresh").addEventListener("click", function () { loadAll(); });
+        root.querySelector("#hbNewRule").addEventListener("click", function () { openTabById("httprp"); setTimeout(function () { if (typeof window.openNewRuleDialog === "function") { window.openNewRuleDialog(); } }, 250); });
+        setInterval(function () { if (onScreen()) { drawChecked(); } }, 5000);
         root.querySelector("#phSeeAll").addEventListener("click", function (ev) { ev.preventDefault(); if (typeof window.statsOpenBlocked === "function") { window.statsOpenBlocked({}); } else { openTabById("stats"); } });
         root.querySelector("#phClearProblems").addEventListener("click", function () { S.problemsOnly = false; renderSites(); });
         var timer = null;

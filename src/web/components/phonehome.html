@@ -10,36 +10,69 @@
     </div>
     <p id="phReadonly" class="ph-readonly" hidden>Your account is read-only.</p>
 
-    <header class="ph-lead">
-        <div class="ph-lead__text">
-            <h1 class="ph-lead__title" id="phHeadline">Checking...</h1>
-            <p class="ph-lead__sub" id="phHeadSub"></p>
+    <header class="zx-page-header hb-head">
+        <div class="zx-page-header__main">
+            <div class="zx-page-header__crumbs" data-zx-crumbs></div>
+            <h2 class="zx-page-header__title">Home</h2>
+            <p class="zx-page-header__sub">What needs you today, and how your sites are doing.</p>
         </div>
-        <button type="button" id="phRefresh" class="zx-btn zx-btn--ghost ph-refresh" aria-label="Refresh"><i class="sync alternate icon" aria-hidden="true"></i><span>Refresh</span></button>
+        <div class="zx-page-header__actions">
+            <button type="button" class="zx-btn zx-btn--secondary" id="hbStats" data-go="stats">Statistics</button>
+            <button type="button" class="zx-btn zx-btn--primary" id="hbNewRule">New proxy rule</button>
+        </div>
     </header>
-
-    <section id="phNeeds" class="ph-needs" aria-labelledby="phNeedsHead" hidden>
-        <h2 class="ph-needs__head" id="phNeedsHead">Needs you</h2>
-        <ul id="phNeedsList" class="ph-needs__list"></ul>
-        <p class="ph-needs__foot" id="phNeedsFoot" hidden><button type="button" class="ph-linkbtn" id="phNeedsMore"></button></p>
-    </section>
-
-    <section class="ph-section ph-section--health" aria-label="Today">
-        <div id="phHealth" class="ph-health" aria-live="polite"></div>
-    </section>
 
     <section id="phUpdate" class="ph-update" aria-label="Update available" hidden></section>
 
-    <div class="ph-cols">
-        <section id="phChart" class="ph-section ph-desk ph-panel ph-chart" aria-labelledby="phChartHead">
-            <div class="ph-head">
-                <h2 class="ph-h" id="phChartHead">Requests, last 24 hours</h2>
-                <p class="ph-legend"><span class="ph-legend__k ph-legend__k--served"><i aria-hidden="true"></i>Served <b id="phLegServed">-</b></span> <span class="ph-legend__k ph-legend__k--blocked"><i aria-hidden="true"></i>Blocked <b id="phLegBlocked">-</b></span></p>
-            </div>
-            <div id="phChartBox" class="ph-chart__box"></div>
-            <p id="phChartNote" class="ph-note ph-chart__note" hidden></p>
-        </section>
+    <section id="hbVerdict" class="hb-verdict zx-card" aria-labelledby="phHeadline" data-state="loading">
+        <div class="hb-verdict__lead">
+            <span id="hbPill" class="hb-pill hb-pill--warn"><i aria-hidden="true"></i><span>Checking</span></span>
+            <h2 id="phHeadline" class="hb-verdict__title">Checking...</h2>
+            <p id="phHeadSub" class="hb-verdict__sub"></p>
+            <div id="hbChips" class="hb-chips"></div>
+            <p class="hb-verdict__checked"><span id="hbChecked"></span><button type="button" id="phRefresh" class="hb-textbtn">Refresh</button></p>
+        </div>
+        <div id="phNeeds" class="hb-verdict__todo" hidden>
+            <h3 id="phNeedsHead" class="hb-lb">Do these first</h3>
+            <ul id="phNeedsList" class="hb-todo"></ul>
+            <p class="hb-todo__foot" id="phNeedsFoot" hidden><button type="button" class="hb-textbtn" id="phNeedsMore"></button></p>
+        </div>
+    </section>
 
+    <div id="phHealth" class="zxp-strip hb-strip" role="group" aria-label="Today" aria-live="polite"></div>
+
+    <div class="hb-grid">
+        <div class="hb-col">
+            <section id="phChart" class="hb-card" aria-labelledby="phChartHead">
+                <div class="hb-card__head">
+                    <div><h3 class="hb-h" id="phChartHead">Traffic, last 24 hours</h3><p class="hb-hint">Requests per hour. Amber bars are blocked requests.</p></div>
+                </div>
+                <div id="phChartBox" class="hb-chart__box"></div>
+                <p id="phChartNote" class="ph-note hb-chart__note" hidden></p>
+            </section>
+            <section id="hbSites" class="hb-card hb-card--flush" aria-labelledby="hbSitesHead">
+                <div class="hb-card__head hb-card__head--pad"><h3 class="hb-h" id="hbSitesHead">Your sites</h3><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="hbAllSites" data-go="httprp"></button></div>
+                <div id="hbSiteRows" class="hb-sites"></div>
+            </section>
+        </div>
+        <div class="hb-col">
+            <section id="hbServers" class="hb-card hb-card--flush" aria-labelledby="hbServersHead">
+                <div class="hb-card__head hb-card__head--pad"><h3 class="hb-h" id="hbServersHead">Your servers</h3><span id="hbServersPill"></span></div>
+                <div id="hbNodes" class="hb-nodes"></div>
+                <div class="hb-res"><h4 class="hb-lb">This server</h4><div id="hbRes"></div></div>
+            </section>
+            <section id="hbReasons" class="hb-card" aria-labelledby="hbReasonsHead" hidden>
+                <div class="hb-card__head"><h3 class="hb-h" id="hbReasonsHead">Blocked today</h3><b id="hbReasonsTotal" class="hb-n"></b></div>
+                <div id="hbReasonRows"></div>
+            </section>
+            <section id="hbCerts" class="hb-card" aria-labelledby="hbCertsHead" hidden>
+                <div class="hb-card__head"><h3 class="hb-h" id="hbCertsHead">Certificates</h3><span id="hbCertsCount" class="hb-m"></span></div>
+                <div id="hbCertRows"></div>
+            </section>
+        </div>
+    </div>
+
+    <div class="ph-cols">
         <section class="ph-section ph-sites ph-panel" aria-labelledby="phSitesHead">
             <div class="ph-head"><h2 class="ph-h" id="phSitesHead">Sites</h2><a id="phSitesAll" class="ph-linkbtn ph-desk" href="#httprp" data-go="httprp">All sites</a></div>
             <div class="ph-search">
