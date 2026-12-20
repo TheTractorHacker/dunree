@@ -247,3 +247,13 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
     #httprpPage table.ptTable .ptAct { width: 100%; }
     #httprpPage .zxs-seg { min-width: 0; flex-wrap: wrap; }
 }
+
+/* ----------------------------------------------------------------------------- HTTP Proxy list: filters above the table card (board 1a) */
+#httprpPage .zx-related { display: none; }
+#httprpPage .ptLiveIdle { display: none; }
+#httprpPage .zxs-list { background: transparent; border: 0; border-radius: 0; margin: 16px 0 0; }
+#httprpPage .zxs-list__bar { padding: 0 0 12px; border-bottom: 0; background: transparent; }
+#httprpPage .zxs-list__sub.ptTagChips { padding: 0 0 12px; border: 0; background: transparent; }
+#httprpPage #bulkBar { border-radius: 12px 12px 0 0; }
+#httprpPage #httpProxyTableWrapper { background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: 12px; overflow: hidden; }
+#httprpPage .ptSearch { width: 300px; flex: 0 1 300px; }
