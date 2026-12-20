@@ -560,6 +560,7 @@ func (m *Manager) BuildDashboard() Dashboard {
 			}
 			addNode(dn)
 		}
+		d.Sync.Items = m.primaryItems(d.Sync.FollowersTotal, d.Sync.FollowersUpToDate)
 	case RoleFollower:
 		d.Sync.Mode = "follower"
 		fs := m.Status()

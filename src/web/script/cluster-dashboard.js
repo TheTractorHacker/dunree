@@ -19,7 +19,8 @@
     var data = null, last = "", timer = null, busy = false, fails = 0, shown = false;
     var allEvents = null, allMore = false, allOpen = false, allShown = EVENTS_PAGE, allBusy = false;
 
-    function tr(s){ return typeof window.t === "function" ? window.t(s) : s; }
+    function t(s){ return typeof window.t === "function" ? window.t(s) : s; }
+    function tr(s){ return t(s); }
     function trf(s){ var a = Array.prototype.slice.call(arguments, 1); return typeof window.tf === "function" ? window.tf.apply(null, [s].concat(a)) : s.replace("{0}", a[0]).replace("{1}", a[1]); }
     function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
     function escAttr(s){ return esc(s).split("'").join("&#39;").split('"').join("&quot;"); }
@@ -53,164 +54,190 @@
     function reasonText(s){ return tr(s); }
     var ICON = {ok: "check circle", attention: "exclamation triangle", problem: "times circle", off: "power off", unknown: "question circle"};
 
-    // ---- verdict ----
-    function verdictHtml(d){
-        var v = d.verdict || {}, btns = "";
-        if (v.fixAction && v.fixAction != "none") btns += "<button type='button' class='zx-btn zx-btn--primary' data-cd-act='" + escAttr(v.fixAction) + "'>" + esc(btnLabel(v.fixLabel)) + "</button>";
-        if (v.altAction) btns += "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='" + escAttr(v.altAction) + "'>" + esc(btnLabel(v.altLabel)) + "</button>";
-        var details = (d.details || []).map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("");
-        return "<section class='cd-verdict' id='cdVerdict' data-level='" + escAttr(v.level) + "' aria-labelledby='cdVerdictTitle'>" +
-            "<span class='cd-verdict__icon' aria-hidden='true'><i class='" + (ICON[v.level] || "question circle") + " icon'></i></span>" +
-            "<div><div role='status' aria-live='polite' aria-atomic='true' id='cdVerdictLive'><h3 class='cd-verdict__title' id='cdVerdictTitle'>" + esc(title(v.level, v.title)) + "</h3>" +
-            "<p class='cd-verdict__reason'>" + esc(reasonText(v.reason)) + "</p></div>" +
-            (btns ? "<div class='cd-verdict__btns'>" + btns + "</div>" : "") +
-            (details ? "<details class='zx-disclosure' id='cdDetails'" + (detailsOpen ? " open" : "") + "><summary>" + esc(tr("Show details")) + "</summary><div class='zx-disclosure__body'><ul class='cd-facts' data-i18n-skip>" + details + "</ul></div></details>" : "") +
-            "</div></section>";
-    }
+    // ---- the page: verdict, four numbers, the two servers, what is copied, recent events, Fleet (board: Cluster.dc.html) ----
+    var B = window.ZxBoard;
     var detailsOpen = false;
 
-    // ---- servers ----
-    function roleChip(n){
-        var w = n.vipRole == "main" ? tr("Main server") : n.vipRole == "backup" ? tr("Backup server")
-            : n.role == "primary" ? tr("Primary") : n.role == "follower" ? tr("Follower") : n.role == "hub" ? tr("Fleet hub") : n.role == "node" ? tr("Fleet node") : n.role == "member" ? "" : tr("Standalone");
-        return w ? "<span class='zx-badge" + (n.role == "primary" || n.vipRole == "main" ? " zx-badge--info" : "") + "'>" + esc(w) + "</span>" : "";
+    // a settings version is the time the main server made it (milliseconds); show it as a date and time
+    function verText(v){
+        if (!v) return "";
+        if (v < 1e11) return String(v);
+        try { return new Date(v).toLocaleString([], {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false}); } catch (e) { return String(v); }
     }
-    function healthChip(n){
-        var kind = n.health == "healthy" ? "ok" : n.health == "down" ? "danger" : "", word = n.health == "healthy" ? tr("Healthy") : n.health == "down" ? tr("Not answering") : tr("Unknown");
-        return "<span class='zx-badge zx-badge--dot" + (kind ? " zx-badge--" + kind : "") + "'>" + esc(word) + "</span>";
+    function vipOnNow(){ var v = data && data.vip; return !!(v && v.enabled && v.vip); }
+    function shortVersion(v){ return String(v || "").replace(/^v/, "").replace(/^1\.0\.0-/, ""); }
+
+    // main server first; the order is by the role the server reports
+    function isMain(n){ return n.vipRole == "main" || n.role == "primary"; }
+    function roleWord(n){
+        if (n.vipRole == "main" || n.role == "primary") return t("Main server");
+        if (n.vipRole == "backup" || n.role == "follower") return t("Backup server");
+        if (n.role == "hub") return t("Fleet hub");
+        if (n.role == "node") return t("Fleet node");
+        return n.role == "member" ? "" : t("Standalone");
+    }
+    function adminUrl(n){
+        if (!n.address || n.self) return "";
+        var h = String(n.address); if (h.indexOf("://") >= 0) return h;
+        if (h.indexOf(":") >= 0 && h.charAt(0) != "[" && h.split(":").length > 2) h = "[" + h + "]";
+        else if (h.indexOf(":") < 0 && location.port) h += ":" + location.port;
+        return location.protocol + "//" + h + "/";
+    }
+
+    function verdictHtml(d){
+        var v = d.verdict || {}, btns = "";
+        var kind = {ok: "ok", attention: "wr", problem: "bad"}[v.level] || "";
+        var word = {ok: t("Healthy"), attention: t("Needs a look"), problem: t("Problem"), off: t("Not set up"), unknown: t("Unknown")}[v.level] || "";
+        if (v.fixAction && v.fixAction != "none") btns += "<button type='button' class='b bp' data-cd-act='" + B.esc(v.fixAction) + "'>" + B.esc(btnLabel(v.fixLabel)) + "</button>";
+        if (v.altAction) btns += "<button type='button' class='b' data-cd-act='" + B.esc(v.altAction) + "'>" + B.esc(btnLabel(v.altLabel)) + "</button>";
+        var details = (d.details || []).map(function(x){ return "<li>" + B.esc(x) + "</li>"; }).join("");
+        var self = (d.nodes || []).filter(function(n){ return n.self; })[0];
+        var role = self && roleWord(self);
+        return "<div class='c zb-verdict cd-verdict' id='cdVerdict' data-level='" + B.esc(v.level) + "' aria-labelledby='cdVerdictTitle'><div style='flex:1;min-width:0'>" +
+            "<div role='status' aria-live='polite' aria-atomic='true' id='cdVerdictLive'><div style='display:flex;gap:8px'>" + B.pill(kind, word) + "</div>" +
+            "<h3 class='cd-verdict__title' id='cdVerdictTitle'>" + B.esc(title(v.level, v.title)) + "</h3>" +
+            "<p class='m cd-verdict__reason' style='margin:6px 0 0;max-width:640px'>" + B.esc(reasonText(v.reason)) + "</p></div>" +
+            (btns ? "<div class='cd-verdict__btns' style='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px'>" + btns + "</div>" : "") +
+            (details ? "<details id='cdDetails' style='margin-top:12px'" + (detailsOpen ? " open" : "") + "><summary class='hint' style='cursor:pointer'>" + B.esc(t("Show details")) + "</summary><ul class='cd-facts hint' data-i18n-skip style='margin-top:6px;list-style:disc;padding-left:18px'>" + details + "</ul></details>" : "") +
+            "</div>" + (role ? "<div style='text-align:right'><div class='hint'>" + B.esc(t("This server is the")) + "</div><div style='font-weight:700;font-size:18px'>" + B.esc(role) + "</div></div>" : "") + "</div>";
+    }
+
+    // ---- the four numbers ----
+    function cell(label, num, hint, id, act){
+        var inner = "<div class='lb'>" + B.esc(label) + "</div><div class='num'" + (id == "cdVip" ? " data-i18n-skip" : "") + ">" + B.esc(num) + "</div><div class='hint'>" + B.esc(hint) + "</div>";
+        return "<div" + (id ? " id='" + id + "'" : "") + (act ? " data-cd-act='" + act + "' role='button' tabindex='0' style='cursor:pointer'" : "") + ">" + inner + "</div>";
+    }
+    function stripHtml(d){
+        var nodes = d.nodes || [], s = d.sync || {}, v = d.vip || {}, now = d.now;
+        if (!nodes.length || s.mode == "fleet") return "";
+        var up = nodes.filter(function(n){ return n.health == "healthy"; }).length, down = nodes.filter(function(n){ return n.health == "down"; }).length;
+        var c1 = cell(t("Servers"), trf("{0} of {1}", up, nodes.length), down ? trf("{0} not answering", down) : up == nodes.length ? (nodes.length == 2 ? t("both answering") : t("all answering")) : t("checking"));
+        var last = 0, every = s.interval || 0;
+        if (s.mode == "follower") last = s.lastAt;
+        else if (s.mode == "primary") nodes.forEach(function(n){ if (n.lastSync && (!last || n.lastSync < last)) last = n.lastSync; });
+        var c2 = "<div id='cdSync' data-tone='" + (s.lastResult == "error" ? "warn" : "") + "'><div class='lb'>" + B.esc(t("Last copy")) + "</div><div class='num'>" + B.esc(last ? short(now - last) : "-") + "</div><div class='hint'>" +
+            B.esc(every ? trf("every {0} seconds", every) : t("not copied yet")) + "</div></div>";
+        var vipNum = v.vip ? v.vip : (v.state == "off" ? t("Off") : t("Not set up"));
+        var vipHint = v.vip ? (v.holder ? trf("held by {0}", v.holder) : v.holders > 1 ? t("more than one server holds it") : t("nobody holds it")) : t("one address for both servers");
+        var c3 = "<div id='cdVip' data-state='" + B.esc(v.state) + "' data-tone='" + (v.holders != 1 && v.vip ? "danger" : "") + "' data-cd-act='open_vip' role='button' tabindex='0' style='cursor:pointer'><div class='lb'>" + B.esc(t("Floating IP")) + "</div><div class='num' data-i18n-skip>" + B.esc(vipNum) + "</div><div class='hint'>" + B.esc(vipHint) + "</div></div>";
+        var skew = nodes.some(function(n){ return n.versionSkew; }), versions = nodes.filter(function(n){ return n.version; });
+        var c4 = cell(t("Version"), shortVersion(d.version), skew ? t("differs between servers") : versions.length > 1 ? t("same on both servers") : t("this server"));
+        return "<div class='c zb-strip' style='margin-top:16px'>" + c1 + c2 + c3 + c4 + "</div>";
+    }
+    function short(sec){ sec = Math.max(0, Math.round(sec)); return sec < 90 ? trf("{0} s", sec) : sec < 5400 ? trf("{0} min", Math.round(sec / 60)) : sec < 172800 ? trf("{0} h", Math.round(sec / 3600)) : trf("{0} d", Math.round(sec / 86400)); }
+
+    // ---- the servers ----
+    function serverCard(d, n){
+        var rows = [], w = roleWord(n), pills = "";
+        var healthy = n.health == "healthy";
+        var hp = healthy ? B.pill("ok", t("Working")) : n.health == "down" ? B.pill("bad", t("Not answering")) : B.pill("", t("Unknown"));
+        if (w) pills += "<span class='pill " + (isMain(n) ? "bl" : "") + "'>" + B.esc(w) + "</span>";
+        if (n.holds) pills += B.pill("ok", trf("Holds {0}", (d.vip && d.vip.vip) || t("the floating IP")));
+        else if (d.vip && d.vip.vip && n.vipRole) pills += B.pill("", t("Standing by"), false);
+        if (n.versionSkew) pills += B.pill("wr", t("Other version"));
+        var ver = n.appliedVersion ? (n.upToDate === false ? trf("{0}, behind", verText(n.appliedVersion)) : n.upToDate ? trf("{0}, up to date", verText(n.appliedVersion)) : verText(n.appliedVersion)) : "";
+        if (ver) rows.push([t("Settings version"), ver]);
+        if (n.self) rows.push([t("Last seen"), t("now")]);
+        else rows.push([n.role == "follower" || n.vipRole == "backup" ? t("Last copy") : t("Last seen"), n.role == "follower" && n.lastSync ? B.when(d.now, n.lastSync) : n.lastSeen ? B.when(d.now, n.lastSeen) : t("not seen yet")]);
+        if (n.version) rows.push([t("Dunree"), n.version.replace(/^v/, "")]);
+        var url = adminUrl(n);
+        var act = n.self ? "<button type='button' class='b' data-cd-act='open_home'>" + B.esc(t("Open this server")) + "</button>" :
+            url ? "<a class='b' href='" + B.esc(url) + "' target='_blank' rel='noopener'>" + B.esc(t("Open admin page")) + "</a>" : "";
+        return "<div class='c cd-server' data-health='" + B.esc(n.health) + "'" + (n.self ? " data-self='1'" : "") + "><div style='padding:18px 20px 10px'><div style='display:flex;align-items:center;gap:12px'>" + B.mono(n.name) +
+            "<div style='flex:1;min-width:0'><div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'><b class='cd-server__name' style='font-size:16px;overflow-wrap:anywhere'>" + B.esc(n.name || t("Unnamed server")) + "</b>" + (n.self ? "<span class='chip a'>" + B.esc(t("This server")) + "</span>" : "") + "</div>" +
+            (n.address ? "<div class='hint mono' data-i18n-skip style='font-size:12px'>" + B.esc(n.address) + "</div>" : "") + "</div>" + hp + "</div>" +
+            (pills ? "<div style='display:flex;gap:6px;margin-top:12px;flex-wrap:wrap'>" + pills + "</div>" : "") + "</div>" +
+            "<div style='padding:0 20px'>" + rows.map(function(r){ return "<div class='zb-kv'><span class='m'>" + B.esc(r[0]) + "</span><span class='n' data-i18n-skip>" + B.esc(r[1]) + "</span></div>"; }).join("") + "</div>" +
+            (act ? "<div style='padding:12px 20px 16px'>" + act + "</div>" : "<div style='height:16px'></div>") + "</div>";
     }
     function serversHtml(d){
-        var fleet = d.sync && d.sync.mode == "fleet";
-        if (fleet) return "";
-        var items = (d.nodes || []).map(function(n){
-            var seen = n.self ? tr("this server") : n.lastSeen ? trf("last seen {0}", ago(d.now, n.lastSeen)) : tr("not seen yet");
-            var meta = [seen];
-            if (n.version) meta.push(trf("version {0}", n.version));
-            return "<li class='cd-server' data-health='" + escAttr(n.health) + "'" + (n.self ? " data-self='1'" : "") + "><h4 class='cd-server__name'>" + esc(n.name || tr("Unnamed server")) + (n.self ? " <span class='zx-badge zx-badge--info'>" + esc(tr("This server")) + "</span>" : "") + "</h4>" +
-                (n.address ? "<span class='cd-server__addr' data-i18n-skip>" + esc(n.address) + "</span>" : "") +
-                "<div class='cd-server__chips'>" + roleChip(n) + healthChip(n) + (n.holds ? "<span class='zx-badge zx-badge--ok'>" + esc(tr("Holds the floating IP")) + "</span>" : "") +
-                (n.versionSkew ? "<span class='zx-badge zx-badge--warn'>" + esc(tr("Other version")) + "</span>" : "") + "</div>" +
-                "<p class='cd-server__meta'>" + esc(meta.join(" - ")) + "</p></li>";
-        }).join("");
-        return "<section aria-labelledby='cdServersH'><h4 class='cd-sec' id='cdServersH'>" + esc(tr("Servers")) + "</h4><ul class='cd-servers'>" + items + "</ul></section>";
+        var s = d.sync || {};
+        if (s.mode == "fleet") return "";
+        var nodes = (d.nodes || []).slice().sort(function(a, b){ return (isMain(b) ? 1 : 0) - (isMain(a) ? 1 : 0) || (b.self ? 1 : 0) - (a.self ? 1 : 0); });
+        if (!nodes.length) return "";
+        var pairWith = nodes.length == 2 && (nodes[0].role != "standalone");
+        if (pairWith) {
+            var arrow = "<div class='zb-arrow'><svg viewBox='0 0 48 16' width='48' height='16' aria-hidden='true'><path d='M2 8H44M38 2l6 6-6 6' stroke='var(--bl)' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg><span class='hint' style='text-align:center;font-size:12px'>" + t("copies") + "<br>" + t("settings") + "</span></div>";
+            return "<div class='zb-pair' id='cdServers'>" + serverCard(d, nodes[0]) + arrow + serverCard(d, nodes[1]) + "</div>";
+        }
+        return "<div id='cdServers' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:16px;margin-top:16px'>" + nodes.map(function(n){ return serverCard(d, n); }).join("") + "</div>";
     }
 
-    // ---- sync tile ----
-    function syncHtml(d){
-        var s = d.sync || {}, now = d.now, body = "", tone = "", btns = "";
-        if (s.mode == "fleet") {
-            var f = d.fleet || {};
-            body = "<p class='cd-tile__main'>" + esc(tr("Managed by Fleet hub")) + (s.managedBy ? " <span data-i18n-skip>" + esc(s.managedBy) + "</span>" : "") + "</p>" +
-                (f.lastOk ? "<p class='cd-tile__sub'>" + esc(trf("Last contact {0}", ago(now, f.lastOk))) + "</p>" : "");
-            if (f.rejected) { tone = "warn"; body += "<p class='cd-tile__sub'>" + esc(tr("The hub did not accept this node at the last contact.")) + "</p>"; }
-            btns = "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='open_fleet'>" + esc(tr("Open Fleet")) + "</button>";
-        } else if (s.mode == "follower") {
-            if (s.lastResult == "error") {
-                tone = "warn";
-                body = "<p class='cd-tile__main'>" + esc(trf("Failed: {0}", s.failText || tr("something went wrong"))) + "</p>" + (s.fix ? "<p class='cd-tile__sub'>" + esc(s.fix) + "</p>" : "");
-            } else if (s.lastResult == "applied") body = "<p class='cd-tile__main'>" + esc(trf("Updated {0}", ago(now, s.lastAt))) + "</p>";
-            else if (s.lastResult == "unchanged") body = "<p class='cd-tile__main'>" + esc(trf("Up to date, checked {0}", ago(now, s.lastAt))) + "</p>";
-            else body = "<p class='cd-tile__main'>" + esc(tr("Not synced yet")) + "</p>";
-            if (s.appliedVersion) body += "<p class='cd-tile__sub' data-i18n-skip></p>";
-            body += "<p class='cd-tile__sub'>" + esc(trf("This server asks the main server every {0} seconds.", s.interval)) + "</p>";
-            btns = "<button type='button' class='zx-btn zx-btn--secondary' id='cdSyncBtn' data-cd-act='sync_now'>" + esc(tr("Sync now")) + "</button>";
-        } else if (s.mode == "primary") {
-            var total = s.followersTotal || 0;
-            if (!total) body = "<p class='cd-tile__main'>" + esc(tr("No follower has checked in yet")) + "</p><p class='cd-tile__sub'>" + esc(tr("Followers check in on their own once they are linked to this server.")) + "</p>";
-            else {
-                tone = s.followersUpToDate == total ? "" : "warn";
-                body = "<p class='cd-tile__main'>" + esc(trf("{0} of {1} followers up to date", s.followersUpToDate, total)) + "</p>" +
-                    "<p class='cd-tile__sub'>" + esc(trf("Followers pull every {0} seconds.", s.interval)) + "</p>";
-            }
-            btns = "<button type='button' class='zx-btn zx-btn--secondary' disabled aria-describedby='cdSyncHint'>" + esc(tr("Sync now")) + "</button><span class='cd-tile__sub' id='cdSyncHint'>" + esc(tr("Followers pull from this server by themselves. Press Sync now on a follower to pull right away.")) + "</span>";
-        } else return "";
-        return "<section class='cd-tile' id='cdSync' data-tone='" + tone + "' aria-labelledby='cdSyncH'><h4 class='cd-tile__head' id='cdSyncH'>" + esc(tr("Sync")) + "</h4>" + body + "<div class='cd-tile__btns'>" + btns + "</div></section>";
-    }
-
-    // ---- follower: what is shared with the main server ----
+    // ---- what is copied ----
     // The group names and the reasons come from the server in English; the known ones are translated here.
-    var GROUP = {proxy: "Proxy rules", redirect: "Redirects", access: "Access rules", streamproxy: "Stream proxies", rules: "Path rules and security rules",
+    var GROUP = {proxy: "Sites", redirect: "Redirections", access: "Access rules", streamproxy: "Stream proxies", rules: "Path rules and security rules",
         trusted: "Trusted proxies", acme: "Certificate renewal settings", certs: "Certificates", settings: "Settings and sign-in users", ha: "Floating IP settings"};
-    function itemBadge(it){
-        var m = {synced: ["ok", tr("Synced")], different: ["info", tr("Changed here")], notsent: ["", tr("Not shared")], waiting: ["", tr("Waiting")]}[it.state] || ["", it.state];
-        return "<span class='zx-badge zx-badge--dot" + (m[0] ? " zx-badge--" + m[0] : "") + "'>" + esc(m[1]) + "</span>";
+    function itemPill(it){
+        var m = {synced: ["ok", t("In sync")], different: ["bl", t("Changed here")], notsent: ["", t("Not shared")], waiting: ["", t("Waiting")]}[it.state] || ["", it.state];
+        return B.pill(m[0], m[1], m[0] == "ok");
     }
     function itemDetail(it){
-        if (it.state == "different") return it.differ == 1 ? tr("1 item differs from the main server.") : trf("{0} items differ from the main server.", it.differ);
-        if (it.state == "synced" && it.count > 0) return it.count == 1 ? tr("1 item, the same as on the main server.") : trf("{0} items, the same as on the main server.", it.count);
-        return tr(it.reason || "");
+        if (it.state == "different") return it.differ == 1 ? t("1 item differs from the main server.") : trf("{0} items differ from the main server.", it.differ);
+        return it.state == "synced" ? "" : t(it.reason || "");
     }
     function sharedHtml(d){
-        var l = d.link;
+        var l = d.link || (d.sync && d.sync.mode == "primary" && d.sync.items && d.sync.items.length ? {items: d.sync.items, differ: 0} : null);
         if (!l) return "";
-        var items = l.items || [], same = items.filter(function(i){ return i.state == "synced"; }).length;
-        var shared = items.filter(function(i){ return i.state == "synced" || i.state == "different"; }).length;
-        var head = l.lastSync ? trf("Copied from {0}. Last copy {1}.", l.primary || tr("the main server"), ago(d.now, l.lastSync)) : trf("Copied from {0}. The first copy is on its way.", l.primary || tr("the main server"));
-        var tone = ""; //a change made here is put back by itself: nothing for the owner to do, so no warning colour
-        var notShared = items.filter(function(i){ return i.state == "notsent"; }).length;
-        var rows = items.map(function(it){
+        var rows = (l.items || []).map(function(it){
             var detail = itemDetail(it);
-            return "<li class='cd-item' data-state='" + escAttr(it.state) + "' data-group='" + escAttr(it.id) + "'><span class='cd-item__name'>" + esc(tr(GROUP[it.id] || it.label)) + "</span>" + itemBadge(it) +
-                (detail ? "<span class='cd-item__why'>" + esc(detail) + "</span>" : "") + "</li>";
+            return "<div class='tr cd-item' style='grid-template-columns:minmax(0,1fr) 70px 120px;padding:10px 20px' data-state='" + B.esc(it.state) + "' data-group='" + B.esc(it.id) + "'><div style='min-width:0'><b class='cd-item__name'>" + B.esc(t(GROUP[it.id] || it.label)) + "</b>" +
+                (detail ? "<div class='hint cd-item__why'>" + B.esc(detail) + "</div>" : "") + "</div><span class='n m'>" + (it.count ? it.count : "-") + "</span><span>" + itemPill(it) + "</span></div>";
         }).join("");
-        var note = l.differ ? "<p class='cd-tile__sub'>" + esc(tr("This will be put back to match the main server at the next copy. You don't need to do anything. To keep a change, make it on the main server.")) + "</p>" : "";
-        return "<section class='cd-tile cd-shared' id='cdShared' data-tone='" + tone + "' aria-labelledby='cdSharedH'><h4 class='cd-tile__head' id='cdSharedH'>" + esc(tr("Shared with the main server")) + "</h4>" +
-            "<p class='cd-tile__main'>" + esc(tr("Nothing to set up on this server")) + "</p><p class='cd-tile__sub'>" + esc(head) + "</p>" +
-            (shared ? "<p class='cd-tile__sub'>" + esc(trf("{0} of {1} shared items are the same as on the main server.", same, shared) + (notShared ? " " + trf("{0} more are not shared.", notShared) : "")) + "</p>" : "") +
-            "<ul class='cd-items'>" + rows + "</ul>" + note + "</section>";
+        var note = l.differ ? "<div class='hint cd-tile__sub' style='padding:12px 20px;border-top:1px solid var(--hr)'>" + B.esc(t("This will be put back to match the main server at the next copy. You don't need to do anything. To keep a change, make it on the main server.")) + "</div>" : "";
+        return "<div class='c cd-shared' id='cdShared' style='overflow:hidden'><div style='padding:16px 20px 12px'><div class='h2'>" + B.esc(t("What is copied to the backup")) + "</div><div class='hint'>" +
+            B.esc(t("Change things on the main server only. The backup follows.")) + "</div></div><div class='tr th' style='grid-template-columns:minmax(0,1fr) 70px 120px'><span>" + B.esc(t("Item")) + "</span><span>" + B.esc(t("Count")) + "</span><span>" + B.esc(t("State")) + "</span></div>" +
+            rows + note + "<div class='hint' style='padding:12px 20px;border-top:1px solid var(--hr)'>" + B.esc(t("Each server keeps its own listening ports and network cards.")) + "</div></div>";
     }
-
-    // ---- floating IP tile ----
-    function vipHtml(d){
-        var v = d.vip || {}, tone = "", main = "", sub = "", btn = "";
-        var open = function(label){ return "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='open_vip'>" + esc(label) + "</button>"; };
-        switch (v.state) {
-        case "not_set_up": case "drafting":
-            main = tr("No floating IP yet"); sub = tr("One extra address that moves to the server that is healthy."); btn = "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='open_vip'>" + esc(tr("Set up")) + "</button>"; break;
-        case "elsewhere":
-            if (v.fallbackLevel) {
-                //Dunree has no saved settings here, but the installer's marker, keepalived and the link still say a lot
-                tone = v.fallbackLevel == "attention" ? "warn" : "";
-                main = v.holders == 1 ? trf("{0} is on {1}", v.vip || tr("The floating IP"), v.holder) : v.fallbackLevel == "ok" ? tr("Running on this server") : v.fallbackLevel == "attention" ? tr("Needs a look") : tr("Could not read it just now");
-                sub = tr(v.fallback || ""); btn = v.fallbackFix == "retry" ? "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='retry'>" + esc(tr("Try again")) + "</button>" : open(tr("Open Floating IP")); break;
-            }
-            main = tr("Could not read it just now"); sub = tr("Dunree could not read this server's floating IP just now. Try again."); btn = "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='retry'>" + esc(tr("Try again")) + "</button>"; break;
-        case "off":
-            main = trf("{0} is switched off in Dunree", v.vip || ""); sub = tr("Dunree is not watching. The floating IP keeps working on the servers."); btn = open(tr("Open Floating IP")); break;
-        case "first_server_pending": case "other_done_this_pending": case "this_done_other_pending":
-            tone = "warn"; main = trf("{0} is not finished", v.vip || ""); sub = v.pending ? trf("{0} still needs to be turned on", v.pending) : tr("A server still needs to be turned on");
-            btn = "<button type='button' class='zx-btn zx-btn--primary' data-cd-act='open_vip'>" + esc(tr("Continue setup")) + "</button>"; break;
-        default:
-            if (v.holders > 1) { tone = "danger"; main = trf("More than one server holds {0}", v.vip); sub = tr("Check that the servers can reach each other."); btn = open(tr("Open Floating IP")); }
-            else if (v.holders == 1) {
-                main = trf("{0} is on {1}", v.vip, v.holder);
-                sub = v.holderSince ? trf("since {0}", clock(v.holderSince)) : tr("since unknown");
-                btn = open(tr("Open Floating IP"));
-            } else if (v.unseen > 0) { main = trf("Cannot see who holds {0}", v.vip); sub = tr("The other server did not answer."); btn = open(tr("Open Floating IP")); }
-            else { tone = "danger"; main = trf("Nobody holds {0}", v.vip); sub = tr("Visitors who use it get no answer."); btn = open(tr("Open Floating IP")); }
-        }
-        return "<section class='cd-tile' id='cdVip' data-tone='" + tone + "' data-state='" + escAttr(v.state) + "' aria-labelledby='cdVipH'><h4 class='cd-tile__head' id='cdVipH'>" + esc(tr("Floating IP")) + "</h4>" +
-            "<p class='cd-tile__main'>" + esc(main) + "</p><p class='cd-tile__sub'>" + esc(sub) + "</p><div class='cd-tile__btns'>" + btn + "</div></section>";
+    // the main server's view: what each backup has copied (there is no list of groups on this side)
+    function followersHtml(d){
+        var s = d.sync || {};
+        if (s.mode != "primary") return "";
+        var fol = (d.nodes || []).filter(function(n){ return n.role == "follower"; });
+        var rows = fol.map(function(n){
+            var st = n.syncFailed ? B.pill("bad", t("Copy failed")) : n.upToDate === false ? B.pill("wr", t("Behind")) : n.upToDate ? B.pill("ok", t("In sync")) : B.pill("", t("Waiting"), false);
+            return "<div class='tr cd-item' style='grid-template-columns:minmax(0,1fr) 110px 130px;padding:10px 20px'><div style='min-width:0;overflow-wrap:anywhere'><b>" + B.esc(n.name) + "</b></div><span class='n m'>" + B.esc(n.appliedVersion ? trf("version {0}", verText(n.appliedVersion)) : "-") + "</span><span>" + st + "</span></div>";
+        }).join("");
+        return "<div class='c cd-shared' id='cdFollowers' style='overflow:hidden'><div style='padding:16px 20px 12px'><div class='h2'>" + B.esc(t("What is copied to the backup")) + "</div><div class='hint'>" + B.esc(t("Change things on the main server only. The backup follows.")) + "</div></div>" +
+            (rows ? "<div class='tr th' style='grid-template-columns:minmax(0,1fr) 110px 130px'><span>" + B.esc(t("Server")) + "</span><span>" + B.esc(t("Settings")) + "</span><span>" + B.esc(t("State")) + "</span></div>" + rows :
+                "<div class='hint' style='padding:12px 20px;border-top:1px solid var(--hr)'>" + B.esc(t("No follower has checked in yet. Followers check in on their own once they are linked to this server.")) + "</div>") +
+            "<div class='hint' style='padding:12px 20px;border-top:1px solid var(--hr)'>" + B.esc(t("Each server keeps its own listening ports and network cards.")) + "</div></div>";
+    }
+    function fleetStateHtml(d){
+        var s = d.sync || {}, f = d.fleet || {};
+        if (s.mode != "fleet") return "";
+        return "<div class='c' id='cdSync' style='margin-top:16px'><div style='padding:16px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap'><div style='flex:1 1 18rem'><b>" + B.esc(t("Managed by Fleet hub")) + (s.managedBy ? " <span data-i18n-skip>" + B.esc(s.managedBy) + "</span>" : "") + "</b>" +
+            (f.lastOk ? "<div class='hint'>" + B.esc(trf("Last contact {0}", ago(d.now, f.lastOk))) + "</div>" : "") + (f.rejected ? "<div class='hint'>" + B.esc(t("The hub did not accept this node at the last contact.")) + "</div>" : "") + "</div>" +
+            "<button type='button' class='b' data-cd-act='open_fleet'>" + B.esc(t("Open Fleet")) + "</button></div></div>";
     }
 
     // ---- events ----
     function eventsHtml(d){
         var list = allOpen && allEvents ? allEvents.slice(0, allShown) : (d.events || []);
-        var items = list.map(function(e){
-            return "<li class='cd-event' data-sev='" + escAttr(e.sev) + "'><span class='cd-event__dot' aria-hidden='true'></span><span class='cd-event__text'>" + esc(tr(e.text)) +
-                (e.count > 1 ? " <span class='zx-badge'>x" + e.count + "</span>" : "") + "<span class='zx-sr-only'> (" + esc(e.sev == "error" ? tr("problem") : e.sev == "warn" ? tr("warning") : tr("information")) + ")</span></span><span class='cd-event__time'>" + esc(ago(d.now, e.at)) + "</span></li>";
+        var rows = list.map(function(e){
+            var dot = e.sev == "error" ? "bd" : e.sev == "warn" ? "wn" : "ok";
+            return "<div class='zb-ev cd-event' data-sev='" + B.esc(e.sev) + "'><span class='d " + dot + " cd-event__dot' aria-hidden='true'></span><div class='cd-event__text'>" + B.esc(t(e.text)) + (e.count > 1 ? " <span class='pill'>x" + e.count + "</span>" : "") +
+                "<span class='zx-sr-only'> (" + B.esc(e.sev == "error" ? t("problem") : e.sev == "warn" ? t("warning") : t("information")) + ")</span></div><span class='hint n'>" + B.esc(B.when(d.now, e.at)) + "</span></div>";
         }).join("");
-        var body = items ? "<ul class='cd-events'>" + items + "</ul>" : "<p class='cd-events-empty'>" + esc(tr("No events yet. Failovers and sync results show up here from now on.")) + "</p>";
+        var body = rows || "<p class='cd-events-empty hint' style='padding:12px 20px;border-top:1px solid var(--hr)'>" + B.esc(t("No events yet. Failovers and sync results show up here from now on.")) + "</p>";
+        var head = !allOpen && d.moreEvents ? "<button type='button' class='b bs' data-cd-act='events_all'>" + B.esc(t("All events")) + "</button>" : "";
         var more = "";
-        if (!allOpen && d.moreEvents) more = "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='events_all'>" + esc(tr("Show all")) + "</button>";
-        if (allOpen && allEvents && (allShown < allEvents.length || allMore)) more = "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='events_more'>" + esc(tr("Show more")) + "</button>";
-        if (allOpen) more += "<button type='button' class='zx-btn zx-btn--secondary' data-cd-act='events_less'>" + esc(tr("Show fewer")) + "</button>";
-        return "<section class='cd-tile' id='cdEvents' aria-labelledby='cdEventsH'><h4 class='cd-tile__head' id='cdEventsH'>" + esc(tr("Recent events")) + "</h4>" + body + (more ? "<div class='cd-more'>" + more + "</div>" : "") + "</section>";
+        if (allOpen && allEvents && (allShown < allEvents.length || allMore)) more += "<button type='button' class='b bs' data-cd-act='events_more'>" + B.esc(t("Show more")) + "</button>";
+        if (allOpen) more += "<button type='button' class='b bs' data-cd-act='events_less'>" + B.esc(t("Show fewer")) + "</button>";
+        return "<div class='c' id='cdEvents' style='overflow:hidden'><div style='padding:16px 20px 12px;display:flex;align-items:center'><div class='h2' style='flex:1'>" + B.esc(t("Recent events")) + "</div>" + head + "</div>" + body + (more ? "<div class='zb-more cd-more'>" + more + "</div>" : "") + "</div>";
+    }
+
+    // ---- Fleet (a quiet card) ----
+    function fleetCardHtml(d){
+        var s = d.sync || {}, role = d.role;
+        if (s.mode == "fleet") return "";
+        var inPair = s.mode == "primary" || s.mode == "follower";
+        return "<div class='c dash' id='cdFleet' style='margin-top:16px'><div class='zb-fleet'><div><b>" + B.esc(t("Need more than two servers?")) + "</b><div class='hint'>" + B.esc(t("Fleet lets one hub manage many servers. A server can be in a pair or in a fleet, not both.")) + "</div></div>" +
+            "<button type='button' class='b' data-cd-act='open_fleet'>" + B.esc(t("Open Fleet")) + "</button>" +
+            (inPair ? "" : "<button type='button' class='b' data-cd-act='join_hub'>" + B.esc(t("Join a hub")) + "</button>") + "</div></div>";
     }
 
     function staleHtml(){
-        return "<div class='zx-callout zx-callout--warn' role='alert' id='cdStale'><span class='zx-callout__icon' aria-hidden='true'><i class='plug icon'></i></span>" +
-            "<div class='zx-callout__body'><span class='zx-callout__title'>" + esc(tr("This page lost contact with Dunree on this server.")) + "</span> " + esc(tr("What you see may be old. Reload the page. If it stays like this, Dunree is not running on this server.")) + "</div></div>";
+        return "<div class='c' role='alert' id='cdStale' style='padding:14px 20px;margin-bottom:16px;border-color:var(--wl);background:var(--wb);color:var(--wt)'><b>" + B.esc(t("This page lost contact with Dunree on this server.")) + "</b> " + B.esc(t("What you see may be old. Reload the page. If it stays like this, Dunree is not running on this server.")) + "</div>";
     }
 
     function render(){
@@ -218,18 +245,16 @@
         if (!el || !d) return;
         var openNow = el.querySelector("#cdDetails");
         if (openNow) detailsOpen = !!openNow.open;   //what the owner sees right now wins: a poll must not fold it
-        var fleet = d.sync && d.sync.mode == "fleet";
-        var tiles = syncHtml(d) + vipHtml(d);
-        var html = (fails >= 2 ? staleHtml() : "") + verdictHtml(d) + serversHtml(d) + "<div class='cd-grid'>" + tiles + "</div>" + sharedHtml(d) + eventsHtml(d);
-        if (fleet) html = (fails >= 2 ? staleHtml() : "") + verdictHtml(d) + "<div class='cd-grid'>" + vipHtml(d) + syncHtml(d) + "</div>" + eventsHtml(d);
+        var s = d.sync || {}, two = ((s.mode == "follower" || s.mode == "primary") ? "<div class='zb-two' style='grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)'>" + (sharedHtml(d) || followersHtml(d)) + eventsHtml(d) + "</div>" : "<div style='margin-top:16px'>" + eventsHtml(d) + "</div>");
+        var html = (fails >= 2 ? staleHtml() : "") + verdictHtml(d) + stripHtml(d) + fleetStateHtml(d) + serversHtml(d) + two + fleetCardHtml(d);
+        // the header button: Sync now only where it does something (a follower)
+        var hb = document.getElementById("clHeadSync");
+        if (hb) hb.hidden = s.mode != "follower";
         if (html === last) return;
         last = html;
         var focus = document.activeElement && document.activeElement.closest && document.activeElement.closest("#clDash") ? (document.activeElement.getAttribute("data-cd-act") || "") : "";
         el.innerHTML = html;
         el.setAttribute("aria-busy", "false");
-        // the version line of the sync tile holds a number only: set it as text
-        var vs = el.querySelector("#cdSync .cd-tile__sub[data-i18n-skip]");
-        if (vs && d.sync && d.sync.appliedVersion) vs.textContent = trf("Applied version {0}", d.sync.appliedVersion);
         if (focus) { var again = el.querySelector("[data-cd-act='" + focus + "']"); if (again) again.focus(); }
     }
 
@@ -256,12 +281,14 @@
     function act(a){
         switch (a) {
         case "sync_now":
-            var btn = document.getElementById("cdSyncBtn");
-            if (btn) { btn.disabled = true; btn.textContent = tr("Syncing..."); }
-            if (host.syncNow) host.syncNow(function(){ last = ""; load(); });
+            var btn = document.getElementById("clHeadSync");
+            if (btn) { btn.disabled = true; btn.textContent = t("Syncing..."); }
+            if (host.syncNow) host.syncNow(function(){ var b = document.getElementById("clHeadSync"); if (b) { b.disabled = false; b.textContent = t("Sync now"); } last = ""; load(); });
             break;
         case "retry": last = ""; load(); break;
-        case "open_vip": if (host.openSection) host.openSection("floating-ip", true); break;
+        case "open_vip": if (typeof openTabById == "function") openTabById("floatingip"); break;
+        case "open_home": if (typeof openTabById == "function") openTabById("status"); break;
+        case "join_hub": if (host.openFleet) host.openFleet(true); break;
         case "open_settings": if (host.openSection) host.openSection("settings"); break;
         case "open_fleet": if (host.openFleet) host.openFleet(); break;
         case "events_all": allOpen = true; allShown = EVENTS_PAGE; loadAllEvents(); break;
@@ -273,7 +300,8 @@
         }
     }
 
-    $(document).on("click", "#clDash [data-cd-act]", function(){ act($(this).attr("data-cd-act")); });
+    $(document).on("click", "#clDash [data-cd-act], #clHeadSync", function(){ act($(this).attr("data-cd-act")); });
+    $(document).on("keydown", "#clDash [role=button][data-cd-act]", function(e){ if (e.key == "Enter" || e.key == " ") { e.preventDefault(); act($(this).attr("data-cd-act")); } });
     //"toggle" does not bubble, so it is caught in the capture phase
     document.addEventListener("toggle", function(e){ if (e.target && e.target.id == "cdDetails") detailsOpen = !!e.target.open; }, true);
 
@@ -291,6 +319,7 @@
         hide: function(){ shown = false; },
         refresh: function(){ last = ""; load(); },
         data: function(){ return data; },
+        vipOn: vipOnNow,
         // for the UI smoke: age the "no contact" counter and reset the events view
         setFails: function(n){ fails = n; last = ""; render(); }
     };

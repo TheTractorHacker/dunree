@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -182,6 +183,42 @@ func (m *Manager) syncItemsNow() []SyncItem {
 		}
 		if it.Count == 0 && it.State == ItemSynced {
 			continue //the main server has none of these and this server has none either: no row
+		}
+		items = append(items, it)
+	}
+	return items
+}
+
+// primaryItems is the main server's table of what it copies to the backups: the same groups as a follower's
+// table (SyncItems), with the number of items in each. A follower takes a whole snapshot at once, so a group is
+// in sync exactly when every follower has the current snapshot; before that it waits for the next copy.
+func (m *Manager) primaryItems(followers, upToDate int) []SyncItem {
+	p, err := collectRoots(m.opt.ConfDir, m.linkRoots())
+	if err != nil || p == nil {
+		return nil
+	}
+	by := groupFiles(p.Files)
+	items := []SyncItem{}
+	for _, g := range syncGroups {
+		files := by[g.id]
+		if len(files) == 0 || g.id == "webuica" || (g.id == "settings" && !m.Config().SyncSettings) {
+			continue
+		}
+		it := SyncItem{ID: g.id, Label: g.label, Count: len(files)}
+		if g.id == "certs" { // a certificate is a pair of files
+			stems := map[string]bool{}
+			for path := range files {
+				stems[strings.TrimSuffix(path, filepath.Ext(path))] = true
+			}
+			it.Count = len(stems)
+		}
+		switch {
+		case followers == 0:
+			it.State, it.Reason = ItemWaiting, "No backup has checked in yet."
+		case upToDate == followers:
+			it.State = ItemSynced
+		default:
+			it.State, it.Reason = ItemWaiting, "Waiting for the backup to copy."
 		}
 		items = append(items, it)
 	}
