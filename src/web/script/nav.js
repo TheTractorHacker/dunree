@@ -78,7 +78,8 @@
         ] },
         { id: "ha", advanced: true, label: N_("Fleet & HA"), icon: "server", items: [
             { tag: "fleet", label: N_("Fleet"), icon: "cubes", kw: "hub nodes central management groups rollout sync" },
-            { tag: "cluster", label: N_("Cluster / HA"), icon: "server", kw: "high availability primary follower failover replicate" }
+            { tag: "cluster", label: N_("Cluster / HA"), icon: "server", kw: "high availability primary follower failover replicate" },
+            { tag: "floatingip", label: N_("Floating IP"), icon: "random", kw: "vip keepalived vrrp virtual ip failover address backup main server" }
         ] },
         { id: "plugins", advanced: true, label: N_("Plugins"), icon: "puzzle piece", items: [
             { tag: "plugins", label: N_("Plugin Manager"), icon: "puzzle piece", kw: "extensions addons plugins" },

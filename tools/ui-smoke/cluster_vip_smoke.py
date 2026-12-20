@@ -107,7 +107,7 @@ def cluster_vip_ui(pg, ctx):
         """one scroller (the page), nothing leaves its card, code wraps; and the rules of the redesign that hold in EVERY state"""
         check_horizontal(pg, label)
         bad = pg.evaluate("""(expert) => {
-            const msgs = [], page = document.getElementById('clusterPage'), wrap = document.getElementById('vipWrap');
+            const msgs = [], page = document.getElementById('floatingipPage'), wrap = document.getElementById('vipWrap');
             const shown = e => e.offsetParent !== null;
             page.querySelectorAll('*').forEach(e => {
                 if (!shown(e)) return;
@@ -196,7 +196,7 @@ def cluster_vip_ui(pg, ctx):
     pg.route("**/api/cluster/vip/status*", real_status)
 
     def reload():
-        pg.evaluate("ClusterPage.reload('floating-ip')")   # the page has sections now: this scenario is about the Floating IP one
+        pg.evaluate("FloatIpPage.reload()")   # the page has sections now: this scenario is about the Floating IP one
         settle(pg, 700)
 
     theme(False)
@@ -223,7 +223,7 @@ def cluster_vip_ui(pg, ctx):
     pg.evaluate("Object.keys(localStorage).filter(k => k.indexOf('dunree.vip.') === 0).forEach(k => localStorage.removeItem(k))")
     theme(False)
     pg.set_viewport_size({"width": 1366, "height": 800})
-    pg.evaluate("window.ClusterPage && (ClusterPage.pageHost = '', ClusterPage.reload('floating-ip'))")
+    pg.evaluate("window.FloatIpPage && (FloatIpPage.pageHost = '', FloatIpPage.reload())")
     settle(pg, 400)
 
 
@@ -240,12 +240,12 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
 
     # ================= part 1: the real instance =================
     current["page"] = "cluster-vip/off"
-    pg.evaluate("openTabById('cluster')")
+    pg.evaluate("openTabById('floatingip')")
     settle(pg, 1200)
     reload()
-    if pg.inner_text("#clusterPage .zx-page-header__title").strip() != "Cluster / HA":
+    if pg.inner_text("#floatingipPage .zx-page-header__title").strip() != "Floating IP":
         fail("cluster-vip", "the page title must stay 'Cluster / HA'")
-    if re.search(r"deprecat", pg.evaluate("document.getElementById('cluster').textContent"), re.I):
+    if re.search(r"deprecat", pg.evaluate("document.getElementById('floatingip').textContent"), re.I):
         fail("cluster-vip", "nothing on Cluster / HA may say deprecated")
     cfg = api("config", method="GET")
     if cfg.get("exists") or cfg["shared"].get("enabled"):
@@ -612,7 +612,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         mock["config"]["effective"].update(member=members[i]["label"], sourceAddress=members[i]["address"], priority=members[i]["priority"])
 
     def poll():
-        pg.evaluate("ClusterPage.poll()")
+        pg.evaluate("FloatIpPage.poll()")
         pg.wait_for_timeout(350)
 
     def card(i):
@@ -830,7 +830,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     shots("testself", sel="#vipStep4")
     want += ["cluster-vip-testself-light.png", "cluster-vip-testself-dark.png", "cluster-vip-testself-390.png"]
     # the same guard when the page was opened by the host name of the server, or through the floating IP (not only by its address)
-    pg.evaluate("ClusterPage.pageHost = 'proxy1.lan'")
+    pg.evaluate("FloatIpPage.pageHost = 'proxy1.lan'")
     poll()
     if not visible("#vipTestSelf"):
         fail("cluster-vip", "the guard must not depend on how the page was opened: this server answers, so it is the one to be stopped")
@@ -839,18 +839,18 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     ready()
     if visible("#vipTestSelf") or not visible("#vipTestBtn"):
         fail("cluster-vip", "on proxy2 (which stands by) the test may start: no callout")
-    pg.evaluate("ClusterPage.pageHost = '192.0.2.10'")
+    pg.evaluate("FloatIpPage.pageHost = '192.0.2.10'")
     poll()
     if not visible("#vipTestSelf"):
         fail("cluster-vip", "a page opened through the floating IP is served by the server that answers: it has to be guarded as well")
-    pg.evaluate("ClusterPage.pageHost = ''")
+    pg.evaluate("FloatIpPage.pageHost = ''")
     # IPv6: the host of the page has brackets, and so does the address in the link to the other server
     old = [(m["address"], n["address"]) for m, n in zip(members, mock["status"]["nodes"])], shared["main"]
     for m, n, a6 in zip(members, mock["status"]["nodes"], ("2001:db8::11", "2001:db8::12")):
         m["address"] = n["address"] = a6
     shared["main"] = "2001:db8::11"
     page_on(1)
-    pg.evaluate("ClusterPage.pageHost = '[2001:db8::11]'")
+    pg.evaluate("FloatIpPage.pageHost = '[2001:db8::11]'")
     reload()
     ready()
     if not visible("#vipTestSelf"):
@@ -861,7 +861,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     for (a4, na4), m, n in zip(old[0], members, mock["status"]["nodes"]):
         m["address"], n["address"] = a4, na4
     shared["main"] = old[1]
-    pg.evaluate("ClusterPage.pageHost = ''")
+    pg.evaluate("FloatIpPage.pageHost = ''")
     page_on(0)
 
     # ---- the guided test, from the page of proxy2 (proxy1 answers and is stopped) ----
@@ -886,11 +886,11 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", "the test must show the exact command, where to run it, and 'Stop the test'")
     if "Waiting for you to stop Dunree on proxy1" not in text("#vipTestWait") or not log() or not re.fullmatch(r"0 s proxy1 answers on the floating IP", log()[0]) or "The test is running" not in banner():
         fail("cluster-vip", f"the timeline must start with who answers now, and the page must wait for the user: {log()} / {text('#vipTestWait')!r} / {banner()!r}")
-    pg.evaluate("ClusterPage.skew(60000)")   # a user who needs a minute to open a terminal: well past the 29 s of a failover
+    pg.evaluate("FloatIpPage.skew(60000)")   # a user who needs a minute to open a terminal: well past the 29 s of a failover
     pg.wait_for_timeout(1600)
     if result()[0] or not visible("#vipTestStop") or any("did not take over" in l for l in log()):
         fail("cluster-vip", f"a slow user is not a failed failover: the test must keep waiting for Dunree to be stopped: {result()} / {log()}")
-    pg.evaluate("ClusterPage.skew(250000)")
+    pg.evaluate("FloatIpPage.skew(250000)")
     pg.wait_for_selector("#vipTestResult", state="visible", timeout=6000)
     if text("#vipTestResultTitle") != "The test timed out." or "not stopped on proxy1 within 5 minutes" not in text("#vipTestResultText") or visible("#vipTestStop") or not visible("#vipTestBtn"):
         fail("cluster-vip", f"nobody stopped Dunree: the test must end with a timeout and offer 'Test again': {text('#vipTestResult')!r}")
@@ -902,7 +902,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     pg.wait_for_function("[...document.querySelectorAll('#vipTestLog li')].some(e => /proxy1 does not answer its health check/.test(e.innerText))", timeout=6000)
     if result()[0] or visible("#vipTestWait"):
         fail("cluster-vip", "right after Dunree was stopped the other server still has time")
-    pg.evaluate("ClusterPage.skew(40000)")
+    pg.evaluate("FloatIpPage.skew(40000)")
     pg.wait_for_selector("#vipTestResult", state="visible", timeout=6000)
     if "proxy2 did not take over." != text("#vipTestResultTitle") or pg.get_attribute("#vipTestResult", "data-kind") != "bad":
         fail("cluster-vip", f"the other server did not take over in time: {text('#vipTestResult')!r}")
@@ -918,7 +918,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     pg.wait_for_selector("#vipTestRun", state="visible", timeout=4000)
     mock["drop_status"] = True
     pg.wait_for_function("document.querySelectorAll('#vipTestLog li.is-wait').length === 1", timeout=6000)
-    pg.evaluate("ClusterPage.skew(60000)")
+    pg.evaluate("FloatIpPage.skew(60000)")
     pg.wait_for_selector("#vipTestResult", state="visible", timeout=6000)
     mock["drop_status"] = False
     if text("#vipTestResultTitle") != "This page lost its server." or "to see whether it took over" not in text("#vipTestResultText") or not any("This page lost its server" in l for l in log()):
@@ -978,7 +978,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     ready()
     if pg.get_attribute("#vipNext", "data-kind") != "done" or not pg.is_checked("#vipFwTick"):
         fail("cluster-vip", "the ticks of steps 4 and 5 must be remembered in this browser")
-    pg.evaluate("ClusterPage.pageHost = ''")
+    pg.evaluate("FloatIpPage.pageHost = ''")
     page_on(0)
 
     # ---- failover happened: the backup answers, the main server stands by ----
@@ -1170,7 +1170,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     poll()
     poll()
     poll()
-    pg.evaluate("ClusterPage.ageStatus(12000)")
+    pg.evaluate("FloatIpPage.ageStatus(12000)")
     poll()
     if not visible("#vipStale") or "lost contact with Dunree on this server" not in text("#vipStale") or "may be old" not in text("#vipStale"):
         fail("cluster-vip", f"a status that cannot be read for a while must be said, not shown as if it were current: {text('#vipFlow')[:200]!r}")

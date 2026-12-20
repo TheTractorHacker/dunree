@@ -88,6 +88,8 @@
         { label: N_("Backup and restore"), page: "utils", text: "System backup & restore", kw: "export import config" },
         { label: N_("Cluster primary URL"), page: "cluster", at: "#clPrimaryUrl", kw: "follower ha high availability" },
         { label: N_("Cluster secret"), page: "cluster", at: "#clGenBtn", kw: "ha shared key generate" },
+        { label: N_("Set up a floating IP"), page: "floatingip", at: "#fpActions", kw: "vip keepalived vrrp virtual ip failover scripts main backup" },
+        { label: N_("When the floating IP moved"), page: "floatingip", at: "#fpHistory", kw: "failover history switch holder" },
         // Security > Rules (RULES-BUILDER)
         { label: N_("Create a security rule"), page: "ruleset", at: "#rbNew", kw: "rule builder when then block allow redirect log only condition" },
         { label: N_("Rule templates"), page: "ruleset", at: "#rbToggleTpl", kw: "quick start block country admin ip user agent rate limit redirect header" },
