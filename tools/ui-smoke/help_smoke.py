@@ -393,9 +393,11 @@ def help_ui(pg, ctx):
         pg.set_viewport_size({"width": 1366, "height": 900})
         go("#status")
         pg.wait_for_timeout(500)
-        menu = js("document.getElementById('navTree').innerText").lower()
-        if "help" not in menu or not js("!!(window.ZxNav && ZxNav.find('help') && ZxNav.find('helpapi'))"):
-            fail("help", f"the menu needs a Help group with Guides and API: {menu[:300]!r}")
+        # Help sits inside the collapsed Advanced group, so its text is not visible: read the menu data and the DOM text
+        menu = js("document.getElementById('navTree').textContent").lower()
+        pages = js("(window.ZxNav && ZxNav.find('help') && ZxNav.find('helpapi')) ? [ZxNav.find('help').label, ZxNav.find('helpapi').label] : []")
+        if "help" not in menu or [str(x).lower() for x in pages] != ["guides", "api"]:
+            fail("help", f"the menu needs a Help group with Guides and API: {pages} {menu[:200]!r}")
     finally:
         for h in (HS_BUSY, HS_QUIET):
             post("/api/proxy/del", {"ep": h})
