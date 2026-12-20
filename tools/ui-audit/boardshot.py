@@ -61,10 +61,21 @@ PAGES = {
     "dns-cleanup-tablet": (None, "dnscleanup", "light", 820, "mock-dns"),
     "dns-cleanup-phone": (None, "dnscleanup", "light", 390, "mock-dns"),
     "dns-cleanup-dark": (None, "dnscleanup", "dark", 1366, "mock-dns"),
-    "nobd-status": (None, "status", "light", 1366, None),
-    "nobd-cluster": (None, "cluster", "light", 1366, None),
-    "nobd-settings": (None, "settings", "light", 1366, None),
-    "nobd-iface": (None, "iface", "light", 1366, None),
+    # second round of boards (approved later): Home, Cluster/HA, Floating IP, Settings
+    "home": ("Home", "status", "light", 1366, None),
+    "home-dark": ("HomeDark", "status", "dark", 1366, None),
+    "home-phone": ("HomePhone", "home", "dark", 390, None),
+    "cluster": ("Cluster", "cluster", "light", 1366, None),
+    "cluster-dark": ("ClusterDark", "cluster", "dark", 1366, None),
+    "cluster-phone": ("ClusterPhone", "cluster", "dark", 390, None),
+    "cluster-join": ("ClusterJoin", "cluster", "light", 1366, None),
+    "floatip": ("FloatIp", "cluster", "light", 1366, None),
+    "floatip-dark": ("FloatIpDark", "cluster", "dark", 1366, None),
+    "floatip-phone": ("FloatIpPhone", "cluster", "dark", 390, None),
+    "floatip-setup": ("FloatIpSetup", "cluster", "light", 1366, None),
+    "settings": ("SettingsPage", "settings", "light", 1366, None),
+    "settings-dark": ("SettingsDark", "settings", "dark", 1366, None),
+    "settings-phone": ("SettingsPhone", "settings", "dark", 390, None),
 }
 
 def dns_mocks(pg):
@@ -195,8 +206,8 @@ def main():
             ctx.close()
             L, R = Image.open(bp).convert("RGB"), Image.open(ap_path).convert("RGB")
             gl, gr = grey(L), grey(R)
-            res = {"score": score(gl, gr)}
-            if w >= 1000:
+            res = {"score": score(gl, gr) if board else "n/a (no board)"}
+            if w >= 1000 and board:
                 res["topbar"] = score(gl[:52], gr[:52])
                 res["nav"] = score(gl[52:, :240], gr[52:, :240])
                 res["content"] = score(gl[52:, 240:], gr[52:, 240:])

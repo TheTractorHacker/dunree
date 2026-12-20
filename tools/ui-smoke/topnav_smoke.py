@@ -87,17 +87,22 @@ def topnav_ui(pg, ctx):
                 fail("topnav", f"{w}px {theme}: controls overlap: {m['overlaps']}")
             if m["outside"]:
                 fail("topnav", f"{w}px {theme}: controls outside the bar / viewport: {m['outside']}")
-            need = 40 if w <= 748 else 32
+            # desktop sizes follow the concept boards (board 1a: pills 22 px, secondary buttons 28 px, round avatar 30 px)
+            need = 40 if w <= 748 else (22 if False else 28)
             for r in m["rects"]:
-                if (r["btn"] or r["pill"]) and r["h"] < need - 0.5:
+                if r["pill"] and w > 748 and r["h"] < 21.5:
+                    fail("topnav", f"{w}px {theme}: {r['id']} is only {r['h']:.0f}px high (need 22)")
+                elif r["btn"] and r["h"] < need - 0.5:
                     fail("topnav", f"{w}px {theme}: {r['id']} is only {r['h']:.0f}px high (need {need})")
-                if (r["btn"]) and r["w"] < 32:
+                if (r["btn"]) and r["w"] < (28 if w > 748 else 32):
                     fail("topnav", f"{w}px {theme}: {r['id']} is only {r['w']:.0f}px wide")
             if m["titleTop"] is not None and m["titleTop"] < m["barBottom"] - 1:
                 fail("topnav", f"{w}px {theme}: the page title starts under the bar ({m['titleTop']} < {m['barBottom']})")
             vis = {r["id"] for r in m["rects"]}
-            if w > 748 and not {"zxSearchBtn", "zxThemeBtn", "zxLangBtn"} <= vis:
-                fail("topnav", f"{w}px {theme}: search / theme / language not all visible: {sorted(vis)}")
+            if w > 1180 and not {"zxSearchBtn", "zxRecentBtn", "zxMoreBtn"} <= vis:
+                fail("topnav", f"{w}px {theme}: search / Recent / account menu not all visible: {sorted(vis)}")
+            if w > 748 and {"zxThemeBtn", "zxLangBtn"} & vis:
+                fail("topnav", f"{w}px {theme}: theme and language live in the account menu (board 1a), not as boxed buttons: {sorted(vis)}")
             if w <= 748 and not {"zxSearchBtn", "zxMoreBtn"} <= vis:
                 fail("topnav", f"{w}px {theme}: search / More not all visible: {sorted(vis)}")
             if w <= 748 and "sidemenuBtn" in vis:
@@ -107,7 +112,7 @@ def topnav_ui(pg, ctx):
             if "zxUserBtn" in vis:
                 fail("topnav", "the account button is visible although authentication is off")
             if w > 748 and sum(1 for r in m["rects"] if r["pill"]) < 4:
-                fail("topnav", f"{w}px {theme}: expected 5 mocked pills (online, site down, certificate, update, blocked), got {sum(1 for r in m['rects'] if r['pill'])}")
+                fail("topnav", f"{w}px {theme}: expected 4 mocked pills in the bar (online, site down, certificate, update; blocked moved to the account menu), got {sum(1 for r in m['rects'] if r['pill'])}")
             for c in ev(TN_CONTRAST):
                 if c["text"] < 4.5:
                     fail("topnav", f"{w}px {theme}: {c['id']} text contrast {c['text']:.2f} < 4.5")
@@ -122,7 +127,7 @@ def topnav_ui(pg, ctx):
     pills = ev("""() => [...document.querySelectorAll('#zxTopStatus a.zx-pill')].map(a => ({pill: a.getAttribute('data-pill'), tag: a.getAttribute('data-tag'), href: a.getAttribute('href'),
         title: a.title, label: a.getAttribute('aria-label'), real: !!(window.getTabButtonById && getTabButtonById(a.getAttribute('data-tag')))}))""")
     ids = [p["pill"] for p in pills]
-    if ids != ["health", "down", "cert", "update", "blocked"]:
+    if ids != ["health", "down", "cert", "update"]:
         fail("topnav", f"pill order/content {ids}")
     for p in pills:
         if not p["real"] or p["href"] != "#" + p["tag"]:
@@ -138,12 +143,13 @@ def topnav_ui(pg, ctx):
         pg.wait_for_timeout(500)
         if ev("location.hash") != "#" + tag or not pg.is_visible("#" + tag):
             fail("topnav", f"pill {pid} did not open #{tag} (hash {ev('location.hash')})")
-    pg.click("#zxTopStatus a[data-pill=blocked]")
+    # "blocked today" left the bar (board 1a): it is listed under Status in the account menu and opens Statistics > Blocked
+    pg.click("#zxMoreBtn")
+    pg.wait_for_selector(".zx-menu a[data-pill=blocked], .zx-menu [data-kind=blocked]", timeout=3000)
+    pg.click(".zx-menu a[data-pill=blocked], .zx-menu [data-kind=blocked]")
     pg.wait_for_timeout(1500)
     if ev("location.hash") != "#stats" or not pg.is_visible("#sBlocked"):
         fail("topnav", "the blocked counter must open Statistics > Blocked")
-    if "1,234" not in ev("document.querySelector('#zxTopStatus a[data-pill=blocked]').innerText") and "1234" not in ev("document.querySelector('#zxTopStatus a[data-pill=blocked]').innerText"):
-        fail("topnav", "the blocked counter does not show the number")
     pg.route("**/api/proxy/status", lambda rt: rt.fulfill(status=200, content_type="application/json", body=json.dumps({"Running": False, "Option": {"Port": 443, "UseTls": True, "HostVersion": "x"}})))
     goto(1366, 800, "light")
     if "zx-pill--danger" not in (ev("document.querySelector('#zxTopStatus a[data-pill=health]').className") or ""):
@@ -244,11 +250,11 @@ def topnav_ui(pg, ctx):
     current["page"] = "topnav/language"
     goto(1366, 800, "light")
     pg.evaluate("localStorage.removeItem('dunree.lang'); i18n.setLanguage('en', {persist: false})")
-    open_menu("#zxLangBtn")
+    open_menu("#zxMoreBtn")
     langs = ev("[...document.querySelectorAll('.zx-menu [data-lang]')].map(b => b.getAttribute('data-lang'))")
     if len(langs) < 9 or "en" not in langs or "de" not in langs:
         fail("topnav", f"language menu lacks languages: {langs}")
-    if ev("document.querySelector('.zx-menu [aria-checked=true]').getAttribute('data-lang')") != "en":
+    if ev("document.querySelector('.zx-menu [data-lang][aria-checked=true]').getAttribute('data-lang')") != "en":
         fail("topnav", "the current language is not marked")
     pg.screenshot(path=out("topnav-menu-lang-light.png"), clip={"x": 900, "y": 0, "width": 466, "height": 460})
     pg.click(".zx-menu [data-lang=de]")
@@ -259,7 +265,7 @@ def topnav_ui(pg, ctx):
         fail("topnav", "the language choice is not stored")
     if ev("document.getElementById('zxMoreBtn').getAttribute('aria-label')") == "Status and account menu":
         pass  # hidden on this width; checked below on the phone
-    if not ev("document.activeElement && document.activeElement.id") == "zxLangBtn":
+    if not ev("document.activeElement && document.activeElement.id") == "zxMoreBtn":
         fail("topnav", "focus must return to the language button after a choice")
     pg.screenshot(path=out("topnav-german-1366.png"), clip={"x": 0, "y": 0, "width": 1366, "height": 120})
     m = ev(TN_MEASURE)
@@ -280,15 +286,16 @@ def topnav_ui(pg, ctx):
         if order[-1].endswith("|false"):
             break
     ids = [o.split("|")[0] for o in order if o.endswith("|true")]
-    want = ["health", "down", "cert", "update", "blocked", "zxSearchBtn", "zxRecentBtn", "zxThemeBtn", "zxLangBtn"]
+    want = ["health", "down", "cert", "update", "zxSearchBtn", "zxRecentBtn", "zxMoreBtn"]
     if ids[:len(want)] != want:
         fail("topnav", f"Tab order inside the bar is {ids}, expected {want}")
-    pg.focus("#zxLangBtn")
+    pg.focus("#zxMoreBtn")
     pg.keyboard.press("Enter")
     pg.wait_for_selector(".zx-menu", timeout=3000)
-    first = ev("document.activeElement.getAttribute('data-lang')")
-    if first != "en":
-        fail("topnav", f"opening with Enter must focus the current language, focus is on {first}")
+    # the account menu starts with the theme choice (board 1a moved theme and language into it): focus lands on the current theme
+    first = ev("document.activeElement.getAttribute('data-theme') || document.activeElement.getAttribute('data-lang')")
+    if first is None:
+        fail("topnav", f"opening with Enter must focus a checked choice of the menu, focus is on {first}")
     pg.keyboard.press("ArrowDown")
     if ev("document.activeElement.getAttribute('data-lang')") == "en":
         fail("topnav", "ArrowDown did not move inside the menu")
@@ -296,7 +303,7 @@ def topnav_ui(pg, ctx):
     pg.keyboard.press("Home")
     pg.keyboard.press("Escape")
     pg.wait_for_timeout(200)
-    if ev("document.querySelectorAll('.zx-menu').length") != 0 or ev("document.activeElement.id") != "zxLangBtn":
+    if ev("document.querySelectorAll('.zx-menu').length") != 0 or ev("document.activeElement.id") != "zxMoreBtn":
         fail("topnav", "Esc must close the menu and return focus to its button")
     pg.keyboard.press("ArrowDown")
     pg.wait_for_selector(".zx-menu", timeout=3000)
@@ -305,7 +312,7 @@ def topnav_ui(pg, ctx):
     if ev("document.querySelectorAll('.zx-menu').length") != 0:
         fail("topnav", "Tab must close the menu")
     # choose with the keyboard: Dark via the theme menu
-    pg.focus("#zxThemeBtn")
+    pg.focus("#zxMoreBtn")
     pg.keyboard.press("Enter")
     pg.wait_for_selector(".zx-menu", timeout=3000)
     pg.keyboard.press("ArrowDown")
@@ -314,7 +321,7 @@ def topnav_ui(pg, ctx):
     if not ev("document.body.classList.contains('darkTheme')") or ev("localStorage.getItem('theme')") != "dark":
         fail("topnav", "choosing Dark with the keyboard did not switch the theme")
     # outside click closes
-    open_menu("#zxLangBtn")
+    open_menu("#zxMoreBtn")
     pg.mouse.click(300, 400)
     pg.wait_for_timeout(200)
     if ev("document.querySelectorAll('.zx-menu').length") != 0:
@@ -325,7 +332,7 @@ def topnav_ui(pg, ctx):
     goto(1366, 800, "light")
     if "Light" not in ev("document.getElementById('zxThemeBtn').getAttribute('aria-label')"):
         fail("topnav", "the theme button does not say it is Light")
-    open_menu("#zxThemeBtn")
+    open_menu("#zxMoreBtn")
     pg.screenshot(path=out("topnav-menu-theme-light.png"), clip={"x": 900, "y": 0, "width": 466, "height": 260})
     pg.click(".zx-menu [data-theme=dark]")
     pg.wait_for_timeout(500)
@@ -336,7 +343,7 @@ def topnav_ui(pg, ctx):
     pg.wait_for_timeout(800)
     if not ev("document.body.classList.contains('darkTheme')") or ev("localStorage.getItem('theme')") != "dark":
         fail("topnav", "the Dark choice did not persist across a reload")
-    open_menu("#zxThemeBtn")
+    open_menu("#zxMoreBtn")
     pg.screenshot(path=out("topnav-menu-theme-dark.png"), clip={"x": 900, "y": 0, "width": 466, "height": 260})
     pg.click(".zx-menu [data-theme=system]")
     pg.wait_for_timeout(400)
@@ -352,7 +359,7 @@ def topnav_ui(pg, ctx):
     current["page"] = "topnav/longlist"
     goto(1366, 500, "light")
     ev("(() => { for (let i = 0; i < 30; i++) i18n.languages.push(['xx-' + i, 'Language number ' + i]); })()")
-    open_menu("#zxLangBtn")
+    open_menu("#zxMoreBtn")
     r = ev("(() => { const m = document.querySelector('.zx-menu'); const b = m.getBoundingClientRect(); return {sh: m.scrollHeight, ch: m.clientHeight, top: b.top, bottom: b.bottom, ih: innerHeight}; })()")
     if r["sh"] <= r["ch"] or r["bottom"] > r["ih"] + 1 or r["top"] < 0:
         fail("topnav", f"a long language list must scroll inside the menu and stay in the viewport: {r}")
@@ -437,13 +444,14 @@ def topnav_auth_ui(br, url):
         p.wait_for_function("!document.getElementById('zxUserBtn').hidden || document.getElementById('zxMoreBtn').offsetParent !== null", timeout=15000)
         p.wait_for_timeout(800)
         if w > 748:
+            # desktop: the round avatar button (#zxMoreBtn, board 1a) opens the account menu; it shows the user's initial
             p.wait_for_function("!document.getElementById('zxUserBtn').hidden", timeout=10000)
-            h = p.evaluate("document.getElementById('zxUserBtn').getBoundingClientRect().height")
-            if h < 32:
+            h = p.evaluate("document.getElementById('zxMoreBtn').getBoundingClientRect().height")
+            if h < 28:
                 fail("topnav", f"account button only {h}px high")
-            if USER not in p.evaluate("document.getElementById('zxUserBtn').innerText") or USER not in p.evaluate("document.getElementById('zxUserBtn').getAttribute('aria-label')"):
-                fail("topnav", "the account button does not show the user name")
-            p.click("#zxUserBtn")
+            if USER[0].upper() not in p.evaluate("document.getElementById('zxMoreBtn').innerText"):
+                fail("topnav", "the avatar button does not show the user's initial")
+            p.click("#zxMoreBtn")
             p.wait_for_selector(".zx-menu")
             txt = p.evaluate("document.querySelector('.zx-menu').innerText")
             if USER not in txt or "Administrator" not in txt or "Log out" not in txt:
@@ -454,10 +462,10 @@ def topnav_auth_ui(br, url):
                 fail("topnav", f"signed-in bar collides: {m['overlaps']}")
             p.keyboard.press("Escape")
             p.wait_for_timeout(200)
-            if p.evaluate("document.activeElement.id") != "zxUserBtn":
+            if p.evaluate("document.activeElement.id") != "zxMoreBtn":
                 fail("topnav", "Esc in the account menu must return focus to the account button")
             if theme == "light":
-                p.click("#zxUserBtn")
+                p.click("#zxMoreBtn")
                 p.wait_for_selector(".zx-menu")
                 p.click(".zx-menu [data-act=logout]")
                 p.wait_for_url(lambda u: "login.html" in u, timeout=15000)

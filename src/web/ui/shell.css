@@ -38,15 +38,15 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
     .menubar.zx-topbar { padding: 0 18px; gap: 10px; }
     .zx-top-status { flex: 0 1 auto; height: 30px; padding: 0; overflow: visible; flex-wrap: nowrap; gap: 8px; }
     .zx-top-actions { margin-left: auto; gap: 10px; }
-    .zx-top-actions .zx-searchbtn { width: 230px; min-width: 230px; height: 32px; padding: 0 12px; border: 1px solid var(--zx-border-strong); border-color: #cfd3da; border-radius: 8px; font-size: 14px; color: var(--zx-text-muted); }
-    body.darkTheme .zx-top-actions .zx-searchbtn { border-color: #3a424f; }
+    .zx-top-actions .zx-searchbtn { width: 230px; min-width: 230px; height: 32px; padding: 0 12px; border: 1px solid var(--zx-border-strong); border-color: var(--zx-border-strong); border-radius: 8px; font-size: 14px; color: var(--zx-text-muted); }
+    body.darkTheme .zx-top-actions .zx-searchbtn { border-color: var(--zx-border-strong); }
     .zx-top-actions .zx-searchbtn svg { display: none; }
     .zx-top-actions .zx-searchbtn:hover { background: var(--zx-surface); border-color: var(--zx-primary); }
     .zx-top-actions .zx-searchbtn .zx-searchbtn__text { color: var(--zx-text-muted); }
     .zx-top-actions .zx-searchbtn kbd { margin-left: auto; border: 0; background: transparent; padding: 0; font: 400 12px var(--zx-font-mono); color: var(--zx-text-muted); }
     #zxThemeBtn, #zxLangBtn, #zxUserBtn { display: none !important; }
-    #zxRecentBtn { height: 28px; min-width: 0; padding: 0 10px; font-size: 12.5px; font-weight: 600; border-color: #cfd3da; border-radius: 8px; }
-    body.darkTheme #zxRecentBtn { border-color: #3a424f; }
+    #zxRecentBtn { height: 28px; min-width: 0; padding: 0 10px; font-size: 12.5px; font-weight: 600; border-color: var(--zx-border-strong); border-radius: 8px; }
+    body.darkTheme #zxRecentBtn { border-color: var(--zx-border-strong); }
     #zxMoreBtn.zx-top-more { display: inline-flex; width: 30px; height: 30px; min-width: 30px; padding: 0; border: 0; border-radius: 50%; background: var(--zx-primary-soft); color: var(--zx-primary); }
     #zxMoreBtn svg { display: none; }
     #zxMoreBtn .zx-top-avatar { display: inline; font-size: 12px; font-weight: 700; }
@@ -217,3 +217,33 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 #dnsPage .dcCnt:empty { display: none; }
 #dnsPage .dcMissing { background: none; border: 0; padding: 0; }
 #dnsPage .dcMissDet > summary { color: var(--zx-info-text); }
+
+/* ----------------------------------------------------------------------------- shared controls, as the boards draw them */
+.zx-btn { font-weight: 600; --_bd: #cfd3da; }
+body.darkTheme .zx-btn { --_bd: #3a424f; }
+.zx-btn--primary { --_bd: var(--zx-primary); }
+.zx-btn--danger { --_bd: var(--zx-danger-solid); }
+.zx-btn--danger-outline { --_bd: var(--zx-danger-line); }
+.zx-btn--ghost { --_bd: transparent; }
+@media (min-width: 749px) {
+    .zx-btn { min-height: 32px; padding: 0 13px; font-size: 13px; line-height: 1.2; border-radius: 8px; }
+    .zx-btn--primary { min-height: 36px; padding: 0 16px; font-size: 14px; }
+    .zx-btn--sm { min-height: 28px; padding: 0 10px; font-size: 12.5px; }
+    .zx-btn--icon { width: 32px; padding: 0; }
+}
+.zx-table thead th, .zx-table th { font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--zx-text-muted); background: var(--zx-surface-2); }
+.zx-table td { font-size: 14px; }
+.zx-card__title { font-size: 16px; font-weight: 600; }
+.zx-card__desc { font-size: 14px; color: var(--zx-text-muted); }
+.zx-crumbs, .zx-page-header__crumbs { font-size: 14px; color: var(--zx-text-muted); }
+
+/* ----------------------------------------------------------------------------- HTTP Proxy list on a phone (board 1d): one card per site */
+@media screen and (max-width: 640px) {
+    #httprpPage table.ptTable tr.ptRow { grid-template-areas: "sel name stat" ". live live" ". prot prot" ". act act"; margin: 0 12px 12px; padding: 14px 14px 14px 4px; border: 1px solid var(--zx-border); border-radius: 12px; background: var(--zx-surface); }
+    #httprpPage table.ptTable tbody tr.ptRow:last-child { border-bottom: 1px solid var(--zx-border); }
+    #httprpPage table.ptTable tr.ptRow td.ptLimit { display: none; }
+    #httprpPage table.ptTable .ptAct .zxs-actions { display: flex; gap: 8px; width: 100%; }
+    #httprpPage table.ptTable .ptAct .editBtn { flex: 1 1 auto; min-height: 44px; }
+    #httprpPage table.ptTable .ptAct { width: 100%; }
+    #httprpPage .zxs-seg { min-width: 0; flex-wrap: wrap; }
+}
