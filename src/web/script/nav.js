@@ -195,7 +195,7 @@
             var name = btn && btn.length ? btn.text().replace(/\s+/g, " ").trim() : "";
             list[1].label = name || N_("Plugin");
         }
-        if (tag === "home" && list.length > 1) { list = list.slice(0, 1); }   // the board shows just "Overview" above the title
+        if ((tag === "home" || tag === "settings") && list.length > 1) { list = list.slice(0, 1); }   // the board shows just "Overview" above the title
         var html = crumbsHtml(list);
         var s = ensureStrip();
         var slot = document.querySelector("#" + tag + " [data-zx-crumbs]");   // a page that renders its own page header
