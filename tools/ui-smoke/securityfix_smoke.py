@@ -187,7 +187,9 @@ def securityfix_ui(pg, ctx):
     check_horizontal(pg, "auto-ban scope column")
     # choosing "All my sites" is saved and kept; the detector settings stay as they were
     det_before = get("/api/abuse/config")["Detectors"]
+    pg.click("#abScope")   # a real click first: the Save bar ignores scripted changes without a user action
     pg.select_option("#abScope", "all")
+    pg.keyboard.press("Escape")
     pg.wait_for_selector("#seccenter .zx-savebar:not([hidden]) [data-zx-save]", timeout=3000)
     pg.click("#seccenter .zx-savebar:not([hidden]) [data-zx-save]")
     pg.wait_for_function("fetch('/api/abuse/config').then(r => r.json()).then(c => c.BanScope === 'all')", timeout=5000)
@@ -196,7 +198,9 @@ def securityfix_ui(pg, ctx):
     pg.dispatch_event("#secTabs .item[data-sec=bots]", "click")
     pg.dispatch_event("#secTabs .item[data-sec=abuse]", "click")
     pg.wait_for_function("document.getElementById('abScope') && document.getElementById('abScope').value === 'all'", timeout=5000)
+    pg.click("#abScope")   # a real click first: the Save bar ignores scripted changes without a user action
     pg.select_option("#abScope", "site")
+    pg.keyboard.press("Escape")
     pg.wait_for_selector("#seccenter .zx-savebar:not([hidden]) [data-zx-save]", timeout=3000)
     pg.click("#seccenter .zx-savebar:not([hidden]) [data-zx-save]")
     pg.wait_for_function("fetch('/api/abuse/config').then(r => r.json()).then(c => c.BanScope === 'site')", timeout=5000)
