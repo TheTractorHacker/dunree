@@ -482,22 +482,30 @@
             upd.textContent = (v ? tf("You run {0}. ", v) : "") + (avail ? t("An update is ready.") : (auto ? t("Dunree is up to date.") : t("Dunree does not check by itself. Open Update to check.")));
             $id("syChanHint").textContent = auto ? t("checked daily") : t("checked when you ask");
         }
-        $.getJSON("/api/updater/info").done(function (d) {
-            var full = (d && d.current && d.current.version) || "";
-            var short = full.replace(/^v/i, "").replace(/^\d+\.\d+\.\d+-/, "");
-            $id("syVer").textContent = short || full || "-"; $id("syVer").setAttribute("data-full", full);
-            chan = d && d.settings ? d.settings.channel : ""; auto = !!(d && d.settings && d.settings.auto_check);
-            $id("syChan").textContent = chan === "beta" ? t("Beta") : chan ? t("Stable") : "-";
-            $.getJSON("/api/updater/badge").done(function (b) { avail = !!(b && b.update_available); paint(); }).fail(paint);
-        }).fail(function () { $id("syVer").textContent = "-"; });
-        // "Last backup" = the newest automatic copy of the settings (History). No new backend: /api/history/list already says when.
-        $.getJSON("/api/history/list?pageSize=1").done(function (d) {
-            if (d && d.settings && d.settings.enabled === false) { setCell("syBak", "syBakHint", t("Off"), t("saved copies are switched off")); $id("syHistSub").textContent = t("Saved copies are switched off. Open History to turn them on."); return; }
-            var it = d && d.items && d.items[0];
-            if (!it) { setCell("syBak", "syBakHint", t("None yet"), t("copy of your settings")); return; }
-            setCell("syBak", "syBakHint", agoText(it.time), t("copy of your settings"));
-            $id("syHistSub").textContent = tf("{0} saved copies. The newest is from {1}.", d.totalAll || d.total || 1, agoText(it.time));
-        }).fail(function () { setCell("syBak", "syBakHint", "-", ""); });
+        // read only when the tab is opened: a component loaded with the page must not ask for the updater (topnav smoke)
+        var loaded = false;
+        function loadSummary() {
+            if (loaded) { return; }
+            loaded = true;
+            $.getJSON("/api/updater/info").done(function (d) {
+                var full = (d && d.current && d.current.version) || "";
+                var short = full.replace(/^v/i, "").replace(/^\d+\.\d+\.\d+-/, "");
+                $id("syVer").textContent = short || full || "-"; $id("syVer").setAttribute("data-full", full);
+                chan = d && d.settings ? d.settings.channel : ""; auto = !!(d && d.settings && d.settings.auto_check);
+                $id("syChan").textContent = chan === "beta" ? t("Beta") : chan ? t("Stable") : "-";
+                $.getJSON("/api/updater/badge").done(function (b) { avail = !!(b && b.update_available); paint(); }).fail(paint);
+            }).fail(function () { $id("syVer").textContent = "-"; });
+            // "Last backup" = the newest automatic copy of the settings (History). No new backend: /api/history/list already says when.
+            $.getJSON("/api/history/list?pageSize=1").done(function (d) {
+                if (d && d.settings && d.settings.enabled === false) { setCell("syBak", "syBakHint", t("Off"), t("saved copies are switched off")); $id("syHistSub").textContent = t("Saved copies are switched off. Open History to turn them on."); return; }
+                var it = d && d.items && d.items[0];
+                if (!it) { setCell("syBak", "syBakHint", t("None yet"), t("copy of your settings")); return; }
+                setCell("syBak", "syBakHint", agoText(it.time), t("copy of your settings"));
+                $id("syHistSub").textContent = tf("{0} saved copies. The newest is from {1}.", d.totalAll || d.total || 1, agoText(it.time));
+            }).fail(function () { setCell("syBak", "syBakHint", "-", ""); });
+        }
+        tabSwitchEventBind["settings"] = function () { loaded = false; loadSummary(); };
+        if ($("#settings").is(":visible")) { loadSummary(); }
         $id("syOpenBackup").addEventListener("click", function () { openTabById("utils"); setTimeout(function () { if (window.ZxUtils && ZxUtils.go) { ZxUtils.go("backup"); } }, 400); });
         // Theme: the same choice as the top bar button, applied at once (it lives in this browser, not on the server)
         var seg = $id("syTheme");
