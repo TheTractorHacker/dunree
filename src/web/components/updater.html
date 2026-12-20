@@ -288,6 +288,17 @@
     </details>
 
     <!-- Database / configuration migrations -->
+    <section class="zx-card up-card" id="upChanges">
+        <div class="zx-card__head"><h3 class="zx-card__title">History of changes</h3>
+            <p class="zx-card__desc">Every setting change is kept. Open a change to see exactly what it did; restoring always asks first.</p></div>
+        <div class="zx-card__body">
+            <div class="zx-table-wrap zx-table-wrap--flush"><table class="zx-table up-hist-table">
+                <thead><tr><th>When</th><th>What changed</th><th>By</th><th class="up-ch-act"><span class="zx-sr-only">Actions</span></th></tr></thead>
+                <tbody id="upChangeRows"><tr><td class="zx-empty-cell" colspan="4">Loading...</td></tr></tbody>
+            </table></div>
+            <p class="up-ch-all"><a href="#history" data-nav-open="history">Open the full history</a></p>
+        </div>
+    </section>
     <section class="zx-card up-card" id="upDbCard">
         <div class="zx-card__head"><h3 class="zx-card__title">Database and configuration</h3></div>
         <p class="zx-card__desc">Run the same migrations Dunree runs at start-up, for example after copying a configuration from an older version. Reports what changed. No restart.</p>
@@ -315,17 +326,6 @@
     </section>
 
     <!-- History of settings changes -->
-    <section class="zx-card up-card" id="upChanges">
-        <div class="zx-card__head"><h3 class="zx-card__title">History of changes</h3>
-            <p class="zx-card__desc">Every setting change is kept. Open a change to see exactly what it did; restoring always asks first.</p></div>
-        <div class="zx-card__body">
-            <div class="zx-table-wrap zx-table-wrap--flush"><table class="zx-table up-hist-table">
-                <thead><tr><th>When</th><th>What changed</th><th>By</th><th class="up-ch-act"><span class="zx-sr-only">Actions</span></th></tr></thead>
-                <tbody id="upChangeRows"><tr><td class="zx-empty-cell" colspan="4">Loading...</td></tr></tbody>
-            </table></div>
-            <p class="up-ch-all"><a href="#history" data-nav-open="history">Open the full history</a></p>
-        </div>
-    </section>
 
     <!-- Installed updates -->
     <section class="zx-card up-card">

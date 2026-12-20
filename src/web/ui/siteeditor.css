@@ -145,7 +145,7 @@
     #httprpEditModal .hrp-main .ui.form .fields > .field { width: 100% !important; }
     /* the editor is the one scroller; its Save bar sits at the bottom edge above the home-gesture area, 48px buttons, Cancel left, Save right */
     #httprpEditModal .zx-savebar-slot { bottom: 0; padding-bottom: calc(var(--zx-safe-bottom) + var(--zx-space-3)); }
-    #httprpEditModal .zx-savebar .zx-btn { min-height: 48px; }
+    #httprpEditModal .zx-savebar .zx-btn { min-height: 44px; }
     #httprpEditModal input:not([type=checkbox]):not([type=radio]), #httprpEditModal select, #httprpEditModal textarea { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { #httprpEditModal * { transition: none !important; animation: none !important; } }

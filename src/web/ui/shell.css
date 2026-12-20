@@ -167,6 +167,7 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 .hrp-glance__danger p { margin: 2px 0 10px; }
 @media (prefers-reduced-motion: reduce) { .hrp-glance__sw::after { transition: none; } }
 #httprpEditModal [data-hrp-card="protection"] { display: none !important; }
+#httprpEditModal .hrp-danger { border: 0; background: transparent; padding: 0; }
 
 /* ----------------------------------------------------------------------------- Update page (board 8) */
 .up-hero__icon { display: none !important; }
@@ -257,3 +258,20 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 #httprpPage #bulkBar { border-radius: 12px 12px 0 0; }
 #httprpPage #httpProxyTableWrapper { background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: 12px; overflow: hidden; }
 #httprpPage .ptSearch { width: 300px; flex: 0 1 300px; }
+
+/* site editor: state pill, footer save bar, Easy/Advanced and presets inside the Advanced tab */
+#httprpEditModal .hrp-state { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--zx-ok-bg); color: var(--zx-ok-text); border: 1px solid var(--zx-ok-line); white-space: nowrap; }
+#httprpEditModal .hrp-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--zx-ok-solid); }
+#httprpEditModal .hrp-state.is-off { background: var(--zx-neutral-bg); color: var(--zx-neutral-text); border-color: var(--zx-neutral-line); }
+#httprpEditModal .hrp-state.is-off::before { background: var(--zx-text-faint); }
+#httprpEditModal .hrp-head { grid-template-columns: 1fr auto; }
+#httprpEditModal .hrp-advtools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 16px; }
+#httprpEditModal .hrp-advtools #hrpMode, #httprpEditModal .hrp-advtools #hrpPresetBtn { grid-column: auto; grid-row: auto; }
+#httprpEditModal .zx-savebar-slot { position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 0; pointer-events: auto; }
+#httprpEditModal .zx-savebar { border-radius: 0; border: 0; border-top: 1px solid var(--zx-border); box-shadow: none; background: var(--zx-surface); padding: 14px 20px; margin: 0; }
+#httprpEditModal .zx-savebar__count { font-weight: 400; font-size: 13px; color: var(--zx-text-muted); }
+#httprpEditModal .zx-savebar__what { white-space: normal; }
+#httprpEditModal .zx-savebar .zx-btn { min-height: 36px; }
+#httprpEditModal .zx-savebar .zx-btn--ghost { border-color: #cfd3da; background: var(--zx-surface); }
+#httprpPage .zxs-seg { flex-wrap: wrap; max-width: 100%; }
+@media (max-width: 640px) { #httprpPage .zxs-seg { min-width: 0 !important; flex: 1 1 100%; } #httprpPage .zxs-seg > button { flex: 1 1 auto; } }

@@ -461,9 +461,9 @@
                 saveBtn.hidden = discardBtn.hidden = false;
                 if (state === "error") { /* keep the message set by fail() */ }
                 else {
-                    countEl.textContent = n === 1 ? trf(N_("{0} unsaved change"), n) : trf(N_("{0} unsaved changes"), n);
+                    countEl.textContent = o.countFmt ? (n === 1 ? o.countFmt : (o.countFmtMany || o.countFmt)).replace("{0}", n) : (n === 1 ? trf(N_("{0} unsaved change"), n) : trf(N_("{0} unsaved changes"), n));
                     var names = ch.map(function (c) { return c.label; }).filter(Boolean);
-                    whatEl.textContent = names.length ? names.slice(0, 4).join(", ") + (names.length > 4 ? trf(N_(" and {0} more"), names.length - 4) : "") : "";
+                    whatEl.textContent = o.noteText ? o.noteText : names.length ? names.slice(0, 4).join(", ") + (names.length > 4 ? trf(N_(" and {0} more"), names.length - 4) : "") : "";
                 }
             }
             if (visible !== shown) {

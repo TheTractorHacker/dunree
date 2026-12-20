@@ -167,9 +167,11 @@
 
         st.bar = ZxUI.saveBar({
             id: "proxy-editor", form: $root.find(".hrp-main"), mount: $root.find(".hrp-main"), ignore: "[data-zx-ignore]",
-            saveLabel: t("Save changes"), onSave: save, onDiscard: afterDiscard
+            saveLabel: t("Save changes"), countFmt: t("{0} change not saved"), countFmtMany: t("{0} changes not saved"), noteText: t("Saving does not restart anything."), onSave: save, onDiscard: afterDiscard
         });
         window.HrpEditor.bar = st.bar;
+        var $tools = $("<div class=\"hrp-advtools\"></div>").append($("#hrpMode"), $("#hrpPresetBtn"));
+        $("#hrpSec-advanced .hrp-sec__head").after($tools);
         applyMode();
     }
 
@@ -505,6 +507,7 @@
         $("#hrpTitleHost").text(subd.RootOrMatchingDomain);
         $("#hrpTag").text(String(subd.RootOrMatchingDomain || "").replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase());
         var org = (subd.ActiveOrigins || [])[0];
+        $("#hrpState").text(subd.Disabled ? t("Disabled") : t("Running")).toggleClass("is-off", !!subd.Disabled);
         $("#hrpAddr").text(org && org.OriginIpOrDomain ? org.OriginIpOrDomain : "");
         st.nd = nonDefaults(st.subd);
         applyForced(st.nd);
@@ -627,7 +630,9 @@
             sw("waf", t("Web firewall (WAF)"), by.waf && by.waf.on ? t("Checks requests for attacks.") : t("Checks requests for attacks. This site is not inspected yet."), by.waf && by.waf.on, "switch") +
             sw("auth", t("Login in front of the site"), t("Forward auth with your authorization server."), by.auth && by.auth.on, "auth") +
             sw("hdr", t("Security headers"), t("Adds HSTS and nosniff to responses."), by.hdr && by.hdr.on, "hardenedheaders") +
-            sw("rate", t("Rate limit"), t("Slow down visitors who send too many requests."), by.rate && by.rate.on, "switch") +
+            sw("rate", t("Rate limit"), t("Slow down visitors who send too many requests."), by.rate && by.rate.on, "switch"));
+        var $d = $("#hrpDanger"); if (!$d.length) { $d = $("<section class=\"zx-card hrp-card hrp-danger\" id=\"hrpDanger\" data-hrp-card=\"danger\" data-easy data-hrp-easyonly></section>"); $("#hrpSec-security").append($d); }
+        $d.html(
             "<div class=\"hrp-glance__danger\"><b>" + ZxUI.esc(t("Danger zone")) + "</b><p>" + ZxUI.esc(t("Remove this site. Visitors get your default site instead.")) + "</p>" +
             "<button type=\"button\" class=\"zx-btn zx-btn--danger-outline zx-btn--sm\" data-glance-remove=\"1\">" + ZxUI.esc(t("Remove")) + " " + ZxUI.esc(host) + "</button></div>");
     }
@@ -644,7 +649,7 @@
         var c = $m().find("[data-hrp-card='" + to + "']")[0];
         if (c) { c.scrollIntoView({ block: "start" }); }
     });
-    $(document).on("click", "#hrpGlance [data-glance-remove]", function () {
+    $(document).on("click", "#httprpEditModal [data-glance-remove]", function () {
         var r = st.subd || {};
         if (window.ProxyTable && ProxyTable.deleteRule && r.RootOrMatchingDomain) { ProxyTable.deleteRule(r.RootOrMatchingDomain); }
     });

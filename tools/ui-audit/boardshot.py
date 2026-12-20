@@ -56,6 +56,7 @@ PAGES = {
     "cards": ("Cards", "fleet", "light", 1366, None),
     "patterns": ("Patterns", "help", "light", 1366, None),
     # pages the owner flagged or that have no board yet (board None: only the app is shot, "NO BOARD" on the left)
+    "update-ready": ("Update", "updater", "light", 1366, "mock-update"),
     "dns-cleanup": ("DnsUptime", "dnscleanup", "light", 1366, "mock-dns"),
     "dns-cleanup-wide": (None, "dnscleanup", "light", 1785, "mock-dns"),
     "dns-cleanup-tablet": (None, "dnscleanup", "light", 820, "mock-dns"),
@@ -101,7 +102,7 @@ def dns_mocks(pg):
 
 
 ACTIONS = {
-    "edit-first-site": """() => { const row=[...document.querySelectorAll('#httprp tr')].find(r=>/files\\.lan/.test(r.textContent)&&r.querySelector('button')); const b=[...(row||document).querySelectorAll('button, a')].find(e=>/^\\s*edit\\s*$/i.test(e.textContent)&&e.offsetParent); if(b) b.click(); setTimeout(()=>{const t=document.getElementById('hrpTab-security'); if(t) t.click();},1200); }""",
+    "edit-first-site": """() => { const row=[...document.querySelectorAll('#httprp tr')].find(r=>/files\\.lan/.test(r.textContent)&&r.querySelector('button')); const b=[...(row||document).querySelectorAll('button, a')].find(e=>/^\\s*edit\\s*$/i.test(e.textContent)&&e.offsetParent); if(b) b.click(); setTimeout(()=>{const t=document.getElementById('hrpTab-security'); if(t) t.click(); setTimeout(()=>{const c=document.querySelector('#httprpEditModal .hrp-glance__sw'); if(c) c.click();},800);},1200); }""",
 }
 
 
@@ -191,6 +192,12 @@ def main():
             pg = ctx.new_page()
             if action == "mock-dns":
                 dns_mocks(pg)
+            if action == "mock-update":
+                import json as _j
+                pg.route("**/api/updater/check*", lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps({
+                    "update_available": True, "current": "v1.0.0-beta.18", "asset_name": "dunree-linux-amd64", "asset_size": 52000000,
+                    "latest": {"tag": "v1.0.0-beta.19", "published": "2026-12-20T09:00:00Z", "prerelease": True, "early_access": False,
+                               "notes": "- Visitors on your own network can skip rate limits.\n- Game servers with player statistics.\n- Fixes for sign-in rules behind trusted proxies."}})))
             pg.goto(a.url + "/")
             pg.wait_for_timeout(1500)
             pg.evaluate("t => openTabById(t)", tag)
