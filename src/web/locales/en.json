@@ -1170,7 +1170,6 @@
   "Also retry on response codes": "Also retry on response codes",
   "Also retry these methods": "Also retry these methods",
   "Also send legacy X-Zoraxy-* headers": "Also send legacy X-Zoraxy-* headers",
-  "Also send the old X-Zoraxy names": "Also send the old X-Zoraxy names",
   "Also set it on hostnames the certificate does not cover": "Also set it on hostnames the certificate does not cover",
   "Also skip long-lived streams (websocket and gRPC)": "Also skip long-lived streams (websocket and gRPC)",
   "Also use it as the fallback certificate": "Also use it as the fallback certificate",
