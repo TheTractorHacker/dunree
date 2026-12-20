@@ -50,7 +50,7 @@
   "oldTab": "downstream",
   "label": "",
   "count": 1,
-  "section": "tls",
+  "section": "advanced",
   "card": "plainhttp"
  },
  {
@@ -95,7 +95,7 @@
   "oldTab": "downstream",
   "label": ":8080 or 192.168.1.1:8080",
   "count": 1,
-  "section": "routing",
+  "section": "advanced",
   "card": "ports"
  },
  {
@@ -104,7 +104,7 @@
   "oldTab": "downstream",
   "label": "",
   "count": 1,
-  "section": "routing",
+  "section": "advanced",
   "card": "ports"
  },
  {
@@ -113,7 +113,7 @@
   "oldTab": "upstream",
   "label": "",
   "count": 1,
-  "section": "general",
+  "section": "upstreams",
   "card": "upstream"
  },
  {
@@ -122,7 +122,7 @@
   "oldTab": "upstream",
   "label": "Disable Statistic Collection Disable collecting statistics for this hostname but",
   "count": 1,
-  "section": "general",
+  "section": "upstreams",
   "card": "health"
  },
  {
@@ -131,7 +131,7 @@
   "oldTab": "upstream",
   "label": "/",
   "count": 1,
-  "section": "general",
+  "section": "upstreams",
   "card": "health"
  },
  {
@@ -140,7 +140,7 @@
   "oldTab": "upstream",
   "label": "global setting",
   "count": 1,
-  "section": "advanced",
+  "section": "upstreams",
   "card": "uptimeopts"
  },
  {
@@ -149,7 +149,7 @@
   "oldTab": "upstream",
   "label": "Monitor Uptime Enable active uptime monitor and auto disable upstreams that are ",
   "count": 1,
-  "section": "general",
+  "section": "upstreams",
   "card": "lb"
  },
  {
@@ -185,7 +185,7 @@
   "oldTab": "websocket",
   "label": "Sanitise client IP headers Drop X-Forwarded-For, X-Real-IP, Forwarded, CF-Connec",
   "count": 1,
-  "section": "routing",
+  "section": "advanced",
   "card": "websocket"
  },
  {
@@ -194,7 +194,7 @@
   "oldTab": "websocket",
   "label": "Enable WebSocket Allow WebSocket upgrade requests to be proxied to this endpoint",
   "count": 1,
-  "section": "routing",
+  "section": "limits",
   "card": "wsopts"
  },
  {
@@ -203,7 +203,7 @@
   "oldTab": "websocket",
   "label": "seconds",
   "count": 1,
-  "section": "routing",
+  "section": "limits",
   "card": "wsopts"
  },
  {
@@ -212,7 +212,7 @@
   "oldTab": "vdirs",
   "label": "",
   "count": 1,
-  "section": "routing",
+  "section": "upstreams",
   "card": "vdirs"
  },
  {
@@ -230,7 +230,7 @@
   "oldTab": "ssl",
   "label": "Refresh timeout on activity Reset the WebSocket deadline each time a message is ",
   "count": 1,
-  "section": "tls",
+  "section": "security",
   "card": "certs"
  },
  {
@@ -239,7 +239,7 @@
   "oldTab": "ssl",
   "label": "Enable SNI Resolve Server Name Indication (SNI) and automatically select a certi",
   "count": 1,
-  "section": "tls",
+  "section": "security",
   "card": "certs"
  },
  {
@@ -248,7 +248,7 @@
   "oldTab": "ssl",
   "label": "Enable Legacy Certificate Matching Use filename for hostname matching, faster bu",
   "count": 1,
-  "section": "tls",
+  "section": "security",
   "card": "certs"
  },
  {
@@ -257,7 +257,7 @@
   "oldTab": "ssl",
   "label": "",
   "count": 1,
-  "section": "tls",
+  "section": "security",
   "card": "certs"
  },
  {
@@ -266,7 +266,7 @@
   "oldTab": "ssl",
   "label": "",
   "count": 1,
-  "section": "tls",
+  "section": "security",
   "card": "certs"
  },
  {
@@ -275,7 +275,7 @@
   "oldTab": "headers",
   "label": "",
   "count": 1,
-  "section": "routing",
+  "section": "advanced",
   "card": "headers"
  },
  {
@@ -410,7 +410,7 @@
   "oldTab": "security",
   "label": "",
   "count": 1,
-  "section": "routing",
+  "section": "advanced",
   "card": "pathrules"
  },
  {
@@ -419,7 +419,7 @@
   "oldTab": "security",
   "label": "",
   "count": 1,
-  "section": "tls",
+  "section": "advanced",
   "card": "clientcerts"
  },
  {
@@ -428,7 +428,7 @@
   "oldTab": "security",
   "label": "",
   "count": 1,
-  "section": "routing",
+  "section": "advanced",
   "card": "pathrules"
  },
  {
@@ -482,7 +482,7 @@
   "oldTab": "security",
   "label": "Mitigation Action",
   "count": 1,
-  "section": "security",
+  "section": "limits",
   "card": "ratelimit"
  },
  {
@@ -491,7 +491,7 @@
   "oldTab": "security",
   "label": "Require Rate Limit Check this to enable rate limit on this inbound hostname",
   "count": 1,
-  "section": "security",
+  "section": "limits",
   "card": "ratelimit"
  },
  {
@@ -500,7 +500,7 @@
   "oldTab": "security",
   "label": "req / sec / IP",
   "count": 1,
-  "section": "security",
+  "section": "limits",
   "card": "ratelimit"
  },
  {

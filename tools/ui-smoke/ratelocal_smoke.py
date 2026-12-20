@@ -182,6 +182,9 @@ with sync_playwright() as pw:
     pg.evaluate("document.querySelector('[data-zx-view-btn=ip]').click()")
     pg.wait_for_selector("#lsLocalSkip", state="visible", timeout=10000)
     pg.locator("#lsLocalSkip").click()
+    pg.wait_for_selector("#globalsettings .zx-savebar:visible", timeout=4000)   # staged: nothing changes until Save
+    check(getj("/api/proxy/ratelimit/local").get("enabled") is True, "the switch alone changes nothing on the server")
+    pg.click("#globalsettings [data-zx-save]")
     pg.wait_for_timeout(1200)
     st = getj("/api/proxy/ratelimit/local")
     check(st.get("enabled") is False, f"the switch turns it off: {st}")

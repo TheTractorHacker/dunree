@@ -193,7 +193,7 @@
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsPortsTitle">Main listener</h3>
-                <p class="zx-card__desc">The port all your sites answer on. The port is applied with Save changes; the HTTPS switch applies at once.</p>
+                <p class="zx-card__desc">The port all your sites answer on. The port and the HTTPS switch are applied with Save changes.</p>
             </div>
         </div>
         <div class="zx-card__body lsSplit">
@@ -297,7 +297,7 @@
                 <h3 class="zx-card__title" id="lsProtoTitle">Protocols</h3>
                 <p class="zx-card__desc">Both are off by default, and only one of them can be on: switching one on switches the other off.</p>
             </div>
-            <span class="zx-badge zx-badge--info ingressLiveBadge">Applies immediately</span>
+            <span class="zx-badge zx-badge--info ingressLiveBadge">Applied with Save changes</span>
         </div>
         <div class="zx-card__body lsSplit">
             <div id="enableQuic" class="ui toggle notloopbackOnly tlsEnabledOnly checkbox">
@@ -353,7 +353,7 @@
                 <h3 class="zx-card__title" id="lsIpTitle">Client IP headers</h3>
                 <p class="zx-card__desc">Stop visitors from faking their address towards your upstream servers.</p>
             </div>
-            <span class="zx-badge zx-badge--info ingressLiveBadge">Applies immediately</span>
+            <span class="zx-badge zx-badge--info ingressLiveBadge">Applied with Save changes</span>
         </div>
         <div class="zx-card__body">
             <div id="sanitiseClientIP" class="ui toggle checkbox">
@@ -365,13 +365,13 @@
     </section>
 
     <!-- ============ own network skips the rate limits (API /api/proxy/ratelimit/local) ============ -->
-    <section class="zx-card" id="lsLocalCard" aria-labelledby="lsLocalTitle" data-zx-view="ip" data-zx-ignore>
+    <section class="zx-card" id="lsLocalCard" aria-labelledby="lsLocalTitle" data-zx-view="ip">
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsLocalTitle">Your own network and rate limits</h3>
                 <p class="zx-card__desc">Rate limits are meant for strangers. Let the computers on your own network use your sites without ever being limited.</p>
             </div>
-            <span class="zx-badge zx-badge--info ingressLiveBadge">Applies immediately</span>
+            <span class="zx-badge zx-badge--info ingressLiveBadge">Applied with Save changes</span>
         </div>
         <div class="zx-card__body">
             <div id="lsLocalSuggest" class="zx-callout zx-callout--warn" role="note" hidden>
@@ -479,7 +479,7 @@
                 <h3 class="zx-card__title" id="lsDevTitle">Development</h3>
                 <p class="zx-card__desc">For while you are building a site. Off by default.</p>
             </div>
-            <span class="zx-badge zx-badge--info ingressLiveBadge">Applies immediately</span>
+            <span class="zx-badge zx-badge--info ingressLiveBadge">Applied with Save changes</span>
         </div>
         <div class="zx-card__body">
             <div id="developmentMode" class="ui toggle checkbox">
@@ -491,13 +491,13 @@
     </section>
 
     <!-- ============ compatibility: legacy X-Zoraxy-* / zoraxy_* names (API /api/compat/legacy, wirecompatapi.go) ============ -->
-    <section class="zx-card" id="lsCompatCard" aria-labelledby="lsCompatTitle" data-zx-view="dev" data-zx-ignore>
+    <section class="zx-card" id="lsCompatCard" aria-labelledby="lsCompatTitle" data-zx-view="dev">
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsCompatTitle">Compatibility</h3>
                 <p class="zx-card__desc">Dunree is based on Zoraxy. Tools set up for Zoraxy can keep using the names they know.</p>
             </div>
-            <span class="zx-badge zx-badge--info ingressLiveBadge">Applies immediately</span>
+            <span class="zx-badge zx-badge--info ingressLiveBadge">Applied with Save changes</span>
         </div>
         <div class="zx-card__body">
             <div id="legacyNames" class="ui toggle checkbox">
@@ -563,55 +563,38 @@
         return done.promise();
     }
 
-    function handleP80ListenerStateChange(enabled){
-        $.cjax({
-            url: "/api/proxy/listenPort80",
-            method: "POST",
-            data: {"enable": enabled},
-            success: function(data){
-                if (data.error != undefined){
-                    console.log(data.error);
-                    msgbox(data.error, false, 3000);
-                    initPort80ListenerSetting();
-                    return;
-                }
-                if (enabled){
-                    $("#redirect").removeClass("disabled");
-                    msgbox("Port 80 listener enabled");
-                }else{
-                    $("#redirect").addClass("disabled");
-                    msgbox("Port 80 listener disabled");
-                }
-                initPort80ListenerSetting();
-            }
-        });
+    /*
+        Staged switches: turning a switch only marks the page as changed ("N unsaved changes"); "Save changes" (listenersBar,
+        bottom of this file) applies it with the same API call the switch used to make at once, and Discard puts it back.
+    */
+    var lsStaged = [];
+    function lsCall(o){
+        var d = $.Deferred();
+        $.cjax($.extend({method: "POST"}, o)).done(function(data){
+            if (data && data.error != undefined){ d.reject(String(data.error)); } else { d.resolve(data); }
+        }).fail(function(x){ d.reject((x && x.statusText) || t("The request failed")); });
+        return d.promise();
+    }
+    function lsStage(sel, name, apply){
+        var input = $(sel).find("input[type='checkbox']")[0];
+        if (!input){ return; }
+        $(sel).off("change");
+        $(input).off("change");
+        lsStaged = lsStaged.filter(function(x){ return x.input !== input; });
+        lsStaged.push({input: input, name: name, apply: apply});
     }
 
     function initPort80ListenerSetting(){
-        $("#listenP80").find("input").off("change");
         return $.get("/api/proxy/listenPort80", function(data){
             let configEnabled = data.config || false;
             let runtimeEnabled = data.runtime || false;
-
-            if (configEnabled){
-                $("#listenP80").checkbox("set checked");
-                $("#redirect").removeClass("disabled");
-            }else{
-                $("#listenP80").checkbox("set unchecked");
-                $("#redirect").addClass("disabled");
-            }
-
+            setToggleStateSilently("#listenP80", configEnabled);
+            $("#redirect").toggleClass("disabled", !configEnabled);
             // Show warning if config is enabled but runtime is disabled
-            if (configEnabled && !runtimeEnabled) {
-                $("#port80Warning").show();
-            } else {
-                $("#port80Warning").hide();
-            }
-
-            $("#listenP80").find("input").on("change", function(){
-                let enabled = $(this)[0].checked;
-                handleP80ListenerStateChange(enabled);
-            })
+            if (configEnabled && !runtimeEnabled) { $("#port80Warning").show(); } else { $("#port80Warning").hide(); }
+            lsStage("#listenP80", t("Listen on port 80"), function(on){ return lsCall({url: "/api/proxy/listenPort80", data: {"enable": on}}); });
+            $("#listenP80 input").off("change.lsdep").on("change.lsdep", function(){ $("#redirect").toggleClass("disabled", !this.checked); });
+            if (window.listenersBar){ window.listenersBar.reset(); }
         });
     }
     initPort80ListenerSetting();
@@ -676,37 +659,9 @@
 
     function initHTTPtoHTTPSRedirectSetting(){
         $.get("/api/proxy/useHttpsRedirect", function(data){
-            if (data == true){
-                $("#redirect").checkbox("set checked");
-            }
-
-            //Initiate the input listener on the checkbox
-            $("#redirect").find("input").on("change", function(){
-                let thisValue = $("#redirect").checkbox("is checked");
-                    $.cjax({
-                        url: "/api/proxy/useHttpsRedirect",
-                        method: "POST",
-                        data: {set: thisValue},
-                        success: function(data){
-                            if (data.error != undefined){
-                                msgbox(data.error, false, 8000);
-
-                                //Restore backend value to make sure the UI is always in sync
-                                $.get("/api/proxy/useHttpsRedirect", function(data){
-                                    if (data == true){
-                                        $("#redirect").checkbox("set checked");
-                                    }else{
-                                        $("#redirect").checkbox("set unchecked");
-                                    }
-                                });
-                            }else{
-                                //Updated
-                                msgbox("Setting Updated");
-                                initRPStaste();
-                            }
-                        }
-                    })
-            });
+            setToggleStateSilently("#redirect", data == true);
+            lsStage("#redirect", t("Redirect HTTP to HTTPS"), function(on){ return lsCall({url: "/api/proxy/useHttpsRedirect", data: {set: on}}); });
+            if (window.listenersBar){ window.listenersBar.reset(); }
         });
     }
     initHTTPtoHTTPSRedirectSetting();
@@ -835,24 +790,9 @@
 
     function initDevelopmentMode(){
         $.get("/api/proxy/developmentMode", function(data){
-            if (data === true){
-                $("#developmentMode").checkbox("set checked")
-            }else{
-                $("#developmentMode").checkbox("set unchecked")
-            }
-
-            //Bind change events
-            $("#developmentMode").off("change").on("change", function(data){
-                let enableDevMode = ($(this).find("input[type='checkbox']")[0].checked);
-                $.cjax({url: "/api/proxy/developmentMode?enable=" + enableDevMode, method: "POST"}).done(function(data){
-                    if (enableDevMode){
-                        msgbox("Development mode enabled");
-                    }else{
-                        msgbox("Development mode disabled");
-                    }
-
-                });
-            });
+            setToggleStateSilently("#developmentMode", data === true);
+            lsStage("#developmentMode", t("Development mode"), function(on){ return lsCall({url: "/api/proxy/developmentMode?enable=" + on}); });
+            if (window.listenersBar){ window.listenersBar.reset(); }
         });
     }
     initDevelopmentMode();
@@ -869,19 +809,8 @@
             }else{
                 $("#legacyPathUse").hide();
             }
-            $("#legacyNames").off("change").on("change", function(){
-                let enable = ($(this).find("input[type='checkbox']")[0].checked);
-                $.cjax({url: "/api/compat/legacy", method: "POST", data: {enable: enable}}).done(function(resp){
-                    if (resp && resp.error != undefined){
-                        msgbox(resp.error, false, 5000);
-                        setToggleStateSilently("#legacyNames", !enable);
-                        return;
-                    }
-                    msgbox(enable ? "Legacy X-Zoraxy-* names are sent as well" : "Only Dunree names are sent now");
-                }).fail(function(){
-                    setToggleStateSilently("#legacyNames", !enable);
-                });
-            });
+            lsStage("#legacyNames", t("Also send the old X-Zoraxy names"), function(on){ return lsCall({url: "/api/compat/legacy", data: {enable: on}}); });
+            if (window.listenersBar){ window.listenersBar.reset(); }
         });
     }
     initLegacyNames();
@@ -889,12 +818,8 @@
     function initSanitiseClientIP(){
         $.get("/api/proxy/sanitiseClientIP", function(data){
             setToggleStateSilently("#sanitiseClientIP", data === true);
-            $("#sanitiseClientIP").off("change").on("change", function(){
-                let enable = ($(this).find("input[type='checkbox']")[0].checked);
-                $.cjax({url: "/api/proxy/sanitiseClientIP?enable=" + enable, method: "POST"}).done(function(){
-                    msgbox("Client IP header sanitising " + (enable ? "enabled" : "disabled"));
-                });
-            });
+            lsStage("#sanitiseClientIP", t("Clean client IP headers"), function(on){ return lsCall({url: "/api/proxy/sanitiseClientIP?enable=" + on}); });
+            if (window.listenersBar){ window.listenersBar.reset(); }
         });
     }
     initSanitiseClientIP();
@@ -915,16 +840,17 @@
             $("#lsLocalWarnText").text(d.warning || "");
             $("#lsLocalWarn").prop("hidden", !d.warning);
         }
-        function load(){ $.getJSON("/api/proxy/ratelimit/local", paint); }
+        function load(){ $.getJSON("/api/proxy/ratelimit/local", function(d){ paint(d); if (window.listenersBar){ window.listenersBar.reset(); } }); }
         function save(){
             var on = $skip.find("input")[0].checked, vpn = $vpn.find("input")[0].checked;
-            $.cjax({url: "/api/proxy/ratelimit/local", method: "POST", data: {enable: on ? "true" : "false", vpn: vpn ? "true" : "false"}}).done(function(){
-                msgbox("Your own network " + (on ? "now skips" : "no longer skips") + " rate limits");
-                load();
-            });
+            return lsCall({url: "/api/proxy/ratelimit/local", data: {enable: on ? "true" : "false", vpn: vpn ? "true" : "false"}}).then(function(){ load(); });
         }
-        $skip.off("change").on("change", save);
-        $vpn.off("change").on("change", save);
+        var shared = false;
+        function apply(){ if (shared){ return $.Deferred().resolve().promise(); } shared = true; setTimeout(function(){ shared = false; }, 0); return save(); }
+        $skip.on("change", function(){ $vpn.toggleClass("disabled", !$skip.find("input")[0].checked); });
+        lsStage("#lsLocalSkip", t("Own network skips rate limits"), apply);
+        lsStage("#lsLocalVpn", t("Include VPN addresses"), apply);
+        $skip.on("change", function(){ $vpn.toggleClass("disabled", !$skip.find("input")[0].checked); });
         load();
         //the page stays in memory: read the option and its counters again every time it is opened
         document.addEventListener("zx:tabopen", function(e){ if (e.detail && e.detail.tag === "globalsettings"){ load(); } });
@@ -940,28 +866,10 @@
     function initProxyProtocol(){
         $.get("/api/proxy/proxyProtocol", function(data){
             setToggleStateSilently("#proxyProtocol", data === true);
-
-            //Bind change events
-            $("#proxyProtocol").off("change").on("change", function(data){
-                let enableProxyProtocol = ($(this).find("input[type='checkbox']")[0].checked);
-                let quicWasEnabled = $("#enableQuic").find("input[type='checkbox']")[0].checked;
-                $.cjax({url: "/api/proxy/proxyProtocol?enable=" + enableProxyProtocol, method: "POST"}).done(function(data){
-                    if (data.error != undefined){
-                        msgbox(data.error, false, 5000);
-                        //Revert checkbox state on error
-                        setToggleStateSilently("#proxyProtocol", !enableProxyProtocol);
-                    }else{
-                        if (enableProxyProtocol && quicWasEnabled){
-                            setToggleStateSilently("#enableQuic", false);
-                            msgbox("PROXY protocol enabled, HTTP/3 (QUIC) disabled");
-                        }else if (enableProxyProtocol){
-                            msgbox("PROXY protocol enabled");
-                        }else{
-                            msgbox("PROXY protocol disabled");
-                        }
-                    }
-                });
-            });
+            lsStage("#proxyProtocol", t("PROXY protocol"), function(on){ return lsCall({url: "/api/proxy/proxyProtocol?enable=" + on}); });
+            // the two are exclusive: turning one on turns the other off in the same save
+            $("#proxyProtocol input").off("change.lsdep").on("change.lsdep", function(){ if (this.checked){ $("#enableQuic").checkbox("set unchecked"); } });
+            if (window.listenersBar){ window.listenersBar.reset(); }
         });
     }
     initProxyProtocol();
@@ -969,33 +877,9 @@
     function initQuicToggle(){
         $.get("/api/proxy/quic", function(data){
             setToggleStateSilently("#enableQuic", data === true);
-
-            //Bind change events
-            $("#enableQuic").off("change").on("change", function(data){
-                let enableQuic = ($(this).find("input[type='checkbox']")[0].checked);
-                let proxyProtocolWasEnabled = $("#proxyProtocol").find("input[type='checkbox']")[0].checked;
-                $.cjax({
-                    url: "/api/proxy/quic",
-                    method: "POST",
-                    data: {enable: enableQuic},
-                    success: function(data){
-                        if (data.error != undefined){
-                            msgbox(data.error, false, 5000);
-                            //Revert checkbox state on error
-                            setToggleStateSilently("#enableQuic", !enableQuic);
-                        }else{
-                            if (enableQuic && proxyProtocolWasEnabled){
-                                setToggleStateSilently("#proxyProtocol", false);
-                                msgbox("HTTP/3 (QUIC) enabled, PROXY protocol disabled");
-                            }else if (enableQuic){
-                                msgbox("HTTP/3 (QUIC) enabled");
-                            }else{
-                                msgbox("HTTP/3 (QUIC) disabled");
-                            }
-                        }
-                    }
-                });
-            });
+            lsStage("#enableQuic", t("HTTP/3 (QUIC)"), function(on){ return lsCall({url: "/api/proxy/quic", data: {enable: on}}); });
+            $("#enableQuic input").off("change.lsdep").on("change.lsdep", function(){ if (this.checked){ $("#proxyProtocol").checkbox("set unchecked"); } });
+            if (window.listenersBar){ window.listenersBar.reset(); }
         });
     }
     initQuicToggle();
@@ -1053,56 +937,22 @@
 
     function initTlsSetting(){
         $.get("/api/cert/tls", function(data){
-            if (data == true){
-                $("#tls").checkbox("set checked");
-            }else{
-                $(".tlsEnabledOnly").addClass('disabled');
-            }
-
-            //Initiate the input listener on the checkbox
-            $("#tls").find("input").on("change", function(){
-                let thisValue = $("#tls").checkbox("is checked");
-                if (thisValue){
-                    $(".tlsEnabledOnly").removeClass('disabled');
-                }else{
-                    $(".tlsEnabledOnly").addClass('disabled');
-                }
-                $.cjax({
-                    url: "/api/cert/tls",
-                    method: "POST",
-                    data: {set: thisValue},
-                    success: function(data){
-                        if (data.error != undefined){
-                            msgbox(data.error, false);
-                        }else{
-                            //Updated
-                            //Check for case if the port is invalid default ports
-                            if ($("#incomingPort").val() == "80" && thisValue == true){
-                                confirmBox("Change listen port to :443?", function(choice){
-                                    if (choice == true){
-                                        $("#incomingPort").val("443");
-                                        handlePortChange();
-                                    }
-                                });
-
-                            }else if ($("#incomingPort").val() == "443" && thisValue == false){
-                                confirmBox("Change listen port to :80?", function(choice){
-                                    if (choice == true){
-                                        $("#incomingPort").val("80");
-                                        handlePortChange();
-                                    }
-                                });
-                            }else{
-                                msgbox("Setting Updated");
-                            }
-
-                            initRPStaste();
-                        }
+            setToggleStateSilently("#tls", data == true);
+            $(".tlsEnabledOnly").toggleClass("disabled", data != true);
+            lsStage("#tls", t("HTTPS (TLS)"), function(on){
+                return lsCall({url: "/api/cert/tls", data: {set: on}}).then(function(){
+                    // a port that does not fit the new mode: offer the matching one (applies the port at once, as before)
+                    if ($("#incomingPort").val() == "80" && on == true){
+                        confirmBox("Change listen port to :443?", function(choice){ if (choice == true){ $("#incomingPort").val("443"); handlePortChange(); } });
+                    }else if ($("#incomingPort").val() == "443" && on == false){
+                        confirmBox("Change listen port to :80?", function(choice){ if (choice == true){ $("#incomingPort").val("80"); handlePortChange(); } });
                     }
-                })
+                    initRPStaste();
+                });
             });
-        })
-
+            $("#tls input").off("change.lsdep").on("change.lsdep", function(){ $(".tlsEnabledOnly").toggleClass("disabled", !this.checked); });
+            if (window.listenersBar){ window.listenersBar.reset(); }
+        });
     }
     initTlsSetting();
 
@@ -1394,21 +1244,35 @@
     window.listenersBar = ZxUI.saveBar({
         form: "#listenersPage",
         id: "listeners",
-        ignore: ".ui.checkbox, #tlsCipherProfileSelect, #lsAddForm, #lsHdrCard, #lsHdrCard *",
+        ignore: "#tlsCipherProfileSelect, #lsAddForm, #lsHdrCard, #lsHdrCard *",
         onSave: function(ctx){
             var keys = ctx.changes.map(function(c){ return c.key; });
             var steps = [];
-            if (keys.indexOf("incomingPort") >= 0){ steps.push(["incomingPort", handlePortChange]); }
-            if (keys.indexOf("httpListenAddrInput") >= 0){ steps.push(["httpListenAddrInput", applyHttpListenAddr]); }
+            if (keys.indexOf("incomingPort") >= 0){ steps.push([["incomingPort"], handlePortChange]); }
+            if (keys.indexOf("httpListenAddrInput") >= 0){ steps.push([["httpListenAddrInput"], applyHttpListenAddr]); }
             var timeoutKeys = ["readHeaderTimeoutInput", "readTimeoutInput", "writeTimeoutInput", "idleTimeoutInput"].filter(function(k){ return keys.indexOf(k) >= 0; });
             if (timeoutKeys.length){ steps.push([timeoutKeys, saveProxyTimeoutSettings]); }
-            var chain = $.Deferred().resolve().promise();
+            // switches: the ones being turned off first (PROXY protocol and HTTP/3 exclude each other), then the ones turned on
+            var sw = ctx.changes.map(function(c){
+                var st = lsStaged.filter(function(x){ return x.input === c.el; })[0];
+                return st ? {key: c.key, on: !!c.el.checked, st: st} : null;
+            }).filter(Boolean).sort(function(a, b){ return (a.on ? 1 : 0) - (b.on ? 1 : 0); });
+            sw.forEach(function(x){ steps.push([[x.key], function(){ return x.st.apply(x.on); }, x.st.name]); });
+            // every step runs; the ones that worked are kept as saved, the ones that failed stay as changes with their own message
+            var failed = [], chain = $.Deferred().resolve().promise();
             steps.forEach(function(step){
                 chain = chain.then(function(){
-                    return step[1]().then(function(){ ctx.tracker.commit([].concat(step[0])); loadSecondaryListeners(); });
+                    var d = $.Deferred();
+                    $.when(step[1]()).then(function(){ ctx.tracker.commit(step[0]); }, function(err){
+                        failed.push((step[2] || step[0][0]) + ": " + (typeof err === "string" ? err : (err && (err.error || err.statusText)) || t("not saved")));
+                    }).always(function(){ d.resolve(); });
+                    return d.promise();
                 });
             });
-            return chain;
+            return chain.then(function(){
+                loadSecondaryListeners();
+                if (failed.length){ return $.Deferred().reject(failed.join(" | ")).promise(); }
+            });
         }
     });
 </script>

@@ -133,8 +133,9 @@ func TestAPICheckError(t *testing.T) {
 	f := newFixture(t)
 	f.gh.srv.Close()
 	rec := call(f.m.HandleCheck, "GET", "/check", nil)
-	if rec.Code != http.StatusBadGateway {
-		t.Errorf("got %d", rec.Code)
+	// an update server that does not answer is a plain message with the last known result, not an HTTP error (no console noise)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"unavailable"`) || !strings.Contains(rec.Body.String(), "Your version is fine") {
+		t.Errorf("got %d %s", rec.Code, rec.Body.String())
 	}
 }
 

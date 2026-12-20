@@ -18,11 +18,15 @@ HTTP Proxy table) used to have 11 tabs organised by technology. It now has **fiv
 
 | Section | Cards (`data-hrp-card`) |
 |---|---|
-| **General** | `host` (hostname, rename), `upstream` (destinations), `lb` (sticky sessions), `health` (uptime monitor, health-check URI), `alias`, `tags` |
-| **Routing** | `websocket`, `wsopts`, `vdirs` (path routes), `headers` (header rewrite rules), `pathrules` (path rules, error pages, responses, CORS), `ports` (extra listening ports) |
-| **Security** | `protection` (Easy only), `accesseasy` (Easy only), `accessrule`, `auth`, `ratelimit`, `captcha`, `exploits`, `waf`, `wafresp`, `wafapi`, `wafevents` |
-| **TLS** | `certeasy` (Easy only), `certs` (certificate per hostname, SNI, legacy matching, auto HTTPS, get certificate), `plainhttp`, `clientcerts` |
-| **Advanced** | `compat` (chunked encoding, HTTP/1.1, client IP headers), `forwarding` (CONNECT, protocol upgrade), `uptimeopts` (healthy status codes), `logging`, `scripts` (Lua, Sablier) |
+| **General** | `host` (hostname, rename), `alias`, `tags` |
+| **Upstreams** | `upstream` (destinations, each with its state and answer time from the uptime monitor), `lb` (sticky sessions), `health` (uptime monitor, health-check URI), `uptimeopts` (healthy status codes), `vdirs` (path routes) |
+| **Security** | `protection` (Easy only), `accesseasy` (Easy only), `accessrule`, `auth`, `hardenedheaders`, `captcha`, `exploits`, `waf`, `wafresp`, `wafapi`, `wafevents`, and the HTTPS certificate: `certeasy` (Easy only), `certs` (certificate per hostname, SNI, legacy matching, auto HTTPS, get certificate) |
+| **Limits** | `ratelimit` (rate limit, burst, own-network option), `limits` (request size and timeouts), `wsopts` (WebSocket timing) |
+| **Advanced** | `websocket`, `headers` (header rewrite rules), `pathrules` (path rules, error pages, responses, CORS), `ports` (extra listening ports), `plainhttp`, `clientcerts`, `compat`, `forwarding`, `logging`, `scripts` |
+
+Since beta.18 the sections follow the concept board (General, Upstreams, Security, Limits, Advanced); the earlier Routing and TLS
+sections were folded into Upstreams, Security and Advanced. The old names `routing` and `tls` (and every old tab name) still open the
+right section through `HrpEditor.show()`.
 
 Mapping table, old tab to new place (every selector of the old editor is in `tools/ui-smoke/siteeditor_inventory.json` with its
 section and card; 126 controls):
@@ -51,7 +55,7 @@ section and card; 126 controls):
 | Security | Client Certificates, Peers and Secondary TLS | TLS | `clientcerts` |
 | Security | Lua Script, Sablier | Advanced | `scripts` |
 | Security | Block common exploits, AI crawlers, mitigation action | Security | `exploits` |
-| Security | Rate limit, burst | Security | `ratelimit` |
+| Security | Rate limit, burst | Limits | `ratelimit` |
 | Security | CAPTCHA and its page customisation | Security | `captcha` |
 | WAF | source, profile, challenge band, variable exclusions, custom settings | Security | `waf` |
 | WAF | response protection | Security | `wafresp` |

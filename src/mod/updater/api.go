@@ -79,20 +79,37 @@ func (m *Manager) HandleCheck(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	res, err := m.Check(ctx, r.URL.Query().Get("force") == "true")
 	if err != nil {
+		// GitHub limiting this address or not answering is not an error of Dunree: the page keeps the last known result and
+		// shows a plain message. Answering 200 (not 429 / 502) keeps the browser console and the smoke tests free of noise.
+		un := map[string]string{"code": "unreachable", "message": UnreachableMessage}
 		var rl *RateLimitError
 		if errors.As(err, &rl) {
-			body := map[string]string{"error": rl.Error(), "code": "rate_limited"}
+			un["code"] = "rate_limited"
 			if !rl.ResetAt.IsZero() {
-				body["retry_at"] = rl.ResetAt.UTC().Format(time.RFC3339)
+				un["retry_at"] = rl.ResetAt.UTC().Format(time.RFC3339)
 			}
-			writeJSON(w, http.StatusTooManyRequests, body)
-			return
 		}
-		writeErr(w, http.StatusBadGateway, "Update check failed: "+err.Error())
+		un["detail"] = err.Error()
+		body := map[string]any{"result": nil, "unavailable": un}
+		m.cacheMu.Lock()
+		if m.cacheRes != nil && m.cacheChan == m.st.settings().Channel {
+			last := *m.cacheRes
+			body["result"] = &last
+			body["stale"] = true
+			size := last.AssetSize
+			m.cacheMu.Unlock()
+			body["preflight"] = m.RunPreflight(size)
+		} else {
+			m.cacheMu.Unlock()
+		}
+		writeJSON(w, http.StatusOK, body)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"result": res, "preflight": m.RunPreflight(res.AssetSize)})
 }
+
+// UnreachableMessage is what the admin pages say when the release list could not be fetched.
+const UnreachableMessage = "Dunree could not reach the update server just now. Your version is fine; try again in a few minutes."
 
 // HandleStatus returns the pollable progress of the running / last operation.
 func (m *Manager) HandleStatus(w http.ResponseWriter, r *http.Request) {

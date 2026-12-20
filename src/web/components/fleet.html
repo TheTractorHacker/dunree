@@ -453,13 +453,18 @@
     function scopeList(list){ return (list || []).map(scopeWord).join(", "); }
     /* The status header: what this Dunree is. The icon tile shows the role (role = true: neutral blue, never a state colour);
        the state is the dot badge next to the title: kind ok / warn / danger / "" plus the words. */
+    var curRole = "alone";   //hub (leader), node (follower) or alone (standalone): the roles the backend knows; they change through Enable hub role / Join, never by a free setting
+    function roleFact(){
+        var r = {hub: [t("Hub (leader)"), t("publishes configuration")], node: [t("Node (follower)"), t("pulls configuration from the hub")], alone: [t("Standalone"), t("not part of a Fleet")]}[curRole] || [plain(curRole), ""];
+        return fact("Role", r[0], "", r[1]);
+    }
     function setStatus(role, icon, title, badgeKind, badge, desc, facts){
         $("#flStatus").attr("data-state", role ? "role" : null);
         $("#flStatusIcon").attr("class", icon + " icon");
         $("#flStatusTitle").text(title);
         $("#flRoleBadge").attr("class", "zx-badge zx-badge--dot" + (badgeKind ? " zx-badge--" + badgeKind : "")).text(badge || "").prop("hidden", !badge);
         $("#flStatusDesc").text(desc).prop("hidden", !desc);
-        $("#flAgg").html(facts || "");
+        $("#flAgg").html(roleFact() + (facts || ""));
     }
     function clockGap(sec){
         let m = Math.max(1, Math.round(Math.abs(sec) / 60));
@@ -522,6 +527,7 @@
         $("#flNodeSync").attr("class", "zx-btn " + (rejected && !clock ? "zx-btn--secondary" : rejected ? "zx-btn--primary" : "zx-btn--secondary"));
         $("#flNodeSyncText").text(rejected ? t("Try again") : t("Sync now"));
         if (roleChanged && window.ZxRole) window.ZxRole.changed();
+        curRole = i.role == "hub" ? "hub" : i.role == "node" ? "node" : "alone";
         if (i.role == "hub") { $("#flHub").show(); if (!ov) setStatus(true, "sitemap", t("This Dunree is the hub"), "", "", t("It publishes configuration to the nodes that joined it and watches their health."), ""); loadHub(); return; }
         if (i.role == "node") {
             let f = i.fleet || {}, res = resultWord(f.lastResult);

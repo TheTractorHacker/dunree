@@ -140,6 +140,14 @@ def help_ui(pg, ctx):
         titles = js("[...document.querySelectorAll('#helpPage .hp-card b')].map(b => b.textContent.trim())")
         if "Rate limiting" not in titles or "Burst traffic" not in titles:
             fail("help", f"guide titles missing: {titles}")
+        pg.wait_for_function("[...document.querySelectorAll('#helpPage .hp-mins')].every(e => e.textContent.trim() !== '')", timeout=8000)
+        cats = js("[...document.querySelectorAll('#helpPage .hp-cat')].map(e => e.textContent.trim())")
+        mins = js("[...document.querySelectorAll('#helpPage .hp-mins')].map(e => e.textContent.trim())")
+        if cats[:3] != ["Start here", "Security", "Network"] or len(mins) < 8 or not all(m.endswith("minute") or m.endswith("minutes") for m in mins):
+            fail("help", f"guides must be grouped (Start here, Security, Network) with a reading time each: {cats} {mins}")
+        longest = js("Math.max(...[...document.querySelectorAll('#helpPage .hp-card span')].map(e => e.textContent.length))")
+        if longest > 135:
+            fail("help", f"a guide card shows more than one short line ({longest} characters)")
         pg.fill("#hpQ", "burst")
         pg.wait_for_selector("#helpPage .hp-result", timeout=8000)
         res = js("[...document.querySelectorAll('#helpPage .hp-result')].map(b => b.innerText.replace(/\\s+/g, ' '))")

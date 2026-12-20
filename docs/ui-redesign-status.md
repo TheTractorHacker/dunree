@@ -1,4 +1,4 @@
-# UI redesign status (beta.12)
+# UI redesign status (beta.18)
 
 Where every menu page stands against the approved design (Dunree blue, hairline cards without resting shadows, plain wording, tabular numbers, no coloured edges, motion that explains). Before and after screenshots of the whole app are made by `tools/ui-audit/walk.py`.
 
@@ -29,13 +29,13 @@ Legend: **R** own layout work (beta.11 or beta.12), **V** split into views in be
 | Area | Page | State | Notes |
 |---|---|---|---|
 | Overview | Home | R (beta.11) | Needs you, four numbers, 24 h chart, sites card |
-| Sites | HTTP Proxy | R (beta.15) | summary strip, state pill with answer time, protection "N of 5" with named gaps, Limit column; editor sections as a tab strip (the single staged save bar of the concept is not built: the editor still saves per control) |
-| | Default Site | K | |
-| | Error pages | K | |
+| Sites | HTTP Proxy | R (beta.18) | summary strip, state pill with answer time, protection "N of 5" with named gaps, Limit column; the editor has the five board tabs (General, Upstreams with the state and answer time of every server, Security, Limits, Advanced) and one Save bar (Save, Discard, unsaved count, leave-page guard); only the logging switches and the side panels (destinations, headers) still save on their own |
+| | Default Site | K (checked beta.18) | five choice cards (close, 404, redirect, proxy, static server) cover the board's three options; matches in layout, no change |
+| | Error pages | K (checked beta.18) | the board shows a code list with Preview; the page has the same pages as a list with Customised / Built-in dots, a theme and a live preview; different layout, same content, not rebuilt |
 | | Redirection | R (beta.15) | Try an address (server side, same matching as a visit), Try it per rule; add form unchanged |
-| | Folders (paths) | K | |
-| | Stream Proxy | K | |
-| | Static Web Server | K | |
+| | Folders (paths) | K (checked beta.18) | empty state and table of path routes; matches the pattern of the board |
+| | Stream Proxy | K | no page of the board covers it (checked beta.18); stays on the kit layout |
+| | Static Web Server | K (checked beta.18) | state, port and folder as on the board; the board's "Serving N files" needs a file count the API does not give, not built |
 | | Advanced: new rule form | K | |
 | Security | Security Overview | R (beta.11) | protections wall, do these first |
 | | Security Center | V | overview in three views (baseline, blocked traffic and events, backends and system); the other sections were already single-purpose |
@@ -45,29 +45,29 @@ Legend: **R** own layout work (beta.11 or beta.12), **V** split into views in be
 | | SSO / OAuth2 | R (beta.16) | Step N of 3 line, new step 3 Test it (Test the login server, nothing saved) |
 | | CAPTCHA | K | provider card, sites table and live preview already match the concept board |
 | Certificates | TLS / SSL Certificates | R (beta.16) | one banner with one action for every site without a certificate and the plain reason of the last failed order, 90-day timeline, expiry bars, quiet one-line numbers |
-| | ACME Client | K | |
+| | ACME Client | K | no page of the board covers it (checked beta.18); stays on the kit layout |
 | Traffic | Status | R | see above |
-| | Statistics | V | Sites, Visitors, Devices and software, Requests (3141 px down to 1241 px at 1366) |
+| | Statistics | V | Sites, Visitors, Devices and software, Requests (3141 px down to 1241 px at 1366); the board only shows the Visitors page of this group, which is built (beta.16); the tiles and the requests chart were already there, so nothing was added |
 |  | Visitors | R (beta.16) | hourly chart with requests and refusals, chip filters, side panel with the sites it asked for, why it was blocked, Block this address / Never block |
 |  | Uptime Monitor | R (beta.16) | monitors and settings views, 30 daily bars per site in the row detail (from /api/utm/daily) |
-| Settings | Settings | K | |
-|  | Update | R (beta.16) | what is new and the four steps in the hero, history of changes with See changes (diff), installed updates, rollback box |
-| | History | K | |
-| | Utilities | K | |
-| Advanced > Network | Listeners | R (beta.15) | seven sections as a list on the left, one at a time; port, HTTP address and timeouts staged under one Save bar, switches still apply at once (the concept staged everything: not done) |
+| Settings | Settings | K | no page of the board covers it (checked beta.18); stays on the kit layout |
+|  | Update | R (beta.18) | plain message and quiet retry when GitHub limits the address or cannot be reached (last known release kept, no error toast, no 429 in the console); what is new and the four steps in the hero, history of changes with See changes (diff), installed updates, rollback box |
+| | History | K (checked beta.18) | a timeline of versions with What changed, Restore and filters, as the board's history of changes; matches |
+| | Utilities | K | no page of the board covers it (checked beta.18); stays on the kit layout |
+| Advanced > Network | Listeners | R (beta.18) | seven sections as a list on the left, one at a time; port, HTTP address, timeouts and every switch staged under one Save bar (Discard puts a switch back; a refused change keeps its own message). The TLS version slider, the cipher profile and the security-header preset keep their own buttons |
 |  | Trusted Proxies | R (beta.16) | Cloudflare as one managed group, one-click presets (Cloudflare, NetBird or Tailscale), My own |
 | | Tunnels (zrok) | V | Your tunnels, Install and connect |
 | | Encrypted Client Hello | V | Set up, Fallback certificate |
 |  | Network Interfaces | R (beta.16) | one card per network card with its addresses and what kind they are |
 | | Network Tools | K | |
 |  | DNS Cleanup | P (beta.16) | three-step strip (connect, mark, move to trash) that follows the page state |
-| Advanced > Fleet & HA | Fleet | K | |
+| Advanced > Fleet & HA | Fleet | R (beta.18) | the role of this Dunree is a fact line (Hub (leader), Node (follower), Standalone). It is read only on purpose: the role changes through Enable hub role and Join, which need a token and a certificate check |
 | | Cluster / HA | R (beta.16) (beta.11) | |
 | Advanced > Plugins | Plugin Manager | R (beta.16) (beta.11) | |
-| | Add-ons | K | explained empty state with three ways to add a source |
+| | Add-ons | K (checked beta.18) | explained empty state with three ways to add a source; matches |
 | Advanced > System | AI assistant | V | Ask the assistant, Model and permissions |
 | | API Tokens | K | |
-| Advanced > Help | Guides, API | K | |
+| Advanced > Help | Guides, API | R (beta.18) | guides grouped (Start here, Security, Network, Automation), one short line and the reading time on each card; API unchanged |
 
 ## Known gaps
 

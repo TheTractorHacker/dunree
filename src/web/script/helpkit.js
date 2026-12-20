@@ -24,14 +24,14 @@
 
     // The guides, in the order of the Help page. Title and summary come from the markdown (first heading, first paragraph).
     var GUIDES = [
-        { id: "game-servers", icon: "gamepad", kw: "game server minecraft bedrock java valheim terraria rust counter-strike factorio tcp udp port players statistics proxy protocol stream" },
-        { id: "dns-cleanup", icon: "eraser", kw: "dns cleanup delete remove records cloudflare trash restore archive unused cname zone token" },
-        { id: "rate-limiting", icon: "tachometer alternate", kw: "rate limit burst requests per second 429 too many requests token bucket dry run page load" },
-        { id: "netbird-and-streaming-apps", icon: "random", kw: "netbird vpn wireguard mesh streaming grpc websocket relay signal management phone mobile data exempt never rate limit roaming" },
-        { id: "burst-traffic", icon: "chart bar outline", kw: "burst analytics chart peak p95 busiest visitor refused 429 suggestion tune" },
-        { id: "cluster-and-floating-ip", icon: "server", kw: "cluster follower primary floating ip vip keepalived high availability failover backup" },
-        { id: "install-as-an-app", icon: "download", kw: "install app pwa certificate trust phone home screen ca" },
-        { id: "api-and-tokens", icon: "key", kw: "api token curl bearer rest automation script openapi" }
+        { id: "game-servers", cat: "Network", icon: "gamepad", kw: "game server minecraft bedrock java valheim terraria rust counter-strike factorio tcp udp port players statistics proxy protocol stream" },
+        { id: "dns-cleanup", cat: "Network", icon: "eraser", kw: "dns cleanup delete remove records cloudflare trash restore archive unused cname zone token" },
+        { id: "rate-limiting", cat: "Security", icon: "tachometer alternate", kw: "rate limit burst requests per second 429 too many requests token bucket dry run page load" },
+        { id: "netbird-and-streaming-apps", cat: "Network", icon: "random", kw: "netbird vpn wireguard mesh streaming grpc websocket relay signal management phone mobile data exempt never rate limit roaming" },
+        { id: "burst-traffic", cat: "Security", icon: "chart bar outline", kw: "burst analytics chart peak p95 busiest visitor refused 429 suggestion tune" },
+        { id: "cluster-and-floating-ip", cat: "Network", icon: "server", kw: "cluster follower primary floating ip vip keepalived high availability failover backup" },
+        { id: "install-as-an-app", cat: "Start here", icon: "download", kw: "install app pwa certificate trust phone home screen ca" },
+        { id: "api-and-tokens", cat: "Automation", icon: "key", kw: "api token curl bearer rest automation script openapi" }
     ];
 
     function t(s) { return typeof window.t === "function" ? window.t(s) : s; }
@@ -194,7 +194,7 @@
                     if (blocks[i].t === "h" && blocks[i].level === 1 && title === id) { title = blocks[i].text; }
                     else if (blocks[i].t === "p" && !summary) { summary = blocks[i].text; }
                 }
-                return { id: id, icon: g.icon, kw: g.kw, md: md, title: title, summary: summary, blocks: blocks };
+                return { id: id, icon: g.icon, cat: g.cat, minutes: Math.max(1, Math.round(md.split(/\s+/).length / 200)), kw: g.kw, md: md, title: title, summary: summary, blocks: blocks };
             }).catch(function (e) { delete cache[id]; throw e; });
         }
         return cache[id];

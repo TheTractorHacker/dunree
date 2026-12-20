@@ -30,10 +30,10 @@
     }
 
     var MODE_KEY = "dunree_site_editor_mode";
-    var SECTIONS = ["general", "routing", "security", "tls", "advanced"];
+    var SECTIONS = ["general", "upstreams", "security", "limits", "advanced"];
     // old tab names (cfgpage / rpcfg) -> section
-    var LEGACY = { downstream: "general", upstream: "general", alias: "general", tags: "general", vdirs: "routing", websocket: "routing",
-        headers: "routing", accessrule: "security", security: "security", waf: "security", ssl: "tls" };
+    var LEGACY = { downstream: "general", upstream: "upstreams", alias: "general", tags: "general", vdirs: "upstreams", websocket: "advanced",
+        headers: "advanced", accessrule: "security", security: "security", waf: "security", ssl: "security", routing: "advanced", tls: "security" };
     var st = { inited: false, bar: null, subd: null, mode: "easy", section: "general", touched: false, opener: null, pending: null,
         accessSeq: 0, certSeq: 0, settleTimer: null, nd: [] };
 
@@ -236,15 +236,15 @@
         var n;
         if ((n = (s.MatchingDomainAlias || []).length)) { add("alias", tf("Aliases ({0})", n), "general"); }
         if ((n = (s.Tags || []).length)) { add("tags", tf("Tags ({0})", n), "general"); }
-        if (s.UseStickySession) { add("lb", t("Sticky sessions"), "general"); }
-        if (s.DisableUptimeMonitor || s.UptimeMonitorURI) { add("health", t("Health check"), "general"); }
-        if (s.WebsocketTimeout > 0 || s.EnableTimeoutRefreshOnActivity) { add("wsopts", t("WebSocket timing"), "routing"); }
-        if ((n = (s.VirtualDirectories || []).length)) { add("vdirs", tf("Path routes ({0})", n), "routing"); }
-        if ((hr.UserDefinedHeaders || []).length || hr.HSTSMaxAge > 0 || hr.EnablePermissionPolicyHeader) { add("headers", t("Header rewrite rules"), "routing"); }
-        if ((n = (s.ListeningPorts || []).length)) { add("ports", tf("Extra listening ports ({0})", n), "routing"); }
-        if (s.Ops || (s.PathRules || []).length || (s.HeaderRules || []).length) { add("ops", t("Path rules, error pages and responses"), "routing"); }
+        if (s.UseStickySession) { add("lb", t("Sticky sessions"), "upstreams"); }
+        if (s.DisableUptimeMonitor || s.UptimeMonitorURI) { add("health", t("Health check"), "upstreams"); }
+        if (s.WebsocketTimeout > 0 || s.EnableTimeoutRefreshOnActivity) { add("wsopts", t("WebSocket timing"), "limits"); }
+        if ((n = (s.VirtualDirectories || []).length)) { add("vdirs", tf("Path routes ({0})", n), "upstreams"); }
+        if ((hr.UserDefinedHeaders || []).length || hr.HSTSMaxAge > 0 || hr.EnablePermissionPolicyHeader) { add("headers", t("Header rewrite rules"), "advanced"); }
+        if ((n = (s.ListeningPorts || []).length)) { add("ports", tf("Extra listening ports ({0})", n), "advanced"); }
+        if (s.Ops || (s.PathRules || []).length || (s.HeaderRules || []).length) { add("ops", t("Path rules, error pages and responses"), "advanced"); }
         if (ap.AuthMethod) { add("auth", t("Authentication"), "security"); }
-        if (s.RequireRateLimit) { add("ratelimit", t("Rate limit"), "security"); }
+        if (s.RequireRateLimit) { add("ratelimit", t("Rate limit"), "limits"); }
         if (hr.HardenedHeaders && hr.HardenedHeaders.Enabled) { add("hardenedheaders", t("Hardened security headers"), "security"); }
         if (s.RequireCaptcha) { add("captcha", t("CAPTCHA challenge"), "security"); }
         if (s.BlockCommonExploits || s.BlockAICrawlers || s.MitigationAction || (s.BotAllowUA || []).length) { add("exploits", t("Exploit and crawler blocking"), "security"); }
@@ -252,13 +252,13 @@
         if (source === "profile" || source === "custom" || nonEmpty(s.WAFExtra)) { add("waf", t("Firewall settings"), "security"); }
         if (nonEmpty((s.WAF || {}).Response) || nonEmpty((s.WAFExtra || {}).Response)) { add("wafresp", t("Response protection"), "security"); }
         if (nonEmpty(s.WAFAPI)) { add("wafapi", t("API protection"), "security"); }
-        if (to && (to.DisableSNI || to.DisableLegacyCertificateMatching || to.EnableAutoHTTPS)) { add("tls", t("TLS options"), "tls"); }
-        if (s.BypassGlobalTLS) { add("plainhttp", t("Plain HTTP allowed"), "tls"); }
-        if (s.ClientCert || (s.AllowedPeerCIDRs || []).length || s.SecondaryPortsTLS || s.BotPolicy) { add("net", t("Client certificates, peers and secondary TLS"), "tls"); }
+        if (to && (to.DisableSNI || to.DisableLegacyCertificateMatching || to.EnableAutoHTTPS)) { add("tls", t("TLS options"), "security"); }
+        if (s.BypassGlobalTLS) { add("plainhttp", t("Plain HTTP allowed"), "advanced"); }
+        if (s.ClientCert || (s.AllowedPeerCIDRs || []).length || s.SecondaryPortsTLS || s.BotPolicy) { add("net", t("Client certificates, peers and secondary TLS"), "advanced"); }
         if (s.DisableChunkedTransferEncoding || s.ForceHTTP11 || s.SanitiseClientIPHeaders) { add("compat", t("Compatibility"), "advanced"); }
-        if (s.MaxRequestBodyBytes || s.RequestTimeout || s.UpstreamDialTimeout) { add("limits", t("Request limits and timeouts"), "advanced"); }
+        if (s.MaxRequestBodyBytes || s.RequestTimeout || s.UpstreamDialTimeout) { add("limits", t("Request limits and timeouts"), "limits"); }
         if (s.EnableConnectSupport || s.EnableUpgradeForwarding) { add("forwarding", t("Tunnels and protocol upgrades"), "advanced"); }
-        if (s.UptimeHealthyStatus) { add("uptimeopts", t("Uptime monitor options"), "advanced"); }
+        if (s.UptimeHealthyStatus) { add("uptimeopts", t("Uptime monitor options"), "upstreams"); }
         if (s.DisableLogging || s.DisableStatisticCollection) { add("logging", t("Logging and statistics"), "advanced"); }
         if (s.Script || s.Sablier) { add("scripts", t("Scripts and scale to zero"), "advanced"); }
         return out;
@@ -361,7 +361,7 @@
             }
             $box.append($b).append($("<span class=\"hrp-certstatus__text\">").text(" " + msg));
             var $link = $("<button type=\"button\" class=\"hrp-linkbtn\">").text(t("Manage certificates"));
-            $link.on("click", function () { setMode("advanced", true); showSection("tls"); });
+            $link.on("click", function () { setMode("advanced", true); showSection("security"); });
             $box.append($("<div>").append($link));
         }
         $.get("/api/cert/resolve", { domain: subd.RootOrMatchingDomain }).done(function (r) {

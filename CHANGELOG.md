@@ -4,6 +4,15 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.18 (2026-12-20)
+
+Closes the gaps between the approved page designs and what beta.16 shipped. Nothing you stored changes; every page, link and API keeps working.
+
+- **Site editor.** The sections now follow the design: General, Upstreams, Security, Limits, Advanced. Upstreams lists each server with its state and answer time (from the uptime monitor), load balancing, health check and path routes. Limits holds the rate limit (with the own-network option), request size and timeouts, and WebSocket timing. The HTTPS certificate moved into Security; the Routing and TLS sections were folded into Upstreams, Security and Advanced. Every control is still there (the old names still open the right section). One Save bar for the whole editor, as before, with Discard and the leave-page guard.
+- **Listeners.** Every setting is staged under the one Save bar, the switches included (plain HTTP, HTTP redirect, HTTPS, HTTP/3, PROXY protocol, client IP clean-up, own network skips rate limits, development mode, old names). Turning a switch changes nothing until Save; Discard puts it back; if one of several changes is refused the others are kept and the bar names the one that failed. The TLS version slider, the cipher profile and the security-header preset keep their own buttons.
+- **Update.** When GitHub limits this address or cannot be reached, the page keeps the last known release and says "Dunree could not reach the update server just now. Your version is fine; try again in a few minutes." No error toast and no 429 in the browser console (`GET /api/updater/check` now answers 200 with an `unavailable` object and the last known `result`); Dunree tries again quietly after 1, 2, 4 and 8 minutes, then every 10 minutes.
+- **Smoke tests.** New checks for the section tabs, the upstream state rows, staged switches (stage, discard, save) and the update page when the update server is unavailable.
+
 # Dunree v1.0.0-beta.16 (2026-12-19)
 
 The rest of the approved page designs: Security, Certificates and the Traffic, Settings and Advanced pages. Nothing you stored changes; every page, link and API keeps working.

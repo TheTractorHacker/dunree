@@ -1,6 +1,6 @@
 # Burst traffic
 
-The **Burst traffic** panel shows what your visitors really send to a site, so you can pick a burst that fits. You find it in the site's rate limit settings (open the site on **HTTP Proxy**, then **Security**, then **Rate limit**), which also works on a phone. On a computer it is also on **Status**, under **Tune**.
+The **Burst traffic** panel shows what your visitors really send to a site, so you can pick a burst that fits. You find it in the site's rate limit settings (open the site on **HTTP Proxy**, then **Limits**, then **Rate limit**), which also works on a phone. On a computer it is also on **Status**, under **Tune**.
 
 ## What is measured?
 <!-- topic: burst-panel -->

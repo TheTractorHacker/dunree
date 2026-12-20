@@ -12,7 +12,7 @@ You do not need to turn the rate limit off. Pick one of the answers below.
 ## The quickest answer: the NetBird preset
 <!-- topic: preset -->
 
-On **HTTP Proxy**, open the site that sits in front of NetBird, then **Security**, then **Rate limit**. Use the template **NetBird and streaming apps** (on the sites list: Templates). It sets a limit of 50 requests per second with a burst of 200, and lets these skip the limit:
+On **HTTP Proxy**, open the site that sits in front of NetBird, then **Limits**, then **Rate limit**. Use the template **NetBird and streaming apps** (on the sites list: Templates). It sets a limit of 50 requests per second with a burst of 200, and lets these skip the limit:
 
 - websocket and gRPC connections
 - `/management.ManagementService/`, `/signalexchange.SignalExchange/`, `/relay` and `/ws-proxy/`

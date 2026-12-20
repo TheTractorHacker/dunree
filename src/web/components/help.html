@@ -8,6 +8,9 @@
         #helpPage .hp-card:hover { border-color: var(--zx-primary); background: var(--zx-row-hover); }
         #helpPage .hp-card:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
         #helpPage .hp-card i.icon { margin: 2px 0 0; color: var(--zx-primary); font-size: 1.4em; height: auto; flex: 0 0 auto; }
+        #helpPage .hp-cat { margin: var(--zx-space-5) 0 var(--zx-space-2); font-size: var(--zx-fs-sm); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--zx-text-muted); }
+        #helpPage .hp-cat:first-of-type { margin-top: 0; }
+        #helpPage .hp-card small.hp-mins { display: block; font-size: var(--zx-fs-sm); margin-top: var(--zx-space-2); font-variant-numeric: tabular-nums; color: var(--zx-text-muted); }
         #helpPage .hp-card b { display: block; font-size: var(--zx-fs-lg); margin-bottom: 2px; }
         #helpPage .hp-card span { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); display: block; overflow-wrap: anywhere; }
         #helpPage .hp-guide { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--zx-space-5); align-items: start; }
@@ -68,16 +71,35 @@
         function home() {
             main.textContent = "";
             setHash("");
-            var ul = el("ul", "hp-grid");
-            H.GUIDES.forEach(function (g) {
-                var li = el("li"), b = el("button", "hp-card"); b.type = "button";
-                var ic = el("i", g.icon + " icon"); ic.setAttribute("aria-hidden", "true");
-                var box = el("div"), title = el("b", "", g.id), sum = el("span", "", "");
-                box.appendChild(title); box.appendChild(sum);
-                b.appendChild(ic); b.appendChild(box); li.appendChild(b); ul.appendChild(li);
-                H.guide(g.id).then(function (gd) { title.textContent = t(gd.title); sum.textContent = plainMd(t(gd.summary)); }).catch(function () { title.textContent = g.id; sum.textContent = t("This guide could not be loaded."); });
-                b.addEventListener("click", function () { openGuide(g.id, ""); });
+            // grouped by what the guide is about, a short line and the time it takes to read
+            var ORDER = ["Start here", "Security", "Network", "Automation"], groups = {};
+            H.GUIDES.forEach(function (g) { (groups[g.cat || "Automation"] = groups[g.cat || "Automation"] || []).push(g); });
+            function shorten(text) {
+                var one = plainMd(text).replace(/\s+/g, " ").trim(), cut = one.search(/[.!?](\s|$)/);
+                one = cut > 0 ? one.slice(0, cut + 1) : one;
+                return one.length > 130 ? one.slice(0, 127).replace(/\s+\S*$/, "") + "..." : one;
+            }
+            var ul = null;
+            ORDER.forEach(function (cat) {
+                if (!groups[cat]) { return; }
+                main.appendChild(el("h3", "hp-cat", t(cat)));
+                ul = el("ul", "hp-grid");
+                groups[cat].forEach(function (g) {
+                    var li = el("li"), b = el("button", "hp-card"); b.type = "button";
+                    var ic = el("i", g.icon + " icon"); ic.setAttribute("aria-hidden", "true");
+                    var box = el("div"), title = el("b", "", g.id), sum = el("span", "", ""), mins = el("small", "hp-mins", "");
+                    box.appendChild(title); box.appendChild(sum); box.appendChild(mins);
+                    b.appendChild(ic); b.appendChild(box); li.appendChild(b); ul.appendChild(li);
+                    H.guide(g.id).then(function (gd) {
+                        title.textContent = t(gd.title); sum.textContent = shorten(t(gd.summary));
+                        mins.textContent = gd.minutes === 1 ? t("1 minute") : (typeof window.tf === "function" ? window.tf("{0} minutes", gd.minutes) : gd.minutes + " minutes");
+                    }).catch(function () { title.textContent = g.id; sum.textContent = t("This guide could not be loaded."); });
+                    b.addEventListener("click", function () { openGuide(g.id, ""); });
+                });
+                main.appendChild(ul);
             });
+            main.appendChild(el("h3", "hp-cat", t("Reference")));
+            ul = el("ul", "hp-grid");
             var li = el("li"), a = el("a", "hp-card"); a.href = "#helpapi"; a.setAttribute("data-nav-open", "helpapi");
             var ic = el("i", "code icon"); ic.setAttribute("aria-hidden", "true");
             var box = el("div"); box.appendChild(el("b", "", t("API"))); box.appendChild(el("span", "", t("Every call of the Dunree REST API, with examples you can copy.")));

@@ -290,9 +290,9 @@
         <div class="hrp-body">
             <div class="hrp-nav" id="hrpNav" role="tablist" aria-label="Site settings sections" aria-orientation="vertical">
                 <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item active" cfgpage="general" id="hrpTab-general" aria-controls="hrpSec-general" aria-selected="true"><i class="home icon"></i><span class="editorSideMenuText">General</span></button>
-                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="routing" id="hrpTab-routing" aria-controls="hrpSec-routing" aria-selected="false" tabindex="-1"><i class="exchange icon"></i><span class="editorSideMenuText">Routing</span></button>
+                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="upstreams" id="hrpTab-upstreams" aria-controls="hrpSec-upstreams" aria-selected="false" tabindex="-1"><i class="server icon"></i><span class="editorSideMenuText">Upstreams</span></button>
                 <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="security" id="hrpTab-security" aria-controls="hrpSec-security" aria-selected="false" tabindex="-1"><i class="shield alternate icon"></i><span class="editorSideMenuText">Security</span></button>
-                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="tls" id="hrpTab-tls" aria-controls="hrpSec-tls" aria-selected="false" tabindex="-1"><i class="lock icon"></i><span class="editorSideMenuText">TLS</span></button>
+                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="limits" id="hrpTab-limits" aria-controls="hrpSec-limits" aria-selected="false" tabindex="-1"><i class="tachometer alternate icon"></i><span class="editorSideMenuText">Limits</span></button>
                 <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="advanced" id="hrpTab-advanced" aria-controls="hrpSec-advanced" aria-selected="false" tabindex="-1"><i class="cogs icon"></i><span class="editorSideMenuText">Advanced</span></button>
             </div>
             <div class="hrp-main" id="httprpEditModalContentWindow">
@@ -305,7 +305,7 @@
                 </div>
                 <div class="hrp-sections">
 <div class="hrp-sec" id="hrpSec-general" data-hrp-sec="general" role="tabpanel" aria-labelledby="hrpTab-general" tabindex="-1">
-<div class="hrp-sec__head"><h3 class="hrp-sec__title">General</h3><p class="hrp-sec__desc">The site and where it points.</p></div>
+<div class="hrp-sec__head"><h3 class="hrp-sec__title">General</h3><p class="hrp-sec__desc">The site and its names.</p></div>
 <section class="zx-card hrp-card" data-hrp-card="host" rpcfg="downstream" data-easy aria-labelledby="hrpc-host">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-host">Hostname</h3></div>
 <p class="zx-card__desc">The address visitors type. Rename it here; aliases are other names for the same site.</p>
@@ -321,6 +321,23 @@
                             </div>
 </div>
 </section>
+<section class="zx-card hrp-card" data-hrp-card="alias" rpcfg="alias" data-hrp-nd="alias" aria-labelledby="hrpc-alias">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-alias">Aliases</h3></div>
+<p class="zx-card__desc">Extra host names that open this same site. This editor saves by itself.</p>
+<div class="zx-card__body">
+<iframe src="" class="wrapper_frame" style="height:22em" title="Aliases"></iframe>
+</div>
+</section>
+<section class="zx-card hrp-card" data-hrp-card="tags" rpcfg="tags" data-hrp-nd="tags" aria-labelledby="hrpc-tags">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-tags">Tags</h3></div>
+<p class="zx-card__desc">Labels to group and filter sites. This editor saves by itself.</p>
+<div class="zx-card__body">
+<iframe src="" class="wrapper_frame" style="height:18em" title="Tags"></iframe>
+</div>
+</section>
+</div>
+<div class="hrp-sec" id="hrpSec-upstreams" data-hrp-sec="upstreams" role="tabpanel" aria-labelledby="hrpTab-upstreams" tabindex="-1">
+<div class="hrp-sec__head"><h3 class="hrp-sec__title">Upstreams</h3><p class="hrp-sec__desc">Which servers answer for this site, and whether they are up.</p></div>
 <section class="zx-card hrp-card" data-hrp-card="upstream" rpcfg="upstream" data-easy aria-labelledby="hrpc-upstream">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-upstream">Destinations</h3></div>
 <p class="zx-card__desc">The servers this site forwards to. Add several to share the load.</p>
@@ -359,50 +376,15 @@
                             <small style="color:var(--zx-text-muted);">Path added to the destination address for the check, for example <code>/healthz</code>. Leave empty to use <code>/</code>.</small>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="alias" rpcfg="alias" data-hrp-nd="alias" aria-labelledby="hrpc-alias">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-alias">Aliases</h3></div>
-<p class="zx-card__desc">Extra host names that open this same site. This editor saves by itself.</p>
+<section class="zx-card hrp-card" data-hrp-card="uptimeopts" rpcfg="upstream" data-hrp-nd="uptimeopts" aria-labelledby="hrpc-uptimeopts">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-uptimeopts">Uptime monitor options</h3></div>
+<p class="zx-card__desc">What counts as a healthy answer.</p>
 <div class="zx-card__body">
-<iframe src="" class="wrapper_frame" style="height:22em" title="Aliases"></iframe>
-</div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="tags" rpcfg="tags" data-hrp-nd="tags" aria-labelledby="hrpc-tags">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-tags">Tags</h3></div>
-<p class="zx-card__desc">Labels to group and filter sites. This editor saves by itself.</p>
-<div class="zx-card__body">
-<iframe src="" class="wrapper_frame" style="height:18em" title="Tags"></iframe>
-</div>
-</section>
-</div>
-<div class="hrp-sec" id="hrpSec-routing" data-hrp-sec="routing" role="tabpanel" aria-labelledby="hrpTab-routing" tabindex="-1">
-<div class="hrp-sec__head"><h3 class="hrp-sec__title">Routing</h3><p class="hrp-sec__desc">How requests are sent on.</p></div>
-<section class="zx-card hrp-card" data-hrp-card="websocket" rpcfg="websocket" data-easy aria-labelledby="hrpc-websocket">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-websocket">WebSocket</h3></div>
-<p class="zx-card__desc">Live connections (chat, dashboards, remote desktops) are forwarded automatically. Turn this off only to refuse them.</p>
-<div class="zx-card__body">
-                            <div class="ui checkbox" style="margin-top: 0.4em;">
-                                <input type="checkbox" class="EnableWebSocket" checked>
-                                <label>Allow WebSocket connections<br>
-                                    <small>Pass WebSocket requests on to the destination</small></label>
+                            <b>Status codes that count as up <span style="color:var(--zx-text-muted); font-weight:normal;">(optional)</span></b>
+                            <div class="ui small fluid input" style="margin-top: 0.4em;">
+                                <input type="text" class="UptimeHealthyStatus" placeholder="global setting" autocomplete="off">
                             </div>
-</div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="wsopts" rpcfg="websocket" data-hrp-nd="wsopts" aria-labelledby="hrpc-wsopts">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-wsopts">WebSocket timing</h3></div>
-<p class="zx-card__desc">How long an idle live connection may stay open.</p>
-<div class="zx-card__body">
-                            <b>Connection timeout</b>
-                            <div class="ui small right labeled fluid input" style="margin-top: 0.8em;">
-                                <input type="number" class="WebsocketTimeout" value="0" min="0">
-                                <label class="ui basic label">seconds</label>
-                            </div>
-                            <small style="color:var(--zx-text-muted);">WebSocket connection timeout in seconds. Set to 0 to use the default (300 seconds).</small>
-                            <br><br>
-                            <div class="ui checkbox" style="margin-top: 0.4em;">
-                                <input type="checkbox" class="EnableTimeoutRefreshOnActivity">
-                                <label>Refresh timeout on activity<br>
-                                    <small>Reset the WebSocket deadline each time a message is received (idle timeout instead of max lifetime)</small></label>
-                            </div>
+                            <small style="color:var(--zx-text-muted);">Codes like <code>401</code>, ranges like <code>200-399</code>, classes like <code>2xx</code> or <code>any</code>, comma separated. Leave empty to use the global setting on the Uptime Monitor page.</small>
 </div>
 </section>
 <section class="zx-card hrp-card" data-hrp-card="vdirs" rpcfg="vdirs" data-hrp-nd="vdirs" aria-labelledby="hrpc-vdirs">
@@ -418,39 +400,9 @@
                             </button>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="headers" rpcfg="headers" data-easy data-hrp-nd="headers" aria-labelledby="hrpc-headers">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-headers">Header rewrite rules</h3></div>
-<p class="zx-card__desc">Add, change or remove request and response headers. This editor saves by itself.</p>
-<div class="zx-card__body">
-<iframe src="" class="wrapper_frame" style="height:34em" title="Header rewrite rules"></iframe>
-</div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="pathrules" data-hrp-nd="ops" aria-labelledby="hrpc-pathrules">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-pathrules">Path rules, error pages and responses</h3></div>
-<p class="zx-card__desc">Rules that apply to part of the site, custom error pages, fixed responses, CORS and bandwidth limits.</p>
-<div class="zx-card__body">
-<div class="hrp-btnrow">
-                            <button class="ui basic compact small button editPathRulesBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="road icon"></i> Path rules</button>
-                            <button class="ui basic compact small button editOpsBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="magic icon"></i> Error pages, fixed responses, CORS and bandwidth</button>
-</div>
-</div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="ports" data-hrp-nd="ports" aria-labelledby="hrpc-ports">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ports">Extra listening ports</h3></div>
-<p class="zx-card__desc">Also answer on these ports, for example :8080 or 192.168.1.1:8080. Added and removed at once.</p>
-<div class="zx-card__body">
-                            <div class="listening_ports_list" style="margin-top:0.4em;">
-                                <!-- Listening ports will be populated here -->
-                            </div>
-                            <div class="zx-field-actions hrp-portadd">
-                                <input type="text" class="zx-input new_listening_port_input" placeholder=":8080 or 192.168.1.1:8080" aria-label="New listening port" autocomplete="off" spellcheck="false">
-                                <button type="button" class="zx-btn zx-btn--secondary addListeningPortBtn" disabled><i class="plus icon" aria-hidden="true"></i> Add port</button>
-                            </div>
-</div>
-</section>
 </div>
 <div class="hrp-sec" id="hrpSec-security" data-hrp-sec="security" role="tabpanel" aria-labelledby="hrpTab-security" tabindex="-1">
-<div class="hrp-sec__head"><h3 class="hrp-sec__title">Security</h3><p class="hrp-sec__desc">Who gets in and what is blocked.</p></div>
+<div class="hrp-sec__head"><h3 class="hrp-sec__title">Security</h3><p class="hrp-sec__desc">Who gets in, what is blocked and how the site is encrypted.</p></div>
 <section class="zx-card hrp-card" data-hrp-card="protection" data-easy data-hrp-easyonly aria-labelledby="hrpc-protection">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-protection">Protection</h3></div>
 <p class="zx-card__desc">A firewall that looks at each request before it reaches your app.</p>
@@ -551,55 +503,6 @@
                             <button class="ui basic compact small button editZorxAuthExceptionsBtn"><i class="shield alternate icon"></i> Dunree sign-in exceptions</button>
                             <button class="ui basic compact small button editSsoExceptionsBtn"><i class="shield alternate icon"></i> Forward auth and OAuth2 exceptions</button>
 </div>
-</div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="ratelimit" rpcfg="security" data-hrp-nd="ratelimit" aria-labelledby="hrpc-ratelimit">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ratelimit">Rate limit <button type="button" class="zx-helpbtn" data-help="rate-limiting#rate-limit" aria-label="What is a rate limit?">?</button></h3></div>
-<p class="zx-card__desc">Slow down visitors that send too many requests.</p>
-<div class="zx-card__body">
-                            <div class="ui checkbox" style="margin-top: 0.4em;">
-                                <input type="checkbox" class="RequireRateLimit">
-                                <label>Limit requests<br>
-                                <small>Turn on a rate limit for this site</small></label>
-                            </div><br>
-                            <div class="hrp-ratefield">
-                            <div class="ui small right labeled fluid input" style="margin-top: 0.4em;">
-                                <input type="number" class="RateLimit" value="0" min="1" aria-label="Requests per second per IP">
-                                <label class="ui basic label">
-                                    requests per second per IP
-                                </label>
-                            </div>
-                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#rate" aria-label="What are requests per second?">?</button>
-                            </div>
-                            <div class="hrp-ratefield">
-                            <div class="ui small right labeled fluid input" style="margin-top: 0.4em;">
-                                <input type="number" class="RateLimitBurst" value="0" min="0" aria-label="Burst">
-                                <label class="ui basic label">
-                                    burst (0 = same as the rate)
-                                </label>
-                            </div>
-                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#burst" aria-label="What does burst mean?">?</button>
-                            </div>
-                            <div class="hrp-dryrow">
-                            <div class="ui checkbox">
-                                <input type="checkbox" class="RateLimitDryRun">
-                                <label>Dry run: count only, do not block<br>
-                                <small>Requests that would be limited are let through and counted. The Burst traffic panel below shows how many, then turn this off to enforce the limit.</small></label>
-                            </div>
-                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#dry-run" aria-label="What is a dry run?">?</button>
-                            </div>
-                            <div class="hrp-ratefield hrp-localrow">
-                            <label>Visitors on my own network<br>
-                            <small>Computers with a home or office address (192.168.x.x, 10.x.x.x and similar).</small></label>
-                            <select class="RateLimitLocal hrp-select" aria-label="Rate limit for visitors on my own network">
-                                <option value="">Follow the setting in Settings</option>
-                                <option value="skip">Never limit them on this site</option>
-                                <option value="limit">Limit them like everybody else</option>
-                            </select>
-                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#own-network" aria-label="What is my own network?">?</button>
-                            </div>
-                            <div class="hrp-burstpanel" data-hrp-burst></div>
-                            <div class="hrp-burstpanel" data-hrp-exempt></div>
 </div>
 </section>
 <section class="zx-card hrp-card" data-hrp-card="hardenedheaders" rpcfg="security" data-hrp-nd="hardenedheaders" aria-labelledby="hrpc-hardenedheaders">
@@ -1055,9 +958,6 @@
                         </div>
 </div>
 </section>
-</div>
-<div class="hrp-sec" id="hrpSec-tls" data-hrp-sec="tls" role="tabpanel" aria-labelledby="hrpTab-tls" tabindex="-1">
-<div class="hrp-sec__head"><h3 class="hrp-sec__title">TLS</h3><p class="hrp-sec__desc">Certificates and encryption.</p></div>
 <section class="zx-card hrp-card" data-hrp-card="certeasy" data-easy data-hrp-easyonly aria-labelledby="hrpc-certeasy">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-certeasy">HTTPS certificate</h3></div>
 <p class="zx-card__desc">The certificate visitors receive for this hostname.</p>
@@ -1112,50 +1012,56 @@
 </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="plainhttp" rpcfg="downstream" data-hrp-nd="plainhttp" aria-labelledby="hrpc-plainhttp">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-plainhttp">Plain HTTP</h3></div>
-<p class="zx-card__desc">Normally visitors are sent to HTTPS.</p>
-<div class="zx-card__body">
-                                <div class="ui checkbox" style="margin-top: 0.4em;">
-                                    <input type="checkbox" class="BypassGlobalTLS">
-                                    <label>Allow plain HTTP access<br>
-                                        <small>Allow inbound connections without TLS/SSL</small></label>
-                                </div>
 </div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="clientcerts" data-hrp-nd="net" aria-labelledby="hrpc-clientcerts">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-clientcerts">Client certificates, peers and secondary TLS</h3></div>
-<p class="zx-card__desc">Require visitors to present a certificate, limit which addresses may connect, secure the extra ports.</p>
-<div class="zx-card__body">
-<div class="hrp-btnrow">
-                            <button class="ui basic compact small button editNetworkingBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="teal address card icon"></i> Client Certificates, Peers &amp; Secondary TLS</button>
-</div>
-</div>
-</section>
-</div>
-<div class="hrp-sec" id="hrpSec-advanced" data-hrp-sec="advanced" role="tabpanel" aria-labelledby="hrpTab-advanced" tabindex="-1">
-<div class="hrp-sec__head"><h3 class="hrp-sec__title">Advanced</h3><p class="hrp-sec__desc">Compatibility options and rarely used switches.</p></div>
-<section class="zx-card hrp-card" data-hrp-card="compat" rpcfg="upstream" data-hrp-nd="compat" aria-labelledby="hrpc-compat">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-compat">Compatibility</h3></div>
-<p class="zx-card__desc">Workarounds for old or unusual servers.</p>
+<div class="hrp-sec" id="hrpSec-limits" data-hrp-sec="limits" role="tabpanel" aria-labelledby="hrpTab-limits" tabindex="-1">
+<div class="hrp-sec__head"><h3 class="hrp-sec__title">Limits</h3><p class="hrp-sec__desc">How much each visitor may ask for, and how long requests may take.</p></div>
+<section class="zx-card hrp-card" data-hrp-card="ratelimit" rpcfg="security" data-hrp-nd="ratelimit" aria-labelledby="hrpc-ratelimit">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ratelimit">Rate limit <button type="button" class="zx-helpbtn" data-help="rate-limiting#rate-limit" aria-label="What is a rate limit?">?</button></h3></div>
+<p class="zx-card__desc">Slow down visitors that send too many requests.</p>
 <div class="zx-card__body">
                             <div class="ui checkbox" style="margin-top: 0.4em;">
-                                <input type="checkbox" class="DisableChunkedTransferEncoding">
-                                <label>Turn off chunked transfer encoding<br>
-                                    <small>Use this if the destination runs an old HTTP server, for example Proxmox or opencloud</small></label>
+                                <input type="checkbox" class="RequireRateLimit">
+                                <label>Limit requests<br>
+                                <small>Turn on a rate limit for this site</small></label>
+                            </div><br>
+                            <div class="hrp-ratefield">
+                            <div class="ui small right labeled fluid input" style="margin-top: 0.4em;">
+                                <input type="number" class="RateLimit" value="0" min="1" aria-label="Requests per second per IP">
+                                <label class="ui basic label">
+                                    requests per second per IP
+                                </label>
                             </div>
-                            <br>
-                            <div class="ui checkbox" style="margin-top: 0.4em;">
-                                <input type="checkbox" class="ForceHTTP11">
-                                <label>Force HTTP/1.1<br>
-                                    <small>Force the proxy to use HTTP/1.1 for upstream connections, disabling HTTP/2. This does not turn off connection reuse; use "Disable connection reuse" in the upstream settings for that.</small></label>
+                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#rate" aria-label="What are requests per second?">?</button>
                             </div>
-                            <br>
-                            <div class="ui checkbox" style="margin-top: 0.4em;">
-                                <input type="checkbox" class="SanitiseClientIPHeaders">
-                                <label>Sanitise client IP headers<br>
-                                    <small>Drop X-Forwarded-For, X-Real-IP, Forwarded, CF-Connecting-IP, True-Client-IP... sent by clients that are not in the Trusted Proxy list, so the upstream only sees your real client address and visitors cannot spoof it. Leave off if this host sits behind a CDN or proxy that is not listed as a trusted proxy.</small></label>
+                            <div class="hrp-ratefield">
+                            <div class="ui small right labeled fluid input" style="margin-top: 0.4em;">
+                                <input type="number" class="RateLimitBurst" value="0" min="0" aria-label="Burst">
+                                <label class="ui basic label">
+                                    burst (0 = same as the rate)
+                                </label>
                             </div>
+                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#burst" aria-label="What does burst mean?">?</button>
+                            </div>
+                            <div class="hrp-dryrow">
+                            <div class="ui checkbox">
+                                <input type="checkbox" class="RateLimitDryRun">
+                                <label>Dry run: count only, do not block<br>
+                                <small>Requests that would be limited are let through and counted. The Burst traffic panel below shows how many, then turn this off to enforce the limit.</small></label>
+                            </div>
+                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#dry-run" aria-label="What is a dry run?">?</button>
+                            </div>
+                            <div class="hrp-ratefield hrp-localrow">
+                            <label>Visitors on my own network<br>
+                            <small>Computers with a home or office address (192.168.x.x, 10.x.x.x and similar).</small></label>
+                            <select class="RateLimitLocal hrp-select" aria-label="Rate limit for visitors on my own network">
+                                <option value="">Follow the setting in Settings</option>
+                                <option value="skip">Never limit them on this site</option>
+                                <option value="limit">Limit them like everybody else</option>
+                            </select>
+                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#own-network" aria-label="What is my own network?">?</button>
+                            </div>
+                            <div class="hrp-burstpanel" data-hrp-burst></div>
+                            <div class="hrp-burstpanel" data-hrp-exempt></div>
 </div>
 </section>
 <section class="zx-card hrp-card" data-hrp-card="limits" rpcfg="upstream" data-hrp-nd="limits" aria-labelledby="hrpc-limits">
@@ -1188,6 +1094,111 @@
                             </div>
 </div>
 </section>
+<section class="zx-card hrp-card" data-hrp-card="wsopts" rpcfg="websocket" data-hrp-nd="wsopts" aria-labelledby="hrpc-wsopts">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-wsopts">WebSocket timing</h3></div>
+<p class="zx-card__desc">How long an idle live connection may stay open.</p>
+<div class="zx-card__body">
+                            <b>Connection timeout</b>
+                            <div class="ui small right labeled fluid input" style="margin-top: 0.8em;">
+                                <input type="number" class="WebsocketTimeout" value="0" min="0">
+                                <label class="ui basic label">seconds</label>
+                            </div>
+                            <small style="color:var(--zx-text-muted);">WebSocket connection timeout in seconds. Set to 0 to use the default (300 seconds).</small>
+                            <br><br>
+                            <div class="ui checkbox" style="margin-top: 0.4em;">
+                                <input type="checkbox" class="EnableTimeoutRefreshOnActivity">
+                                <label>Refresh timeout on activity<br>
+                                    <small>Reset the WebSocket deadline each time a message is received (idle timeout instead of max lifetime)</small></label>
+                            </div>
+</div>
+</section>
+</div>
+<div class="hrp-sec" id="hrpSec-advanced" data-hrp-sec="advanced" role="tabpanel" aria-labelledby="hrpTab-advanced" tabindex="-1">
+<div class="hrp-sec__head"><h3 class="hrp-sec__title">Advanced</h3><p class="hrp-sec__desc">Compatibility options and rarely used switches.</p></div>
+<section class="zx-card hrp-card" data-hrp-card="websocket" rpcfg="websocket" data-easy aria-labelledby="hrpc-websocket">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-websocket">WebSocket</h3></div>
+<p class="zx-card__desc">Live connections (chat, dashboards, remote desktops) are forwarded automatically. Turn this off only to refuse them.</p>
+<div class="zx-card__body">
+                            <div class="ui checkbox" style="margin-top: 0.4em;">
+                                <input type="checkbox" class="EnableWebSocket" checked>
+                                <label>Allow WebSocket connections<br>
+                                    <small>Pass WebSocket requests on to the destination</small></label>
+                            </div>
+</div>
+</section>
+<section class="zx-card hrp-card" data-hrp-card="headers" rpcfg="headers" data-easy data-hrp-nd="headers" aria-labelledby="hrpc-headers">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-headers">Header rewrite rules</h3></div>
+<p class="zx-card__desc">Add, change or remove request and response headers. This editor saves by itself.</p>
+<div class="zx-card__body">
+<iframe src="" class="wrapper_frame" style="height:34em" title="Header rewrite rules"></iframe>
+</div>
+</section>
+<section class="zx-card hrp-card" data-hrp-card="pathrules" data-hrp-nd="ops" aria-labelledby="hrpc-pathrules">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-pathrules">Path rules, error pages and responses</h3></div>
+<p class="zx-card__desc">Rules that apply to part of the site, custom error pages, fixed responses, CORS and bandwidth limits.</p>
+<div class="zx-card__body">
+<div class="hrp-btnrow">
+                            <button class="ui basic compact small button editPathRulesBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="road icon"></i> Path rules</button>
+                            <button class="ui basic compact small button editOpsBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="magic icon"></i> Error pages, fixed responses, CORS and bandwidth</button>
+</div>
+</div>
+</section>
+<section class="zx-card hrp-card" data-hrp-card="ports" data-hrp-nd="ports" aria-labelledby="hrpc-ports">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ports">Extra listening ports</h3></div>
+<p class="zx-card__desc">Also answer on these ports, for example :8080 or 192.168.1.1:8080. Added and removed at once.</p>
+<div class="zx-card__body">
+                            <div class="listening_ports_list" style="margin-top:0.4em;">
+                                <!-- Listening ports will be populated here -->
+                            </div>
+                            <div class="zx-field-actions hrp-portadd">
+                                <input type="text" class="zx-input new_listening_port_input" placeholder=":8080 or 192.168.1.1:8080" aria-label="New listening port" autocomplete="off" spellcheck="false">
+                                <button type="button" class="zx-btn zx-btn--secondary addListeningPortBtn" disabled><i class="plus icon" aria-hidden="true"></i> Add port</button>
+                            </div>
+</div>
+</section>
+<section class="zx-card hrp-card" data-hrp-card="plainhttp" rpcfg="downstream" data-hrp-nd="plainhttp" aria-labelledby="hrpc-plainhttp">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-plainhttp">Plain HTTP</h3></div>
+<p class="zx-card__desc">Normally visitors are sent to HTTPS.</p>
+<div class="zx-card__body">
+                                <div class="ui checkbox" style="margin-top: 0.4em;">
+                                    <input type="checkbox" class="BypassGlobalTLS">
+                                    <label>Allow plain HTTP access<br>
+                                        <small>Allow inbound connections without TLS/SSL</small></label>
+                                </div>
+</div>
+</section>
+<section class="zx-card hrp-card" data-hrp-card="clientcerts" data-hrp-nd="net" aria-labelledby="hrpc-clientcerts">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-clientcerts">Client certificates, peers and secondary TLS</h3></div>
+<p class="zx-card__desc">Require visitors to present a certificate, limit which addresses may connect, secure the extra ports.</p>
+<div class="zx-card__body">
+<div class="hrp-btnrow">
+                            <button class="ui basic compact small button editNetworkingBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="teal address card icon"></i> Client Certificates, Peers &amp; Secondary TLS</button>
+</div>
+</div>
+</section>
+<section class="zx-card hrp-card" data-hrp-card="compat" rpcfg="upstream" data-hrp-nd="compat" aria-labelledby="hrpc-compat">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-compat">Compatibility</h3></div>
+<p class="zx-card__desc">Workarounds for old or unusual servers.</p>
+<div class="zx-card__body">
+                            <div class="ui checkbox" style="margin-top: 0.4em;">
+                                <input type="checkbox" class="DisableChunkedTransferEncoding">
+                                <label>Turn off chunked transfer encoding<br>
+                                    <small>Use this if the destination runs an old HTTP server, for example Proxmox or opencloud</small></label>
+                            </div>
+                            <br>
+                            <div class="ui checkbox" style="margin-top: 0.4em;">
+                                <input type="checkbox" class="ForceHTTP11">
+                                <label>Force HTTP/1.1<br>
+                                    <small>Force the proxy to use HTTP/1.1 for upstream connections, disabling HTTP/2. This does not turn off connection reuse; use "Disable connection reuse" in the upstream settings for that.</small></label>
+                            </div>
+                            <br>
+                            <div class="ui checkbox" style="margin-top: 0.4em;">
+                                <input type="checkbox" class="SanitiseClientIPHeaders">
+                                <label>Sanitise client IP headers<br>
+                                    <small>Drop X-Forwarded-For, X-Real-IP, Forwarded, CF-Connecting-IP, True-Client-IP... sent by clients that are not in the Trusted Proxy list, so the upstream only sees your real client address and visitors cannot spoof it. Leave off if this host sits behind a CDN or proxy that is not listed as a trusted proxy.</small></label>
+                            </div>
+</div>
+</section>
 <section class="zx-card hrp-card" data-hrp-card="forwarding" rpcfg="downstream" data-hrp-nd="forwarding" aria-labelledby="hrpc-forwarding">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-forwarding">Tunnels and protocol upgrades</h3></div>
 <p class="zx-card__desc">Only turn these on when an app needs them.</p>
@@ -1202,17 +1213,6 @@
                                                 <label>Forward protocol upgrades<br>
                                                     <small>Forward non-WebSocket Upgrade requests (e.g. Tailscale / Headscale TS2021) to the upstream as a raw tunnel. WebSocket is handled separately in the WebSocket section.</small></label>
                                             </div>
-</div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="uptimeopts" rpcfg="upstream" data-hrp-nd="uptimeopts" aria-labelledby="hrpc-uptimeopts">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-uptimeopts">Uptime monitor options</h3></div>
-<p class="zx-card__desc">What counts as a healthy answer.</p>
-<div class="zx-card__body">
-                            <b>Status codes that count as up <span style="color:var(--zx-text-muted); font-weight:normal;">(optional)</span></b>
-                            <div class="ui small fluid input" style="margin-top: 0.4em;">
-                                <input type="text" class="UptimeHealthyStatus" placeholder="global setting" autocomplete="off">
-                            </div>
-                            <small style="color:var(--zx-text-muted);">Codes like <code>401</code>, ranges like <code>200-399</code>, classes like <code>2xx</code> or <code>any</code>, comma separated. Leave empty to use the global setting on the Uptime Monitor page.</small>
 </div>
 </section>
 <section class="zx-card hrp-card" data-hrp-card="logging" rpcfg="downstream" data-hrp-nd="logging" aria-labelledby="hrpc-logging">
@@ -1329,10 +1329,36 @@
 
                 let upstreamLink = `${upstream.RequireTLS?"https://":"http://"}${upstream.OriginIpOrDomain}`;
 
-                upstreams += `<a href="${hrpEsc(upstreamLink)}" target="_blank" rel="noopener noreferrer">${hrpEsc(upstream.OriginIpOrDomain)} ${tlsIcon}</a><br>`;
+                upstreams += `<div class="hrp-up"><a class="hrp-up__name" href="${hrpEsc(upstreamLink)}" target="_blank" rel="noopener noreferrer">${hrpEsc(upstream.OriginIpOrDomain)} ${tlsIcon}</a>` +
+                    `<span class="hrp-up__state" data-up="${hrpEsc(upstream.OriginIpOrDomain)}">${hrpEsc(t("Checking..."))}</span></div>`;
             })
         }
         return upstreams;
+    }
+
+    // State and answer time of each upstream from the uptime monitor (/api/utm/list): "Up, 4 ms", "Not answering" or "Not checked yet"
+    function fillUpstreamHealth(subd, editor){
+        const $cells = editor.find(".hrp-up__state");
+        if (!$cells.length) { return; }
+        const host = subd.RootOrMatchingDomain;
+        const done = function (recs) {
+            $cells.each(function () {
+                const o = String($(this).attr("data-up")).replace(/\/$/, "");
+                let rec = null;
+                (recs || []).forEach(function (r) {
+                    const u = String(r.URL || "").replace(/^[a-z]+:\/\//i, "").replace(/\/$/, "");
+                    if ((u === o || u.indexOf(o + "/") === 0) && (!rec || r.Timestamp >= rec.Timestamp)) { rec = r; }
+                });
+                let cls = "is-unknown", txt = t("Not checked yet");
+                if (rec && rec.Online) { cls = "is-up"; txt = typeof rec.Latency === "number" ? tf("Up, {0} ms", rec.Latency) : t("Up"); }
+                else if (rec) { cls = "is-down"; txt = t("Not answering"); }
+                else if (subd.DisableUptimeMonitor) { txt = t("Monitoring is off"); }
+                $(this).removeClass("is-up is-down is-unknown").addClass(cls).text(txt);
+            });
+        };
+        $.ajax({ url: "/api/utm/list", dataType: "json", cache: false, timeout: 6000, global: false })
+            .done(function (data) { done(data && !data.error ? data[host] : null); })
+            .fail(function () { done(null); });
     }
 
     function renderVirtualDirectoryList(subd){
@@ -2327,6 +2353,7 @@
 
         /* ------------ Upstreams ------------ */
         editor.find(".upstream_list").html(renderUpstreamList(subd));
+        fillUpstreamHealth(subd, editor);
         editor.find(".editUpstreamButton").off("click").on("click", function(){
             editUpstreams(uuid);
         });

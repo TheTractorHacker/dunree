@@ -79,7 +79,7 @@ def ech_fallback_ui(pg, ctx):
         pg.wait_for_timeout(900)
         pg.click("#hrpMode [data-value='advanced']")  # the per-hostname table is an Advanced card
         pg.wait_for_timeout(500)
-        js("document.getElementById('hrpTab-tls').click()")
+        js("document.getElementById('hrpTab-security').click()")
         pg.wait_for_timeout(900)
 
     # ---- 1. empty state (nothing probed yet)

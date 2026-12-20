@@ -221,3 +221,12 @@
 }
 #httprpEditModal .hrp-nav__item[aria-selected="true"]::after { transform: scaleX(1); }
 @media (prefers-reduced-motion: reduce) { #httprpEditModal .hrp-nav__item::after { transition: none; } }
+
+/* upstream rows: address on the left, state and answer time on the right */
+#httprpEditModal .hrp-up { display: flex; align-items: center; justify-content: space-between; gap: var(--zx-space-3); min-height: 44px; border-bottom: 1px solid var(--zx-border); }
+#httprpEditModal .hrp-up:last-child { border-bottom: 0; }
+#httprpEditModal .hrp-up__name { min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#httprpEditModal .hrp-up__state { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--zx-text-muted); }
+#httprpEditModal .hrp-up__state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+#httprpEditModal .hrp-up__state.is-up { color: var(--zx-ok-text, #1b7a43); }
+#httprpEditModal .hrp-up__state.is-down { color: var(--zx-danger-text, #b3261e); }

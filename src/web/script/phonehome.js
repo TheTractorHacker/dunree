@@ -214,14 +214,14 @@
         });
     }
     // The answer of "Check again" (GET /api/updater/check): shown now, and handed to the top bar like the Update page does.
-    function applyCheck(res) {
+    function applyCheck(res, quiet) {
         if (window.ZxTopbar && ZxTopbar.setUpdate) { ZxTopbar.setUpdate(res); }
         var tag = res && res.latest && res.latest.tag || "";
         var cur = res && res.current && (res.current.tag || res.current.version) || S.running || "";
         if (cur) { S.running = cur; }
         S.update = res && res.update_available && tag ? { latest: tag, current: cur } : null;
         renderUpdate();
-        if (!S.update) { toast(t("Dunree is up to date."), "success"); }
+        if (!S.update && !quiet) { toast(t("Dunree is up to date."), "success"); }
     }
 
     /* ---------------------------------------------------------------- keep the keyboard focus through a redraw */
@@ -442,8 +442,11 @@
         var go = btn(t("Update now"), "zx-btn zx-btn--primary ph-big", openUpdateSheet); go.id = "phUpdateNow";
         var chk = btn(t("Check again"), "zx-btn zx-btn--ghost", function () {
             chk.disabled = true;
-            getJSON("/api/updater/check?force=true").done(function (d) { chk.disabled = false; applyCheck(d && d.result); })
-                .fail(function (x) { chk.disabled = false; toast(x && x.status === 429 ? t("GitHub is limiting requests from this address. Try again later.") : t("Dunree could not check for updates. Check that this server can reach github.com."), "error"); });
+            getJSON("/api/updater/check?force=true").done(function (d) {
+                chk.disabled = false;
+                if (d && d.unavailable) { if (d.result) { applyCheck(d.result, true); } toast(t("Dunree could not reach the update server just now. Your version is fine; try again in a few minutes."), "info"); return; }
+                applyCheck(d && d.result);
+            }).fail(function () { chk.disabled = false; toast(t("Dunree could not reach the update server just now. Your version is fine; try again in a few minutes."), "info"); });
         });
         chk.id = "phUpdateCheck"; act.appendChild(go); act.appendChild(chk); box.appendChild(act);
     }

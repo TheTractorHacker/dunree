@@ -121,8 +121,8 @@ def fail(kind, msg):
 
 def editor_section(pg, name):
     """Open a section of the proxy rule editor in Advanced mode (the old tabs became five sections, see docs/ux/site-editor.md)."""
-    sec = {"waf": "security", "security": "security", "ssl": "tls", "downstream": "general", "upstream": "general", "vdirs": "routing",
-           "websocket": "routing", "headers": "routing", "alias": "general", "tags": "general", "accessrule": "security"}.get(name, name)
+    sec = {"waf": "security", "security": "security", "ssl": "security", "tls": "security", "routing": "advanced", "downstream": "general", "upstream": "upstreams", "vdirs": "upstreams",
+           "websocket": "advanced", "headers": "advanced", "alias": "general", "tags": "general", "accessrule": "security"}.get(name, name)
     pg.evaluate("HrpEditor.setMode('advanced')")
     pg.click(f"#httprpEditModal .hrpedit_menu_item[cfgpage={sec}]")
 
@@ -1004,6 +1004,45 @@ def nav_palette(pg, ctx):
     if int(new["readHeaderTimeout"]) != int(old["readHeaderTimeout"]) + 7 or int(new["idleTimeout"]) != int(old["idleTimeout"]) + 3:
         fail("listeners", f"the save bar did not apply the timeouts: {old} -> {new}")
     pg.wait_for_function("document.querySelector('#globalsettings .zx-savebar').hidden", timeout=6000)
+    # the switches are staged too: turning one changes nothing on the server until Save; Discard puts it back
+    current["page"] = "listeners-staged-switches"
+    pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=dev]")
+    pg.wait_for_selector("#developmentMode", state="visible", timeout=6000)
+    dev0 = pg.evaluate("$.get('/api/proxy/developmentMode')")
+    pg.locator("#developmentMode").click()
+    pg.wait_for_timeout(500)
+    if pg.evaluate("document.querySelector('#globalsettings .zx-savebar').hidden") is not False:
+        fail("listeners", "turning a switch must open the save bar")
+    if pg.evaluate("$.get('/api/proxy/developmentMode')") != dev0:
+        fail("listeners", "a staged switch was applied before Save")
+    if "unsaved change" not in pg.inner_text("#globalsettings .zx-savebar"):
+        fail("listeners", "the save bar must count the staged switch")
+    pg.click("#globalsettings [data-zx-discard]")
+    pg.wait_for_timeout(500)
+    if pg.evaluate("document.querySelector('#developmentMode input').checked") != dev0 or pg.evaluate("$.get('/api/proxy/developmentMode')") != dev0:
+        fail("listeners", "Discard must put the switch back and leave the server alone")
+    pg.locator("#developmentMode").click()
+    pg.wait_for_timeout(300)
+    pg.click("#globalsettings [data-zx-save]")
+    pg.wait_for_function("document.querySelector('#globalsettings .zx-savebar').classList.contains('is-success')", timeout=8000)
+    if pg.evaluate("$.get('/api/proxy/developmentMode')") == dev0:
+        fail("listeners", "Save must apply the staged switch")
+    pg.locator("#developmentMode").click()
+    pg.wait_for_timeout(300)
+    pg.click("#globalsettings [data-zx-save]")
+    pg.wait_for_function("document.querySelector('#globalsettings .zx-savebar').hidden", timeout=8000)
+    if pg.evaluate("$.get('/api/proxy/developmentMode')") != dev0:
+        fail("listeners", "the second Save must put the development switch back")
+    # Fleet shows the role of this Dunree explicitly (hub / node / standalone)
+    current["page"] = "fleet-role"
+    pg.evaluate("openTabById('fleet')")
+    settle(pg, 1500)
+    role_txt = pg.inner_text("#flAgg")
+    if "Role" not in role_txt or not any(w in role_txt for w in ("Standalone", "Hub (leader)", "Node (follower)")):
+        fail("fleet", f"Fleet must show the role of this Dunree: {role_txt!r}")
+    pg.evaluate("openTabById('globalsettings')")
+    settle(pg, 800)
+    current["page"] = "listeners-savebar"
     # programmatic changes (page code filling the form) must not make it dirty; a failing save keeps the bar and the values
     pg.evaluate("$('#readHeaderTimeoutInput').val('55').trigger('input').trigger('change')")
     pg.wait_for_timeout(300)
@@ -2237,7 +2276,7 @@ def site_editor_ui(pg, ctx):
         if len(inv) < 100:
             fail("site-editor", f"the control inventory has only {len(inv)} entries")
         pg.evaluate("HrpEditor.setMode('advanced')")
-        for sec in ("general", "routing", "security", "tls", "advanced"):
+        for sec in ("general", "upstreams", "security", "limits", "advanced"):
             pg.click(f"#httprpEditModal .hrpedit_menu_item[cfgpage={sec}]")
             pg.wait_for_timeout(120)
             unreachable = pg.evaluate("""([inv, sec, retired]) => inv.filter(e => e.section === sec && !retired.some(r => e.selector.includes(r.slice(1)))).filter(e => {
@@ -2246,10 +2285,22 @@ def site_editor_ui(pg, ctx):
             if unreachable:
                 fail("site-editor", f"section {sec}: controls whose card is not shown: {unreachable[:6]}")
         # the legacy names still work
-        for legacy, sec in (("waf", "security"), ("ssl", "tls"), ("alias", "general"), ("vdirs", "routing")):
+        for legacy, sec in (("waf", "security"), ("ssl", "security"), ("alias", "general"), ("vdirs", "upstreams"), ("routing", "advanced"), ("tls", "security")):
             pg.evaluate("n => HrpEditor.show(n)", legacy)
             if pg.evaluate("document.querySelector('#httprpEditModal .hrp-sec.is-active').dataset.hrpSec") != sec:
                 fail("site-editor", f"legacy tab name {legacy} does not open section {sec}")
+        # the sections of the concept board: General, Upstreams, Security, Limits, Advanced
+        labels = pg.evaluate("[...document.querySelectorAll('#hrpNav [role=tab] .editorSideMenuText')].map(e => e.textContent.trim())")
+        if labels != ["General", "Upstreams", "Security", "Limits", "Advanced"]:
+            fail("site-editor", f"the section tabs must be General, Upstreams, Security, Limits, Advanced: {labels}")
+        homes = pg.evaluate("""() => Object.fromEntries(['upstream','ratelimit','limits','certs','waf','host'].map(c => [c, (document.querySelector('#httprpEditModal [data-hrp-card=' + c + ']') || {closest: () => null}).closest('[data-hrp-sec]')?.getAttribute('data-hrp-sec')]))""")
+        if homes != {"upstream": "upstreams", "ratelimit": "limits", "limits": "limits", "certs": "security", "waf": "security", "host": "general"}:
+            fail("site-editor", f"cards are in the wrong section: {homes}")
+        pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=upstreams]")
+        pg.wait_for_timeout(1500)
+        ups = pg.evaluate("[...document.querySelectorAll('#httprpEditModal .hrp-up')].map(e => e.querySelector('.hrp-up__state').textContent.trim())")
+        if not ups or any(u in ("", "Checking...") for u in ups):
+            fail("site-editor", f"every upstream row must show its state and answer time: {ups}")
         if not pg.evaluate("typeof saveProxyInlineEdit === 'function' && typeof closeHttpRuleEditor === 'function' && typeof window.resetEditorDirty === 'function'"):
             fail("site-editor", "saveProxyInlineEdit / closeHttpRuleEditor / resetEditorDirty must stay available")
 
@@ -2263,8 +2314,8 @@ def site_editor_ui(pg, ctx):
             fail("site-editor", f"section navigation aria is wrong: {aria}")
         pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=general]")
         pg.keyboard.press("ArrowDown")
-        if pg.evaluate("document.querySelector('#httprpEditModal .hrp-sec.is-active').dataset.hrpSec") != "routing" or \
-                pg.evaluate("document.activeElement.getAttribute('cfgpage')") != "routing":
+        if pg.evaluate("document.querySelector('#httprpEditModal .hrp-sec.is-active').dataset.hrpSec") != "upstreams" or \
+                pg.evaluate("document.activeElement.getAttribute('cfgpage')") != "upstreams":
             fail("site-editor", "ArrowDown in the section navigation must move focus and selection to the next section")
         pg.keyboard.press("End")
         if pg.evaluate("document.activeElement.getAttribute('cfgpage')") != "advanced":
@@ -2394,7 +2445,7 @@ def site_editor_ui(pg, ctx):
         pg.click("#httprpEditModal .DisableLogging + label")
         pg.wait_for_timeout(900)
         # TLS options and the certificate pick go through the same bar
-        pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=tls]")
+        pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=security]")
         pg.click("#httprpEditModal .Tls_EnableLegacyCertificateMatching + label")
         pg.wait_for_selector("#httprpEditModal .zx-savebar:visible", timeout=3000)
         pg.click("#httprpEditModal [data-zx-save]")
@@ -2530,7 +2581,7 @@ def site_editor_ui(pg, ctx):
             editor_open(evil, 1500)
             for mode in ("easy", "advanced"):
                 pg.evaluate("m => HrpEditor.setMode(m)", mode)
-                for sec in ("general", "routing", "security", "tls", "advanced"):
+                for sec in ("general", "upstreams", "security", "limits", "advanced"):
                     pg.evaluate("s => HrpEditor.show(s)", sec)
                     pg.wait_for_timeout(120)
             pg.click("#hrpPresetBtn")
@@ -2730,7 +2781,8 @@ def _network_system_body(pg, ctx, args, after, shot, dialogs, api, toast_text, w
     pg.click("#globalsettings [data-zx-save]")
     pg.wait_for_function("document.querySelector('#globalsettings .zx-savebar').classList.contains('is-error')", timeout=5000)
     badges = pg.evaluate("[...document.querySelectorAll('#globalsettings .ingressLiveBadge')].map(e => e.textContent)")   # all views, shown or not
-    if sum("immediately" in b for b in badges) < 4 or not any("Save" in b for b in badges):
+    # the switches are staged now: only the TLS versions and ciphers card still applies at once, every other section says Save
+    if sum("immediately" in b for b in badges) < 1 or sum("Save" in b for b in badges) < 5:
         fail("listeners", f"live vs Save bar sections must be labelled: {badges}")
     tls_before = pg.evaluate("$.get('/api/cert/tlsMinVersion')")
     pg.click("#listenersPage .zx-viewbar [data-zx-view-btn=tls]")   # one view of the page at a time

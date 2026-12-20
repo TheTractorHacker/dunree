@@ -90,9 +90,10 @@ func TestRateLimitFriendlyMessage(t *testing.T) {
 	if !strings.HasPrefix(err.Error(), want) {
 		t.Fatalf("message %q", err.Error())
 	}
-	// through the API: 429, friendly text, retry_at
+	// through the API: 200 (no 429 in the browser console), the plain message, the code, retry_at and the technical detail
 	rec := call(f.m.HandleCheck, "GET", "/check?force=true", nil)
-	if rec.Code != http.StatusTooManyRequests || !strings.Contains(rec.Body.String(), want) || !strings.Contains(rec.Body.String(), "retry_at") {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), want) || !strings.Contains(rec.Body.String(), "retry_at") ||
+		!strings.Contains(rec.Body.String(), "rate_limited") || !strings.Contains(rec.Body.String(), "Your version is fine") {
 		t.Fatalf("api: %d %s", rec.Code, rec.Body.String())
 	}
 	// while limited no further request is made
@@ -163,5 +164,20 @@ func TestTokenNotSentToAssetHosts(t *testing.T) {
 	}
 	if !sameHost("https://api.github.com/repos/o/r/releases", "https://api.github.com") {
 		t.Fatal("API host not recognised")
+	}
+}
+
+// A check that fails after an earlier success keeps answering with the last known result, marked stale.
+func TestCheckUnavailableKeepsLastResult(t *testing.T) {
+	f := newFixture(t)
+	if _, err := f.m.Check(context.Background(), true); err != nil {
+		t.Skipf("fixture has no release to check: %v", err)
+	}
+	f.gh.fail = http.StatusBadGateway
+	rec := call(f.m.HandleCheck, "GET", "/check?force=true", nil)
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, `"unavailable"`) || !strings.Contains(body, `"unreachable"`) ||
+		!strings.Contains(body, `"stale":true`) || !strings.Contains(body, `"result":{`) {
+		t.Fatalf("api: %d %s", rec.Code, body)
 	}
 }

@@ -109,6 +109,42 @@ def updater_early_access(b):
     check(not errors, "updater: no JavaScript errors " + str(errors))
 
 
+def updater_unavailable(b):
+    """GitHub limiting us or not answering: a plain message, the last known result kept, no error toast, no console noise."""
+    pg = b.new_context(viewport={"width": 1366, "height": 800}).new_page()
+    errors, consoles = [], []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.on("console", lambda m: consoles.append(m.text) if m.type == "error" else None)
+    pg.goto(args.url + "/", wait_until="networkidle")
+    pg.evaluate("openTabById('updater')")
+    pg.wait_for_timeout(1500)
+    msg = "Dunree could not reach the update server just now. Your version is fine; try again in a few minutes."
+    res = {"update_available": False, "asset_name": "dunree_linux_amd64", "asset_size": 1000,
+           "latest": {"tag": "v1.0.0-beta.99", "prerelease": True, "early_access": False, "published": "2026-01-01T00:00:00Z", "notes": ""}}
+    un = {"code": "rate_limited", "message": msg, "retry_at": "2099-01-01T00:00:00Z", "detail": "GitHub rate limit reached"}
+    # nothing known yet: the message in the hero, not a red error
+    json_route(pg, "**/api/updater/check*", {"result": None, "unavailable": un})
+    pg.evaluate("upCheck(true)")
+    pg.wait_for_timeout(800)
+    page_txt = pg.inner_text("#updater")
+    check(msg in page_txt, "updater unavailable: the plain message is shown")
+    check(pg.locator(".zx-toast--error, .zx-toast--danger").count() == 0, "updater unavailable: no error toast")
+    check(pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1"), "updater unavailable: no horizontal overflow")
+    # a result is known: it stays on the page next to the message
+    json_route(pg, "**/api/updater/check*", {"result": res, "unavailable": un, "stale": True, "preflight": {}})
+    pg.evaluate("upCheck(true)")
+    pg.wait_for_timeout(800)
+    check("v1.0.0-beta.99" in pg.inner_text("#upLatest"), "updater unavailable: the last known release stays")
+    check(msg in pg.inner_text("#updater"), "updater unavailable: message beside the last known release")
+    # an old server answering 429 or Dunree not answering gets the same treatment, no error toast
+    pg.route("**/api/updater/check*", lambda r: r.fulfill(status=429, content_type="application/json", body='{"error":"x","code":"rate_limited"}'))
+    pg.evaluate("upCheck(true)")
+    pg.wait_for_timeout(800)
+    check(msg in pg.inner_text("#updater"), "updater 429: plain message")
+    check(pg.locator(".zx-toast--error, .zx-toast--danger").count() == 0, "updater 429: no error toast")
+    check(not errors, "updater unavailable: no JavaScript errors " + str(errors))
+
+
 def updater_spinner_stable(b):
     # the big spinner must keep the same DOM node across status refreshes, or it restarts and turns a quarter and jumps back
     pg = b.new_context(viewport={"width": 1366, "height": 800}).new_page()
@@ -131,7 +167,7 @@ def updater_spinner_stable(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for name, fn in (("docker-picker-null", docker_picker), ("cert-multi-domain", cert_multi_domain), ("updater-early-access", updater_early_access), ("updater-spinner-stable", updater_spinner_stable)):
+    for name, fn in (("docker-picker-null", docker_picker), ("cert-multi-domain", cert_multi_domain), ("updater-early-access", updater_early_access), ("updater-spinner-stable", updater_spinner_stable), ("updater-unavailable", updater_unavailable)):
         print("scenario", name)
         try:
             fn(b)

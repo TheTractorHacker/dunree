@@ -429,7 +429,7 @@
         let st = state.status, chk = state.check, p = state.info ? state.info.preflight : {}, running = state.active || (st && (st.state == "running" || st.state == "restarting"));
         let canUpdate = !!(chk && chk.update_available);
         let tag = chk && chk.latest ? chk.latest.tag : "";
-        setNote(""); setTech("");
+        setNote(state.unavail && !state.checkErr ? state.unavail.msg : ""); setTech(state.unavail ? state.unavail.tech : "");
         $("#upAppBtnLabel").text(tag && canUpdate ? TF("Update to {0}", tag) : T("Update App"));
         if (running){
             let op = st && st.op || "app";
@@ -443,7 +443,7 @@
         }else if (p && p.pending_confirmation){
             setHero("warn", "hourglass half", T("Checking the new version"), T("The update is installed and Dunree is waiting for it to confirm it is healthy. If it does not within 90 seconds, the previous version is restored automatically."));
         }else if (state.checkErr){
-            setHero(state.checkErr.code == 429 ? "warn" : "danger", "exclamation triangle", T("Could not check for updates"), state.checkErr.friendly);
+            setHero(state.checkErr.code == 429 || state.checkErr.soft ? "warn" : "danger", state.checkErr.soft ? "cloud" : "exclamation triangle", T("Could not check for updates"), state.checkErr.friendly);
             setTech(state.checkErr.tech);
         }else if (state.checking && !chk){
             setHero("neutral", "circle notch loading", T("Checking for updates..."), "");
@@ -668,19 +668,31 @@
         }).fail(function(xhr){ if (cb) cb(null, xhr); });
     }
 
-    window.upCheck = function(force){
+    // The release list could not be fetched (GitHub limiting this address, or not reachable): keep the last known result,
+    // say so in plain words (no red error, no toast) and try again quietly with growing waits (1, 2, 4, 8, then every 10 minutes).
+    const UNREACHABLE = "Dunree could not reach the update server just now. Your version is fine; try again in a few minutes.";
+    function upUnavailable(un, last){
+        if (last){ renderCheck(last); }
+        state.unavail = {code: un && un.code || "unreachable", msg: T(UNREACHABLE), tech: un && un.detail || ""};
+        state.checkErr = last ? null : {code: 0, friendly: state.unavail.msg, tech: state.unavail.tech, soft: true};
+        renderHero();
+        clearTimeout(state.retryT);
+        let wait = Math.min(600, 60 * Math.pow(2, state.retryN || 0));
+        state.retryN = (state.retryN || 0) + 1;
+        state.retryT = setTimeout(function(){ if ($("#upCheckBtn").length && $("#upCheckBtn").is(":visible")){ window.upCheck(true, true); } }, wait * 1000);
+    }
+
+    window.upCheck = function(force, quiet){
         $("#upCheckBtn").addClass("disabled").attr("aria-busy", "true").find("i.icon").attr("class", "circle notch loading icon");
-        state.checking = true; renderHero();
-        $.get("./api/updater/check" + (force ? "?force=true" : ""), function(data){
+        state.checking = true; if (!quiet || !state.check){ renderHero(); }
+        $.ajax({url: "./api/updater/check" + (force ? "?force=true" : ""), dataType: "json", cache: false, global: false, timeout: 35000}).done(function(data){
+            if (data && data.unavailable){ upUnavailable(data.unavailable, data.result); if (data.preflight && state.info){ state.info.preflight = data.preflight; renderInfo(state.info); } return; }
+            state.unavail = null; state.retryN = 0; clearTimeout(state.retryT);
             renderCheck(data.result);
             if (state.info) { state.info.preflight = data.preflight; renderInfo(state.info); }
         }).fail(function(xhr){
-            let rate = xhr.status == 429;
-            state.checkErr = {code: xhr.status, tech: errText(xhr),
-                friendly: rate ? T("GitHub is limiting requests from this address. Try again later, or add a GitHub token under Settings to raise the limit.") :
-                    T("Dunree could not get the release list from GitHub. Check that this server can reach github.com, then try again.")};
-            renderHero();
-            msgbox(errText(xhr), false, 6000);
+            // Dunree itself did not answer (restarting, network): the same plain message, no error toast
+            upUnavailable({code: "unreachable", detail: errText(xhr)}, state.check);
         }).always(function(){ state.checking = false; $("#upCheckBtn").removeClass("disabled").removeAttr("aria-busy").find("i.icon").attr("class", "refresh icon"); });
     };
 
