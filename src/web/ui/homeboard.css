@@ -156,3 +156,5 @@
 .ph[data-mode="phone"] .hb-bar--reason { grid-template-columns: 100px minmax(0, 1fr) 28px; }
 .ph[data-mode="tablet"], .ph[data-mode="desktop"] { max-width: none; padding: 26px 32px 40px; }
 @media (prefers-reduced-motion: reduce) { .ph .hb-later { transition: none; } }
+.ph[data-mode="phone"] .hb-textbtn, .ph[data-mode="tablet"] .hb-textbtn { min-height: 44px; min-width: 44px; padding: 0 8px; display: inline-flex; align-items: center; }
+.ph[data-mode="phone"] .hb-verdict__checked { display: flex; flex-wrap: wrap; align-items: center; }
