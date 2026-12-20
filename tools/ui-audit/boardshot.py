@@ -55,7 +55,39 @@ PAGES = {
     "dnsuptime": ("DnsUptime", "utm", "light", 1366, None),
     "cards": ("Cards", "fleet", "light", 1366, None),
     "patterns": ("Patterns", "help", "light", 1366, None),
+    # pages the owner flagged or that have no board yet (board None: only the app is shot, "NO BOARD" on the left)
+    "dns-cleanup": ("DnsUptime", "dnscleanup", "light", 1366, "mock-dns"),
+    "dns-cleanup-wide": (None, "dnscleanup", "light", 1785, "mock-dns"),
+    "dns-cleanup-tablet": (None, "dnscleanup", "light", 820, "mock-dns"),
+    "dns-cleanup-phone": (None, "dnscleanup", "light", 390, "mock-dns"),
+    "dns-cleanup-dark": (None, "dnscleanup", "dark", 1366, "mock-dns"),
+    "nobd-status": (None, "status", "light", 1366, None),
+    "nobd-cluster": (None, "cluster", "light", 1366, None),
+    "nobd-settings": (None, "settings", "light", 1366, None),
+    "nobd-iface": (None, "iface", "light", 1366, None),
 }
+
+def dns_mocks(pg):
+    import json as _j
+    def j(o):
+        return lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps(o))
+    recs = [
+        {"id": "r1", "type": "TXT", "name": "_acme-challenge.example.lan", "content": "\"ZXhhbXBsZS1hY21lLXZhbHVlLTAxMjM0NTY3ODk\"", "comment": "Key example-agent"},
+        {"id": "r2", "type": "CNAME", "name": "_acme-challenge.portal.example.lan", "content": "_acme-challenge.0123456789abcdefghij.ui.example.net"},
+        {"id": "r3", "type": "TXT", "name": "_dmarc.example.lan", "content": "\"v=DMARC1; p=reject; rua=mailto:reports@example.lan\""},
+        {"id": "r4", "type": "SRV", "name": "_game._tcp.game.example.lan", "content": "5 25565 game.example.lan"},
+        {"id": "r5", "type": "SRV", "name": "_sip._tls.example.lan", "content": "1 443 sipdir.example.net"},
+        {"id": "r6", "type": "A", "name": "app.example.lan", "content": "192.0.2.21", "proxied": True},
+        {"id": "r7", "type": "MX", "name": "example.lan", "content": "mail.example.net", "priority": 0},
+        {"id": "r8", "type": "CNAME", "name": "autodiscover.example.lan", "content": "autodiscover.example.net"},
+    ]
+    flags = {"r1": [{"code": "acme-challenge", "level": "warn"}], "r2": [{"code": "no-site", "level": "info"}], "r3": [{"code": "mail", "level": "danger"}], "r6": [{"code": "in-use", "level": "danger", "arg": "app.lan"}]}
+    missing = ["admin-vpn.example.lan", "vpn.example.lan", "ledger.example.lan", "status.example.lan", "payroll.example.lan", "console.example.lan", "backup.example.lan", "monitor.example.lan"]
+    pg.route("**/api/dnscleanup/state", j({"source": "acme", "sources": [{"id": "acme", "name": "Cloudflare API token saved here", "supported": True, "ready": True}, {"id": "own", "name": "A token you paste here", "supported": True, "ready": False}], "ownTokenSet": False, "trashCount": 3, "retentionDays": 30, "maxBatch": 200}))
+    pg.route("**/api/dnscleanup/zones", j([{"id": "z1", "name": "example.lan"}]))
+    pg.route("**/api/dnscleanup/records*", j({"records": recs, "analysis": {"flags": flags, "missing": missing}}))
+    pg.route("**/api/dnscleanup/trash", j({"items": [], "retentionDays": 30}))
+
 
 ACTIONS = {
     "edit-first-site": """() => { const row=[...document.querySelectorAll('#httprp tr')].find(r=>/files\\.lan/.test(r.textContent)&&r.querySelector('button')); const b=[...(row||document).querySelectorAll('button, a')].find(e=>/^\\s*edit\\s*$/i.test(e.textContent)&&e.offsetParent); if(b) b.click(); setTimeout(()=>{const t=document.getElementById('hrpTab-security'); if(t) t.click();},1200); }""",
@@ -114,7 +146,11 @@ def main():
         for name, (board, tag, theme, w, action) in PAGES.items():
             if only and name not in only:
                 continue
-            html, bw, bh = board_html(board)
+            if board is None:
+                bw, bh = w, 900
+                html = "<!doctype html><body style='margin:0;display:grid;place-items:center;height:100vh;font:600 28px sans-serif;color:#888;background:#eee'>NO BOARD YET (shell only)"
+            else:
+                html, bw, bh = board_html(board)
             hp = os.path.join(a.out, "tmp", name + ".html")
             open(hp, "w", encoding="utf-8").write(html)
             ctx = br.new_context(viewport={"width": bw, "height": bh}, color_scheme=theme)
@@ -126,13 +162,15 @@ def main():
             # the caption bar was hidden; the page box keeps its height, so measure what the content really needs
             bp = os.path.join(a.out, "board", name + ".png")
             el = pg.query_selector(".pg")
-            capcss = open(os.path.join(BOARDS, board + ".dc.html"), encoding="utf-8").read()
-            has_cap = 'class="cap"' in capcss
+            has_cap = board is not None and 'class="cap"' in open(os.path.join(BOARDS, board + ".dc.html"), encoding="utf-8").read()
             cap_h = 38 if has_cap else 0  # .cap is 10px+10px padding + 1 line of 12.5px*1.45 + border
             ph = bh - cap_h
-            pg.evaluate("h => { document.querySelector('.pg').style.height = h + 'px'; }", ph)
-            pg.set_viewport_size({"width": bw, "height": ph})
-            el.screenshot(path=bp)
+            if el is not None:
+                pg.evaluate("h => { document.querySelector('.pg').style.height = h + 'px'; }", ph)
+                pg.set_viewport_size({"width": bw, "height": ph})
+                el.screenshot(path=bp)
+            else:
+                pg.screenshot(path=bp)
             ctx.close()
             if a.boards_only:
                 continue
@@ -140,18 +178,20 @@ def main():
             if theme == "dark":
                 ctx.add_init_script("try{localStorage.setItem('dunree.theme','dark')}catch(e){}")
             pg = ctx.new_page()
+            if action == "mock-dns":
+                dns_mocks(pg)
             pg.goto(a.url + "/")
             pg.wait_for_timeout(1500)
             pg.evaluate("t => openTabById(t)", tag)
             pg.wait_for_timeout(1800)
-            if action:
+            if action and action in ACTIONS:
                 try:
                     pg.evaluate(ACTIONS[action])
                     pg.wait_for_timeout(2400)
                 except Exception as ex:
                     print("action failed", name, ex)
             ap_path = os.path.join(a.out, "app", name + ".png")
-            pg.screenshot(path=ap_path)
+            pg.screenshot(path=ap_path, full_page=(board is None))
             ctx.close()
             L, R = Image.open(bp).convert("RGB"), Image.open(ap_path).convert("RGB")
             gl, gr = grey(L), grey(R)
@@ -161,7 +201,7 @@ def main():
                 res["nav"] = score(gl[52:, :240], gr[52:, :240])
                 res["content"] = score(gl[52:, 240:], gr[52:, 240:])
             results[name] = res
-            sbs(L, R, "BOARD " + board, "APP " + tag + " (" + theme + ", " + str(w) + ")", os.path.join(a.out, "sbs", name + ".png"))
+            sbs(L, R, "BOARD " + str(board), "APP " + tag + " (" + theme + ", " + str(w) + ")", os.path.join(a.out, "sbs", name + ".png"))
             print(name, res, flush=True)
         br.close()
     if results:

@@ -193,8 +193,8 @@
                     <span class="dcAct__count is-none" id="dcMarkedCount" role="status">Nothing marked</span>
                     <button type="button" class="zx-btn zx-btn--subtle" id="dcMarkShown">Mark all shown</button>
                     <button type="button" class="zx-btn zx-btn--subtle" id="dcClearMarks" disabled>Clear marks</button>
-                    <button type="button" class="zx-btn zx-btn--primary" id="dcToTrash" disabled><i class="trash alternate outline icon" aria-hidden="true"></i> Move to trash...</button>
-                    <button type="button" class="zx-btn zx-btn--danger" id="dcForever" disabled>Delete for good...</button>
+                    <button type="button" class="zx-btn zx-btn--primary" id="dcToTrash" disabled><i class="trash alternate outline icon" aria-hidden="true"></i> Move to trash<span class="dcCnt"></span>...</button>
+                    <button type="button" class="zx-btn zx-btn--danger" id="dcForever" disabled>Delete for good<span class="dcCnt"></span>...</button>
                 </div>
                 <div id="dcBusy" class="dcBusy" hidden><span class="ui active inline loader small"></span><span id="dcBusyText">Loading...</span></div>
                 <div id="dcTableBox" hidden>
@@ -457,7 +457,13 @@
     function renderMissing(){
         var box = $id("dcMissing");
         if (!S.missing.length){ box.prop("hidden", true); return; }
-        box.prop("hidden", false).empty().append($("<div class=\"zx-callout__body\">").html(esc(t("These sites of yours have no address record in this domain:")) + " " + S.missing.map(function(h){ return "<code>" + esc(h) + "</code>"; }).join(", ") + ". " + esc(t("They may be served by another DNS provider, or they are not reachable by name yet."))));
+        var n = S.missing.length;
+        var head = n === 1 ? t("1 site has no address record in this domain") : tf("{0} sites have no address record in this domain", n);
+        var det = $("<details class=\"dcMissDet\">").append($("<summary>").text(head));
+        var chips = $("<div class=\"dcChips\">");
+        S.missing.forEach(function(h){ chips.append($("<span class=\"dcChip\">").text(h)); });
+        det.append(chips, $("<p class=\"dcMeta\">").text(t("They may be served by another DNS provider, or they are not reachable by name yet.")));
+        box.prop("hidden", false).empty().append(det);
     }
     function recFlags(r){ var f = (S.flags[r.id] || []).slice(); var l = S.look[r.id]; if (l && l.status === "missing"){ f.push({ code: "target-missing", level: "warn", arg: l.target }); } else if (l && l.status === "ok"){ f.push({ code: "target-ok", level: "info" }); } return f; }
     var FLAG_SHORT = { "in-use": N_("Used by a site"), "points-here": N_("Points here"), "mail": N_("Email"), "duplicate": N_("Duplicate"), "dangling-cname": N_("Target missing"), "acme-challenge": N_("Certificate leftover"), "no-site": N_("No site uses it"), "protected": N_("Zone record"), "target-missing": N_("Target does not exist"), "target-ok": N_("Target answers") };
@@ -505,12 +511,12 @@
             var cb = $("<input type=\"checkbox\">").prop("checked", !!S.marked[r.id]).attr("aria-label", tf("Mark {0} {1}", r.type, r.name));
             tr.append($("<td class=\"dcCheck\">").append(cb));
             tr.append(cell("Type", document.createTextNode(r.type)));
-            tr.append(cell("Name", $("<span class=\"dcName\">").text(r.name)));
+            tr.append(cell("Name", $("<span class=\"dcName\">").html(esc(r.name).replace(/([.\-_])/g, "$1<wbr>"))));
             var meta = [];
             if (r.type === "MX" && r.priority != null){ meta.push(tf("priority {0}", r.priority)); }
             if (r.proxied){ meta.push(t("proxied by Cloudflare")); }
             if (r.comment){ meta.push(r.comment); }
-            tr.append(cell("Content", [$("<div class=\"dcContent\">").text(contentOf(r)), meta.length ? $("<div class=\"dcMeta\">").text(meta.join(" · ")) : null]));
+            tr.append(cell("Content", [$("<div class=\"dcContent\">").toggleClass("dcLong", contentOf(r).length > 70).attr("title", contentOf(r).length > 70 ? t("Click to show the whole value") : null).text(contentOf(r)), meta.length ? $("<div class=\"dcMeta\">").text(meta.join(" · ")) : null]));
             var fl = $("<div class=\"dcFlags\">"); recFlags(r).forEach(function(f){ fl.append(flagBadge(f)); });
             //the reason in plain words: the most serious flag first, so nobody has to hover a badge to learn why a record is flagged
             var all = recFlags(r), rank = {danger: 0, warn: 1}, top = all.slice().sort(function(a, b){ return (rank[a.level] != null ? rank[a.level] : 2) - (rank[b.level] != null ? rank[b.level] : 2); })[0];
@@ -520,6 +526,7 @@
         $id("dcShowMore").prop("hidden", list.length <= S.shown).text(tf("Show more ({0} more)", Math.max(0, list.length - S.shown)));
         paintMarked();
     }
+    $("#dnsPage").on("click", ".dcContent.dcLong", function(){ $(this).toggleClass("is-open"); });
     $id("dcShowMore").on("click", function(){ S.shown += PAGE; renderRows(); });
     $id("dcSearch").on("input", function(){ S.shown = PAGE; renderRows(); });
     $("#dnsPage").on("change", "#dcBody input[type=checkbox]", function(){
@@ -535,6 +542,7 @@
         var n = markedIds().length, el = $id("dcMarkedCount");
         el.toggleClass("is-none", !n).text(n ? tf("{0} marked", n) : t("Nothing marked"));
         $(".dcAct").toggleClass("has-marks", n > 0);
+        $(".dcCnt").text(n ? " (" + n + ")" : "");
         $id("dcToTrash").prop("disabled", !n || S.busy);
         $id("dcForever").prop("disabled", !n || S.busy); $id("dcClearMarks").prop("disabled", !n);
     }
