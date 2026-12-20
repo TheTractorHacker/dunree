@@ -21,6 +21,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--url", required=True)
 ap.add_argument("--proxy-port", type=int, required=True)
 ap.add_argument("--upstream-port", type=int, default=28901)
+ap.add_argument("--hosts", default="")
+ap.add_argument("--domain", default=".example.test")
 ap.add_argument("--keep-upstream", action="store_true", help="keep serving after seeding (until Ctrl-C)")
 args = ap.parse_args()
 
@@ -61,7 +63,9 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 HOSTS = ["shop", "blog", "api", "grafana", "git", "wiki", "mail", "cloud", "status", "docs", "media", "admin"]
 TAGS = {"shop": "public,prod", "blog": "public", "api": "prod", "grafana": "internal", "git": "internal",
         "wiki": "internal", "admin": "internal"}
-DOM = ".example.test"
+DOM = args.domain
+if args.hosts:
+    HOSTS = args.hosts.split(",")
 for h in HOSTS:
     r = api("/api/proxy/add", {"type": "host", "rootname": h + DOM, "ep": "127.0.0.1:%d" % args.upstream_port,
                                "tls": "false", "tlsval": "false", "bypassGlobalTLS": "false", "tags": TAGS.get(h, "")})

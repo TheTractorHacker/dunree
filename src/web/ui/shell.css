@@ -1,0 +1,121 @@
+/*
+    Shell, matched to the approved concept boards (tools/ui-audit/boards/*.dc.html, Main.dc.html is the reference):
+    Inter everywhere, 52 px top bar (mark + "Dunree", Online pill, search with Ctrl K, Recent, avatar), a plain 240 px light
+    navigation column (group labels, no icons, no chevrons, blue-tint active pill) and a flat content area.
+    Loaded after every other stylesheet. Desktop rules live in @media (min-width: 749px); the phone sheet and bottom bar
+    keep their own files (phonenav.css) and only take the type and tokens from here.
+    Check any change with: tools/ui-audit/boardshot.py (board left, app right).
+*/
+:root, .zx-scheme-light, body.darkTheme, .zx-scheme-dark {
+    --zx-font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    --zx-font: var(--zx-font-sans);
+}
+body.darkTheme, .zx-scheme-dark {
+    /* the dark boards */
+    --zx-bg: #0f1217; --zx-surface: #171b22; --zx-surface-2: #1c212a; --zx-surface-3: #232933;
+    --zx-border: #2a303a; --zx-text: #e8ebf0; --zx-text-muted: #9aa4b2; --zx-text-faint: #8d97a6;
+    --zx-primary-soft: #1b2740; --zx-row-hover: #1c212a; --zx-row-selected: #18233a;
+    --theme_bg: #0f1217; --theme_bg_primary: #171b22;
+}
+html, body { font-family: var(--zx-font-sans); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+body, button, input, select, textarea, .ui, .ui button, .ui input, .ui.menu .item, .ui.header, .ui.table, .ui.dropdown,
+h1, h2, h3, h4, h5, h6, p, label, th, td, a, span, div { font-family: var(--zx-font-sans); }
+code, pre, kbd, samp, .mono, .zx-mono, tt, textarea.mono, [class*="monospace"] { font-family: var(--zx-font-mono); }
+i.icon, i[class*=" icon"], i.icon::before, i.icon::after { font-family: Icons; }
+.zx-mono, code, kbd { font-variant-numeric: normal; }
+
+/* ----------------------------------------------------------------------------- top bar (all widths) */
+.zx-top-logo { gap: 8px; text-decoration: none; color: var(--zx-text); }
+.zx-top-logo .zx-brand--lockup { display: none !important; }
+body:not(.darkTheme) .zx-top-logo .zx-brand--mark.zx-brand--light,
+body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !important; height: 24px; width: 24px; }
+.zx-top-name { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; line-height: 1; color: var(--zx-text); }
+.zx-top-avatar { display: none; }
+.zx-pill { height: 22px; padding: 0 9px; gap: 6px; font-size: 12px; font-weight: 600; }
+.zx-pill__dot { width: 8px; height: 8px; }
+
+@media (min-width: 749px) {
+    .menubar.zx-topbar { padding: 0 18px; gap: 10px; }
+    .zx-top-status { flex: 0 1 auto; height: 30px; padding: 0; overflow: visible; flex-wrap: nowrap; gap: 8px; }
+    .zx-top-actions { margin-left: auto; gap: 10px; }
+    .zx-top-actions .zx-searchbtn { width: 230px; min-width: 230px; height: 32px; padding: 0 12px; border: 1px solid var(--zx-border-strong); border-color: #cfd3da; border-radius: 8px; font-size: 14px; color: var(--zx-text-muted); }
+    body.darkTheme .zx-top-actions .zx-searchbtn { border-color: #3a424f; }
+    .zx-top-actions .zx-searchbtn svg { display: none; }
+    .zx-top-actions .zx-searchbtn:hover { background: var(--zx-surface); border-color: var(--zx-primary); }
+    .zx-top-actions .zx-searchbtn .zx-searchbtn__text { color: var(--zx-text-muted); }
+    .zx-top-actions .zx-searchbtn kbd { margin-left: auto; border: 0; background: transparent; padding: 0; font: 400 12px var(--zx-font-mono); color: var(--zx-text-muted); }
+    #zxThemeBtn, #zxLangBtn, #zxUserBtn { display: none !important; }
+    #zxRecentBtn { height: 28px; min-width: 0; padding: 0 10px; font-size: 12.5px; font-weight: 600; border-color: #cfd3da; border-radius: 8px; }
+    body.darkTheme #zxRecentBtn { border-color: #3a424f; }
+    #zxMoreBtn.zx-top-more { display: inline-flex; width: 30px; height: 30px; min-width: 30px; padding: 0; border: 0; border-radius: 50%; background: var(--zx-primary-soft); color: var(--zx-primary); }
+    #zxMoreBtn svg { display: none; }
+    #zxMoreBtn .zx-top-avatar { display: inline; font-size: 12px; font-weight: 700; }
+    #zxMoreBtn .zx-more-dot { top: -1px; right: -1px; }
+    #zxMoreBtn:hover { background: var(--zx-primary-soft); filter: brightness(0.97); }
+
+    /* ------------------------------------------------------------------------- page frame */
+    .wrapper { padding-top: var(--zx-topbar-h); align-items: stretch; }
+    .toolbar {
+        width: 240px; padding: 16px 12px; background: var(--zx-surface); border-right: 1px solid var(--zx-border);
+        height: calc(100vh - var(--zx-topbar-h)); height: calc(100dvh - var(--zx-topbar-h)); top: var(--zx-topbar-h);
+        display: flex; flex-direction: column;
+    }
+    .contentWindow { width: calc(100% - 240px); margin: 0; border-radius: 0; background: var(--zx-bg); min-height: calc(100vh - var(--zx-topbar-h)); }
+
+    /* ------------------------------------------------------------------------- navigation column */
+    #mainmenu.ui.vertical.menu { width: 100%; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; }
+    #mainmenu .recent-section-header, #mainmenu #group-recent, #mainmenu .recent-section-divider, #mainmenu > .ui.divider,
+    #navFilterWrap, .toolbar .zx-navfilter, #mainmenu #navFilterInput, #mainmenu .zx-navfilter { display: none !important; }
+    #mainmenu a.item, #mainmenu .menugroup-header {
+        display: block; padding: 7px 12px; margin: 0; border-radius: 8px; font-size: 14px; line-height: 1.45; min-height: 0;
+        color: var(--zx-text-muted); background: transparent; font-weight: 400; text-transform: none; letter-spacing: 0;
+    }
+    #mainmenu a.item > i.icon, #mainmenu .menugroup-icon-i, #mainmenu .menugroup-chevron, #mainmenu .menugroup-header > img { display: none !important; }
+    #mainmenu a.item:hover { background: var(--zx-surface-2); color: var(--zx-text); }
+    #mainmenu .menugroup-header { display: block; font-weight: 600; font-size: 14px; color: var(--zx-text); cursor: pointer; }
+    #mainmenu .menugroup-header span { display: inline; overflow-wrap: normal; }
+    #mainmenu .menugroup-header:hover { background: var(--zx-surface-2); color: var(--zx-text); }
+    #mainmenu .menugroup-container + .menugroup-container .menugroup-header { color: var(--zx-text-muted); }
+    #mainmenu .menugroup-container .menugroup-header[aria-expanded="true"] { color: var(--zx-text); }
+    #mainmenu .menugroup-items { margin: 0 0 6px 14px; padding: 0; border: 0; display: flex; flex-direction: column; gap: 2px; }
+    #mainmenu .menugroup-items[style*="display: none"] { display: none !important; }
+    #mainmenu .menugroup-items .item { padding: 7px 12px !important; color: var(--zx-text-muted); }
+    #mainmenu .menugroup-items .item:hover { color: var(--zx-text); }
+    #mainmenu a.item.active, #mainmenu a.item[aria-current="page"], #mainmenu .menugroup-items a.item.active {
+        background: var(--zx-primary-soft); color: var(--zx-primary); font-weight: 600;
+    }
+    #mainmenu > #navTree > a.item { color: var(--zx-text-muted); }
+    #mainmenu #pluginMenu a.item[style*="pointer-events: none"] { display: none; }
+    #mainmenu #pluginMenu .item { padding: 7px 12px; }
+    /* collapse to the icon rail: the button moved to the foot of the column (the "[" key still works) */
+    .toolbar > .zx-rail-btn { order: 99; margin: auto 0 0; font-size: 12.5px; color: var(--zx-text-muted); border-radius: 8px; }
+    body.zx-rail .toolbar { padding: 16px 6px; }
+    body.zx-rail #mainmenu a.item { font-size: 0 !important; }
+    body.zx-rail #mainmenu a.item > i.icon { display: inline-block !important; font-size: 1.1rem; }
+    body.zx-rail #mainmenu .menugroup-header { font-size: 0; padding: 7px 0; }
+    body.zx-rail #mainmenu .menugroup-icon-i { display: block !important; font-size: 1.1rem; margin: 0 auto !important; }
+}
+/* phone sheet: same type and colours, items keep their icons and 44 px targets */
+@media (max-width: 748px) {
+    .zx-top-name { font-size: 17px; }
+}
+.zx-topbtn#zxRecentBtn .zx-top-recent-icon { display: none; }
+@media (max-width: 748px) { #zxRecentBtn .zx-top-recent-label { display: none; } #zxRecentBtn .zx-top-recent-icon { display: inline-flex; } }
+
+/* ----------------------------------------------------------------------------- page header, stat strip (all widths) */
+.zx-page-header__title, .functiontab > .standardContainer > h2:first-child { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+.zx-statrow, .zxs-statrow.zx-statrow {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1px; margin: 20px 0 0;
+    background: var(--zx-border); border: 1px solid var(--zx-border); border-radius: 12px; overflow: hidden;
+}
+.zx-statrow > .zx-stat, .zxs-statrow > .zx-stat { border: 0; border-radius: 0; background: var(--zx-surface); padding: 14px 20px; box-shadow: none; }
+.zx-stat__label { font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.zx-stat__value { font-size: 30px; line-height: 1.15; letter-spacing: 0; margin: 2px 0; }
+.zx-stat__hint { font-size: 13px; }
+@media (min-width: 749px) {
+    #mainmenu a.item, #mainmenu .menugroup-header { text-align: left; justify-content: flex-start; float: none; width: auto; align-self: stretch; }
+    #mainmenu .menugroup-items { align-items: stretch; }
+    .toolbar .navFilter, #mainmenu .navFilter, #navFilterEmpty { display: none !important; }
+    .contentWindow > .functiontab > .standardContainer { padding-top: 20px; }
+}
+@media (max-width: 748px) { .zx-stat__value { font-size: 26px; } .zx-stat { padding: 12px 14px; } }

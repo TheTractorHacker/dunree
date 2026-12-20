@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Fidelity harness: render every approved concept board and the matching real page, side by side, with a score.
+
+For each entry of PAGES it
+  1. renders the board (tools/ui-audit/boards/<Board>.dc.html, x-dc wrapper stripped, caption bar removed, Inter loaded from
+     src/web/fonts) at its native size                          -> <out>/board/<name>.png
+  2. opens the real page on a throw-away instance (same viewport, theme, sample data from seed.py with --domain .lan)
+                                                                  -> <out>/app/<name>.png
+  3. writes <out>/sbs/<name>.png (board left, app right) and a score: 100 * (1 - mean absolute grey difference / 255), plus
+     the same for the top bar, the navigation column and the content area                    -> <out>/scores.json, scores.md
+
+Looking at the sbs images is part of the job: the score only tells you where to look first.
+
+Usage: boardshot.py --url http://127.0.0.1:28793 --out DIR [--only http,waf] [--boards-only]
+Run with a python that has playwright, pillow and numpy (PY=$HOME/ui-test-tools/py.sh). Start the instance with
+`-noauth -dev -port 127.0.0.1:PORT` and fill it with `seed.py --hosts app,files,git,grafana,nas,wiki,shop,blog,api,docs,media,admin --domain .lan`.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BOARDS = os.path.join(HERE, "boards")
+FONTS = os.path.normpath(os.path.join(HERE, "..", "..", "src", "web", "fonts", "inter.css"))
+
+# name: (board file, app nav tag, theme, width, action)  action: None or a python snippet name in ACTIONS
+PAGES = {
+    "http": ("Main", "httprp", "light", 1366, None),
+    "http-dark": ("HttpDark", "httprp", "dark", 1366, None),
+    "http-phone": ("HttpPhone", "httprp", "dark", 390, None),
+    "http-editor": ("HttpEditor", "httprp", "light", 1366, "edit-first-site"),
+    "listeners": ("Listeners", "globalsettings", "light", 1366, None),
+    "listeners-dark": ("ListenersDark", "globalsettings", "dark", 1366, None),
+    "listeners-phone": ("ListenersPhone", "globalsettings", "dark", 390, None),
+    "waf": ("Waf", "waf", "light", 1366, None),
+    "waf-dark": ("WafDark", "waf", "dark", 1366, None),
+    "waf-phone": ("WafPhone", "waf", "dark", 390, None),
+    "certs": ("Certs", "cert", "light", 1366, None),
+    "certs-dark": ("CertsDark", "cert", "dark", 1366, None),
+    "certs-phone": ("CertsPhone", "cert", "dark", 390, None),
+    "visitors": ("Visitors", "visitors", "light", 1366, None),
+    "visitors-dark": ("VisitorsDark", "visitors", "dark", 1366, None),
+    "visitors-phone": ("VisitorsPhone", "visitors", "dark", 390, None),
+    "lists": ("Lists", "access", "light", 1366, None),
+    "rules": ("Rules", "rules", "light", 1366, None),
+    "sso": ("Sso", "sso", "light", 1366, None),
+    "update": ("Update", "updater", "light", 1366, None),
+    "network": ("Network", "trustproxy", "light", 1366, None),
+    "dnsuptime": ("DnsUptime", "utm", "light", 1366, None),
+    "cards": ("Cards", "fleet", "light", 1366, None),
+    "patterns": ("Patterns", "help", "light", 1366, None),
+}
+
+ACTIONS = {
+    "edit-first-site": """() => { const b=[...document.querySelectorAll('#httprp button, #httprp a')].find(e=>/^\\s*edit\\s*$/i.test(e.textContent)&&e.offsetParent); if(b) b.click(); }""",
+}
+
+
+def board_html(name):
+    s = open(os.path.join(BOARDS, name + ".dc.html"), encoding="utf-8").read()
+    style = "\n".join(re.findall(r"<style>(.*?)</style>", s, re.S))
+    i = s.index('<div class="pg')
+    j = s.rindex("</x-dc>")
+    body = s[i:j]
+    m = re.search(r'<div class="pg[^"]*" style="width:(\d+)px;height:(\d+)px', body)
+    w, h = int(m.group(1)), int(m.group(2))
+    font = open(FONTS).read().replace("url(inter/", "url(file://" + os.path.dirname(FONTS) + "/inter/")
+    html = "<!doctype html><meta charset=utf-8><style>%s\n%s\n.cap{display:none!important}</style>%s" % (font, style, body)
+    return html, w, h
+
+
+def grey(im):
+    return np.asarray(im.convert("L"), dtype=np.float32)
+
+
+def score(a, b):
+    h = min(a.shape[0], b.shape[0])
+    w = min(a.shape[1], b.shape[1])
+    if h <= 0 or w <= 0:
+        return 0.0
+    return round(100.0 * (1.0 - float(np.mean(np.abs(a[:h, :w] - b[:h, :w]))) / 255.0), 1)
+
+
+def sbs(left, right, label_l, label_r, path):
+    h = max(left.height, right.height)
+    out = Image.new("RGB", (left.width + right.width + 24, h + 28), (120, 120, 120))
+    out.paste(left, (0, 28))
+    out.paste(right, (left.width + 24, 28))
+    d = ImageDraw.Draw(out)
+    d.text((8, 8), label_l, fill=(255, 255, 255))
+    d.text((left.width + 32, 8), label_r, fill=(255, 255, 255))
+    out.save(path)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--url", default="http://127.0.0.1:28793")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--only", default="")
+    ap.add_argument("--boards-only", action="store_true")
+    a = ap.parse_args()
+    only = [x for x in a.only.split(",") if x]
+    for d in ("board", "app", "sbs", "tmp"):
+        os.makedirs(os.path.join(a.out, d), exist_ok=True)
+    results = {}
+    with sync_playwright() as p:
+        br = p.chromium.launch(args=["--allow-file-access-from-files"])
+        for name, (board, tag, theme, w, action) in PAGES.items():
+            if only and name not in only:
+                continue
+            html, bw, bh = board_html(board)
+            hp = os.path.join(a.out, "tmp", name + ".html")
+            open(hp, "w", encoding="utf-8").write(html)
+            ctx = br.new_context(viewport={"width": bw, "height": bh}, color_scheme=theme)
+            pg = ctx.new_page()
+            pg.goto("file://" + hp)
+            pg.evaluate("document.fonts.ready")
+            pg.wait_for_timeout(300)
+            cap_h = 0
+            # the caption bar was hidden; the page box keeps its height, so measure what the content really needs
+            bp = os.path.join(a.out, "board", name + ".png")
+            el = pg.query_selector(".pg")
+            capcss = open(os.path.join(BOARDS, board + ".dc.html"), encoding="utf-8").read()
+            has_cap = 'class="cap"' in capcss
+            cap_h = 38 if has_cap else 0  # .cap is 10px+10px padding + 1 line of 12.5px*1.45 + border
+            ph = bh - cap_h
+            pg.evaluate("h => { document.querySelector('.pg').style.height = h + 'px'; }", ph)
+            pg.set_viewport_size({"width": bw, "height": ph})
+            el.screenshot(path=bp)
+            ctx.close()
+            if a.boards_only:
+                continue
+            ctx = br.new_context(viewport={"width": bw, "height": ph}, color_scheme=theme, ignore_https_errors=True)
+            if theme == "dark":
+                ctx.add_init_script("try{localStorage.setItem('dunree.theme','dark')}catch(e){}")
+            pg = ctx.new_page()
+            pg.goto(a.url + "/")
+            pg.wait_for_timeout(1500)
+            pg.evaluate("t => openTabById(t)", tag)
+            pg.wait_for_timeout(1800)
+            if action:
+                try:
+                    pg.evaluate(ACTIONS[action])
+                    pg.wait_for_timeout(900)
+                except Exception as ex:
+                    print("action failed", name, ex)
+            ap_path = os.path.join(a.out, "app", name + ".png")
+            pg.screenshot(path=ap_path)
+            ctx.close()
+            L, R = Image.open(bp).convert("RGB"), Image.open(ap_path).convert("RGB")
+            gl, gr = grey(L), grey(R)
+            res = {"score": score(gl, gr)}
+            if w >= 1000:
+                res["topbar"] = score(gl[:52], gr[:52])
+                res["nav"] = score(gl[52:, :240], gr[52:, :240])
+                res["content"] = score(gl[52:, 240:], gr[52:, 240:])
+            results[name] = res
+            sbs(L, R, "BOARD " + board, "APP " + tag + " (" + theme + ", " + str(w) + ")", os.path.join(a.out, "sbs", name + ".png"))
+            print(name, res, flush=True)
+        br.close()
+    if results:
+        old = {}
+        sp = os.path.join(a.out, "scores.json")
+        if os.path.exists(sp):
+            old = json.load(open(sp))
+        old.update(results)
+        json.dump(old, open(sp, "w"), indent=1)
+        with open(os.path.join(a.out, "scores.md"), "w") as f:
+            f.write("| page | score | topbar | nav | content |\n|---|---|---|---|---|\n")
+            for k, v in old.items():
+                f.write("| %s | %s | %s | %s | %s |\n" % (k, v["score"], v.get("topbar", ""), v.get("nav", ""), v.get("content", "")))
+
+
+if __name__ == "__main__":
+    main()

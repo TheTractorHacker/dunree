@@ -129,7 +129,7 @@
     function renderPills() {
         var box = $id("zxTopStatus");
         var list = pills();
-        if (box) { box.innerHTML = list.map(function (d) { return pillHtml(d, false); }).join(""); }
+        if (box) { box.innerHTML = list.filter(function (d) { return d.id !== "blocked"; }).map(function (d) { return pillHtml(d, false); }).join(""); }   // "blocked today" lives in the account menu and on the Visitors page, not in the bar
         // attention marker on the phone "More" button: anything that is not ok / neutral
         var more = $id("zxMoreBtn"), dot = more && more.querySelector(".zx-more-dot");
         var worst = list.reduce(function (w, d) { return d.state === "danger" ? "danger" : (w !== "danger" && (d.state === "warn" || d.state === "info") ? "warn" : w); }, "");
@@ -265,7 +265,10 @@
         b.setAttribute("aria-label", name);
         b.title = name;
     }
-    function renderRecentBtn() { var rb = $id("zxRecentBtn"); if (rb) { rb.innerHTML = ICON.clock; rb.classList.add("zx-topbtn--icon"); } }
+    function renderRecentBtn() {
+        var rb = $id("zxRecentBtn");
+        if (rb) { rb.innerHTML = "<span class=\"zx-top-recent-icon\">" + ICON.clock + "</span><span class=\"zx-top-recent-label\">" + esc(tr(N_("Recent"))) + "</span>"; }
+    }
     document.addEventListener("zoraxy:i18n", function () { renderRecentBtn(); renderLang(); renderTheme(); renderAccount(); renderPills(); closeMenu(); });
 
     /* ---------------------------------------------------------------- account */
@@ -275,6 +278,7 @@
         if (!b) { return; }
         if (!S.auth) { b.hidden = true; return; }
         b.hidden = false;
+        var av = document.querySelector("#zxMoreBtn .zx-top-avatar"); if (av) { av.textContent = (S.auth.user || "A").charAt(0).toUpperCase(); }
         b.innerHTML = "<span class=\"zx-avatar\" data-i18n-skip>" + esc((S.auth.user || "?").charAt(0)) + "</span><span class=\"zx-top-label zx-user-name\" data-i18n-skip>" + esc(S.auth.user || "") + "</span>" + ICON.chev;
         var name = tr(N_("Account")) + ": " + S.auth.user + " (" + roleLabel(S.auth.role) + ")";
         b.setAttribute("aria-label", name);
@@ -425,7 +429,7 @@
         bindButton("zxThemeBtn", "theme"); bindButton("zxLangBtn", "lang"); bindButton("zxUserBtn", "user"); bindButton("zxMoreBtn", "more"); bindButton("zxRecentBtn", "recent");
         renderRecentBtn();
         var more = $id("zxMoreBtn");
-        if (more) { more.innerHTML = ICON.dots; }
+        if (more) { more.innerHTML = ICON.dots + "<span class=\"zx-top-avatar\" data-i18n-skip>A</span>"; }
         var sb = $id("zxSearchBtn");
         if (sb && !sb.querySelector("svg")) { sb.insertAdjacentHTML("afterbegin", ICON.search); }
         var burger = $id("sidemenuBtn");

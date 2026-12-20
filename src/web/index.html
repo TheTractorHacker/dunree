@@ -20,6 +20,7 @@
         <link rel="manifest" href="/manifest.webmanifest">
         <title>Control Panel | Dunree</title>
         <link rel="stylesheet" href="script/semantic/semantic.min.css">
+        <link rel="stylesheet" href="fonts/inter.css"> <!-- Inter (OFL), self-hosted -->
         <script src="script/safestorage.js"></script> <!-- first: every script that stores something goes through zxStore -->
         <script src="script/i18n.js"></script>
         <script src="script/jquery-3.6.0.min.js"></script>
@@ -56,17 +57,16 @@
         <link rel="stylesheet" href="ui/help.css"> <!-- built-in help: the ? button, guides, burst panel -->
         <link rel="stylesheet" href="ui/pwa.css"> <!-- phone mode: safe areas, install card, "new version" banner -->
         <link rel="stylesheet" href="ui/phonehome.css"> <!-- phone home page -->
-        <link rel="stylesheet" href="ui/phonenav.css"> <!-- bottom bar, More sheet, landscape rail (last: it adjusts the shell for phones) -->
+        <link rel="stylesheet" href="ui/phonenav.css">
+        <link rel="stylesheet" href="ui/shell.css"> <!-- shell matched to the concept boards: Inter, top bar, plain navigation column (last) --> <!-- bottom bar, More sheet, landscape rail (last: it adjusts the shell for phones) -->
     </head>
     <body>
         <script src="script/darktheme.js"></script>
         <div class="menubar zx-topbar" role="banner">
             <!-- Dunree lockup: light and dark variant as separate files, shown by the theme class (ui/topbar.css); the mark alone on a phone -->
             <a class="zx-top-logo" href="#status" aria-label="Dunree, go to Status">
-                <img class="zx-brand zx-brand--lockup zx-brand--light" src="img/public/brand/dunree-lockup.svg" alt="" width="150" height="32">
-                <img class="zx-brand zx-brand--lockup zx-brand--dark" src="img/public/brand/dunree-lockup-dark.svg" alt="" width="150" height="32">
-                <img class="zx-brand zx-brand--mark zx-brand--light" src="img/public/brand/dunree-mark.svg" alt="" width="32" height="32">
-                <img class="zx-brand zx-brand--mark zx-brand--dark" src="img/public/brand/dunree-mark-dark.svg" alt="" width="32" height="32">
+                <img class="zx-brand zx-brand--mark zx-brand--light" src="img/public/brand/dunree-mark.svg" alt="" width="24" height="24">
+                <img class="zx-brand zx-brand--mark zx-brand--dark" src="img/public/brand/dunree-mark-dark.svg" alt="" width="24" height="24"><span class="zx-top-name" data-i18n-skip>Dunree</span>
             </a>
             <!-- live status pills: filled by script/topbar.js (only things that need attention, plus the blocked counter) -->
             <div id="zxTopStatus" class="zx-top-status" role="group" aria-label="Proxy status"></div>

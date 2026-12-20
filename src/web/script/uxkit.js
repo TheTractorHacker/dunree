@@ -81,6 +81,8 @@
             if (typeof window.zxIsPhone === "function" ? window.zxIsPhone() : window.innerWidth < 750) {
                 if (window.ZxNav && ZxNav.openMore) { ZxNav.openMore(); }   //the menu filter is inside the More sheet
             }
+            // on a computer the menu is filtered through the search field of the top bar (same as Ctrl K)
+            if (window.innerWidth >= 749 && window.ZxPalette) { ZxPalette.open(); return; }
             $input.trigger("focus").select();
         });
     }
