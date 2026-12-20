@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/TheTractorHacker/dunree/mod/abuse"
@@ -45,7 +46,7 @@ func TestAbuseBanFlow(t *testing.T) {
 	if w := serveNonTLS(router, sep, "http://app.example.com/x", "198.51.100.6:1000"); w.Code != 404 {
 		t.Fatalf("other client affected: %d", w.Code)
 	}
-	if !m.Unban("198.51.100.5", "") {
+	if !m.Unban("198.51.100.5", sep.RootOrMatchingDomain) {
 		t.Fatal("unban")
 	}
 	if w := serveNonTLS(router, sep, "http://app.example.com/x", "198.51.100.5:1000"); w.Code != 404 {
@@ -70,10 +71,10 @@ func TestAbuseSpoofedForwardedHeaders(t *testing.T) {
 	for i := 0; i < 10; i++ {
 		send("198.51.100.5:1", "192.0.2.77") //attacker claims to be 192.0.2.77
 	}
-	if _, banned := m.IsBanned("192.0.2.77", ""); banned {
+	if _, banned := m.IsBanned("192.0.2.77", sep.RootOrMatchingDomain); banned {
 		t.Fatal("victim banned through a spoofed X-Forwarded-For")
 	}
-	if _, banned := m.IsBanned("198.51.100.5", ""); !banned {
+	if _, banned := m.IsBanned("198.51.100.5", sep.RootOrMatchingDomain); !banned {
 		t.Fatal("real peer was not banned")
 	}
 	if code := send("198.51.100.5:1", "192.0.2.78"); code != 403 {
@@ -170,4 +171,83 @@ func TestAbuseRecorderKeepsHijackAndFlush(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.(http.Flusher).Flush()
+}
+
+// beta.17: a ban made on one site must not lock the visitor out of the others
+func TestAbuseBanIsPerSiteByDefault(t *testing.T) {
+	router, sep, m := newAbuseRouter(t, 404, nil)
+	other := ProxyEndpoint{RootOrMatchingDomain: "other.example.com"}
+	for i := 0; i < 3; i++ {
+		serveNonTLS(router, sep, "http://app.example.com/x", "198.51.100.5:1000")
+	}
+	if w := serveNonTLS(router, sep, "http://app.example.com/x", "198.51.100.5:1000"); w.Code != 403 {
+		t.Fatalf("banned on the site that saw the abuse: %d, want 403", w.Code)
+	}
+	if w := serveNonTLS(router, &other, "http://other.example.com/x", "198.51.100.5:1000"); w.Code != 404 {
+		t.Fatalf("a ban made on one site blocked another: %d", w.Code)
+	}
+	if l := m.List(); len(l) != 1 || l[0].Scope != sep.RootOrMatchingDomain {
+		t.Fatalf("expected one ban scoped to the site: %+v", l)
+	}
+}
+
+func TestAbuseBanAllSitesWhenChosen(t *testing.T) {
+	router, sep, _ := newAbuseRouter(t, 404, func(c *abuse.Config) { c.BanScope = abuse.ScopeAll })
+	other := ProxyEndpoint{RootOrMatchingDomain: "other.example.com"}
+	for i := 0; i < 3; i++ {
+		serveNonTLS(router, sep, "http://app.example.com/x", "198.51.100.5:1000")
+	}
+	if w := serveNonTLS(router, &other, "http://other.example.com/x", "198.51.100.5:1000"); w.Code != 403 {
+		t.Fatalf("scope all: the ban must apply to every site, got %d", w.Code)
+	}
+}
+
+func TestAbuseLegacyGlobalBanStillBlocksAllSites(t *testing.T) {
+	router, sep, m := newAbuseRouter(t, 200, nil)
+	other := ProxyEndpoint{RootOrMatchingDomain: "other.example.com"}
+	if _, err := m.ManualBan("198.51.100.9", "", "from before the upgrade", "not_found", 3600); err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range []*ProxyEndpoint{sep, &other} {
+		if w := serveNonTLS(router, e, "http://"+e.RootOrMatchingDomain+"/x", "198.51.100.9:1000"); w.Code != 403 {
+			t.Fatalf("global ban must still block %s: %d", e.RootOrMatchingDomain, w.Code)
+		}
+	}
+}
+
+func TestAbuseRateLimitAnswersNeverBanOwnVPNOrLAN(t *testing.T) {
+	router, sep, m := newAbuseRouter(t, 429, func(c *abuse.Config) {
+		c.Detectors[abuse.KindRateLimited] = abuse.Detector{Enabled: true, Threshold: 3, WindowSec: 60}
+	})
+	for _, ip := range []string{"192.168.1.5", "10.0.0.7", "100.64.3.3", "100.100.9.9"} {
+		for i := 0; i < 20; i++ {
+			serveNonTLS(router, sep, "http://app.example.com/x", ip+":1000")
+		}
+	}
+	if len(m.List()) != 0 {
+		t.Fatalf("own network or VPN visitors were banned by 429 answers: %+v", m.List())
+	}
+	for i := 0; i < 3; i++ { //a stranger who opts the detector in is still banned
+		serveNonTLS(router, sep, "http://app.example.com/x", "198.51.100.5:1000")
+	}
+	if len(m.List()) != 1 {
+		t.Fatal("a stranger hitting a rate limit with the detector on should be banned")
+	}
+}
+
+func TestRateLimitDetailNamesTheMechanism(t *testing.T) {
+	router, sep, _ := newAbuseRouter(t, 200, func(c *abuse.Config) {
+		c.Detectors[abuse.KindRateLimited] = abuse.Detector{Enabled: true, Threshold: 3, WindowSec: 60}
+	})
+	sep.RateLimit, sep.RateLimitBurst = 5, 10
+	d := router.rateLimitDetail(sep)
+	for _, want := range []string{"Rate limit, not a ban", "5 req/s", "this site only"} {
+		if !strings.Contains(d, want) {
+			t.Fatalf("detail %q lacks %q", d, want)
+		}
+	}
+	router.Option.Abuse = nil
+	if d := router.rateLimitDetail(sep); !strings.Contains(d, "do not count toward an automatic ban") {
+		t.Fatalf("detail %q", d)
+	}
 }

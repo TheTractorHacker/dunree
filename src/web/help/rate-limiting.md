@@ -92,9 +92,25 @@ Turn on **Visitors on my own network skip rate limits** under **Settings, then H
 
 - **VPN addresses.** NetBird and Tailscale use 100.64.x.x to 100.127.x.x. Tick **Also VPN addresses** only when everybody on that VPN is someone you trust.
 - **One site is different.** Under **Limit requests** a site can say **Never limit them on this site** or **Limit them like everybody else**, whatever the setting in Settings says.
-- **What still applies.** Logins keep their own protection against guessing passwords, and the web application firewall, access rules and blocks still apply to everybody. Dunree never bans an address on your own network by itself anyway.
+- **What still applies.** Logins keep their own protection against guessing passwords, and the web application firewall, access rules and blocks still apply to everybody. Dunree never bans an address on your own network (the 192.168.x.x, 10.x.x.x and 172.16 to 172.31.x.x ranges, or a VPN such as NetBird or Tailscale, 100.64.x.x to 100.127.x.x) by itself anyway.
 - **New installs and updates.** A new Dunree starts with this switched on. After an update it stays as it was. If your own network was refused, Home shows a card that offers to turn it on.
 - **Behind another proxy or tunnel.** If your traffic arrives through a proxy on your network that Dunree does not trust, Dunree cannot tell who the visitor really is, so those visitors are limited like anybody else and Settings shows a note. Add the proxy under **Trusted Proxies** to fix it.
+
+## A rate limit is not a ban (who is blocked where)
+<!-- topic: ban-scope -->
+
+Two different things can refuse a visitor, and they are easy to mix up:
+
+- **A rate limit** slows one visitor down on one site for a moment. The visitor sees a 429 and can try again in a few seconds. It never lasts and it never affects your other sites.
+- **An automatic ban** (Security Center, then Auto-ban) refuses a visitor for a while, usually an hour or more, because they kept doing something bad, such as guessing passwords or probing for pages. The visitor sees "Access denied" (403).
+
+**Where a ban applies.** Under **Security Center, then Auto-ban, then Where a ban applies** you choose **Block a visitor on: This site only** or **All my sites**. **This site only** is the default: a visitor who misbehaves on one site can still use your other sites. Choose **All my sites** when you want a scanner caught on one site to be stopped everywhere. A ban you add yourself with **Ban an address yourself** always covers all your sites. Failed sign-ins to this admin panel only ban the admin panel, never your sites.
+
+**Hitting a rate limit does not count toward a ban.** A new Dunree does not watch 429 answers, so your own phone being rate limited on one site cannot lock it out of everything. If you switched **Hitting a rate limit** on in an older version, Home shows a card, "Rate-limited visitors are banned automatically. Turn this off?", and it stays on until you decide.
+
+**Which one blocked me?** Open the **Logs** (or the blocked requests list) and look at the detail of the request. A rate limit says "Rate limit, not a ban" and whether such answers count toward a ban. An automatic ban says "Auto-ban, this site only" or "Auto-ban, all sites". The list under **Banned right now** has a **Where** column showing **All sites** or the name of the site. If your phone and your VPN are both blocked, find their addresses in that list and press **Unban**.
+
+**Bans made before the update.** A ban made by an older Dunree applied to all sites. It keeps working until it ends, and it is labelled **All sites** in the list. New automatic bans are per site.
 
 ## Where do I set it?
 

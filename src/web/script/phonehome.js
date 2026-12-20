@@ -314,6 +314,7 @@
         quiet("/api/security/posture").done(function (d) { S.posture = d && d.checks ? d : null; renderNeeds(); }).fail(function () { S.posture = null; renderNeeds(); });
         if (!isViewer()) {
             quiet("/api/proxy/ratelimit/local").done(function (d) { S.rateLocal = d && !d.error ? d : null; renderNeeds(); }).fail(function () { S.rateLocal = null; renderNeeds(); });
+            quiet("/api/abuse/config").done(function (d) { S.abuseCfg = d && !d.error ? d : null; renderNeeds(); }).fail(function () { S.abuseCfg = null; renderNeeds(); });
             quiet("/api/crowdsec/status").done(function (d) { S.crowdsec = d && !d.error ? d : null; renderNeeds(); }).fail(function () { S.crowdsec = null; renderNeeds(); });
         }
     }
@@ -345,6 +346,24 @@
             out.push({ id: "ratelocal", tone: "warn", title: t("Your own network is being rate limited"), body: tf("{0} requests from your own computers were refused. Turn on 'Visitors on my own network skip rate limits' to stop that.", rl.refused),
                 action: t("Turn it on"), go: function () {
                     $.cjax({ method: "POST", url: "/api/proxy/ratelimit/local", data: { enable: "true" }, success: function () { toast(t("Your own network now skips rate limits."), "success"); S.rateLocal = null; S.needsAt = 0; loadNeeds(); }, error: function () { toast(t("Could not change the setting."), "error"); } });
+                } });
+        }
+        // Existing installs keep their detector settings. When rate limit hits (429) count toward an automatic ban, say so once and offer to stop it.
+        var ab = S.abuseCfg;
+        if (ab && ab.Enabled && ab.Detectors && ab.Detectors.rate_limited && ab.Detectors.rate_limited.Enabled && !isViewer()) {
+            var allSites = ab.BanScope === "all";
+            out.push({ id: "ratelimit-ban", tone: "warn",
+                title: allSites ? t("Rate-limited visitors are banned on all your sites. Turn this off?") : t("Rate-limited visitors are banned automatically. Turn this off?"),
+                body: allSites ? t("A visitor who only hit a rate limit on one site, such as your phone, is blocked on every site. Rate limits already slow visitors down without banning them.") : t("A visitor who keeps hitting a rate limit is banned from that site for a while. Rate limits already slow visitors down without banning them."),
+                action: t("Turn it off"), go: function () {
+                    $.getJSON("/api/abuse/config", function (c) {
+                        if (!c || c.error || !c.Detectors || !c.Detectors.rate_limited) { toast(t("Could not change the setting."), "error"); return; }
+                        c.Detectors.rate_limited.Enabled = false;
+                        $.cjax({ method: "POST", url: "/api/abuse/setConfig", data: { config: JSON.stringify(c) }, success: function (d) {
+                            if (d && d.error) { toast(d.error, "error"); return; }
+                            toast(t("Rate limit hits no longer count toward a ban."), "success"); S.abuseCfg = null; S.needsAt = 0; loadNeeds();
+                        }, error: function () { toast(t("Could not change the setting."), "error"); } });
+                    }).fail(function () { toast(t("Could not change the setting."), "error"); });
                 } });
         }
         var cs = S.crowdsec;

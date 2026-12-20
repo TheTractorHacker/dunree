@@ -160,6 +160,9 @@ def auto_ban():
         v = z.req("ab.test", "/", src=victim)
         check(v.status == 200, "victim %s got banned through a spoofed X-Forwarded-For (%d)" % (victim, v.status))
         # unban
-        z.api("/api/abuse/unban", ip=attacker)
+        # since beta.17 a ban made by a detector applies to the site that saw the abuse only
+        mine = [x for x in lst.get("Bans") or [] if attacker in json.dumps(x)]
+        check(mine and mine[0].get("Scope") == "ab.test", "automatic ban must be scoped to the site that saw it: %s" % json.dumps(mine)[:200])
+        z.api("/api/abuse/unban", ip=attacker, scope="ab.test")
         check(z.req("ab.test", "/", src=attacker).status == 200, "unban did not restore access")
-        return "attacker banned after 5x404 (%d), other client 200, forged XFF did not dodge or ban victim, unban restored access" % ban.status
+        return "attacker banned after 5x404 (%d) on that site only, other client 200, forged XFF did not dodge or ban victim, unban restored access" % ban.status

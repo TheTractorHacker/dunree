@@ -61,7 +61,8 @@ type Config struct {
 	BanPrivate       bool     // explicitly allow banning loopback / private ranges
 	IPv6Prefix       int      // IPv6 clients are tracked and banned per prefix (default 64)
 	DropConnection   bool     // banned clients get the connection closed instead of a 403 page
-	PerEndpoint      bool     // count and ban per proxy rule instead of globally
+	BanScope         string   // where an automatic ban applies: "site" (default, also when empty) = only the site that saw the abuse, "all" = every site
+	PerEndpoint      bool     `json:",omitempty"` // legacy (before BanScope): true meant per site, which is now the default. Never written again
 	ExcludeEndpoints []string // proxy rules (RootOrMatchingDomain) that never feed the detectors
 	MaxTracked       int      // bound of the counter table
 	MaxBans          int      // bound of the ban table
@@ -87,6 +88,18 @@ func DefaultConfig() Config {
 	}
 }
 
+// Ban scopes. A ban made by a detector uses Config.BanScope; a manual or remote
+// ban keeps the scope it was given (empty = every site, which is what an operator
+// who types an address and no site asks for).
+const (
+	ScopeSite = "site" // Config.BanScope: a ban only applies to the site that saw the abuse
+	ScopeAll  = "all"  // Config.BanScope: a ban applies to every site
+
+	// AdminScope is the scope of bans caused by failed admin panel logins (a ban "on the admin panel"): the
+	// panel is not one of the owner's sites, so with per site bans a guessed password must not lock a person out of every site.
+	AdminScope = "@admin"
+)
+
 const (
 	hardMaxTracked = 1_000_000
 	hardMaxBans    = 1_000_000
@@ -99,6 +112,14 @@ const (
 func (c Config) Normalise() (Config, error) {
 	def := DefaultConfig()
 	out := c
+	switch c.BanScope {
+	case "", ScopeSite:
+		out.BanScope = ScopeSite //a config that never chose (every config before beta.17) is per site
+	case ScopeAll:
+	default:
+		return c, errors.New(`ban scope must be "site" or "all"`)
+	}
+	out.PerEndpoint = false //legacy flag, superseded by BanScope
 	det := map[Kind]Detector{}
 	for k, d := range c.Detectors {
 		known := false
@@ -280,6 +301,22 @@ func (m *Manager) SetConfig(c Config) error {
 // Active reports whether the engine is enabled (single atomic load, hot path)
 func (m *Manager) Active() bool { return m != nil && m.enabled.Load() }
 
+// Watches reports whether the engine is on and counts this kind of event toward a ban
+func (m *Manager) Watches(k Kind) bool {
+	if m == nil || !m.enabled.Load() {
+		return false
+	}
+	return m.cfg.Load().Detectors[k].Enabled
+}
+
+// ScopeLabel is the plain-language reach of automatic bans: "this site only" or "all sites"
+func (c Config) ScopeLabel() string {
+	if c.BanScope == ScopeAll {
+		return "all sites"
+	}
+	return "this site only"
+}
+
 // DropConnection reports whether banned clients get their connection closed
 func (m *Manager) DropConnection() bool { return m.cfg.Load().DropConnection }
 
@@ -306,8 +343,11 @@ func NormaliseIP(s string, v6bits int) (key string, addr netip.Addr, ok bool) {
 	return a.String(), a, true
 }
 
+// cgnat is 100.64.0.0/10 (RFC 6598): the range of VPNs such as Tailscale and NetBird and of carrier grade NAT. It is never a public internet address.
+var cgnat = netip.MustParsePrefix("100.64.0.0/10")
+
 func isPrivate(a netip.Addr) bool {
-	return a.IsLoopback() || a.IsPrivate() || a.IsLinkLocalUnicast() || a.IsLinkLocalMulticast() ||
+	return a.Is4() && cgnat.Contains(a) || a.IsLoopback() || a.IsPrivate() || a.IsLinkLocalUnicast() || a.IsLinkLocalMulticast() ||
 		a.IsUnspecified() || a.IsMulticast() || a.IsInterfaceLocalMulticast()
 }
 
@@ -380,7 +420,7 @@ func (m *Manager) Report(ip, scope string, kind Kind, endpoint string) *Ban {
 	if !ok || m.Protected(addr) {
 		return nil
 	}
-	if !cfg.PerEndpoint {
+	if cfg.BanScope == ScopeAll {
 		scope = ""
 	}
 	bk := banKey(scope, key)

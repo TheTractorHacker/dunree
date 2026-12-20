@@ -33,7 +33,7 @@ Properties worth knowing:
   the badge in the top bar and a notification. There is **no automatic update**.
 * **Channels:** `stable` (default; final releases only: no GitHub pre-release flag and no pre-release part in the
   tag) and `beta` (also includes pre-releases).
-* **Two version numbers.** `PRODUCT_VERSION` (`mod/brand` `Version`, today `1.0.0-beta.16`) is the Dunree version:
+* **Two version numbers.** `PRODUCT_VERSION` (`mod/brand` `Version`, today `1.0.0-beta.17`) is the Dunree version:
   `-version`, the start-up log, About, the API and the updater use it. `COMPAT_VERSION` (`mod/brand`
   `BasedOnVersion`, `3.3.6`) is the version of the code base Dunree is derived from; it feeds only the config
   migrations (`conf/version`, 336), the version field of configuration backups and what plugins built with the
@@ -1885,7 +1885,7 @@ path rules -> **header rules** -> **bot rules** -> plugin pre_auth -> WAF -> exp
   (`Protect` callback), unless `BanPrivate` is set explicitly. Manual and remote bans obey the same rule.
 * Ban duration `BanSeconds`, escalated by `EscalationFactor` per repeat offence inside `OffenderMemory`, capped by `MaxBanSeconds`.
   Memory is bounded (`MaxTracked` counters, `MaxBans` bans, expired entries swept every minute, state flushed every 5 s and on shutdown).
-* `DropConnection` closes banned connections without a response (see below). `PerEndpoint` keeps counters and bans per proxy rule.
+* `DropConnection` closes banned connections without a response (see below). `BanScope` (beta.17) decides where a detector's ban applies: `"site"` (default; an empty or missing value is per site, so every config from before beta.17 is per site) counts and bans per proxy rule, `"all"` counts and bans globally. `IsBanned` always checks the global scope and the site, so a global ban from before the upgrade keeps working until it expires. Manual and remote bans keep the scope they are given; empty means all sites. Failed admin logins use the scope `abuse.AdminScope` (`@admin`) in site mode so a guessed password cannot lock a visitor out of the sites. `PerEndpoint` is the legacy flag (true = per site) and is no longer written. 100.64.0.0/10 (VPN, carrier grade NAT) is protected like the private ranges. Rate limit hits (`rate_limited`) are off in a new config; the Home "Needs you" card `ratelimit-ban` appears when an existing install has that detector on. The log detail of a 429 and of an auto-ban rejection names the mechanism and the scope.
 * Remote API for external tools (#898), outside CSRF and session: `POST /api/abuse/remote/ban|unban`, `GET|POST /api/abuse/remote/list`
   with `Authorization: Bearer <token>`. The token is generated in the UI (shown once, only its SHA-256 is stored, compared in constant
   time); no token = the API answers 401. Admin APIs: `/api/abuse/{list,config,setConfig,ban,unban,token}`.

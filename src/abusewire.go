@@ -74,10 +74,10 @@ func abuseLoginGuard(r *http.Request) bool {
 	if !m.Active() {
 		return true
 	}
-	_, banned := m.IsBanned(netutils.GetRequesterIPUntrusted(r), "")
+	_, banned := m.IsBanned(netutils.GetRequesterIPUntrusted(r), abuse.AdminScope)
 	return !banned
 }
 
 func abuseLoginFailed(r *http.Request, username string) {
-	getAbuseManager().Report(netutils.GetRequesterIPUntrusted(r), "", abuse.KindLoginFail, "")
+	getAbuseManager().Report(netutils.GetRequesterIPUntrusted(r), abuse.AdminScope, abuse.KindLoginFail, "")
 }

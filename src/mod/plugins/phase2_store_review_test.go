@@ -65,7 +65,7 @@ func TestChangedBinaryIsNotRunBeforeItIsCompared(t *testing.T) {
 	}
 	marker := filepath.Join(t.TempDir(), "was-run")
 	script := "#!/bin/sh\ntouch '" + marker + "'\ncat <<'MANIFEST'\n" + other + "\nMANIFEST\n"
-	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+	if err := writeExe(bin, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	wasRun := func() bool {
@@ -131,7 +131,7 @@ func TestChangedBinaryIsNotRunBeforeItIsCompared(t *testing.T) {
 	}
 
 	// The installed file back in place: loads under enforce again
-	if err := os.WriteFile(bin, p1.bin, 0o755); err != nil {
+	if err := writeExe(bin, p1.bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	next, _ = nextBoot(t, m, VerifyEnforce, pub)
@@ -204,7 +204,7 @@ func TestInterruptedSwapIsRepairedAtBoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.MkdirAll(filepath.Join(staging, "test.chaos.halfway"), 0o755)
-	os.WriteFile(filepath.Join(staging, "test.chaos.halfway", "halfway"), goodV2(t, "halfway").bin, 0o755)
+	writeExe(filepath.Join(staging, "test.chaos.halfway", "halfway"), goodV2(t, "halfway").bin, 0o755)
 
 	next, _ := nextBoot(t, m, VerifyEnforce, pub)
 	np, err := next.GetPluginByID(p1.id())

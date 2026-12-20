@@ -3,6 +3,7 @@ package dynamicproxy
 import (
 	"errors"
 	"fmt"
+	"github.com/TheTractorHacker/dunree/mod/abuse"
 	"github.com/TheTractorHacker/dunree/mod/errorpages"
 	"github.com/TheTractorHacker/dunree/mod/metrics"
 	"net/http"
@@ -259,9 +260,21 @@ func (t *RequestCountPerIpTable) Clear() {
 func (h *ProxyHandler) handleRateLimitRouting(w http.ResponseWriter, r *http.Request, pe *ProxyEndpoint) error {
 	err := h.Parent.handleRateLimit(w, r, pe)
 	if err != nil {
-		h.Parent.logRequestDetail(r, false, 429, "ratelimit", r.URL.Hostname(), "", pe, fmt.Sprintf("limit %d req/s, burst %d", pe.RateLimit, pe.RateLimitBurst))
+		h.Parent.logRequestDetail(r, false, 429, "ratelimit", r.URL.Hostname(), "", pe, h.Parent.rateLimitDetail(pe))
 	}
 	return err
+}
+
+// rateLimitDetail is the log line of a 429: it names the mechanism (a rate limit) and says whether such answers also
+// count toward an automatic ban (they do not unless the owner switched that detector on).
+func (router *Router) rateLimitDetail(pe *ProxyEndpoint) string {
+	d := fmt.Sprintf("Rate limit, not a ban: limit %d req/s, burst %d.", pe.RateLimit, pe.RateLimitBurst)
+	if ab := router.Option.Abuse; ab.Watches(abuse.KindRateLimited) {
+		d += " Repeated 429 answers also count toward an automatic ban (" + ab.Config().ScopeLabel() + ")."
+	} else {
+		d += " These answers do not count toward an automatic ban."
+	}
+	return d
 }
 
 func (router *Router) handleRateLimit(w http.ResponseWriter, r *http.Request, pe *ProxyEndpoint) error {

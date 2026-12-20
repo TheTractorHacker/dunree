@@ -161,6 +161,49 @@ def securityfix_ui(pg, ctx):
     post("/api/abuse/unban", {"ip": IP, "scope": ""})
     pg.click("#abRefresh")
 
+    # ban scope (beta.17): per site is the default, the list says where each ban applies, an explicit choice is kept
+    IP_ALL, IP_SITE = "198.51.100.78", "198.51.100.79"
+    if get("/api/abuse/config").get("BanScope") != "site":
+        fail("banscope", f"a config that never chose must be per site: {get('/api/abuse/config').get('BanScope')!r}")
+    if js("document.getElementById('abScope').value") != "site":
+        fail("banscope", "the 'Block a visitor on' switch must show 'This site only' by default")
+    lbl = js("document.querySelector('label[for=abScope]').textContent")
+    if lbl.strip() != "Block a visitor on":
+        fail("banscope", f"the switch needs the plain-language label, got {lbl!r}")
+    if js("[...document.querySelectorAll('#abScope option')].map(o => o.textContent).join('|')") != "This site only|All my sites":
+        fail("banscope", "the switch options must read 'This site only' and 'All my sites'")
+    h = js("document.getElementById('abScope').getBoundingClientRect().height")
+    if h < 43.5:
+        fail("banscope", f"the switch is {h}px tall, touch targets are 44px")
+    post("/api/abuse/ban", {"ip": IP_ALL, "seconds": "300", "reason": "scope smoke global"})
+    post("/api/abuse/ban", {"ip": IP_SITE, "seconds": "300", "reason": "scope smoke site", "scope": "scoped.lan"})
+    pg.click("#abRefresh")
+    pg.wait_for_function("[...document.querySelectorAll('#abBans tr')].some(r => r.textContent.indexOf('" + IP_SITE + "') >= 0)", timeout=5000)
+    row = lambda ip: js("ip => [...document.querySelectorAll('#abBans tr')].filter(r => r.textContent.indexOf(ip) >= 0).map(r => r.textContent).join(' ')", ip)
+    if "All sites" not in row(IP_ALL):
+        fail("banscope", f"a ban that applies everywhere must say 'All sites': {row(IP_ALL)!r}")
+    if "scoped.lan" not in row(IP_SITE) or "All sites" in row(IP_SITE):
+        fail("banscope", f"a site ban must name the site: {row(IP_SITE)!r}")
+    check_horizontal(pg, "auto-ban scope column")
+    # choosing "All my sites" is saved and kept; the detector settings stay as they were
+    det_before = get("/api/abuse/config")["Detectors"]
+    pg.select_option("#abScope", "all")
+    pg.wait_for_selector("#seccenter .zx-savebar:not([hidden]) [data-zx-save]", timeout=3000)
+    pg.click("#seccenter .zx-savebar:not([hidden]) [data-zx-save]")
+    pg.wait_for_function("fetch('/api/abuse/config').then(r => r.json()).then(c => c.BanScope === 'all')", timeout=5000)
+    if get("/api/abuse/config")["Detectors"] != det_before:
+        fail("banscope", "saving the scope changed the detector settings")
+    pg.dispatch_event("#secTabs .item[data-sec=bots]", "click")
+    pg.dispatch_event("#secTabs .item[data-sec=abuse]", "click")
+    pg.wait_for_function("document.getElementById('abScope') && document.getElementById('abScope').value === 'all'", timeout=5000)
+    pg.select_option("#abScope", "site")
+    pg.wait_for_selector("#seccenter .zx-savebar:not([hidden]) [data-zx-save]", timeout=3000)
+    pg.click("#seccenter .zx-savebar:not([hidden]) [data-zx-save]")
+    pg.wait_for_function("fetch('/api/abuse/config').then(r => r.json()).then(c => c.BanScope === 'site')", timeout=5000)
+    post("/api/abuse/unban", {"ip": IP_ALL, "scope": ""})
+    post("/api/abuse/unban", {"ip": IP_SITE, "scope": "scoped.lan"})
+    pg.click("#abRefresh")
+
     # out-of-range numbers are refused next to the field; the form is not silently rewritten
     cfg = get("/api/abuse/config")
     posts = []

@@ -1,7 +1,6 @@
 package plugins
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -171,7 +170,7 @@ func TestInstalledPluginsStillStartUnderTheDefaultEnforce(t *testing.T) {
 	}
 	p, _ := m.GetPluginByID(p1.id())
 	bin := filepath.Join(p.RootDir, "keeps")
-	if err := os.WriteFile(bin, chaosVariant(t, "version=1.0.0\nname=changed by hand"), 0o755); err != nil {
+	if err := writeExe(bin, chaosVariant(t, "version=1.0.0\nname=changed by hand"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	// Back to what an old install looks like after the migration: enforce, nobody chose it
