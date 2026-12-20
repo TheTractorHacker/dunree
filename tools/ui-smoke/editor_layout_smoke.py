@@ -150,7 +150,7 @@ def input_ring_ui(pg, ctx):
                 pg.wait_for_timeout(1500)
                 js("() => { const b = [...document.querySelectorAll('#httprpEditModal button')].find(e => e.textContent.trim() === 'Advanced'); if (b) b.click(); }")
                 pg.wait_for_timeout(800)
-                js("() => { const t = [...document.querySelectorAll('#hrpNav button[role=tab]')].find(e => e.textContent.trim() === 'Security'); if (t) t.click(); }")
+                js("() => { const t = [...document.querySelectorAll('#hrpNav button[role=tab]')].find(e => e.textContent.trim() === 'Limits'); if (t) t.click(); }")
                 pg.wait_for_timeout(900)
                 js("""() => { const c = document.querySelector("#httprpEditModal [data-hrp-card='ratelimit']"); if (c) c.scrollIntoView({block: 'center'}); }""")
                 pg.wait_for_timeout(500)

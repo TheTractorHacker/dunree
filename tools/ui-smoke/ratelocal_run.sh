@@ -8,7 +8,7 @@ PY="${PY:-python3}"
 PORT="${PORT:-24991}"
 tmp="$(mktemp -d)"
 pid=""
-trap 'rc=$?; [ -n "$pid" ] && kill "$pid" 2>/dev/null || true; if [ "$rc" -ne 0 ] && [ -f "$tmp/dunree.log" ]; then keep="${OUT:-${TMPDIR:-/tmp}}/ratelocal-run-dunree.log"; cp "$tmp/dunree.log" "$keep" 2>/dev/null && echo "instance log kept: $keep" >&2; fi; rm -rf "$tmp"' EXIT
+trap 'rc=$?; [ -n "$pid" ] && { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; } || true; if [ "$rc" -ne 0 ] && [ -f "$tmp/dunree.log" ]; then keep="${OUT:-${TMPDIR:-/tmp}}/ratelocal-run-dunree.log"; cp "$tmp/dunree.log" "$keep" 2>/dev/null && echo "instance log kept: $keep" >&2; fi; rm -rf "$tmp" 2>/dev/null || { sleep 1; rm -rf "$tmp" 2>/dev/null || true; }; exit $rc' EXIT
 (cd "$root/src" && go build -o "$tmp/dunree" .)
 ln -s "$root/src/web" "$tmp/web"
 mkdir -p "$tmp/conf" && echo "seeded by ratelocal_run.sh" >"$tmp/conf/existing-install.txt"

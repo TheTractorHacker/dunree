@@ -3840,6 +3840,7 @@ def main():
             pg.wait_for_selector("#httprpEditModal", state="visible", timeout=5000)
             settle(pg, 800)
             pg.evaluate("HrpEditor.setMode('advanced')")
+            pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=upstreams]")   # the health check path sits on the Upstreams tab
             inp = pg.locator("#httprpEditModal .UptimeMonitorURI")
             inp.press("x")  # real keystroke = user edit
             pg.click("#httprpEditModalWrapper .httpProxyEditClosePC")
