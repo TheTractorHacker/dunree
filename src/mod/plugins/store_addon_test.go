@@ -558,7 +558,7 @@ func writeAddonSource(t testing.TB, in string, p idxPlugin) {
 	if err := os.WriteFile(filepath.Join(dir, "addon.json"), manifest, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "artifacts", p.name+"_"+platformKey()), p.bin, 0o755); err != nil {
+	if err := writeExe(filepath.Join(dir, "artifacts", p.name+"_"+platformKey()), p.bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -654,7 +654,7 @@ func TestLocalFolderStoreFromTheGeneratorOffline(t *testing.T) {
 	artifact := filepath.Join(site, "addons", p1.id(), "1.1.0", "localp_"+platformKey())
 	swapped := append([]byte(nil), p2.bin...)
 	swapped[len(swapped)-2] ^= 0x01 //same size, another checksum
-	if err := os.WriteFile(artifact, swapped, 0o755); err != nil {
+	if err := writeExe(artifact, swapped, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.UpdatePlugin(p1.id()); err == nil || !strings.Contains(err.Error(), "does not match its index") {
@@ -688,7 +688,7 @@ func TestLocalArtifactOnlyFromItsOwnSourceFolder(t *testing.T) {
 	}
 	indexA, indexB := filepath.Join(dirA, "index.json"), filepath.Join(dirB, "index.json")
 	inA := filepath.Join(dirA, "bin")
-	os.WriteFile(inA, []byte("artifact of a"), 0o755)
+	writeExe(inA, []byte("artifact of a"), 0o755)
 
 	for _, c := range []struct {
 		source, artifact string
@@ -711,7 +711,7 @@ func TestLocalArtifactOnlyFromItsOwnSourceFolder(t *testing.T) {
 	m := newFaultManager(t)
 	os.MkdirAll(m.Options.PluginDir, 0o755)
 	p := goodV1(t, "crosslocal")
-	os.WriteFile(filepath.Join(dirA, "crosslocal"), p.bin, 0o755)
+	writeExe(filepath.Join(dirA, "crosslocal"), p.bin, 0o755)
 	os.WriteFile(indexA, []byte("[]"), 0o644)
 	entry := map[string]any{"IconPath": "", "PluginIntroSpect": p.spec(), "DownloadURLs": map[string]string{platformKey(): fileURLFromPath(filepath.Join(dirA, "crosslocal"))}}
 	raw, _ := json.Marshal([]any{entry})

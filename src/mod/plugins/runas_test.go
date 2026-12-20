@@ -59,7 +59,7 @@ func TestRunAs_SetsCredentialAndEnv(t *testing.T) {
 
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "plugin")
-	if err := os.WriteFile(bin, []byte("#!/bin/sh\n"), 0755); err != nil {
+	if err := writeExe(bin, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(bin)

@@ -1,11 +1,14 @@
 package abuse
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -372,5 +375,203 @@ func TestSetConfigKeepsTokenHashAndNeverLeaksIt(t *testing.T) {
 	m.HandleGetConfig(w, r)
 	if strings.Contains(w.Body.String(), want) {
 		t.Fatal("token hash leaked by the config API")
+	}
+}
+
+/* ban scope (beta.17): per site is the default, "all" is an explicit choice */
+
+func TestBanScopeDefaultsToSite(t *testing.T) {
+	if DefaultConfig().BanScope != ScopeSite || New("").Config().BanScope != ScopeSite {
+		t.Fatal("a new installation must start per site")
+	}
+	m, _ := newTestManager(t, func(c *Config) { c.BanScope = "" }) //BanScope never set
+	if got := m.Config().BanScope; got != ScopeSite {
+		t.Fatalf("a config that never chose a scope must be per site, got %q", got)
+	}
+	ip := "198.51.100.40"
+	for i := 0; i < 3; i++ {
+		m.Report(ip, "a.example.com", KindNotFound, "a.example.com")
+	}
+	b, ok := m.IsBanned(ip, "a.example.com")
+	if !ok || b.Scope != "a.example.com" {
+		t.Fatalf("expected a ban on a.example.com only, got %+v %v", b, ok)
+	}
+	if _, ok := m.IsBanned(ip, "b.example.com"); ok {
+		t.Fatal("a ban made on one site blocked another site")
+	}
+	if _, ok := m.IsBanned(ip, ""); ok {
+		t.Fatal("a site ban must not become global")
+	}
+	// counting is per site too: two events on a and two on b never add up to a ban
+	for _, s := range []string{"c.example.com", "d.example.com", "c.example.com", "d.example.com"} {
+		m.Report("198.51.100.41", s, KindNotFound, s)
+	}
+	if len(m.List()) != 1 {
+		t.Fatalf("events on different sites were counted together: %+v", m.List())
+	}
+}
+
+func TestBanScopeAllIsExplicit(t *testing.T) {
+	m, _ := newTestManager(t, func(c *Config) { c.BanScope = ScopeAll })
+	ip := "198.51.100.42"
+	for _, s := range []string{"a.example.com", "b.example.com", "a.example.com"} {
+		m.Report(ip, s, KindNotFound, s)
+	}
+	if _, ok := m.IsBanned(ip, "zzz.example.com"); !ok {
+		t.Fatal("scope all: events on different sites add up and the ban applies everywhere")
+	}
+	if b, _ := m.IsBanned(ip, "a.example.com"); b == nil || b.Scope != "" {
+		t.Fatalf("scope all must create a global ban: %+v", b)
+	}
+}
+
+func TestLegacyGlobalBanStillBlocksUnderSiteScope(t *testing.T) {
+	dir := t.TempDir()
+	old := New(dir)
+	old.SetClock(func() time.Time { return time.Unix(1_700_000_000, 0) })
+	old.SetConfig(Config{Enabled: true, BanScope: ScopeAll})
+	if _, err := old.ManualBan("198.51.100.43", "", "old global ban", "not_found", 3600); err != nil {
+		t.Fatal(err)
+	}
+	old.Flush()
+	// the installation is upgraded: same files, config that never knew BanScope
+	js, _ := os.ReadFile(filepath.Join(dir, "config.json"))
+	var raw map[string]any
+	json.Unmarshal(js, &raw)
+	delete(raw, "BanScope")
+	raw["PerEndpoint"] = false
+	js, _ = json.Marshal(raw)
+	os.WriteFile(filepath.Join(dir, "config.json"), js, 0o600)
+
+	m := New(dir)
+	m.SetClock(func() time.Time { return time.Unix(1_700_000_100, 0) })
+	if err := m.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if m.Config().BanScope != ScopeSite {
+		t.Fatalf("migrated config must be per site, got %q", m.Config().BanScope)
+	}
+	if _, ok := m.IsBanned("198.51.100.43", "any.example.com"); !ok {
+		t.Fatal("a ban made before the upgrade (global) must keep working until it expires")
+	}
+	if _, ok := m.IsBanned("198.51.100.43", ""); !ok {
+		t.Fatal("global ban lost")
+	}
+}
+
+func TestExplicitChoiceSurvivesSaveAndLoad(t *testing.T) {
+	dir := t.TempDir()
+	m := New(dir)
+	m.SetConfig(Config{Enabled: true, BanScope: ScopeAll})
+	m2 := New(dir)
+	if err := m2.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if m2.Config().BanScope != ScopeAll {
+		t.Fatalf("explicit choice lost: %q", m2.Config().BanScope)
+	}
+	if err := m2.SetConfig(Config{BanScope: "everywhere"}); err == nil {
+		t.Fatal("an unknown scope must be refused")
+	}
+}
+
+func TestManualBanKeepsItsScope(t *testing.T) {
+	m, _ := newTestManager(t, nil) //site scope
+	if b, err := m.ManualBan("198.51.100.44", "", "by hand", "manual", 60); err != nil || b.Scope != "" {
+		t.Fatalf("manual ban with no scope stays global: %+v %v", b, err)
+	}
+	if _, ok := m.IsBanned("198.51.100.44", "x.example.com"); !ok {
+		t.Fatal("manual global ban must apply to every site")
+	}
+	if b, err := m.ManualBan("198.51.100.45", "a.example.com", "by hand", "remote", 60); err != nil || b.Scope != "a.example.com" {
+		t.Fatalf("explicit scope must be kept: %+v %v", b, err)
+	}
+	if _, ok := m.IsBanned("198.51.100.45", "b.example.com"); ok {
+		t.Fatal("explicit site ban leaked to another site")
+	}
+}
+
+func TestRateLimitedDoesNotCountByDefault(t *testing.T) {
+	c := DefaultConfig()
+	if c.Detectors[KindRateLimited].Enabled {
+		t.Fatal("rate limit hits must not feed the auto-ban on a new installation")
+	}
+	for _, k := range AllKinds {
+		if c.Detectors[k].Enabled {
+			t.Fatalf("detector %s is on in the default config; nothing is watched until the owner switches it on", k)
+		}
+	}
+	m := New("")
+	cfg := DefaultConfig()
+	cfg.Enabled = true
+	for _, k := range []Kind{KindExploit, KindWAF, KindLoginFail, KindCaptchaFail, KindNotFound, KindForbidden, KindUnauthorized} {
+		d := cfg.Detectors[k]
+		d.Enabled = true
+		cfg.Detectors[k] = d //the security detectors keep their thresholds
+	}
+	if err := m.SetConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 500; i++ {
+		if m.Report("198.51.100.46", "a.example.com", KindRateLimited, "a.example.com") != nil {
+			t.Fatal("rate limit hits banned a visitor while that detector is off")
+		}
+	}
+	if m.Watches(KindRateLimited) || !m.Watches(KindWAF) {
+		t.Fatal("Watches must follow the detector switches")
+	}
+	if cfg.Detectors[KindExploit].Threshold != 5 || cfg.Detectors[KindLoginFail].Threshold != 5 || cfg.Detectors[KindNotFound].Threshold != 30 {
+		t.Fatal("security detector defaults changed")
+	}
+}
+
+func TestVPNAndCarrierNATRangeIsProtected(t *testing.T) {
+	m, _ := newTestManager(t, func(c *Config) {
+		d := c.Detectors[KindRateLimited]
+		d.Enabled, d.Threshold, d.WindowSec = true, 3, 10
+		c.Detectors[KindRateLimited] = d
+	})
+	for _, ip := range []string{"100.64.0.1", "100.100.5.5", "100.127.255.254", "::ffff:100.101.1.1"} {
+		for i := 0; i < 20; i++ {
+			if m.Report(ip, "a.example.com", KindRateLimited, "a.example.com") != nil {
+				t.Fatalf("%s (VPN / CGNAT range) was auto banned", ip)
+			}
+		}
+	}
+	for i := 0; i < 3; i++ { //just outside the range is a public address
+		m.Report("100.128.0.1", "a.example.com", KindRateLimited, "a.example.com")
+	}
+	if _, ok := m.IsBanned("100.128.0.1", "a.example.com"); !ok {
+		t.Fatal("100.128.0.1 is public and must be bannable")
+	}
+}
+
+func TestAdminPanelBansStayOffTheSites(t *testing.T) {
+	m, _ := newTestManager(t, func(c *Config) {
+		d := c.Detectors[KindLoginFail]
+		d.Enabled, d.Threshold, d.WindowSec = true, 3, 10
+		c.Detectors[KindLoginFail] = d
+	})
+	for i := 0; i < 3; i++ {
+		m.Report("198.51.100.47", AdminScope, KindLoginFail, "")
+	}
+	if _, ok := m.IsBanned("198.51.100.47", AdminScope); !ok {
+		t.Fatal("failed admin logins must ban the admin panel")
+	}
+	if _, ok := m.IsBanned("198.51.100.47", "a.example.com"); ok {
+		t.Fatal("a guessed admin password locked the visitor out of the sites")
+	}
+}
+
+func TestSetConfigWithoutBanScopeKeepsTheChoice(t *testing.T) {
+	m := New("")
+	m.SetConfig(Config{Enabled: true, BanScope: ScopeAll})
+	form := url.Values{"config": {`{"Enabled":true,"BanSeconds":120}`}}
+	r := httptest.NewRequest(http.MethodPost, "/api/abuse/setConfig", strings.NewReader(form.Encode()))
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+	m.HandleSetConfig(w, r)
+	if m.Config().BanScope != ScopeAll || m.Config().BanSeconds != 120 {
+		t.Fatalf("scope lost or config not applied: %+v (%s)", m.Config(), w.Body.String())
 	}
 }

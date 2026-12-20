@@ -100,7 +100,7 @@ func loadReferencePlugin(t testing.TB, m *Manager, name string, tags ...string) 
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, name), src, 0o755); err != nil {
+	if err := writeExe(filepath.Join(dir, name), src, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	m.Options.ProbePluginPorts = true

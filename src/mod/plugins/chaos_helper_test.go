@@ -120,7 +120,7 @@ func installChaos(t testing.TB, pluginDir string, folder string, conf string) st
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, folder), src, 0o755); err != nil {
+	if err := writeExe(filepath.Join(dir, folder), src, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "chaos.conf"), []byte(conf), 0o644); err != nil {

@@ -29,8 +29,8 @@
         <div class="zx-card__body">
             <div class="zx-table-wrap zx-table-wrap--flush" role="region" aria-label="Active bans">
                 <table class="zx-table ab-bans">
-                    <thead><tr><th>Address</th><th>Why</th><th>Ends</th><th class="zx-actions"><span class="zx-sr-only">Actions</span></th></tr></thead>
-                    <tbody id="abBans"><tr><td colspan="4" class="zx-empty-cell">Loading...</td></tr></tbody>
+                    <thead><tr><th>Address</th><th>Where</th><th>Why</th><th>Ends</th><th class="zx-actions"><span class="zx-sr-only">Actions</span></th></tr></thead>
+                    <tbody id="abBans"><tr><td colspan="5" class="zx-empty-cell">Loading...</td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -61,6 +61,16 @@
         </div>
     </section>
 
+    <section class="zx-card" id="abScopeCard">
+        <div class="zx-card__head">
+            <h3 class="zx-card__title">Where a ban applies <button type="button" class="zx-helpbtn" data-help="rate-limiting#ban-scope" aria-label="What is the difference between a rate limit and a ban?">?</button></h3>
+            <p class="zx-card__desc">When a visitor misbehaves on one of your sites, should only that site refuse them, or all of them? A ban you add yourself above always covers all your sites.</p>
+        </div>
+        <div class="zx-card__body">
+            <div class="field zx-field"><label for="abScope">Block a visitor on</label><select id="abScope"><option value="site">This site only</option><option value="all">All my sites</option></select><p class="zx-help" id="abScopeHelp"></p></div>
+        </div>
+    </section>
+
     <section class="zx-card">
         <div class="zx-card__head">
             <h3 class="zx-card__title">How long a ban lasts</h3>
@@ -88,13 +98,9 @@
 
     <h4 class="sx-label">Advanced</h4>
     <details class="sx-group" id="abGrpScope">
-        <summary><span class="sx-group__title">Counting and scope</span><span class="sx-group__desc">Sites that are not watched, counting per site and how IPv6 clients are grouped.</span><span class="sx-group__now" id="abNowScope"></span></summary>
+        <summary><span class="sx-group__title">Counting and scope</span><span class="sx-group__desc">Sites that are not watched and how IPv6 clients are grouped.</span><span class="sx-group__now" id="abNowScope"></span></summary>
         <div class="sx-group__body">
             <div class="field zx-field zx-field--wide"><label for="abExclude">Do not watch these proxy rules</label><textarea id="abExclude" rows="2" placeholder="app.example.com"></textarea><p class="zx-help">One host name per line. Events on these sites never count.</p></div>
-            <label class="zx-toggle-row" for="abPerEp">
-                <span class="zx-toggle-row__text"><span class="zx-toggle-row__title">Count per proxy rule</span><span class="zx-toggle-row__desc">Count and ban for each proxy rule on its own instead of across all of them.</span></span>
-                <input type="checkbox" class="zx-switch" role="switch" id="abPerEp">
-            </label>
             <div class="field zx-field"><label for="abV6">IPv6 range size</label><div class="zx-inputgroup"><input type="number" id="abV6" min="32" max="128" step="1"><span class="zx-inputgroup__unit">bits</span></div><p class="zx-help">Addresses in the same range count as one client, 32 to 128. Home connections usually get a /64.</p></div>
         </div>
     </details>
@@ -144,10 +150,12 @@
     #abuseForm > .zx-card { margin-bottom: var(--zx-space-4); }
     #abBansCard .ab-manual .zx-help { margin: var(--zx-space-2) 0 0; }
     #abBansCard .ab-secs { flex: 0 1 9rem; }
-    #abBansCard .ab-bans th:nth-child(1) { width: 14rem; } #abBansCard .ab-bans th:nth-child(3) { width: 8rem; }
+    #abBansCard .ab-bans th:nth-child(1) { width: 12rem; } #abBansCard .ab-bans th:nth-child(2) { width: 9rem; } #abBansCard .ab-bans th:nth-child(4) { width: 8rem; }
     #abBansCard .ab-ends { white-space: nowrap; font-variant-numeric: tabular-nums; }
     #abBansCard .ab-why { color: var(--zx-text); }
     #abBansCard .ab-ip { font-family: var(--zx-font-mono); font-size: var(--zx-fs-sm); overflow-wrap: anywhere; }
+    #abuseForm #abScope { min-height: var(--zx-touch, 44px); max-width: 24rem; }
+    #abBansCard .ab-site { overflow-wrap: anywhere; font-size: var(--zx-fs-sm); }
     #abBansCard .ab-sub { display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
     #secPane #abTokenState { margin: 0 0 var(--zx-space-3); }
     @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {   /* phone: one block per event (switch + name, then the two numbers), one block per ban; no label column */
@@ -222,8 +230,9 @@
         $("#abDetectors tr").each(function () { $(this).toggleClass("is-off", !$(this).find(".dEn").prop("checked")); });
         var ex = lines($("#abExclude").val()).length, scope = [];
         if (ex) { scope.push(t("{0} sites not watched").replace("{0}", ex)); }
-        if ($("#abPerEp").prop("checked")) { scope.push(t("per site")); }
-        $("#abNowScope").text(scope.join(", ") || t("All sites, counted together"));
+        var all = $("#abScope").val() === "all";
+        $("#abScopeHelp").text(all ? t("A visitor who trips a detector on one site is refused on all your sites, for example a phone that was rate limited by one site is blocked everywhere.") : t("A visitor who trips a detector on one site is refused only on that site and can still use your other sites."));
+        $("#abNowScope").text(scope.join(", ") || t("Nothing excluded"));
         $("#abNowHow").text(($("#abDrop").prop("checked") ? t("Connection closed") : t("403 page")) + ($("#abPriv").prop("checked") ? ", " + t("private addresses too") : ""));
         $("#abNowApi").text(cfg && cfg.RemoteTokenSet ? t("Token set") : t("Off"));
     }
@@ -234,7 +243,7 @@
             $("#abEnabled").prop("checked", c.Enabled);
             $("#abBan").val(c.BanSeconds); $("#abEsc").val(c.EscalationFactor); $("#abMax").val(c.MaxBanSeconds); $("#abV6").val(c.IPv6Prefix);
             $("#abAllow").val((c.AllowList || []).join("\n")); $("#abExclude").val((c.ExcludeEndpoints || []).join("\n"));
-            $("#abDrop").prop("checked", c.DropConnection); $("#abPerEp").prop("checked", c.PerEndpoint); $("#abPriv").prop("checked", c.BanPrivate);
+            $("#abDrop").prop("checked", c.DropConnection); $("#abScope").val(c.BanScope === "all" ? "all" : "site"); $("#abPriv").prop("checked", c.BanPrivate);
             var rows = "";
             (c.AllKinds || []).forEach(function (k) {
                 var d = c.Detectors[k] || {}, name = KINDS[k] ? t(KINDS[k][0]) : k, sub = KINDS[k] ? t(KINDS[k][1]) : "";
@@ -254,15 +263,16 @@
         $.get("/api/abuse/list", function (r) {
             var h = "", list = r.Bans || [];
             list.forEach(function (b) {
-                var scope = b.Scope && b.Scope !== "all" ? '<span class="ab-sub">' + esc(t("only on {0}").replace("{0}", b.Scope)) + "</span>" : "";
+                var where = !b.Scope ? t("All sites") : (b.Scope === "@admin" ? t("Admin panel") : b.Scope);
+                var whereCls = !b.Scope ? "zx-badge zx-badge--warn" : "ab-site";
                 var src = b.Source === "manual" ? t("banned by hand") : (b.Source ? t("banned automatically: {0}").replace("{0}", KINDS[b.Source] ? t(KINDS[b.Source][0]).toLowerCase() : b.Source) : "");
                 var given = b.Reason && b.Reason !== "manual ban";   // the server's filler for an empty note
                 var meta = [src, +b.Level > 1 ? t("repeat ban {0}").replace("{0}", b.Level) : "", t("since {0}").replace("{0}", ZxSec.ago(b.Created))].filter(Boolean).join(" · ");
-                h += '<tr><td data-label="' + esc(t("Address")) + '"><span class="ab-ip">' + esc(b.IP) + "</span>" + scope + '</td><td data-label="' + esc(t("Why")) + '"><span class="ab-why sx-clamp"' + (given ? ' title="' + esc(b.Reason) + '"' : "") + ">" + esc(given ? b.Reason : t("No reason given")) + '</span><span class="ab-sub">' + esc(meta) + '</span></td><td class="ab-ends" data-label="' + esc(t("Ends")) + '"' + (b.Expires ? ' title="' + esc(new Date(b.Expires * 1000).toLocaleString()) + '"' : "") + ">" +
+                h += '<tr><td data-label="' + esc(t("Address")) + '"><span class="ab-ip">' + esc(b.IP) + '</span></td><td data-label="' + esc(t("Where")) + '"><span class="' + whereCls + '">' + esc(where) + '</span></td><td data-label="' + esc(t("Why")) + '"><span class="ab-why sx-clamp"' + (given ? ' title="' + esc(b.Reason) + '"' : "") + ">" + esc(given ? b.Reason : t("No reason given")) + '</span><span class="ab-sub">' + esc(meta) + '</span></td><td class="ab-ends" data-label="' + esc(t("Ends")) + '"' + (b.Expires ? ' title="' + esc(new Date(b.Expires * 1000).toLocaleString()) + '"' : "") + ">" +
                     esc(b.Expires ? ZxSec.ago(b.Expires) : t("Never")) +
                     '</td><td class="zx-actions"><div class="zx-row-actions"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm abUnban" data-ip="' + esc(b.IP) + '" data-scope="' + esc(b.Scope) + '">' + esc(t("Unban")) + "</button></div></td></tr>";
             });
-            $("#abBans").html(h || '<tr><td colspan="4" class="zx-empty-cell">' + esc(t("No active bans. Clients show up here when a detector bans them or you ban one below.")) + "</td></tr>");
+            $("#abBans").html(h || '<tr><td colspan="5" class="zx-empty-cell">' + esc(t("No active bans. Clients show up here when a detector bans them or you ban one below.")) + "</td></tr>");
             banCount = list.length; summary();
         });
     }
@@ -293,7 +303,7 @@
         if (!checkForm()) { return { error: t("Some values are out of range. Fix the highlighted fields and save again.") }; }
         var c = { Enabled: $("#abEnabled").prop("checked"), Detectors: {}, BanSeconds: +$("#abBan").val(), EscalationFactor: +$("#abEsc").val(),
             MaxBanSeconds: +$("#abMax").val(), IPv6Prefix: +$("#abV6").val(), AllowList: lines($("#abAllow").val()), ExcludeEndpoints: lines($("#abExclude").val()),
-            DropConnection: $("#abDrop").prop("checked"), PerEndpoint: $("#abPerEp").prop("checked"), BanPrivate: $("#abPriv").prop("checked") };
+            DropConnection: $("#abDrop").prop("checked"), BanScope: $("#abScope").val() === "all" ? "all" : "site", BanPrivate: $("#abPriv").prop("checked") };
         $("#abDetectors tr").each(function () {
             c.Detectors[$(this).attr("data-k")] = { Enabled: $(this).find(".dEn").prop("checked"), Threshold: +$(this).find(".dTh").val(), WindowSec: +$(this).find(".dWin").val() };
         });

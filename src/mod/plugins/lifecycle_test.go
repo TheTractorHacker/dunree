@@ -23,7 +23,7 @@ func TestStartPluginOutputReadersDoNotRaceProcessField(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := "#!/bin/sh\necho started\necho started >&2\nexec sleep 30\n"
-	if err := os.WriteFile(filepath.Join(dir, "start.sh"), []byte(script), 0o755); err != nil {
+	if err := writeExe(filepath.Join(dir, "start.sh"), []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	lg, err := logger.NewFmtLogger()

@@ -61,6 +61,12 @@ func (m *Manager) HandleSetConfig(w http.ResponseWriter, r *http.Request) {
 		utils.SendErrorResponse(w, "invalid config JSON")
 		return
 	}
+	var keys map[string]json.RawMessage
+	if json.Unmarshal([]byte(raw), &keys) == nil {
+		if _, sent := keys["BanScope"]; !sent {
+			next.BanScope = cur.BanScope //a script that does not know the field must not undo the owner's choice
+		}
+	}
 	next.RemoteTokenHash = cur.RemoteTokenHash //only changed by HandleToken
 	if err := m.SetConfig(next); err != nil {
 		utils.SendErrorResponse(w, err.Error())

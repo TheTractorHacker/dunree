@@ -151,7 +151,7 @@ func loadSDKPlugin(t testing.TB, m *Manager, version string, folder string, tags
 	if err := os.MkdirAll(filepath.Join(dir, "www"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, folder), src, 0o755); err != nil {
+	if err := writeExe(filepath.Join(dir, folder), src, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "www", "index.html"), []byte("<!doctype html><title>SDK fixture</title><p>SDK fixture page</p>"), 0o644); err != nil {

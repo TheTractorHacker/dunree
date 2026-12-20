@@ -83,7 +83,7 @@ func TestFaultPluginWithOddAPIVersionIsLoadedAsLegacy(t *testing.T) {
 		}
 		manifest := `{"id":"test.odd.` + folder + `","name":"Odd ` + folder + `","description":"odd","author":"t","ui_path":"/ui","type":1,"api_version":` + bad + `}`
 		script := "#!/bin/sh\ncat <<'EOF'\n" + manifest + "\nEOF\n"
-		if err := os.WriteFile(filepath.Join(dir, "start.sh"), []byte(script), 0o755); err != nil {
+		if err := writeExe(filepath.Join(dir, "start.sh"), []byte(script), 0o755); err != nil {
 			t.Fatal(err)
 		}
 	}

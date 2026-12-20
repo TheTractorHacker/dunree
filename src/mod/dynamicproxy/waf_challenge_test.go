@@ -327,7 +327,11 @@ func TestWAFChallengedRequestsDoNotFeedAutoBan(t *testing.T) {
 	if n := atomic.LoadInt32(&observed); n != 3 {
 		t.Errorf("block observer saw %d blocks, want 3", n)
 	}
-	if _, banned := m.IsBanned("198.51.100.9", ""); !banned {
-		t.Fatal("blocked requests must still feed the ban")
+	banned := false //since beta.17 the ban is on the site that saw the blocks, not global
+	for _, b := range m.List() {
+		banned = banned || (b.IP == "198.51.100.9" && b.Source == string(abuse.KindWAF))
+	}
+	if !banned {
+		t.Fatalf("blocked requests must still feed the ban: %+v", m.List())
 	}
 }

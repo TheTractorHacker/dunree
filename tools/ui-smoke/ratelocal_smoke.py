@@ -11,6 +11,7 @@ Usage: ratelocal_smoke.py --url http://127.0.0.1:24991 [--out dir]   (run it wit
 import argparse
 import http.client
 import http.server
+import json
 import os
 import socketserver
 import ssl
@@ -77,12 +78,12 @@ def new_conn():
     return http.client.HTTPConnection("127.0.0.1", PROXY, timeout=8)
 
 
-def burst(n=40, headers=None):
+def burst(n=40, headers=None, host=None):
     codes = {}
     for i in range(n):
         try:
             c = new_conn()
-            h = {"Host": HOST}
+            h = {"Host": host or HOST}
             h.update(headers or {})
             c.request("GET", "/a%d" % i, headers=h)
             r = c.getresponse(); r.read(); c.close()
@@ -218,6 +219,66 @@ with sync_playwright() as pw:
     sel.scroll_into_view_if_needed()
     pg.screenshot(path=os.path.join(args.out, "site-editor.png"))
 
+
+    # beta.17: a 429 never bans by default, a ban is per site, and Home offers to turn the detector off on an existing install
+    HOST2 = "other-net.demo.lan"
+    post("/api/proxy/del", {"ep": HOST2})
+    r = post("/api/proxy/add", {"type": "host", "rootname": HOST2, "ep": "127.0.0.1:%d" % UP, "tls": "false", "tlsval": "false", "bypassGlobalTLS": "false"})
+    check(not (isinstance(r, dict) and r.get("error")), f"seeded the second site {r}")
+    pg.wait_for_timeout(400)
+
+    def abuse_cfg(rate_on, **extra):
+        c = getj("/api/abuse/config")
+        c.pop("RemoteTokenSet", None); c.pop("AllKinds", None)
+        c.update(extra)
+        c["Detectors"]["rate_limited"] = {"Enabled": rate_on, "Threshold": 3, "WindowSec": 60}
+        return post("/api/abuse/setConfig", {"config": json.dumps(c)})
+
+    cfg0 = getj("/api/abuse/config")
+    check(cfg0.get("BanScope") == "site", f"an install that never chose is per site: {cfg0.get('BanScope')!r}")
+    check(cfg0["Detectors"]["rate_limited"]["Enabled"] is False, "hitting a rate limit does not count toward a ban by default")
+    abuse_cfg(False, Enabled=True, BanPrivate=True, BanSeconds=300, EscalationFactor=1)
+    check(burst(30).get(429, 0) > 10, "the site rate limits the own machine again")
+    bans = getj("/api/abuse/list").get("Bans") or []
+    check(not [b for b in bans if b["IP"] == "127.0.0.1"], f"429 answers do not ban while the detector is off: {bans}")
+    pg.reload(); pg.wait_for_timeout(1500)
+    check(pg.locator("#phNeedsList", has_text="Rate-limited visitors are banned").count() == 0, "Home says nothing while the detector is off")
+
+    abuse_cfg(True)
+    burst(20)
+    bans = [b for b in (getj("/api/abuse/list").get("Bans") or []) if b["IP"] == "127.0.0.1"]
+    check(len(bans) == 1 and bans[0].get("Scope") == HOST and bans[0].get("Source") == "rate_limited", f"the ban is on the site that rate limited, not global: {bans}")
+    check(burst(5, host=HOST2).get(200, 0) == 5, "the second site still answers a visitor banned on the first")
+    check(burst(3).get(403, 0) == 3, "the first site refuses the banned visitor (403, not 429)")
+
+    pg.reload(); pg.wait_for_timeout(1500)
+    pg.evaluate("openTabById('home')")
+    pg.wait_for_timeout(2500)
+    more = pg.locator("#phNeeds a, #phNeeds button", has_text="Show ")
+    while more.count() and more.first.is_visible():
+        more.first.click(); pg.wait_for_timeout(500)
+        break
+    card = pg.locator("#phNeedsList li", has_text="Rate-limited visitors are banned automatically")
+    check(card.count() == 1, "Home offers: Rate-limited visitors are banned automatically. Turn this off?")
+    pg.screenshot(path=os.path.join(args.out, "home-ratelimit-ban.png"))
+    if card.count():
+        card.locator("button", has_text="Turn it off").click()
+        pg.wait_for_timeout(1500)
+    check(getj("/api/abuse/config")["Detectors"]["rate_limited"]["Enabled"] is False, "the button turns the detector off")
+    check(getj("/api/abuse/config")["Detectors"]["not_found"] == cfg0["Detectors"]["not_found"], "no other detector changed")
+    # the explicit "all sites" choice makes the card say so
+    abuse_cfg(True, BanScope="all")
+    pg.reload(); pg.wait_for_timeout(1500)
+    pg.evaluate("openTabById('home')")
+    pg.wait_for_timeout(2500)
+    more = pg.locator("#phNeeds a, #phNeeds button", has_text="Show ")
+    if more.count() and more.first.is_visible():
+        more.first.click(); pg.wait_for_timeout(500)
+    check(pg.locator("#phNeedsList li", has_text="banned on all your sites").count() == 1, "with the scope all sites the card says so")
+    for b in getj("/api/abuse/list").get("Bans") or []:
+        post("/api/abuse/unban", {"ip": b["IP"], "scope": b.get("Scope", "")})
+    abuse_cfg(False, Enabled=False, BanPrivate=False, BanScope="site")
+    post("/api/proxy/del", {"ep": HOST2})
     post("/api/proxy/del", {"ep": HOST})
     browser.close()
 

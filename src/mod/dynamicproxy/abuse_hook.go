@@ -103,11 +103,14 @@ func (router *Router) abuseBegin(w http.ResponseWriter, r *http.Request, sep *Pr
 	clientIP := router.GetClientIPForEndpoint(r, sep)
 	scope := abuseScope(sep)
 	if ban, banned := ab.IsBanned(clientIP, scope); banned {
+		where := banWhere(ban)
 		router.Option.Metrics.Event(metrics.EventAccessBlocked, endpointLabel(sep), "auto-ban")
 		detail := ban.Reason
 		if ban.Source != "" {
 			detail = strings.TrimSpace(ban.Source + ": " + ban.Reason)
 		}
+		//Say which mechanism refused the request and how far the ban reaches (the Logs detail and the blocked-request list show this)
+		detail = strings.TrimSpace("Auto-ban, " + where + ". " + detail)
 		if ab.DropConnection() {
 			router.logRequestDetail(r, false, 444, "auto-ban-dropped", r.Host, "", sep, detail)
 			dropConnection(w)
@@ -144,6 +147,17 @@ func (router *Router) abuseBegin(w http.ResponseWriter, r *http.Request, sep *Pr
 			router.Option.Metrics.Event(metrics.EventAccessBlocked, endpointLabel(sep), "auto-ban-created")
 		}
 	}, false
+}
+
+// banWhere says in plain words how far a ban reaches
+func banWhere(b *abuse.Ban) string {
+	switch b.Scope {
+	case "":
+		return "all sites"
+	case abuse.AdminScope:
+		return "admin panel only"
+	}
+	return "this site only"
 }
 
 func noopDone() {}

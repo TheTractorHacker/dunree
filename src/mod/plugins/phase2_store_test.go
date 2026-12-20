@@ -755,7 +755,7 @@ func TestBinaryChangedOnDiskPerMode(t *testing.T) {
 	}
 	p, _ := m.GetPluginByID(p1.id())
 	bin := filepath.Join(p.RootDir, "swapped")
-	if err := os.WriteFile(bin, chaosVariant(t, "version=1.0.0\nname=replaced by hand"), 0o755); err != nil {
+	if err := writeExe(bin, chaosVariant(t, "version=1.0.0\nname=replaced by hand"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
