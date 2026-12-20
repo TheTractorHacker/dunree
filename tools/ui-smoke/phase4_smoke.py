@@ -168,13 +168,25 @@ def phase4_ui(pg, ctx):
         zpath = os.path.join(tmp, "snap.zip")
         open(zpath, "wb").write(bytes(raw))
         h = hashlib.sha256()
+        parts = {}
         with zipfile.ZipFile(zpath) as z:
             for n in sorted(z.namelist()):
                 rel = n[5:] if n.startswith("conf/") else n
                 if rel.split("/")[0] in ("proxy", "access", "redirect", "rules", "streamproxy"):
                     h.update(n.encode() + b"\0" + z.read(n))
-        h.update(json.dumps(get("/api/netplan/get").get("settings"), sort_keys=True).encode())
+                    parts[n] = hashlib.sha256(z.read(n)).hexdigest()
+        np = json.dumps(get("/api/netplan/get").get("settings"), sort_keys=True).encode()
+        h.update(np)
+        parts["netplan"] = hashlib.sha256(np).hexdigest()
+        tree_hash.last = parts
         return h.hexdigest()
+
+    tree_hash.last = {}
+
+    def drifted(was):
+        """names of the files that differ from an earlier tree_hash().last (for the failure message)"""
+        now = tree_hash.last
+        return sorted(k for k in set(was) | set(now) if was.get(k) != now.get(k))
 
     saved = {"hub": False}
     pg.set_viewport_size({"width": 1366, "height": 900})
@@ -550,6 +562,7 @@ def phase4_ui(pg, ctx):
         # remove one rule so the archive differs from the live state: the diff has something to show
         post("/api/proxy/del", {"ep": P4_MATCH})
         before = tree_hash()
+        before_parts = dict(tree_hash.last)
         fr.set_input_files("#fileInput", share_zip)
         if not fr.evaluate("document.getElementById('restoreBtn').disabled"):
             fail("phase4-import-check", "Restore must be disabled until a file was checked")
@@ -566,7 +579,7 @@ def phase4_ui(pg, ctx):
             fail("phase4-import-check", "Restore must be enabled after a successful check")
         shot("phase4-import-check.png")
         if tree_hash() != before:
-            fail("phase4-import-check", "the dry run changed the configuration")
+            fail("phase4-import-check", "the dry run changed the configuration (changed: " + ", ".join(drifted(before_parts)[:6]) + ")")
         if any(h == P4_MATCH for h in [x.get("RootOrMatchingDomain") for x in get("/api/proxy/list?type=host")]):
             fail("phase4-import-check", "the dry run restored a rule")
         # an old export (no manifest) imports but is shown as unverified
@@ -574,7 +587,7 @@ def phase4_ui(pg, ctx):
         fr.click("#checkBtn")
         fr.wait_for_function("document.getElementById('checkReport').innerText.indexOf('Unverified') >= 0", timeout=20000)
         if tree_hash() != before:
-            fail("phase4-import-check", "the dry run of an old export changed the configuration")
+            fail("phase4-import-check", "the dry run of an old export changed the configuration (changed: " + ", ".join(drifted(before_parts)[:6]) + ")")
         shot("phase4-import-unverified.png")
 
         # corrupted archives: refused, clearly, nothing restorable
@@ -628,7 +641,7 @@ def phase4_ui(pg, ctx):
                 shot("phase4-import-corrupt.png")
         allow.pop()
         if tree_hash() != before:
-            fail("phase4-import-corrupt", "a refused archive changed the configuration")
+            fail("phase4-import-corrupt", "a refused archive changed the configuration (changed: " + ", ".join(drifted(before_parts)[:6]) + ")")
         # dark and phone layout of the frame content
         for dark, (w, h, tag) in ((True, (1366, 900, "desktop")), (False, (390, 844, "390"))):
             theme(dark)
