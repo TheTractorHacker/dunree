@@ -207,6 +207,7 @@ def securityfix_ui(pg, ctx):
     post("/api/abuse/unban", {"ip": IP_ALL, "scope": ""})
     post("/api/abuse/unban", {"ip": IP_SITE, "scope": "scoped.lan"})
     pg.click("#abRefresh")
+    pg.wait_for_function("!document.querySelector('.zx-toast__msg')", timeout=20000)   # the "Saved" toasts of the two saves above are gone before the toast checks below
 
     # out-of-range numbers are refused next to the field; the form is not silently rewritten
     cfg = get("/api/abuse/config")
