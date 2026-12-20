@@ -399,7 +399,7 @@ def sites_ui(pg, ctx):
         return p + (a ? a.tagName + '.' + [...a.classList].join('.') : 'none'); }"""
     if js("document.getElementById('httprpEditModalWrapper').offsetParent !== null") and not js(side_shown):
         js("HrpEditor.setMode('advanced')")
-        pg.click("#hrpTab-general")
+        pg.click("#hrpTab-upstreams")
         pg.wait_for_timeout(300)
         pg.focus("#httprpEditModalWrapper .editUpstreamButton")
         pg.keyboard.press("Enter")

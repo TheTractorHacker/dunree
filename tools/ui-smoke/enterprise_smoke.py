@@ -306,7 +306,7 @@ def enterprise_ui(pg, ctx):
             pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=10000)
             pg.wait_for_timeout(1000)
             js("HrpEditor.setMode('advanced')")
-            pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=advanced]")
+            pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=limits]")
             pg.wait_for_timeout(400)
             js("""() => { const c = document.querySelector("#httprpEditModal [data-hrp-card='limits']"); if (c) c.scrollIntoView({block: 'center'}); }""")
             pg.wait_for_timeout(300)
