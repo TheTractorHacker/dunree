@@ -145,20 +145,36 @@
                 </div>
                 <div class="zx-card__foot"><button class="zx-btn zx-btn--primary" id="flBecomeHub">Enable hub role</button> <span class="zx-help flWhyOff" hidden>Not available while this node is in Cluster / HA. See the note above.</span></div>
             </section>
-            <section class="zx-card">
-                <div class="zx-card__head"><h3 class="zx-card__title">Join a fleet</h3></div>
-                <p class="zx-card__desc">Connect this node to a hub that already exists. Check the hub's certificate first, then join. The result of the check shows up right here.</p>
-                <div class="zx-card__body">
-                    <div class="zx-field"><label class="zx-field__label" for="flJoinUrl">Hub admin URL</label><input type="text" id="flJoinUrl" class="zx-input" placeholder="https://10.0.0.10:8000" autocomplete="off" spellcheck="false"><p class="zx-help">Outside the hub's network? Start the hub with a separate fleet port and use that address.</p></div>
-                    <div class="zx-field"><label class="zx-field__label" for="flJoinToken">Join token</label><input type="password" id="flJoinToken" class="zx-input" autocomplete="off" placeholder="Paste the token from the hub"><p class="zx-help">Create it on the hub, under Join nodes. It works once and for a short time.</p></div>
-                    <div id="flProbeBox" class="cx-result" role="status" aria-live="polite" hidden></div>
+            <div class="zxb zb-join" id="flJoinBoard" style="grid-column:1/-1;width:100%">
+                <div class="c" style="overflow:hidden">
+                    <div style="padding:18px 24px 14px"><div class="h2">Join a hub in 4 steps</div><div class="hint" id="flJoinStepNo">Step 2 of 4</div></div>
+                    <div class="zb-js"><span class="step dn">&#10003;</span><div><b style="font-size:15px">Create a join token on the hub</b>
+                        <p class="m" style="margin:4px 0 0">On the hub: Fleet, Join nodes, Create a join token. A token works once and only for a short time. Nothing was created on this server.</p></div></div>
+                    <div class="zb-js"><span class="step cur" id="flStep2">2</span><div><b style="font-size:15px">Tell this server where the hub is</b>
+                        <div class="zb-field"><label class="lb" for="flJoinUrl" style="display:block">Hub admin address</label><input type="text" id="flJoinUrl" class="in mono" placeholder="https://10.0.0.10:8000" autocomplete="off" spellcheck="false"><div class="hint">Outside the hub network? Use the separate fleet address the hub shows.</div></div>
+                        <div class="zb-field"><label class="lb" for="flJoinToken" style="display:block">Join token</label><input type="password" id="flJoinToken" class="in mono" autocomplete="off" placeholder="Paste the token from the hub"><div class="hint">Paste it here. It is used once and not saved.</div></div></div></div>
+                    <div class="zb-js"><span class="step" id="flStep3">3</span><div><b style="font-size:15px">Check the hub certificate</b>
+                        <p class="m" style="margin:4px 0 0">Dunree shows the hub's fingerprint. Compare it with the one on the hub's Fleet page before you join.</p>
+                        <div id="flProbeBox" class="cx-result" role="status" aria-live="polite" hidden style="margin-top:10px;max-width:560px"></div>
+                        <div class="code" id="flProbeIdle" style="margin-top:10px;max-width:560px;color:var(--mu)">Fingerprint shown after you press Check</div></div></div>
+                    <div class="zb-js"><span class="step">4</span><div><b style="font-size:15px">Choose what the hub manages here</b>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="chip a">Sites</span><span class="chip a">Certificates</span><span class="chip a">Security rules</span><span class="chip a">Access lists</span></div>
+                        <p class="hint" style="margin:8px 0 0">The hub decides the final list. Anything it manages becomes read-only on this server. Leaving the hub keeps your current files as normal settings.</p></div></div>
+                    <div class="zb-foot"><span class="hint">Join stays off until the certificate check passes.</span>
+                        <span class="zx-help flWhyOff" hidden>Not available while this node is in Cluster / HA. See the note above.</span>
+                        <button class="b bp" id="flProbeBtn" type="button">Check hub certificate</button>
+                        <button class="b" id="flJoinBtn" type="button" disabled style="height:36px">Join hub</button></div>
                 </div>
-                <div class="zx-card__foot">
-                    <button class="zx-btn zx-btn--secondary" id="flProbeBtn">1. Check hub certificate</button>
-                    <button class="zx-btn zx-btn--primary" id="flJoinBtn" disabled>2. Join</button>
-                    <span class="zx-help flWhyOff" hidden>Not available while this node is in Cluster / HA. See the note above.</span>
+                <div>
+                    <div class="c"><div style="padding:18px 20px"><div class="h2">What happens next</div><div class="zb-next">
+                        <div><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--b2)" stroke-width="1.5" stroke-dasharray="3 2"/></svg><span>The hub lists this server under Nodes.</span></div>
+                        <div><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--b2)" stroke-width="1.5" stroke-dasharray="3 2"/></svg><span>It sends the settings you chose, a few at a time.</span></div>
+                        <div><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--b2)" stroke-width="1.5" stroke-dasharray="3 2"/></svg><span>This server reports in every 30 seconds so the hub knows it is healthy.</span></div>
+                        <div><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--b2)" stroke-width="1.5" stroke-dasharray="3 2"/></svg><span>You can leave the hub at any time from this page.</span></div></div></div></div>
+                    <div class="c" style="margin-top:16px"><div style="padding:18px 20px"><div style="display:flex;gap:8px;align-items:center"><div class="h2" style="flex:1">Not available in a pair</div><span class="pill wr" id="flPairPill"><span class="d wn"></span>Check</span></div>
+                        <p class="m" style="margin:8px 0 0" id="flPairText">A server in Cluster / HA cannot also join a hub. This server is not in a pair, so joining is allowed.</p></div></div>
                 </div>
-            </section>
+            </div>
         </div>
     </div>
 
@@ -558,6 +574,9 @@
         $(".flWhyOff").prop("hidden", !i.legacy);
         $("#flBecomeHub, #flProbeBtn").prop("disabled", !!i.legacy);
         $("#flJoinBtn").prop("disabled", !!i.legacy || probedFp === null);   //Join stays locked until the hub certificate was checked
+        $("#flPairPill").attr("class", "pill " + (i.legacy ? "bad" : "ok")).html("<span class='d " + (i.legacy ? "bd" : "ok") + "'></span>" + esc(i.legacy ? t("Blocked") : t("Allowed")));
+        $("#flPairText").text(i.legacy ? t("This server is in Cluster / HA, so it cannot join a hub. Switch it to standalone on the Cluster / HA page first.") : t("A server in Cluster / HA cannot also join a hub. This server is not in a pair, so joining is allowed."));
+        if (window.__fleetJoin && $("#flJoinBoard").is(":visible")) { window.__fleetJoin = false; $("#flJoinBoard")[0].scrollIntoView({block: "start"}); $("#flJoinUrl").trigger("focus"); }
     }
     function loadInfo(){ $.ajax({url: "./api/fleet/node/info", method: "GET", success: renderInfo, error: fail}); }
     //after a role change made here: this page, the Cluster / HA page and the banners above every page read the new state at once
@@ -575,7 +594,15 @@
     });
     /* Step 1 of joining: ask the hub for its certificate. The result stays in the card (working, answered, plain http or
        failed with the reason and what to check), so the step can be read again while the fingerprint is compared. */
+    function joinSteps(){
+        let has = !$("#flProbeBox").prop("hidden"), ok = probedFp !== null;
+        $("#flProbeIdle").prop("hidden", has);
+        $("#flStep2").attr("class", "step " + (ok ? "dn" : "cur")).html(ok ? "&#10003;" : "2");
+        $("#flStep3").attr("class", "step " + (ok ? "dn" : "")).html(ok ? "&#10003;" : "3");
+        $("#flJoinStepNo").text(t(ok ? "Step 4 of 4" : has ? "Step 3 of 4" : "Step 2 of 4"));
+    }
     function probeResult(state, icon, title, bodyHtml){
+        setTimeout(joinSteps, 0);
         $("#flProbeBox").attr("data-state", state || null).prop("hidden", false).html(
             "<span class='cx-result__icon' aria-hidden='true'>" + icon + "</span><div class='cx-result__body'><div class='cx-result__title' role='heading' aria-level='4'>" + esc(title) + "</div>" + bodyHtml + "</div>");
     }
@@ -606,7 +633,7 @@
                 "<p class='cx-result__text'>" + esc(t("SHA-256 fingerprint:")) + "</p><div class='cx-result__detail'>" + esc(p.fingerprint) + "</div>" +
                 "<p class='cx-result__text'>" + esc(p.trustedByCA ? t("It is signed by a trusted CA.") : t("It is self-signed or not trusted by a CA.")) +
                 " <b>" + esc(t("Compare it with the fingerprint shown on the hub (Join nodes) before you join.")) + "</b> " + esc(t("It will be pinned.")) + "</p>");
-            $("#flJoinBtn").prop("disabled", false);
+            $("#flJoinBtn").prop("disabled", false); joinSteps();
         }, error: function(xhr){ probeFailed((xhr && xhr.responseJSON && xhr.responseJSON.error) || (xhr && xhr.statusText) || t("no answer")); },
         complete: function(){ $("#flProbeBtn").prop("disabled", !!(info && info.legacy)); }});
     });
@@ -620,7 +647,7 @@
         if (!plain) { doJoin(); return; }
         ask(t("Join over plain http?"), t("The join token and node key are not encrypted on the wire."), t("Join anyway"), true).then(function(ok){ if (ok) doJoin(); });
     });
-    $("#flJoinUrl").on("input", function(){ probedFp = null; $("#flJoinBtn").prop("disabled", true); $("#flProbeBox").prop("hidden", true).empty(); });
+    $("#flJoinUrl").on("input", function(){ setTimeout(joinSteps, 0); probedFp = null; $("#flJoinBtn").prop("disabled", true); $("#flProbeBox").prop("hidden", true).empty(); });
     $("#flNodeSync").on("click", function(){ post("./api/fleet/node/syncNow", {}, function(){ msg(t("Synced")); loadInfo(); }); });
     $("#flNodeLeave").on("click", function(){
         ask(t("Leave the Fleet?"), t("Everything the hub set up stays here as this node's own settings, and you can change it again. The hub sends this node no more updates.") + (info && info.fleet && info.fleet.hubRejected ? "" : " " + t("The hub still lists this node as offline until you remove it on the hub's Fleet page.")), t("Leave Fleet"), true).then(function(ok){

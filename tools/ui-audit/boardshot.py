@@ -66,14 +66,14 @@ PAGES = {
     "home": ("Home", "status", "light", 1366, None),
     "home-dark": ("HomeDark", "status", "dark", 1366, None),
     "home-phone": ("HomePhone", "home", "dark", 390, None),
-    "cluster": ("Cluster", "cluster", "light", 1366, None),
-    "cluster-dark": ("ClusterDark", "cluster", "dark", 1366, None),
-    "cluster-phone": ("ClusterPhone", "cluster", "dark", 390, None),
-    "cluster-join": ("ClusterJoin", "cluster", "light", 1366, None),
-    "floatip": ("FloatIp", "cluster", "light", 1366, None),
-    "floatip-dark": ("FloatIpDark", "cluster", "dark", 1366, None),
-    "floatip-phone": ("FloatIpPhone", "cluster", "dark", 390, None),
-    "floatip-setup": ("FloatIpSetup", "cluster", "light", 1366, None),
+    "cluster": ("Cluster", "cluster", "light", 1366, "mock-cluster"),
+    "cluster-dark": ("ClusterDark", "cluster", "dark", 1366, "mock-cluster"),
+    "cluster-phone": ("ClusterPhone", "cluster", "dark", 390, "mock-cluster"),
+    "cluster-join": ("ClusterJoin", "fleet", "light", 1366, None),
+    "floatip": ("FloatIp", "floatingip", "light", 1366, "mock-floatip"),
+    "floatip-dark": ("FloatIpDark", "floatingip", "dark", 1366, "mock-floatip"),
+    "floatip-phone": ("FloatIpPhone", "floatingip", "dark", 390, "mock-floatip"),
+    "floatip-setup": ("FloatIpSetup", "floatingip", "light", 1366, "mock-floatip-setup"),
     "settings": ("SettingsPage", "settings", "light", 1366, None),
     "settings-dark": ("SettingsDark", "settings", "dark", 1366, None),
     "settings-phone": ("SettingsPhone", "settings", "dark", 390, None),
@@ -99,6 +99,69 @@ def dns_mocks(pg):
     pg.route("**/api/dnscleanup/zones", j([{"id": "z1", "name": "example.lan"}]))
     pg.route("**/api/dnscleanup/records*", j({"records": recs, "analysis": {"flags": flags, "missing": missing}}))
     pg.route("**/api/dnscleanup/trash", j({"items": [], "retentionDays": 30}))
+
+
+def cluster_mocks(pg, floatip=False, setup=False):
+    """A healthy main/backup pair as the board shows it. The answers have the real shapes of /api/cluster/dashboard, /api/cluster/events and
+    (for the Floating IP page) /api/cluster/vip/status; a second node cannot be run on the harness host, so the values are made up here
+    (the page itself invents nothing). Names and times follow the board."""
+    import datetime as _dt
+    import json as _j
+    import time as _t
+    now = int(_t.time())
+    t0 = _dt.datetime.fromtimestamp(now)
+    y = lambda h, m: int((t0.replace(hour=h, minute=m, second=0, microsecond=0) - _dt.timedelta(days=1)).timestamp())
+    abs_ = lambda d, mo, h=0, mi=0: int(_dt.datetime(t0.year, mo, d, h, mi).timestamp())
+    ev = [
+        {"seq": 5, "at": now - 6, "kind": "sync.ok", "sev": "info", "text": "proxy-b.lan copied settings, version 128", "node": "proxy-b.lan"},
+        {"seq": 4, "at": now - 720, "kind": "sync.ok", "sev": "info", "text": "proxy-b.lan copied settings, version 127 (2 sites changed)", "node": "proxy-b.lan"},
+        {"seq": 3, "at": y(2, 14), "kind": "vip.took", "sev": "info", "text": "proxy-a.lan is back. 192.0.2.9 moved back to it", "node": "proxy-a.lan"},
+        {"seq": 2, "at": y(2, 10), "kind": "vip.gave", "sev": "warn", "text": "proxy-a.lan did not answer for 40 s. 192.0.2.9 moved to proxy-b.lan", "node": "proxy-a.lan"},
+        {"seq": 1, "at": abs_(4, 12, 9, 0), "kind": "vip.settings", "sev": "info", "text": "Floating IP set up on both servers"},
+    ]
+    vev = [dict(e) for e in ev if e["kind"].startswith("vip.")]
+    vev[0]["text"], vev[1]["text"] = "192.0.2.9 moved back to proxy-a.lan", "192.0.2.9 moved to proxy-b.lan"
+    vev.insert(2, {"seq": 6, "at": abs_(9, 12, 14, 30), "kind": "vip.gave", "sev": "warn", "text": "192.0.2.9 moved to proxy-b.lan", "node": "proxy-a.lan"})
+    items = [("proxy", "Sites", 7), ("certs", "Certificates", 5), ("access", "Access rules", 3), ("redirect", "Redirections", 2), ("rules", "Firewall (WAF) rules", 14)]
+    dash = {"verdict": {"level": "ok", "title": "Everything is working", "reason": "proxy-b.lan copied the latest settings 6 seconds ago. If proxy-a.lan stops, proxy-b.lan answers on 192.0.2.9 within a few seconds.", "fixAction": "none"},
+            "role": "primary", "self": {"name": "proxy-a.lan", "address": "192.0.2.10"},
+            "nodes": [{"name": "proxy-a.lan", "address": "192.0.2.10", "self": True, "role": "primary", "vipRole": "main", "health": "healthy", "lastSeen": now, "version": "1.0.0-beta.18", "holds": True, "appliedVersion": 128, "upToDate": True},
+                      {"name": "proxy-b.lan", "address": "192.0.2.11", "role": "follower", "vipRole": "backup", "health": "healthy", "lastSeen": now - 6, "version": "1.0.0-beta.18", "appliedVersion": 128, "upToDate": True, "lastSync": now - 6, "window": 30, "id": "n2"}],
+            "sync": {"mode": "primary", "lastResult": "", "lastAt": 0, "currentVersion": 128, "followersUpToDate": 1, "followersTotal": 1, "interval": 10,
+                     "items": [{"id": i, "label": l, "state": "synced", "count": c, "differ": 0} for i, l, c in items]},
+            "vip": {"state": "ok", "vip": "192.0.2.9", "holder": "proxy-a.lan", "holderSince": now - 3 * 86400, "holders": 1, "nodesInstalled": 2, "nodesTotal": 2, "enabled": True, "known": True},
+            "events": ev, "moreEvents": True, "now": now, "version": "1.0.0-beta.18", "details": []}
+    def j(o):
+        return lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps(o))
+    pg.route("**/api/cluster/dashboard*", j(dash))
+    pg.route("**/api/cluster/events*", j({"events": vev if floatip else ev, "more": False}))
+    if not floatip:
+        return
+    def patched(kind):
+        def h(route):
+            r = route.fetch()
+            d = r.json()
+            if kind == "config":
+                d["exists"] = True
+                d["shared"].update({"enabled": True, "vip": "192.0.2.9", "prefix": 24, "main": "192.0.2.10"})
+                for m, (lab, ad) in zip(d["shared"].get("members", []), (("proxy-a.lan", "192.0.2.10"), ("proxy-b.lan", "192.0.2.11"))):
+                    m["label"], m["address"] = lab, ad
+                    m["priority"] = 150 if lab == "proxy-a.lan" else 100
+                d.setdefault("effective", {})["sourceAddress"] = "192.0.2.10"
+            else:
+                done = not setup
+                ok = {"installed": True, "settingsMatch": True, "reachable": True, "keepalived": "yes", "iface": "eth0", "version": "1.0.0-beta.18"}
+                a = dict(d["nodes"][0], label="proxy-a.lan", address="192.0.2.10", self=True, state="holding", held=True, **ok)
+                b = dict(d["nodes"][1], label="proxy-b.lan", address="192.0.2.11", state="standby" if done else "waiting", held=False, **(ok if done else {"installed": False, "settingsMatch": False, "reachable": True, "keepalived": "", "version": "1.0.0-beta.18"}))
+                d["nodes"] = [a, b]
+                d["splitBrain"] = False
+                d["flow"] = {"state": "both_done" if done else "this_done_other_pending", "headline": "", "secondary": [], "canCancel": not done, "canStartOver": done, "canTurnOffHere": done,
+                             "steps": [{"id": "settings", "status": "done"}, {"id": "this", "status": "done"}, {"id": "other", "status": "done" if done else "current"}, {"id": "test", "status": "todo"}, {"id": "router", "status": "todo"}]}
+                d["status"].update({"held": True, "installed": True, "keepalivedRunning": "yes", "markerFingerprint": d["status"].get("fingerprint", ""), "interface": "eth0", "prefix": 24, "memberLabel": "proxy-a.lan"})
+            route.fulfill(response=r, body=_j.dumps(d))
+        return h
+    pg.route("**/api/cluster/vip/config*", patched("config"))
+    pg.route("**/api/cluster/vip/status*", patched("status"))
 
 
 ACTIONS = {
@@ -192,6 +255,8 @@ def main():
             pg = ctx.new_page()
             if action == "mock-dns":
                 dns_mocks(pg)
+            if action in ("mock-cluster", "mock-floatip", "mock-floatip-setup"):
+                cluster_mocks(pg, floatip=action != "mock-cluster", setup=action == "mock-floatip-setup")
             if action == "mock-update":
                 import json as _j
                 pg.route("**/api/updater/check*", lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps({

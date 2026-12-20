@@ -8,6 +8,8 @@ This file has two parts. The first part is the Dunree version line, which starts
 
 The admin shell now follows the approved concept boards, checked side by side with a new harness (`tools/ui-audit/boardshot.py`).
 
+- **Cluster / HA redesigned.** One verdict in words, four numbers, the main and backup server side by side with the copy direction, a table of what is copied (now also on the main server, with the number of items per group), recent events and a quiet Fleet card. Join a hub is a four step card on the Fleet page; Join hub stays off until the hub certificate check passed.
+- **Floating IP has its own page** under Advanced, Fleet & HA: the address that answers now and which server holds it, both servers' checks, when the address moved, the set-up list with Start over, and a set-up view with one card per server (command, Copy, Download). The Floating IP section left the Cluster page; the setup, scripts and test work as before. Dunree still changes nothing on your servers.
 - **Typography.** Inter is shipped with the app (self-hosted, no external requests, SIL Open Font License) and used everywhere, with tabular numbers.
 - **Navigation and top bar.** A plain 240 px column: group labels without icons or chevrons, blue-tint active item. The top bar is 52 px: Dunree mark and name, Online pill, search with Ctrl K, Recent, and a round account button that now holds theme, language and the blocked-today count. The menu filter moved into the search field; the `/` key opens it.
 - **Site editor.** A right-hand drawer with five tabs that are always visible. The Security tab shows "N of 5 protections" with a switch for HTTPS only, the firewall and the rate limit, buttons for login and security headers, and the danger zone.
