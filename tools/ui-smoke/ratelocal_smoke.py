@@ -212,7 +212,7 @@ with sync_playwright() as pw:
     pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=10000)
     pg.wait_for_timeout(900)
     pg.evaluate("HrpEditor.setMode('advanced')")
-    pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=security]")
+    pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=limits]")
     pg.wait_for_timeout(700)
     sel = pg.locator("#httprpEditModal .RateLimitLocal")
     check(sel.count() == 1 and sel.input_value() == "limit", "the site editor shows the stored choice (Limit them like everybody else)")

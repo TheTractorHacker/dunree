@@ -191,7 +191,7 @@ def help_ui(pg, ctx):
             pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=10000)
             pg.wait_for_timeout(900)
             js("HrpEditor.setMode('advanced')")
-            pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=security]")
+            pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=limits]")
             pg.wait_for_timeout(700)
             js("""() => { const c = document.querySelector('#httprpEditModal [data-hrp-card="ratelimit"]'); if (c) c.scrollIntoView({block: 'start'}); }""")
             pg.wait_for_timeout(600)
