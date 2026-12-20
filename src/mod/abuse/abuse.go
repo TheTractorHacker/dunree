@@ -83,6 +83,7 @@ func DefaultConfig() Config {
 			KindCaptchaFail:  {Threshold: 5, WindowSec: 300},
 			KindLoginFail:    {Threshold: 5, WindowSec: 300},
 		},
+		BanScope:   ScopeSite,
 		BanSeconds: 3600, EscalationFactor: 2, MaxBanSeconds: 7 * 86400,
 		OffenderMemory: 7 * 86400, IPv6Prefix: 64, MaxTracked: 50000, MaxBans: 50000,
 	}

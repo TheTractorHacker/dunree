@@ -381,7 +381,10 @@ func TestSetConfigKeepsTokenHashAndNeverLeaksIt(t *testing.T) {
 /* ban scope (beta.17): per site is the default, "all" is an explicit choice */
 
 func TestBanScopeDefaultsToSite(t *testing.T) {
-	m, _ := newTestManager(t, nil) //BanScope never set
+	if DefaultConfig().BanScope != ScopeSite || New("").Config().BanScope != ScopeSite {
+		t.Fatal("a new installation must start per site")
+	}
+	m, _ := newTestManager(t, func(c *Config) { c.BanScope = "" }) //BanScope never set
 	if got := m.Config().BanScope; got != ScopeSite {
 		t.Fatalf("a config that never chose a scope must be per site, got %q", got)
 	}
