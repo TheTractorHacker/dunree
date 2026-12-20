@@ -58,7 +58,7 @@ PAGES = {
 }
 
 ACTIONS = {
-    "edit-first-site": """() => { const b=[...document.querySelectorAll('#httprp button, #httprp a')].find(e=>/^\\s*edit\\s*$/i.test(e.textContent)&&e.offsetParent); if(b) b.click(); }""",
+    "edit-first-site": """() => { const row=[...document.querySelectorAll('#httprp tr')].find(r=>/files\\.lan/.test(r.textContent)&&r.querySelector('button')); const b=[...(row||document).querySelectorAll('button, a')].find(e=>/^\\s*edit\\s*$/i.test(e.textContent)&&e.offsetParent); if(b) b.click(); setTimeout(()=>{const t=document.getElementById('hrpTab-security'); if(t) t.click();},1200); }""",
 }
 
 
@@ -147,7 +147,7 @@ def main():
             if action:
                 try:
                     pg.evaluate(ACTIONS[action])
-                    pg.wait_for_timeout(900)
+                    pg.wait_for_timeout(2400)
                 except Exception as ex:
                     print("action failed", name, ex)
             ap_path = os.path.join(a.out, "app", name + ".png")

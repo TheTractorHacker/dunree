@@ -275,7 +275,7 @@
     <div id="httprpEditModal" editing-host="" role="dialog" aria-modal="true" aria-labelledby="hrpTitle" data-mode="easy">
         <header class="hrp-head">
             <div class="hrp-head__main">
-                <h2 id="hrpTitle" class="hrp-title" tabindex="-1">Edit site <span class="hrp-title__host" id="hrpTitleHost"></span></h2>
+                <span class="hrp-tag" id="hrpTag" aria-hidden="true"></span><div class="hrp-head__text"><h2 id="hrpTitle" class="hrp-title" tabindex="-1"><span class="hrp-title__pre">Edit site </span><span class="hrp-title__host" id="hrpTitleHost"></span></h2><div class="hrp-addr" id="hrpAddr"></div></div>
             </div>
             <div class="hrp-head__tools">
                 <div class="zx-segmented" id="hrpMode" aria-label="Editor mode">
@@ -403,6 +403,9 @@
 </div>
 <div class="hrp-sec" id="hrpSec-security" data-hrp-sec="security" role="tabpanel" aria-labelledby="hrpTab-security" tabindex="-1">
 <div class="hrp-sec__head"><h3 class="hrp-sec__title">Security</h3><p class="hrp-sec__desc">Who gets in, what is blocked and how the site is encrypted.</p></div>
+<section class="zx-card hrp-card hrp-glance" data-hrp-card="protglance" data-easy data-hrp-easyonly aria-labelledby="hrpGlanceTitle">
+<div id="hrpGlance" class="hrp-glance__body"></div>
+</section>
 <section class="zx-card hrp-card" data-hrp-card="protection" data-easy data-hrp-easyonly aria-labelledby="hrpc-protection">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-protection">Protection</h3></div>
 <p class="zx-card__desc">A firewall that looks at each request before it reaches your app.</p>

@@ -924,7 +924,7 @@
         var r = byName(endpointName);
         if (r) { r.MatchingDomainAlias = aliases || []; prepare(r); render(); }
     };
-    window.ProxyTable = { reload: reload, highlight: highlight, clearSelection: clearSelection, selected: selNames, state: state };
+    window.ProxyTable = { protInfo: protInfo, deleteRule: deleteRule, reload: reload, highlight: highlight, clearSelection: clearSelection, selected: selNames, state: state };
 
     $(function () {
         if (!document.getElementById("httpProxyList")) { return; }

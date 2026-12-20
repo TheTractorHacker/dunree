@@ -196,6 +196,7 @@
         if (!name) { return; }
         var sec = SECTIONS.indexOf(name) >= 0 ? name : (LEGACY[name] || "general");
         st.section = sec;
+        if (sec === "security") { setTimeout(renderGlance, 0); }
         $m().find(".hrp-sec").each(function () { $(this).toggleClass("is-active", $(this).attr("data-hrp-sec") === sec); });
         $m().find(".hrpedit_menu_item").each(function () {
             var on = $(this).attr("cfgpage") === sec;
@@ -502,10 +503,14 @@
         init();
         st.subd = JSON.parse(JSON.stringify(subd));
         $("#hrpTitleHost").text(subd.RootOrMatchingDomain);
+        $("#hrpTag").text(String(subd.RootOrMatchingDomain || "").replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase());
+        var org = (subd.ActiveOrigins || [])[0];
+        $("#hrpAddr").text(org && org.OriginIpOrDomain ? org.OriginIpOrDomain : "");
         st.nd = nonDefaults(st.subd);
         applyForced(st.nd);
         updateNote();
         syncProt();
+        renderGlance();
         loadAccess(st.subd);
         loadGlobalWaf();
         loadCertStatus(st.subd);
@@ -593,6 +598,57 @@
         else if (e.shiftKey && (active === first || active === document.getElementById("hrpTitle"))) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
     }
+
+
+    /* ------------------------------------------------------------------ Security tab: protections at a glance (the board's switch list) */
+    function glanceRule() {
+        var r = JSON.parse(JSON.stringify(st.subd || {}));
+        var $m_ = $m();
+        var rl = $m_.find(".RequireRateLimit")[0]; if (rl) { r.RequireRateLimit = rl.checked; }
+        var bp = $m_.find(".BypassGlobalTLS")[0]; if (bp) { r.BypassGlobalTLS = bp.checked; }
+        var w = $("#hrpProt").val(); if (w && w !== "profile" && w !== "custom") { r.WAFSource = w; }
+        return r;
+    }
+    function renderGlance() {
+        var $g = $("#hrpGlance");
+        if (!$g.length || !st.subd || !window.ProxyTable || !ProxyTable.protInfo) { return; }
+        var r = glanceRule(), pi = ProxyTable.protInfo(r), host = r.RootOrMatchingDomain || "";
+        var by = {}; pi.items.forEach(function (i) { by[i.key] = i; });
+        var seg = pi.items.map(function (i) { return "<span class=\"hrp-glance__seg" + (i.on ? " is-on" : (i.key === "waf" && /detect/i.test(i.label) ? " is-part" : "")) + "\"></span>"; }).join("");
+        function sw(key, name, desc, on, ctl) {
+            return "<div class=\"hrp-glance__row\"><div><div class=\"hrp-glance__name\" id=\"hrpg-" + key + "\">" + ZxUI.esc(name) + "</div><div class=\"hrp-glance__desc\">" + ZxUI.esc(desc) + "</div></div>" +
+                (ctl === "switch" ? "<button type=\"button\" role=\"switch\" class=\"hrp-glance__sw" + (on ? " on" : "") + "\" aria-checked=\"" + on + "\" aria-labelledby=\"hrpg-" + key + "\" data-glance=\"" + key + "\"></button>"
+                    : "<button type=\"button\" class=\"zx-btn zx-btn--secondary zx-btn--sm\" data-glance-go=\"" + ctl + "\">" + ZxUI.esc(on ? t("Change") : t("Set up")) + "</button>") + "</div>";
+        }
+        $g.html(
+            "<div class=\"hrp-glance__count\" id=\"hrpGlanceTitle\"><b class=\"n\">" + pi.n + " " + ZxUI.esc(t("of")) + " " + pi.total + "</b> <span>" + ZxUI.esc(t("protections on for this site")) + "</span></div>" +
+            "<div class=\"hrp-glance__bar\" aria-hidden=\"true\">" + seg + "</div>" +
+            sw("tls", t("HTTPS only"), t("Visitors on plain HTTP are sent to HTTPS."), by.tls && by.tls.on, "switch") +
+            sw("waf", t("Web firewall (WAF)"), by.waf && by.waf.on ? t("Checks requests for attacks.") : t("Checks requests for attacks. This site is not inspected yet."), by.waf && by.waf.on, "switch") +
+            sw("auth", t("Login in front of the site"), t("Forward auth with your authorization server."), by.auth && by.auth.on, "auth") +
+            sw("hdr", t("Security headers"), t("Adds HSTS and nosniff to responses."), by.hdr && by.hdr.on, "hardenedheaders") +
+            sw("rate", t("Rate limit"), t("Slow down visitors who send too many requests."), by.rate && by.rate.on, "switch") +
+            "<div class=\"hrp-glance__danger\"><b>" + ZxUI.esc(t("Danger zone")) + "</b><p>" + ZxUI.esc(t("Remove this site. Visitors get your default site instead.")) + "</p>" +
+            "<button type=\"button\" class=\"zx-btn zx-btn--danger-outline zx-btn--sm\" data-glance-remove=\"1\">" + ZxUI.esc(t("Remove")) + " " + ZxUI.esc(host) + "</button></div>");
+    }
+    $(document).on("click", "#hrpGlance [data-glance]", function () {
+        var k = $(this).attr("data-glance"), $m_ = $m(), on = $(this).attr("aria-checked") === "true";
+        if (k === "waf") { $("#hrpProt").val(on ? "off" : "detection_only").trigger("change"); }
+        else if (k === "rate") { var rl = $m_.find(".RequireRateLimit")[0]; if (rl) { rl.checked = !on; $(rl).trigger("change"); } }
+        else if (k === "tls") { var bp = $m_.find(".BypassGlobalTLS")[0]; if (bp) { bp.checked = on; $(bp).trigger("change"); } }
+        renderGlance();
+    });
+    $(document).on("click", "#hrpGlance [data-glance-go]", function () {
+        var to = $(this).attr("data-glance-go");
+        setMode("advanced", true); showSection("security");
+        var c = $m().find("[data-hrp-card='" + to + "']")[0];
+        if (c) { c.scrollIntoView({ block: "start" }); }
+    });
+    $(document).on("click", "#hrpGlance [data-glance-remove]", function () {
+        var r = st.subd || {};
+        if (window.ProxyTable && ProxyTable.deleteRule && r.RootOrMatchingDomain) { ProxyTable.deleteRule(r.RootOrMatchingDomain); }
+    });
+    $(document).on("change", "#httprpEditModal #hrpProt, #httprpEditModal .RequireRateLimit, #httprpEditModal .BypassGlobalTLS", function () { setTimeout(renderGlance, 0); });
 
     window.HrpEditor = {
         mode: function () { return st.mode; },
