@@ -4,6 +4,16 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.19 (unreleased)
+
+The admin shell now follows the approved concept boards, checked side by side with a new harness (`tools/ui-audit/boardshot.py`).
+
+- **Typography.** Inter is shipped with the app (self-hosted, no external requests, SIL Open Font License) and used everywhere, with tabular numbers.
+- **Navigation and top bar.** A plain 240 px column: group labels without icons or chevrons, blue-tint active item. The top bar is 52 px: Dunree mark and name, Online pill, search with Ctrl K, Recent, and a round account button that now holds theme, language and the blocked-today count. The menu filter moved into the search field; the `/` key opens it.
+- **Site editor.** A right-hand drawer with five tabs that are always visible. The Security tab shows "N of 5 protections" with a switch for HTTPS only, the firewall and the rate limit, buttons for login and security headers, and the danger zone.
+- **Update, DNS Cleanup.** Update follows the board (hero with the actions at the right, collapsible settings). DNS Cleanup: sensible column widths, names that break at dots only, record values in monospace only, long values folded, the missing-address list collapsed to chips, a proper tab bar, clear disabled buttons that show the marked count.
+- **Shared.** The stat strip is one card with dividers; buttons, tables and cards use the board sizes.
+
 # Dunree v1.0.0-beta.18 (2026-12-20)
 
 Closes the gaps between the approved page designs and what beta.16 shipped. Nothing you stored changes; every page, link and API keeps working.
