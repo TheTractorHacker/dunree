@@ -275,3 +275,14 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 #httprpEditModal .zx-savebar .zx-btn--ghost { border-color: #cfd3da; background: var(--zx-surface); }
 #httprpPage .zxs-seg { flex-wrap: wrap; max-width: 100%; }
 @media (max-width: 640px) { #httprpPage .zxs-seg { min-width: 0 !important; flex: 1 1 100%; } #httprpPage .zxs-seg > button { flex: 1 1 auto; } }
+
+/* Update > History of changes: the table fits its card at every width (no sideways scroll inside the page) */
+#upChanges .up-hist-table { table-layout: fixed; width: 100%; min-width: 0 !important; }
+#upChanges .up-hist-table th, #upChanges .up-hist-table td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+#upChanges .up-hist-table th:nth-child(1), #upChanges .up-hist-table td:nth-child(1) { width: 26%; }
+#upChanges .up-hist-table th:nth-child(3), #upChanges .up-hist-table td:nth-child(3) { width: 15%; }
+#upChanges .up-hist-table th:nth-child(4), #upChanges .up-hist-table td:nth-child(4) { width: 84px; }
+#upChanges .up-hist-table th.up-ch-act, #upChanges .up-hist-table td.up-ch-act { width: 128px !important; white-space: normal; text-align: right; }
+#upChanges .up-hist-table td.up-ch-act .zx-btn { white-space: nowrap; }
+#upPage .up-hist-table:not(#upChanges .up-hist-table) { width: 100%; min-width: 0; }
+#upPage .up-hist-table:not(#upChanges .up-hist-table) td, #upPage .up-hist-table:not(#upChanges .up-hist-table) th { white-space: normal; overflow-wrap: anywhere; }

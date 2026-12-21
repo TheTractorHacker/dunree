@@ -397,8 +397,8 @@ def help_ui(pg, ctx):
         # Help sits inside the collapsed Advanced group, so its text is not visible: read the menu data and the DOM text
         menu = js("document.getElementById('navTree').textContent").lower()
         pages = js("(window.ZxNav && ZxNav.find('help') && ZxNav.find('helpapi')) ? [ZxNav.find('help').group.label, ZxNav.find('help').item.label, ZxNav.find('helpapi').item.label] : []")
-        if "help" not in menu or [str(x).lower() for x in pages] != ["help", "guides", "api"]:
-            fail("help", f"the menu needs a Help group with Guides and API: {pages} {menu[:200]!r}")
+        if "guides" not in menu or [str(x).lower() for x in pages] != ["advanced", "guides", "api"]:   # the boards draw one flat Advanced list
+            fail("help", f"the Advanced list needs Guides and API: {pages} {menu[:200]!r}")
     finally:
         for h in (HS_BUSY, HS_QUIET):
             post("/api/proxy/del", {"ep": h})
