@@ -18,6 +18,7 @@ package main
 	POST /api/errorpages/preview   class, [host], [page (JSON)], [theme (JSON)] -> {"html": "..."}  sample values, saves nothing
 	POST /api/errorpages/reset                        removes every customisation
 	GET  /api/errorpages/test?class=403[&host=...]    the page a visitor gets now, with its status code and headers
+	                                                  (as=json: {status, type, body} with 200, for the preview drawer)
 
 	State: <conf>/errorpages.json. Changes are in the security audit log (errorpages.*) and the change history.
 */
@@ -277,10 +278,35 @@ func HandleErrorPagesReset(w http.ResponseWriter, r *http.Request) {
 	utils.SendOK(w)
 }
 
+// errorPageAsJSON collects the answer of the test page, so the admin preview can show it without the browser
+// treating the page's own 4xx / 5xx status as a failed request.
+type errorPageAsJSON struct {
+	header http.Header
+	status int
+	body   []byte
+}
+
+func (c *errorPageAsJSON) Header() http.Header { return c.header }
+func (c *errorPageAsJSON) WriteHeader(s int)   { c.status = s }
+func (c *errorPageAsJSON) Write(b []byte) (int, error) {
+	c.body = append(c.body, b...)
+	return len(b), nil
+}
+
 // HandleErrorPageTest answers like the proxy answers a visitor right now: the customised page with its
 // headers when the class is customised (and switched on), else the built-in page. Nothing is logged as blocked.
 func HandleErrorPageTest(w http.ResponseWriter, r *http.Request) {
 	if !errorPagesMethod(w, r, http.MethodGet) {
+		return
+	}
+	if as, _ := utils.GetPara(r, "as"); as == "json" {
+		c := &errorPageAsJSON{header: http.Header{}, status: http.StatusOK}
+		q := r.URL.Query()
+		q.Del("as")
+		inner := r.Clone(r.Context())
+		inner.URL.RawQuery = q.Encode()
+		HandleErrorPageTest(c, inner)
+		errorPagesJSON(w, map[string]interface{}{"status": c.status, "type": c.header.Get("Content-Type"), "body": string(c.body)})
 		return
 	}
 	class, _ := utils.GetPara(r, "class")
@@ -297,7 +323,7 @@ func HandleErrorPageTest(w http.ResponseWriter, r *http.Request) {
 	}
 	host, _ := utils.GetPara(r, "host")
 	if host = errorpages.NormalizeHost(host); host == "" || strings.HasPrefix(host, "*.") {
-		host = "app.example.com"
+		host = "app.lan"
 	}
 	clientIP, _, _ := net.SplitHostPort(r.RemoteAddr)
 	w.Header().Set("X-Robots-Tag", "noindex")

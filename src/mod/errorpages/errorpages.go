@@ -917,7 +917,7 @@ func (m *Manager) Preview(pr PreviewRequest) (string, error) {
 		p = themedBuiltin
 	}
 	if host == "" || strings.HasPrefix(host, "*.") {
-		host = "app.example.com"
+		host = "app.lan"
 	}
 	body, err := renderPage(p, &theme, one.themeData, Request{Class: pr.Class, Status: ci.SampleStatus, Host: host, RequestID: "ZX-7K2M-9QXD", ClientIP: "203.0.113.7"}, m.now())
 	if err != nil {

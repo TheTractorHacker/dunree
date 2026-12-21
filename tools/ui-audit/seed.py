@@ -215,6 +215,19 @@ def seed_rules():
 
 seed_rules() if DOM.endswith(".lan") else None
 
+
+def seed_list_pages():
+    """The other list pages of the Lists board: two folder paths (one switched off), two of your own error pages, the web server running."""
+    for path, dst in (("/files/", "192.0.2.20:8000"), ("/img/", "192.0.2.21:8080")):
+        print("folder path", path, api("/api/proxy/vdir/add", {"type": "host", "endpoint": "app" + DOM, "path": path, "domain": dst, "reqTLS": "false", "skipValid": "false"}))
+    for cls, title, message in (("404", "We could not find that page", "Check the address, or go back to the start page."), ("maintenance", "Back in a few minutes", "We are working on this site.")):
+        print("error page", cls, api("/api/errorpages/template/set", {"class": cls, "title": title, "message": message}))
+    print("error pages on", api("/api/errorpages/theme", {"enabled": "true"}))
+    print("web server", api("/api/webserv/start", {}))
+
+
+seed_list_pages() if DOM.endswith(".lan") else None
+
 if args.keep_upstream:
     print("upstream serving on %d, Ctrl-C to stop" % args.upstream_port)
     try:

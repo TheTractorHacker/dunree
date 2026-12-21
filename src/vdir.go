@@ -347,6 +347,70 @@ func ReverseProxyEditVdir(w http.ResponseWriter, r *http.Request) {
 	utils.SendOK(w)
 }
 
+// ReverseProxySetVdirEnabled switches one path route on or off without removing it (POST type, endpoint, vdir, enable).
+// A switched off route is skipped: its requests go to the usual server of the site.
+func ReverseProxySetVdirEnabled(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "405 - Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	eptype, err := utils.PostPara(r, "type")
+	if err != nil {
+		utils.SendErrorResponse(w, "type not defined")
+		return
+	}
+	path, err := utils.PostPara(r, "vdir")
+	if err != nil {
+		utils.SendErrorResponse(w, "vdir matching key not defined")
+		return
+	}
+	enable, err := utils.PostBool(r, "enable")
+	if err != nil {
+		utils.SendErrorResponse(w, "enable must be true or false")
+		return
+	}
+
+	var target *dynamicproxy.ProxyEndpoint
+	switch eptype {
+	case "root":
+		target = dynamicProxyRouter.Root
+	case "host":
+		id, err := utils.PostPara(r, "endpoint")
+		if err != nil {
+			utils.SendErrorResponse(w, "endpoint not defined")
+			return
+		}
+		if target, err = dynamicProxyRouter.LoadProxy(id); err != nil {
+			utils.SendErrorResponse(w, "target proxy rule not found")
+			return
+		}
+	default:
+		utils.SendErrorResponse(w, "invalid endpoint type given")
+		return
+	}
+
+	old := target.GetVirtualDirectoryRuleByMatchingPath(path)
+	if old == nil {
+		utils.SendErrorResponse(w, "target virtual directory rule not exists")
+		return
+	}
+	//Replace the rule, as the edit does, so requests in flight never see a half changed entry
+	rule := *old
+	rule.Disabled = !enable
+	target.RemoveVirtualDirectoryRuleByMatchingPath(path)
+	activated, err := target.AddVirtualDirectoryRule(&rule)
+	if err != nil {
+		utils.SendErrorResponse(w, err.Error())
+		return
+	}
+	if err := SaveReverseProxyConfig(activated); err != nil {
+		utils.SendErrorResponse(w, "unable to write changes to file")
+		return
+	}
+	UpdateUptimeMonitorTargets()
+	utils.SendOK(w)
+}
+
 // ReverseProxyBulkApplyVdirByForwardAuth bulk-manages a virtual directory across hosts based on
 // their Forward Auth state, so the auth callback directory (e.g. Authentik's
 // /outpost.goauthentik.io) can be set up or torn down without per-host manual work.

@@ -2,7 +2,9 @@ package webserv
 
 import (
 	"encoding/json"
+	"io/fs"
 	"net/http"
+	"path/filepath"
 	"strconv"
 
 	"github.com/TheTractorHacker/dunree/mod/utils"
@@ -17,17 +19,39 @@ import (
 */
 
 type StaticWebServerStatus struct {
-	ListeningPort                int
-	EnableDirectoryListing       bool
-	WebRoot                      string
-	Running                      bool
-	EnableWebDirManager          bool
-	DisableListenToAllInterface  bool
-	EnableWebDAV                 bool
-	WebDAVPort                   int
-	WebDAVRunning                bool
-	UseCustomCredentials         bool
-	CustomCredentialsUsername    string
+	ListeningPort               int
+	EnableDirectoryListing      bool
+	WebRoot                     string
+	Running                     bool
+	EnableWebDirManager         bool
+	DisableListenToAllInterface bool
+	EnableWebDAV                bool
+	WebDAVPort                  int
+	WebDAVRunning               bool
+	UseCustomCredentials        bool
+	CustomCredentialsUsername   string
+	FileCount                   int  //regular files in the folder that is served (WebRoot/html)
+	FileCountCapped             bool //there are more than FileCount: counting stopped at fileCountLimit
+}
+
+// fileCountLimit bounds the walk of one status request
+const fileCountLimit = 10000
+
+// countFiles counts the regular files below dir, up to limit. Symbolic links are not followed; a folder that cannot
+// be read counts as empty.
+func countFiles(dir string, limit int) (n int, capped bool) {
+	filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil || !d.Type().IsRegular() {
+			return nil
+		}
+		if n >= limit {
+			capped = true
+			return fs.SkipAll
+		}
+		n++
+		return nil
+	})
+	return n, capped
 }
 
 // Handle getting current static web server status
@@ -55,6 +79,8 @@ func (ws *WebServer) HandleGetStatus(w http.ResponseWriter, r *http.Request) {
 		UseCustomCredentials:        ws.option.UseCustomCredentials,
 		CustomCredentialsUsername:   customUsername,
 	}
+
+	currentStatus.FileCount, currentStatus.FileCountCapped = countFiles(filepath.Join(ws.option.WebRoot, "html"), fileCountLimit)
 
 	js, _ := json.Marshal(currentStatus)
 	utils.SendJSONResponse(w, string(js))
@@ -251,4 +277,3 @@ func (ws *WebServer) HandleSetCustomCredentials(w http.ResponseWriter, r *http.R
 
 	utils.SendOK(w)
 }
-

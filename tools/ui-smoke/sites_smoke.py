@@ -91,6 +91,8 @@ def sites_ui(pg, ctx):
             fail("validation", f"default site option {opt} accepted {val[:30]!r}: {r!r}")
     js("openTabById('setroot')")
     pg.wait_for_timeout(800)
+    if not js("document.getElementById('rootMoreChoices').open"):
+        pg.click("#rootMoreChoices > summary")
     pg.click("input[name=defaultsiteOption][value=proxy] >> xpath=..")
     pg.fill("#proxyRoot", "")
     pg.click("button:has-text('Apply Changes')")
@@ -550,6 +552,14 @@ def sites_ui(pg, ctx):
     v = vdir_of("/plainapi/")
     if not v or v.get("H2C"):
         fail("vdir-h2c", f"a path route added without the option has h2c: {v!r}")
+    # the switch of a row turns the folder path off and on without removing it
+    sw = "#vdirList [data-vswitch][data-path='/plainapi/']"
+    for on in (False, True):
+        pg.click(sw)
+        pg.wait_for_timeout(1200)
+        v = vdir_of("/plainapi/")
+        if not v or bool(v.get("Disabled")) == on or pg.is_checked(sw) != on:
+            fail("vdir", f"the switch did not turn the folder path {'on' if on else 'off'}: {v!r}")
     shot("sites-vdir-h2c-list.png")
     check_horizontal(pg, "Path routes h2c")
     theme(True)

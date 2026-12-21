@@ -1,31 +1,54 @@
 <div class="standardContainer" id="setrootPage">
     <style>
+        #setrootPage [hidden] { display: none !important; }
         #setrootPage .defaultSiteError { color: var(--zx-danger-text); font-size: var(--zx-fs-sm); margin-top: var(--zx-space-1); }
-        #setrootPage .zxs-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-        @media (max-width: 1180px) { #setrootPage .zxs-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); } }
-        #setrootPage .zx-card__foot .zx-btn.disabled { opacity: .55; pointer-events: none; }
+        #setrootPage .ds-card { padding: 16px 20px; margin-top: var(--zx-space-4); }
+        #setrootPage .ds-card > .zx-card__title { margin: 0; }
+        #setrootPage .ds-card > .ds-hint { margin: 2px 0 12px; }
+        #setrootPage .ds-hint { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+        #setrootPage .ds-opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--zx-border); border-radius: 10px; margin: 0 0 8px; cursor: pointer; background: var(--zx-surface); }
+        #setrootPage .ds-opt:hover { background: var(--zx-surface-2); }
+        #setrootPage .ds-opt:has(input:checked) { border-color: var(--zx-primary); background: var(--zx-primary-soft); }
+        #setrootPage .ds-opt:has(input:focus-visible) { box-shadow: var(--zx-focus-ring); }
+        #setrootPage .ds-opt input[type=radio] { appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border-radius: 50%; border: 1.5px solid var(--zx-border-strong); background: var(--zx-surface); }
+        #setrootPage .ds-opt input[type=radio]:checked { border: 5px solid var(--zx-primary); background: var(--zx-on-primary, #fff); }
+        #setrootPage .ds-opt__text { display: block; min-width: 0; }
+        #setrootPage .ds-opt__title { display: block; font-weight: 600; }
+        #setrootPage .ds-opt__desc { display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+        #setrootPage .ds-detail { margin: -2px 0 12px; padding: 12px 14px; border-left: 2px solid var(--zx-primary); }
+        #setrootPage .ds-detail .field:last-child { margin-bottom: 0; }
+        #setrootPage .ds-detail .zx-field__label { display: block; margin: 0 0 4px; }
+        #setrootPage .ds-detail .zx-input, #setrootPage .ds-detail .zx-select { width: 100%; max-width: 32rem; }
+        #setrootPage .ds-detail .field { margin-bottom: var(--zx-space-3); }
+        #setrootPage .ds-more > summary { cursor: pointer; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); padding: 6px 0 10px; list-style: none; }
+        #setrootPage .ds-more > summary::-webkit-details-marker { display: none; }
+        #setrootPage .ds-more > summary::before { content: "\25B8"; margin-right: 8px; }
+        #setrootPage .ds-more[open] > summary::before { content: "\25BE"; }
+        #setrootPage .ds-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--zx-border); }
+        #setrootPage .ds-foot .zx-btn.disabled { opacity: .55; pointer-events: none; }
         #setrootPage #rootDirty { margin-left: auto; }
-        #setrootPage .zxs-explain { margin: var(--zx-space-4) 0 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); line-height: var(--zx-lh); max-width: 62rem; }
-        #setrootPage .zxs-explain b { color: var(--zx-text); }
+        #setrootPage .ds-log { margin-top: var(--zx-space-4); padding: 6px 20px; }
+        #setrootPage .ds-log .zx-toggle-row { border: 0; }
+        #setrootPage #rootNow { margin-top: var(--zx-space-4); margin-bottom: 0; }
     </style>
     <header class="zx-page-header">
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Default Site</h2>
-            <p class="zx-page-header__sub">What visitors get when they reach Dunree with an address that none of your hosts use.</p>
+            <p class="zx-page-header__sub">What answers when nobody asked for a known site.</p>
         </div>
     </header>
     <aside class="zx-related" aria-label="Related pages">
         <span class="zx-related__title">Related</span>
         <ul>
-            <li><a href="#httprp" data-nav-open="httprp">HTTP Proxy</a> <span>The hosts that do match</span></li>
-            <li><a href="#webserv" data-nav-open="webserv">Static Web Server</a> <span>The built-in server the default site can show</span></li>
-            <li><a href="#vdir" data-nav-open="vdir">Path routes</a> <span>Send part of the default site somewhere else</span></li>
+            <li><a href="#httprp" data-nav-open="httprp">HTTP Proxy</a> <span>The sites that do match</span></li>
+            <li><a href="#webserv" data-nav-open="webserv">Static Web Server</a> <span>The built-in server behind the welcome page</span></li>
+            <li><a href="#vdir" data-nav-open="vdir">Folders (paths)</a> <span>Send part of the default site somewhere else</span></li>
         </ul>
     </aside>
 
-    <!-- The saved state in one line: this is what happens right now, whatever is selected below -->
-    <div class="zxs-now" id="rootNow" role="status">
+    <!-- Shown only when the saved answer does not work (or cannot be checked): what happens right now -->
+    <div class="zxs-now" id="rootNow" role="status" hidden>
         <span class="zxs-now__icon" id="rootNowIcon"><i class="home icon" aria-hidden="true"></i></span>
         <span class="zxs-now__text">
             <span class="zxs-now__label">Right now, an unknown address</span>
@@ -36,93 +59,73 @@
         <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="rootNowAct" hidden></button>
     </div>
 
-    <section class="zx-card">
-        <div class="zx-card__head">
-            <h3 class="zx-card__title" id="rootChoiceTitle">Choose the answer</h3>
-            <p class="zx-card__desc">Scanners and mistyped addresses land here all day. Giving them nothing is the most private choice, a page or a redirect is the friendliest.</p>
-        </div>
-        <div class="zx-card__body">
-            <div class="zxs-choices zxs-opts zx-legacy-off" role="radiogroup" aria-labelledby="rootChoiceTitle">
-                <label class="zxs-choice defaultsite">
-                    <input type="radio" name="defaultsiteOption" value="closeresp">
-                    <span class="zxs-choice__icon"><i class="ban icon" aria-hidden="true"></i></span>
-                    <span class="zxs-choice__title">Close the connection</span>
-                    <span class="zxs-choice__desc">Hang up without sending any answer</span>
-                    <span class="zxs-choice__tag">Most private</span>
-                </label>
-                <label class="zxs-choice defaultsite">
+    <section class="zx-card ds-card zx-legacy-off" aria-labelledby="rootChoiceTitle">
+        <h3 class="zx-card__title" id="rootChoiceTitle">Choose the answer</h3>
+        <p class="ds-hint">Scanners and mistyped addresses land here all day.</p>
+        <div role="radiogroup" aria-labelledby="rootChoiceTitle">
+            <label class="ds-opt">
+                <input type="radio" name="defaultsiteOption" checked="checked" value="webserver">
+                <span class="ds-opt__text"><span class="ds-opt__title">Welcome page</span><span class="ds-opt__desc">Shows the files of the built-in web server. A new install has a friendly welcome page there.</span></span>
+            </label>
+            <label class="ds-opt">
+                <input type="radio" name="defaultsiteOption" value="redirect">
+                <span class="ds-opt__text"><span class="ds-opt__title">Send to a site</span><span class="ds-opt__desc">Redirect unknown names to one of your sites, or any address.</span></span>
+            </label>
+            <div id="defaultSiteRedirectOptions" class="ds-detail defaultSiteOptionDetails" hidden>
+                <div class="field zx-field">
+                    <label class="zx-field__label" for="redirectPick">One of your sites</label>
+                    <select id="redirectPick" class="zx-select"></select>
+                </div>
+                <div class="field zx-field">
+                    <label class="zx-field__label" for="redirectDomain">Send visitors to</label>
+                    <input id="redirectDomain" class="zx-input" type="text" placeholder="https://app.lan" spellcheck="false" autocomplete="off">
+                    <p class="zx-help">A full address, starting with http:// or https://</p>
+                </div>
+            </div>
+            <label class="ds-opt">
+                <input type="radio" name="defaultsiteOption" value="closeresp">
+                <span class="ds-opt__text"><span class="ds-opt__title">Close the connection</span><span class="ds-opt__desc">Say nothing. Best against scanners.</span></span>
+            </label>
+            <details class="ds-more" id="rootMoreChoices">
+                <summary>More choices: a "not found" page, or pass on to a server</summary>
+                <label class="ds-opt">
                     <input type="radio" name="defaultsiteOption" value="notfound">
-                    <span class="zxs-choice__icon"><i class="file outline icon" aria-hidden="true"></i></span>
-                    <span class="zxs-choice__title">Show a 404 page</span>
-                    <span class="zxs-choice__desc">Answer with a "not found" page</span>
+                    <span class="ds-opt__text"><span class="ds-opt__title">Show a "not found" page</span><span class="ds-opt__desc">Answer with a 404 page. You can change its look under Error pages.</span></span>
                 </label>
-                <label class="zxs-choice defaultsite">
-                    <input type="radio" name="defaultsiteOption" value="redirect">
-                    <span class="zxs-choice__icon"><i class="share icon" aria-hidden="true"></i></span>
-                    <span class="zxs-choice__title">Redirect</span>
-                    <span class="zxs-choice__desc">Send the visitor to another address</span>
-                </label>
-                <label class="zxs-choice defaultsite">
+                <label class="ds-opt">
                     <input type="radio" name="defaultsiteOption" value="proxy">
-                    <span class="zxs-choice__icon"><i class="exchange icon" aria-hidden="true"></i></span>
-                    <span class="zxs-choice__title">Reverse proxy target</span>
-                    <span class="zxs-choice__desc">Pass the request on to a server of your choice</span>
+                    <span class="ds-opt__text"><span class="ds-opt__title">Pass on to a server</span><span class="ds-opt__desc">Hand the request to a server of your choice (reverse proxy).</span></span>
                 </label>
-                <label class="zxs-choice defaultsite">
-                    <input type="radio" name="defaultsiteOption" checked="checked" value="webserver">
-                    <span class="zxs-choice__icon"><i class="globe icon" aria-hidden="true"></i></span>
-                    <span class="zxs-choice__title">Static web server</span>
-                    <span class="zxs-choice__desc">Serve files from the built-in web server</span>
-                </label>
-            </div>
-
-            <p class="zxs-explain" id="rootExplain" aria-live="polite"></p>
-
-            <!-- Reverse Proxy as Default Site Options -->
-            <div id="defaultSiteProxyOptions" class="zxs-detail defaultSiteOptionDetails" hidden>
-                <div class="field zx-field">
-                    <label class="zx-field__label" for="proxyRoot">Reverse proxy target</label>
-                    <input type="text" class="zx-input" id="proxyRoot" onchange="checkRootRequireTLS(this.value);" placeholder="localhost:8080" spellcheck="false" autocomplete="off">
-                    <p class="zx-help">A host name or address with its port, for example localhost:8080, 192.168.0.100:80 or example.com</p>
+                <div id="defaultSiteProxyOptions" class="ds-detail defaultSiteOptionDetails" hidden>
+                    <div class="field zx-field">
+                        <label class="zx-field__label" for="proxyRoot">Server address</label>
+                        <input type="text" class="zx-input" id="proxyRoot" onchange="checkRootRequireTLS(this.value);" placeholder="192.0.2.20:8080" spellcheck="false" autocomplete="off">
+                        <p class="zx-help">A host name or address with its port, for example 192.0.2.20:8080 or app.lan</p>
+                    </div>
+                    <label class="zxs-check" style="margin-bottom:0;">
+                        <input type="checkbox" id="rootReqTLS">
+                        <span><b>The server needs a secure (TLS) connection</b><small>Tick this if its address starts with https://. Dunree checks the server and ticks it for you when it can.</small></span>
+                    </label>
                 </div>
-                <label class="zxs-check" style="margin-bottom:0;">
-                    <input type="checkbox" id="rootReqTLS">
-                    <span><b>The target needs a TLS connection</b><small>Tick this if the target address starts with https://. Dunree checks the target and ticks it for you when it can.</small></span>
-                </label>
-            </div>
-
-            <!-- Redirect as default site Options-->
-            <div id="defaultSiteRedirectOptions" class="zxs-detail defaultSiteOptionDetails" hidden>
-                <div class="field zx-field">
-                    <label class="zx-field__label" for="redirectDomain">Redirect to</label>
-                    <input id="redirectDomain" class="zx-input" type="text" placeholder="https://example.com" spellcheck="false" autocomplete="off">
-                    <p class="zx-help">Visitors are sent to this address. Include the protocol, for example http:// or https://</p>
-                </div>
-            </div>
-
+            </details>
         </div>
-        <div class="zx-card__foot">
+        <p class="ds-hint" id="rootExplain" aria-live="polite"></p>
+        <div class="ds-foot" id="rootFoot" hidden>
             <button type="button" class="zx-btn zx-btn--primary" onclick="setProxyRoot(this)"><i class="checkmark icon" aria-hidden="true"></i> Apply changes</button>
             <button type="button" class="zx-btn zx-btn--secondary" onclick="initRootInfo()"><i class="undo icon" aria-hidden="true"></i> Reset</button>
-            <span class="zx-badge zx-badge--warn" id="rootDirty" hidden>Not applied yet</span>
+            <span class="zx-badge zx-badge--warn" id="rootDirty">Not applied yet</span>
         </div>
     </section>
 
     <!-- Optional logging of default site requests (upstream #578) -->
-    <section class="zx-card">
-        <div class="zx-card__head">
-            <h3 class="zx-card__title">Logging</h3>
-            <p class="zx-card__desc">Useful to see who is knocking. Saves at once, you do not need to apply it.</p>
-        </div>
-        <div class="zx-card__body">
-            <label class="zx-toggle-row" id="logDefaultSiteBox" for="logDefaultSite">
-                <span class="zx-toggle-row__text">
-                    <span class="zx-toggle-row__title">Log requests that hit the default site</span>
-                    <span class="zx-toggle-row__desc">Covers unknown hosts, the 404 page and secondary ports. Off by default. Log lines are rate limited so scanners cannot fill the disk.</span>
-                </span>
-                <input type="checkbox" class="zx-switch" role="switch" id="logDefaultSite">
-            </label>
-        </div>
+    <section class="zx-card ds-log">
+        <label class="zx-toggle-row" id="logDefaultSiteBox" for="logDefaultSite">
+            <span class="zx-toggle-row__text">
+                <span class="zx-toggle-row__title">Log requests that hit the default site</span>
+                <span class="zx-toggle-row__desc">See who is knocking. Off by default and saved at once. Lines are limited so scanners cannot fill the disk.</span>
+            </span>
+            <input type="checkbox" class="zx-switch" role="switch" id="logDefaultSite">
+        </label>
     </section>
 </div>
 <script>
@@ -177,7 +180,8 @@
     //The badge of the strip says whether the saved answer really works, so it is worked out, never assumed:
     //the static web server must be running, a proxy target is judged by the uptime monitor when it knows the address.
     function setDefaultSiteNowState(kind, word, hint, act){
-        $("#rootNow").attr("data-state", kind == "warn" ? "warn" : null);
+        //the choice itself says what is saved: the strip only appears when that answer does not work
+        $("#rootNow").prop("hidden", kind != "warn").attr("data-state", kind == "warn" ? "warn" : null);
         $("#rootNowBadge").attr("class", "zx-badge zx-badge--dot" + (kind == "ok" ? " zx-badge--ok" : (kind == "warn" ? " zx-badge--warn" : ""))).text(word);
         if (hint != undefined){ $("#rootNowHint").text(hint).toggle(hint != ""); }
         let btn = $("#rootNowAct").off("click").prop("hidden", !act);
@@ -233,9 +237,24 @@
         let dirty = sel != DEFAULT_SITE_VALUES[savedDefaultSite.option];
         if (!dirty && sel == "proxy"){ dirty = $("#proxyRoot").val().trim() != savedDefaultSite.origin; }
         if (!dirty && sel == "redirect"){ dirty = $("#redirectDomain").val().trim() != savedDefaultSite.value; }
-        $("#rootDirty").prop("hidden", !dirty);
+        $("#rootFoot").prop("hidden", !dirty);
     }
     $("#proxyRoot, #redirectDomain").on("input", updateDefaultSiteDirty);
+
+    //"Send to a site": the sites of this proxy, picking one writes its address into the field
+    function fillRootSitePicker(){
+        $.get("/api/proxy/list?type=host", function(list){
+            if (!Array.isArray(list)){ return; }
+            let sel = $("#redirectPick").empty().append($("<option></option>").val("").text(t("Choose a site, or type an address below")));
+            list.map(function(e){ return String(e.RootOrMatchingDomain || ""); }).filter(function(h){ return h && h.indexOf("*") < 0; }).sort()
+                .forEach(function(h){ sel.append($("<option></option>").val("https://" + h).text(h)); });
+            sel.val($("#redirectDomain").val().trim());
+            if (sel.val() == null){ sel.val(""); }
+        });
+    }
+    $("#redirectPick").on("change", function(){
+        if (this.value){ $("#redirectDomain").val(this.value); setDefaultSiteError("#redirectDomain", ""); updateDefaultSiteDirty(); }
+    });
 
     //Handle toggle events of option radio boxes
     function updateAvaibleDefaultSiteOptions(){
@@ -302,6 +321,8 @@
                 savedDefaultSite = {option: proxyType, value: data.DefaultSiteValue || "", origin: origin};
                 $("#proxyRoot").val(origin);
                 if (proxyType != 2){ $("#redirectDomain").val(""); }
+                if (proxyType == 1 || proxyType == 3){ document.getElementById("rootMoreChoices").open = true; }
+                fillRootSitePicker();
                 updateAvaibleDefaultSiteOptions();
                 renderDefaultSiteNow();
                 checkRootRequireTLS(origin);
@@ -331,6 +352,7 @@
 
     //Bind event to tab switch
     tabSwitchEventBind["setroot"] = function(){
+        fillRootSitePicker();
         renderDefaultSiteNow();   //the web server or the target may have changed state since the page was last shown
     }
 
@@ -367,7 +389,7 @@
             if (value == ""){ return "Enter the reverse proxy target, for example localhost:8080."; }
             if (value.length > 300 || /[\s\\'"`<>{}|^()]/.test(value)){ return "The reverse proxy target is not a valid host or host:port."; }
         }else if (option == 2){
-            if (!/^https?:\/\/[^\s\/?#]+/i.test(value) || value.length > 2000){ return "Enter a full URL starting with http:// or https://, for example https://example.com."; }
+            if (!/^https?:\/\/[^\s\/?#]+/i.test(value) || value.length > 2000){ return "Enter a full URL starting with http:// or https://, for example https://app.lan."; }
         }
         return "";
     }

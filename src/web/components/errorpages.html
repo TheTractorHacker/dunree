@@ -1,5 +1,6 @@
 <!-- Error pages (tag errorpages): what a visitor sees when Dunree itself answers with an error (403 block pages, 404, 429, 5xx, unknown host, 503).
-     Kit page header, Related menu, sectioned navigation (#epNav), ONE save bar (ZxUI.saveBar on the whole page, #errorPagesPage,
+     Kit page header, Related menu, a list of the pages (#epList: code, plain name, what visitors get, Preview and Edit) that opens one
+     page's editor (#epDetail), ONE save bar (ZxUI.saveBar on the whole page, #errorPagesPage,
      because the master switch #epEnabled sits in the page header). Styles: ui/zxpages.css, "area: errorpages".
      API: /api/errorpages/* (src/errorpagesapi.go). Off by default: nothing a visitor gets changes until the switch in the header is on and saved.
      State model: the theme controls are real form controls; the page of each class (title, message, HTML) is kept as JSON in a hidden input
@@ -9,7 +10,7 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Error pages</h2>
-            <p class="zx-page-header__sub">Choose what visitors see when Dunree blocks a request or a site is down. Until you switch this on, everybody gets the built-in pages.</p>
+            <p class="zx-page-header__sub">What visitors see when something goes wrong. Each code can use its own page.</p>
         </div>
         <div class="zx-page-header__actions">
             <!-- the Related menu is moved in front of this by zxpage.js -->
@@ -43,33 +44,81 @@
         </ul>
     </aside>
 
-    <div class="zx-sectioned">
-        <nav class="zx-sectionnav" id="epNav" aria-label="Error page sections">
-            <div class="zx-sectionnav__group">
-                <button type="button" class="zx-sectionnav__item active" data-ep="theme"><i class="paint brush icon" aria-hidden="true"></i><span class="zx-sectionnav__text">Theme</span><span class="zx-sectionnav__desc" hidden>Give your pages your look: name, logo, colour and footer. Everything is optional.</span></button>
-            </div>
-            <div class="zx-sectionnav__group" role="group" aria-labelledby="epGrpPages">
-                <div class="zx-sectionnav__label" id="epGrpPages">Pages</div>
-                <button type="button" class="zx-sectionnav__item" data-ep="403"><i class="ban icon" aria-hidden="true"></i><span class="zx-sectionnav__text">Access denied</span><span class="zx-sectionnav__desc" hidden>The page a blocked visitor gets. It carries the reference you can look up under Statistics.</span></button>
-                <button type="button" class="zx-sectionnav__item" data-ep="404"><i class="search icon" aria-hidden="true"></i><span class="zx-sectionnav__text">Not found</span><span class="zx-sectionnav__desc" hidden>The page for a 404 that Dunree answers for one of your sites.</span></button>
-                <button type="button" class="zx-sectionnav__item" data-ep="429"><i class="hourglass half icon" aria-hidden="true"></i><span class="zx-sectionnav__text">Too many requests</span><span class="zx-sectionnav__desc" hidden>The page a visitor gets after reaching a rate limit. Built in, this answer is empty.</span></button>
-                <button type="button" class="zx-sectionnav__item" data-ep="5xx"><i class="plug icon" aria-hidden="true"></i><span class="zx-sectionnav__text">Server error</span><span class="zx-sectionnav__desc" hidden>The page a visitor gets while the server behind a site is down or too slow.</span></button>
-                <button type="button" class="zx-sectionnav__item" data-ep="nohost"><i class="question circle outline icon" aria-hidden="true"></i><span class="zx-sectionnav__text">No such host</span><span class="zx-sectionnav__desc" hidden>The page for a host name nobody configured, when the Default Site shows a "not found" page.</span></button>
-                <button type="button" class="zx-sectionnav__item" data-ep="maintenance"><i class="wrench icon" aria-hidden="true"></i><span class="zx-sectionnav__text">Busy or maintenance</span><span class="zx-sectionnav__desc" hidden>The page for a 503 that Dunree answers when every server of a site is busy.</span></button>
-            </div>
-            <!-- the words of the state dots (the dots carry the word for assistive technology, and the section picker of narrow screens shows it) -->
-            <p class="ep-legend" aria-hidden="true"><span class="ep-legend__item ep-legend__item--on">Customised</span><span class="ep-legend__item">Built-in</span></p>
-        </nav>
-
-        <div class="zx-sectioned__main">
-            <header class="zx-sectionhead" id="epHead"><h3 class="zx-sectionhead__title"></h3><p class="zx-sectionhead__desc"></p></header>
-
+    <div id="epBody">
             <div class="zx-callout zx-callout--danger" id="epLoadError" role="alert" hidden>
                 <span class="zx-callout__icon" aria-hidden="true"><i class="exclamation triangle icon"></i></span>
                 <div class="zx-callout__body"><span id="epLoadErrorText"></span> <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="epRetry">Try again</button></div>
             </div>
 
             <form id="epForm" onsubmit="return false;" autocomplete="off">
+                <!-- the list: one row per page -->
+                <section class="zx-card ep-list" id="epList" data-zx-ignore aria-label="Error pages">
+                    <div class="ep-scope">
+                        <label class="zx-field__label" for="epScope">Pages of</label>
+                        <select id="epScope" class="zx-select" data-zx-ignore></select>
+                        <button type="button" class="zx-btn zx-btn--ghost sy-quiet-danger" id="epScopeRemove" hidden><i class="trash alternate outline icon" aria-hidden="true"></i> Remove the pages of this site</button>
+                    </div>
+                    <ul class="ep-rows" id="epRows">
+                <li class="ep-row" data-ep="404">
+                    <span class="ep-code" aria-hidden="true">404</span>
+                    <span class="ep-row__text"><b class="ep-row__name">Page not found</b><span class="ep-row__state" data-ep-state></span><span class="ep-row__desc" hidden>The page for a 404 that Dunree answers for one of your sites.</span></span>
+                    <span class="ep-row__act">
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-preview="404">Preview</button>
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-edit="404">Edit</button>
+                    </span>
+                </li>
+                        <li class="ep-row" data-ep="5xx">
+                    <span class="ep-code" aria-hidden="true">5xx</span>
+                    <span class="ep-row__text"><b class="ep-row__name">Server not answering</b><span class="ep-row__state" data-ep-state></span><span class="ep-row__desc" hidden>The page a visitor gets while the server behind a site is down or too slow.</span></span>
+                    <span class="ep-row__act">
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-preview="5xx">Preview</button>
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-edit="5xx">Edit</button>
+                    </span>
+                </li>
+                        <li class="ep-row" data-ep="maintenance">
+                    <span class="ep-code" aria-hidden="true">503</span>
+                    <span class="ep-row__text"><b class="ep-row__name">Maintenance or too busy</b><span class="ep-row__state" data-ep-state></span><span class="ep-row__desc" hidden>The page for a 503 that Dunree answers when every server of a site is busy.</span></span>
+                    <span class="ep-row__act">
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-preview="maintenance">Preview</button>
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-edit="maintenance">Edit</button>
+                    </span>
+                </li>
+                        <li class="ep-row" data-ep="403">
+                    <span class="ep-code" aria-hidden="true">403</span>
+                    <span class="ep-row__text"><b class="ep-row__name">Access denied</b><span class="ep-row__state" data-ep-state></span><span class="ep-row__desc" hidden>The page a blocked visitor gets. It carries the reference you can look up under Statistics.</span></span>
+                    <span class="ep-row__act">
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-preview="403">Preview</button>
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-edit="403">Edit</button>
+                    </span>
+                </li>
+                        <li class="ep-row" data-ep="429">
+                    <span class="ep-code" aria-hidden="true">429</span>
+                    <span class="ep-row__text"><b class="ep-row__name">Too many requests</b><span class="ep-row__state" data-ep-state></span><span class="ep-row__desc" hidden>The page a visitor gets after reaching a rate limit. Built in, this answer is empty.</span></span>
+                    <span class="ep-row__act">
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-preview="429">Preview</button>
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-edit="429">Edit</button>
+                    </span>
+                </li>
+                        <li class="ep-row" data-ep="nohost">
+                    <span class="ep-code" aria-hidden="true">404</span>
+                    <span class="ep-row__text"><b class="ep-row__name">Unknown address</b><span class="ep-row__state" data-ep-state></span><span class="ep-row__desc" hidden>The page for a host name nobody configured, when the Default Site shows a "not found" page.</span></span>
+                    <span class="ep-row__act">
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-preview="nohost">Preview</button>
+                        <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-edit="nohost">Edit</button>
+                    </span>
+                </li>
+                        <li class="ep-row" data-ep="theme">
+                            <span class="ep-code" aria-hidden="true"><i class="paint brush icon"></i></span>
+                            <span class="ep-row__text"><b class="ep-row__name">Your look</b><span class="ep-row__state">Name, logo, colour and footer for your pages</span><span class="ep-row__desc" hidden>Give your pages your look: name, logo, colour and footer. Everything is optional.</span></span>
+                            <span class="ep-row__act"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-ep-edit="theme">Edit</button></span>
+                        </li>
+                    </ul>
+                </section>
+
+                <div id="epDetail" hidden>
+                <button type="button" class="zx-btn zx-btn--ghost zx-btn--sm ep-back" id="epBack" data-zx-ignore><i class="arrow left icon" aria-hidden="true"></i> All error pages</button>
+                <header class="zx-sectionhead" id="epHead"><h3 class="zx-sectionhead__title"></h3><p class="zx-sectionhead__desc"></p></header>
+
                 <!-- the pages of the chosen scope, one JSON value per class (see the comment at the top) -->
                 <input type="hidden" id="epPage_403" data-ep-store="403" data-zx-label="Access denied page">
                 <input type="hidden" id="epPage_404" data-ep-store="404" data-zx-label="Not found page">
@@ -79,7 +128,7 @@
                 <input type="hidden" id="epPage_maintenance" data-ep-store="maintenance" data-zx-label="Busy or maintenance page">
 
                 <!-- facts of the chosen page class: belongs to the section head, spans both columns -->
-                <p class="ep-when" id="epClassMeta" hidden><span class="zx-badge" id="epStatuses"></span><span class="zx-badge zx-badge--dot" id="epClassState"></span><span class="ep-when__text" id="epWhen"></span></p>
+                <p class="ep-when" id="epClassMeta" hidden><span class="zx-badge" id="epStatuses"></span><span class="zx-badge zx-badge--dot" id="epClassState"></span><span class="ep-when__text" id="epWhen"></span><b class="ep-when__site" id="epScopeNote" hidden></b></p>
                 <div class="zx-callout zx-callout--info" id="epOffNote" role="note" hidden>
                     <span class="zx-callout__icon" aria-hidden="true"><i class="info circle icon"></i></span>
                     <div class="zx-callout__body">Visitors do not get this page yet: your error pages are switched off. <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="epSwitchOn" data-zx-ignore>Switch on</button></div>
@@ -109,7 +158,7 @@
                                         <div class="zx-field zx-field--wide">
                                             <label class="zx-field__label" for="epLogoURL">Logo</label>
                                             <div class="ep-logo-row">
-                                                <input type="text" class="zx-input" id="epLogoURL" placeholder="https://example.com/logo.svg" spellcheck="false" autocapitalize="off">
+                                                <input type="text" class="zx-input" id="epLogoURL" placeholder="https://app.lan/logo.svg" spellcheck="false" autocapitalize="off">
                                                 <button type="button" class="zx-btn zx-btn--secondary" id="epLogoPick" data-zx-ignore><i class="upload icon" aria-hidden="true"></i> Use an image file</button>
                                                 <input type="file" id="epLogoFile" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" hidden data-zx-ignore>
                                             </div>
@@ -118,7 +167,7 @@
                                         </div>
                                         <div class="zx-field zx-field--wide">
                                             <label class="zx-field__label" for="epFooter">Footer</label>
-                                            <input type="text" class="zx-input" id="epFooter" maxlength="500" placeholder="Questions? Write to support@example.com">
+                                            <input type="text" class="zx-input" id="epFooter" maxlength="500" placeholder="Questions? Write to support@app.lan">
                                         </div>
                                     </div>
                                 </div>
@@ -158,11 +207,6 @@
                         <div class="ep-stack" id="epClassPanel" hidden data-zx-ignore>
                             <section class="zx-card" id="epEditorCard">
                                 <div class="zx-card__body">
-                                    <div class="ep-scope">
-                                        <label class="zx-field__label" for="epScope">Pages of</label>
-                                        <select id="epScope" class="zx-select" data-zx-ignore></select>
-                                        <button type="button" class="zx-btn zx-btn--ghost sy-quiet-danger" id="epScopeRemove" hidden><i class="trash alternate outline icon" aria-hidden="true"></i> Remove the pages of this site</button>
-                                    </div>
                                     <div class="zx-tabs" id="epTabs" aria-label="How to edit this page">
                                         <button type="button" class="zx-tab" data-zx-panel="epPanelSimple" aria-selected="true">Text</button>
                                         <button type="button" class="zx-tab" data-zx-panel="epPanelHTML">HTML <span class="zx-badge" id="epHTMLBadge" hidden>In use</span></button>
@@ -179,7 +223,7 @@
                                         <div class="zx-field zx-field--wide">
                                             <label class="zx-field__label" for="epMessage">Message</label>
                                             <textarea class="zx-textarea" id="epMessage" rows="4" maxlength="500"></textarea>
-                                            <p class="zx-help">Leave both empty to keep the built-in text. The page uses the look from Theme.</p>
+                                            <p class="zx-help">Leave both empty to keep the built-in text. The page uses the look from "Your look".</p>
                                         </div>
                                     </div>
                                     <div id="epPanelHTML" class="zx-tabpanel" hidden>
@@ -224,8 +268,8 @@
                         </div>
                     </section>
                 </div>
+                </div>
             </form>
-        </div>
     </div>
 </div>
 <script>
@@ -235,9 +279,9 @@
     var meta = { classes: {}, variables: [], starters: [], limits: { templateBytes: 262144 } };
     var saved = null;          // the answer of /api/errorpages/get
     var scope = "";            // "" = all sites, else a host name
-    var section = "theme";
+    var section = "list";
     var hosts = [];            // host names of the proxy rules
-    var bar = null, nav = null;
+    var bar = null;
     var previewTimer = null, previewSeq = 0;
     var $page = $("#errorPagesPage");
 
@@ -322,17 +366,8 @@
             : (savedOn ? t("Visitors see your pages") : t("Visitors get the built-in pages"));
         $("#epStatusSub").text(sub);
         $("#epMaster").attr("title", sub).toggleClass("is-pending", on !== savedOn);
-        if (nav) {
-            // every page class carries a state dot: filled = customised, ring = built-in (words: legend under the list, picker, title)
-            CLASSES.forEach(function (c) {
-                var custom = isCustom(readStore(c)), word = custom ? t("Customised") : t("Built-in");
-                nav.state(c, custom ? "on" : "off", word);
-                var st = nav.items.filter(function (it) { return it.getAttribute("data-ep") === c; })[0];
-                st = st && st.querySelector(".zx-sectionnav__state");
-                if (st) { st.title = word; }
-            });
-        }
-        var isClass = section !== "theme";
+        renderRows();
+        var isClass = section !== "theme" && section !== "list";
         $("#epClassMeta").prop("hidden", !isClass);
         $("#epOffNote").prop("hidden", !(isClass && !on && isCustom(readStore(section))));
         if (isClass) {
@@ -343,18 +378,76 @@
             $("#epSimpleNote").prop("hidden", !p.Template);
             $("#epClassReset").prop("disabled", !custom);
         }
+        $("#epScopeNote").prop("hidden", !isClass || scope === "").text(scope === "" ? "" : tf("Editing the pages of {0}", scope));
         var dirty = bar && bar.isDirty();
         $("#epTestHint").text(dirty ? t("Save first: the test shows the saved page, not what you are typing.") : t("The test opens the saved page in a new tab, with the status code a visitor gets."));
     }
 
-    // ---- sections ----
+    // ---- the list: what a visitor gets for each page, from what is saved ----
+    function rowState(c) {
+        if (!saved) { return ["", ""]; }
+        var mine = pagesOfScope(saved)[c] || emptyPage();
+        if (store(c).value && canon(readStore(c)) !== canon(mine)) { return ["warn", t("Changed, not saved yet")]; }
+        var on = !!saved.Enabled;
+        if (isCustom(mine)) {
+            if (!on) { return ["", t("Your own page, switched off: visitors get the Dunree default")]; }
+            return ["own", scope !== "" ? t("Its own page for this site") : t("Your own page")];
+        }
+        if (scope !== "" && isCustom((saved.Pages || {})[c] || emptyPage())) {
+            return on ? ["own", t("Same as all sites: your own page")] : ["", t("Dunree default")];
+        }
+        if (on && saved.Theme && saved.Theme.ApplyToBuiltin) { return ["own", t("Dunree page with your look")]; }
+        return ["", t("Dunree default")];
+    }
+    function renderRows() {
+        CLASSES.forEach(function (c) {
+            var st = rowState(c);
+            $("#epRows .ep-row[data-ep='" + c + "']").attr("data-state", st[0]).find("[data-ep-state]").text(st[1]);
+        });
+    }
+
+    // ---- "Preview": the page a visitor gets right now, with its real status, in a drawer ----
+    function previewSaved(cls, opener) {
+        var name = $("#epRows .ep-row[data-ep='" + cls + "'] .ep-row__name").text();
+        var d = ZxUI.drawer({ title: name, returnFocus: opener });
+        var note = document.createElement("p");
+        note.className = "ep-dnote";
+        note.textContent = t("What a visitor gets right now, from the saved settings.") + (scope ? " " + tf("Site: {0}", scope) : "") +
+            (bar && bar.isDirty() ? " " + t("Changes you have not saved are not shown.") : "");
+        var frame = document.createElement("iframe");
+        frame.className = "ep-dframe";
+        frame.id = "epDrawerFrame";
+        frame.title = t("Preview of the error page");
+        frame.setAttribute("sandbox", "allow-same-origin");
+        frame.setAttribute("referrerpolicy", "no-referrer");
+        frame.addEventListener("load", function () { themeFrame(frame); fitFrame(frame); });
+        d.body.appendChild(note);
+        d.body.appendChild(frame);
+        var url = "/api/errorpages/test?as=json&class=" + encodeURIComponent(cls) + (scope ? "&host=" + encodeURIComponent(scope) : "");
+        $.get(url).done(function (d) {
+            if (!d || d.error) { note.textContent = (d && d.error) || t("The server did not answer."); return; }
+            var body = String(d.body || "");
+            if (String(d.type || "").indexOf("text/html") < 0) {
+                body = "<!doctype html><meta charset='utf-8'><meta name='color-scheme' content='light dark'><body style='font:15px system-ui,sans-serif;margin:24px'><pre style='white-space:pre-wrap'>" + esc(body) + "</pre>";
+            }
+            note.textContent += " " + tf("Status sent: {0}", d.status);
+            frame.srcdoc = body.replace(/<script\b[\s\S]*?<\/script\s*>/gi, "");   // the frame runs no scripts
+        }).fail(function () { note.textContent = t("The server did not answer."); });
+    }
+
+    // ---- views: the list, or the editor of one page ----
     function showSection(name) {
         var changed = name !== section;
         section = name;
-        var isTheme = name === "theme";
+        var isList = name === "list", isTheme = name === "theme";
+        $("#epList").prop("hidden", !isList);
+        $("#epDetail").prop("hidden", isList);
+        if (isList) { refreshStates(); return; }
         $("#epThemePanel").prop("hidden", !isTheme);
         $("#epClassPanel").prop("hidden", isTheme);
-        if (nav) { nav.select(name); }
+        var row = $("#epRows .ep-row[data-ep='" + name + "']");
+        $("#epHead .zx-sectionhead__title").text(row.find(".ep-row__name").text());
+        $("#epHead .zx-sectionhead__desc").text(row.find(".ep-row__desc").text());
         if (!isTheme) {
             var info = meta.classes[name] || {}, p = readStore(name);
             $("#epStatuses").text(t("Status") + " " + (info.statuses || ""));
@@ -384,7 +477,7 @@
 
     // the visible editor writes into the hidden input of its class; the event tells the save bar
     function commitEditor() {
-        if (section === "theme") { return; }
+        if (section === "theme" || section === "list") { return; }
         var el = store(section);
         var next = canon({ Title: $("#epTitle").val(), Message: $("#epMessage").val(), Template: $("#epTemplate").val() });
         if (el.value === next) { return; }
@@ -399,7 +492,7 @@
         previewTimer = setTimeout(runPreview, ms === undefined ? 350 : ms);
     }
     function runPreview() {
-        if (!saved) { return; }
+        if (!saved || section === "list") { return; }
         if (window.ZxIsViewer) { $("#epPreviewErrorText").text(t("This account can only read: the preview needs an admin account.")); $("#epPreviewError").prop("hidden", false); return; }   // the server refuses it; no request, no console error
         var cls = section === "theme" ? "403" : section;
         var seq = ++previewSeq;
@@ -413,7 +506,7 @@
             }
             $("#epPreviewError").prop("hidden", true);
             document.getElementById("epPreview").srcdoc = d.html;   // the load handler below themes and sizes the frame
-            $("#epPreviewNote").text(tf("Sample values: host {0}, reference ZX-7K2M-9QXD.", scope || "app.example.com") + " " +
+            $("#epPreviewNote").text(tf("Sample values: host {0}, reference ZX-7K2M-9QXD.", scope || "app.lan") + " " +
                 t("A visitor gets the light or the dark version from their browser; here it follows the theme of this page."));
         }).fail(function (x) {
             if (seq !== previewSeq) { return; }
@@ -426,8 +519,8 @@
     // content, so the natural height only shows in a low window: measure with the frame at 120px, in the same task (nothing is painted
     // in between). Measured after a load and after a resize, never observed.
     var PREVIEW_MIN = 200, PREVIEW_MAX = 2400;
-    function fitPreview() {
-        var f = document.getElementById("epPreview");
+    function fitPreview() { fitFrame(document.getElementById("epPreview")); }
+    function fitFrame(f) {
         if (!f.offsetParent) { return; }   // the page is not shown: measured again when it is
         try {
             var d = f.contentDocument;
@@ -452,10 +545,11 @@
     // colour-scheme conditions of the page's own style rules are answered here (the document itself is not changed, nothing is saved).
     // A page without a dark version stays light, which is what a visitor gets.
     function isDark() { return document.body.classList.contains("darkTheme"); }
-    function themePreview() {
+    function themePreview() { themeFrame(document.getElementById("epPreview")); }
+    function themeFrame(frame) {
         var dark = isDark();
         try {
-            var d = document.getElementById("epPreview").contentDocument;
+            var d = frame.contentDocument;
             if (!d || !d.documentElement) { return; }
             var yes = "(min-width: 0px)", no = "(max-width: 0px) and (min-width: 1px)";
             var walk = function (rules) {
@@ -534,13 +628,19 @@
     }
 
     // ---- wiring ----
-    nav = ZxUI.sectionNav("#epNav", { attr: "data-ep", head: "#epHead" });
-    $("#epNav").on("click", ".zx-sectionnav__item", function () {
+    function openView(name) {
         commitEditor();
-        showSection(this.getAttribute("data-ep"));
-        // a section opened while the page was scrolled down starts at its head, not somewhere in the middle (under the top bar)
-        var head = document.getElementById("epHead"), topbar = document.querySelector(".zx-topbar");
-        if (head.getBoundingClientRect().top < (topbar ? topbar.getBoundingClientRect().bottom : 56)) { head.scrollIntoView({ block: "start" }); }
+        showSection(name);
+        // a view opened while the page was scrolled down starts at the top of the page content
+        var top = document.getElementById("errorPagesPage"), topbar = document.querySelector(".zx-topbar");
+        if (top.getBoundingClientRect().top < (topbar ? topbar.getBoundingClientRect().bottom : 56)) { top.scrollIntoView({ block: "start" }); }
+    }
+    $("#epRows").on("click", "[data-ep-edit]", function () { openView(this.getAttribute("data-ep-edit")); document.getElementById("epBack").focus(); });
+    $("#epRows").on("click", "[data-ep-preview]", function () { previewSaved(this.getAttribute("data-ep-preview"), this); });
+    $("#epBack").on("click", function () {
+        var from = section;
+        openView("list");
+        $("#epRows [data-ep-edit='" + from + "']").trigger("focus");
     });
     ZxUI.tabs("#epTabs");
     // "Switch on" of the note on a customised page: moves the master switch of the header, which marks the page unsaved (it does not save)
