@@ -411,4 +411,4 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 .hrp-glance__sel { margin-top: 6px; max-width: 14rem; }
 .hrp-glance__turn { margin-top: 8px; }
 
-@media (min-width:1300px) { table.ptTable .zxp-prot { flex-wrap: nowrap; white-space: nowrap; } table.ptTable td.ptProt { white-space: nowrap; } }
+@media (min-width:1300px) { table.ptTable td.ptName { min-width: 15rem; } table.ptTable .zxp-prot { flex-wrap: nowrap; white-space: nowrap; } table.ptTable td.ptProt { white-space: nowrap; } }

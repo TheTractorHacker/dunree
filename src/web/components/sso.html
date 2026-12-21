@@ -1090,7 +1090,7 @@
         if (kind === "oauth" && !(st.providers || []).length) { toast(t("Add a sign-in provider in step 1 first."), false); return; }
         var code = { fwd: 2, oauth: 3, zorx: 4 }[kind];
         $b.prop("disabled", true);
-        $.cjax({ url: "/api/proxy/edit", method: "POST", data: { ep: host, authprovider: code }, success: function (resp) {
+        $.cjax({ url: "/api/proxy/edit", method: "POST", data: { rootname: host, authprovider: code }, success: function (resp) {
             $b.prop("disabled", false);
             if (resp && resp.error) { toast(resp.error, false); return; }
             toast(tf("Sign-in is on for {0}.", host), true); loadSites();
