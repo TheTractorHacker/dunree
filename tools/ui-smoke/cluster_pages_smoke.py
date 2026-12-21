@@ -47,4 +47,5 @@ with sync_playwright() as p:
     ctx, pg, errs = open_page(br, "cluster", 1366, None)
     check(pg.evaluate("!!document.querySelector('#mainmenu [tag=floatingip], [data-tag=floatingip], a[href=\"#floatingip\"]') || document.body.innerText.includes('Floating IP')"), "the menu lists Floating IP"); ctx.close()
     br.close()
+print("FAILED: %d check(s)" % len(bad) if bad else "PASSED: cluster pages smoke")
 sys.exit(1 if bad else 0)

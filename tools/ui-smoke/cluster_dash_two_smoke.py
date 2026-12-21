@@ -141,10 +141,16 @@ with sync_playwright() as p:
 
     def open_cluster(page, base, sec, vip_state=""):
         """vip_state: wait until the floating IP section shows this state (new = nothing saved, on = saved settings): a hash change does not reload the page"""
-        page.goto(base + "/#cluster/" + sec, wait_until="networkidle")
-        page.wait_for_selector("#clusterPage", state="attached")
-        page.wait_for_timeout(1200)
-        page.evaluate("ClusterPage.reload('%s')" % sec)
+        if sec == "floating-ip":   # beta.19: the Floating IP has its own page (menu item under Advanced)
+            page.goto(base + "/#floatingip", wait_until="networkidle")
+            page.wait_for_selector("#floatingipPage", state="attached")
+            page.wait_for_timeout(1200)
+            page.evaluate("FloatIpPage.reload()")
+        else:
+            page.goto(base + "/#cluster/" + sec, wait_until="networkidle")
+            page.wait_for_selector("#clusterPage", state="attached")
+            page.wait_for_timeout(1200)
+            page.evaluate("ClusterPage.reload('%s')" % sec)
         page.wait_for_timeout(900)
         if vip_state:
             page.wait_for_function("s => ['on', 'off'].includes(s) ? ['on', 'off'].includes(document.getElementById('vipCard').getAttribute('data-vip-state')) : document.getElementById('vipCard').getAttribute('data-vip-state') === s", arg=vip_state, timeout=10000)
@@ -157,6 +163,7 @@ with sync_playwright() as p:
         check(not nested, f"{label}: no inner scroll area", str(nested))
 
     def shots(page, name, sel="#clusterPage"):
+        if "floating-ip" in name: sel = "#floatingipPage"
         for label, dark, w in (("light", False, 1280), ("dark", True, 1280), ("390", False, 390)):
             theme(page, dark)
             page.set_viewport_size({"width": w, "height": 900})
@@ -185,11 +192,11 @@ with sync_playwright() as p:
     # the follower restarts itself after an apply, which invalidates the CSRF token this page was loaded with: load it again and retry
     for attempt in range(3):
         with fp.expect_response(lambda r: r.url.endswith("/api/cluster/syncNow"), timeout=30000) as resp:
-            fp.click("#cdSync [data-cd-act=sync_now]")
+            fp.click("#clHeadSync")
         if resp.value.status != 403:
             break
         open_cluster(fp, args.follower, "dashboard")
-        fp.wait_for_selector("#cdSync [data-cd-act=sync_now]", timeout=8000)
+        fp.wait_for_selector("#clHeadSync", timeout=8000)
     fp.wait_for_selector(".zx-toast", timeout=20000)
     toast_text = " | ".join(fp.eval_on_selector_all(".zx-toast", "els => els.map(e => e.innerText.replace(/\\s+/g, ' ').trim())"))
     check(re.search(r"sync finished", toast_text, re.I) is not None, "follower page: Sync now works from the Dashboard", toast_text)
@@ -266,7 +273,7 @@ with sync_playwright() as p:
     check(fd["vip"]["state"] in ("not_set_up", "elsewhere"), "the follower's Dashboard shows no floating IP any more", str(fd["vip"]))
     open_cluster(fp, args.follower, "dashboard")
     fp.wait_for_selector("#cdVerdict", timeout=8000)
-    fp.wait_for_function("document.querySelector('#cdVip') && /No floating IP yet|Could not read it just now" + ("|Running on this server|Stands by|Service stopped|Not running" if os.path.exists("/etc/keepalived/dunree-installed") else "") + "/.test(document.querySelector('#cdVip').innerText)", timeout=10000)
+    fp.wait_for_function("document.querySelector('#cdVip') && /Not set up|one address for both servers|nobody holds it|Could not read it just now" + ("|Running on this server|Stands by|Service stopped|Not running" if os.path.exists("/etc/keepalived/dunree-installed") else "") + "/.test(document.querySelector('#cdVip').innerText)", timeout=10000)
     shots(fp, "follower-after-start-over")
     b.close()
 

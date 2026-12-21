@@ -487,7 +487,7 @@ def _cluster_dash_body(pg, L):
     pg.wait_for_function("document.querySelector(\"#clusterPage .clSec[data-cl-sec='settings']\") && !document.querySelector(\"#clusterPage .clSec[data-cl-sec='settings']\").hidden", timeout=3000)
     pg.evaluate("ClusterPage.section('dashboard')")
     pg.wait_for_selector("#cdVerdict", timeout=3000)
-    pg.click("#cdSync [data-cd-act=sync_now]")
+    pg.click("#clHeadSync")
     toast("sync finished")
     if not any(p[0] == "syncNow" for p in posts):
         fail("cluster-dash", "Sync now must call /api/cluster/syncNow")
