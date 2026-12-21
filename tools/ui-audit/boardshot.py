@@ -60,6 +60,20 @@ PAGES = {
     "cards": ("Cards", "fleet", "light", 1366, None),
     "patterns": ("Patterns", "help", "light", 1366, None),
     # pages the owner flagged or that have no board yet (board None: only the app is shot, "NO BOARD" on the left)
+    "lists-dark": (None, "redirectset", "dark", 1366, None),
+    "lists-phone": (None, "redirectset", "dark", 390, None),
+    "sso-dark": (None, "sso", "dark", 1366, None),
+    "sso-phone": (None, "sso", "dark", 390, None),
+    "captcha-dark": (None, "captcha", "dark", 1366, None),
+    "captcha-phone": (None, "captcha", "dark", 390, None),
+    "network-dark": (None, "trustproxy", "dark", 1366, None),
+    "network-phone": (None, "trustproxy", "dark", 390, None),
+    "dnsuptime-dark": (None, "utm", "dark", 1366, None),
+    "dnsuptime-phone": (None, "utm", "dark", 390, None),
+    "update-dark": (None, "updater", "dark", 1366, "mock-update"),
+    "update-phone": (None, "updater", "dark", 390, "mock-update"),
+    "visitors-sites": (None, "visitors", "light", 1366, "vtab-sites"),
+    "visitors-devices": (None, "visitors", "light", 1366, "vtab-devices"),
     "update-ready": ("Update", "updater", "light", 1366, "mock-update"),
     "dns-cleanup": ("DnsUptime", "dnscleanup", "light", 1366, "mock-dns"),
     "dns-cleanup-wide": (None, "dnscleanup", "light", 1785, "mock-dns"),
@@ -174,6 +188,8 @@ def cluster_mocks(pg, floatip=False, setup=False):
 
 
 ACTIONS = {
+    "vtab-sites": """() => document.querySelector('#vTabs [data-vtab=sites]').click()""",
+    "vtab-devices": """() => document.querySelector('#vTabs [data-vtab=devices]').click()""",
     "stage-listeners": """() => { const p=document.getElementById('incomingPort'); p.value='443'; p.dispatchEvent(new Event('input',{bubbles:true})); const c=document.querySelector('#tls input'); if(c) c.click(); }""",   # the boards show the save bar with two staged changes
     "open-rule-2": """() => { const b=document.querySelector('#rbList tr:nth-child(2) [data-act=edit]'); if(b) b.click(); }""",
     "mock-cluster": "window.ClusterPage && ClusterPage.section('dashboard')",   # a standalone instance opens on Settings; the board is the Dashboard

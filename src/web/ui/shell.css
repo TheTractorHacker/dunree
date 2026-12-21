@@ -166,7 +166,8 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 .hrp-glance__danger { margin-top: 18px; padding: 14px 16px; border-radius: 10px; background: var(--zx-danger-bg); border: 1px solid var(--zx-danger-line); color: var(--zx-danger-text); }
 .hrp-glance__danger p { margin: 2px 0 10px; }
 @media (prefers-reduced-motion: reduce) { .hrp-glance__sw::after { transition: none; } }
-#httprpEditModal [data-hrp-card="protection"] { display: none !important; }
+/* the glance replaces the Protection card; its Detect / Block choice stays one click away behind the disclosure under the glance */
+#hrpSec-security:not(.hrp-sec-more) [data-hrp-card="protection"] { display: none !important; }
 #httprpEditModal .hrp-danger { border: 0; background: transparent; padding: 0; }
 
 /* ----------------------------------------------------------------------------- Update page (board 8) */

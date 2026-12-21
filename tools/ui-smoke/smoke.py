@@ -2338,14 +2338,20 @@ def site_editor_ui(pg, ctx):
             fail("site-editor", "focus must return to the proxy list after the dialog closes")
 
         # ---------------------------------------------------------------- 3. Easy / Advanced and the non default note
+        def cards_shown():
+            # The editor has tabs now: a card counts as shown when the mode does not hide it (the tab it sits on may be closed), and the
+            # Access rule / HTTPS certificate cards sit behind one disclosure on the Security tab, which is opened for the count and put back.
+            return pg.evaluate("""() => { const sec = document.getElementById('hrpSec-security'), had = sec.classList.contains('hrp-sec-more'); sec.classList.add('hrp-sec-more');
+                const out = [...document.querySelectorAll('#httprpEditModal .hrp-card')].filter(c => { for (let e = c; e && !(e.classList && e.classList.contains('hrp-sec')); e = e.parentElement) if (getComputedStyle(e).display === 'none') return false; return true; }).map(c => c.dataset.hrpCard);
+                if (!had) sec.classList.remove('hrp-sec-more'); return out; }""")
         current["page"] = "site-editor/modes"
         pg.evaluate("localStorage.removeItem('dunree_site_editor_mode')")
         pg.reload(wait_until="networkidle")
         editor_open(host)
         if pg.evaluate("document.querySelector('#httprpEditModal').dataset.mode") != "easy":
             fail("site-editor", "the editor must open in Easy mode by default")
-        shown = pg.evaluate("[...document.querySelectorAll('#httprpEditModal .hrp-card')].filter(c => c.offsetParent !== null).map(c => c.dataset.hrpCard)")
-        for need in ("host", "upstream", "websocket", "headers", "protection", "accesseasy", "certeasy"):  # headers: always in Easy (a rule without custom headers looked as if the section was missing)
+        shown = cards_shown()
+        for need in ("host", "upstream", "websocket", "headers", "protglance", "protection", "accesseasy", "certeasy"):  # the protection card of the old single page is the glance card now;  # headers: always in Easy (a rule without custom headers looked as if the section was missing)
             if need not in shown:
                 fail("site-editor", f"Easy mode lacks the {need} card (shows {shown})")
         for hidden_ in ("compat", "forwarding", "ratelimit", "captcha", "waf", "certs"):
@@ -2366,6 +2372,7 @@ def site_editor_ui(pg, ctx):
             fail("site-editor", "the chosen mode must be remembered per browser")
         if pg.locator("#httprpEditModal .hrp-sec.is-active .hrp-card:visible").count() < 3:
             fail("site-editor", "Advanced mode must show the cards of the open section")
+        pg.click("#httprpEditModal #hrpTab-advanced")   # the Easy / Advanced switch lives in the tools of the Advanced tab
         pg.click("#hrpMode [data-value=easy]")
         editor_close()
         # a rule with advanced settings: Easy shows their cards and lists them
@@ -2378,7 +2385,7 @@ def site_editor_ui(pg, ctx):
         for w in ("Rate limit", "Compatibility", "Exploit", "Tags (2)"):
             if w not in note:
                 fail("site-editor", f"the advanced-settings note does not list '{w}': {note!r}")
-        shown = pg.evaluate("[...document.querySelectorAll('#httprpEditModal .hrp-card')].filter(c => c.offsetParent !== null).map(c => c.dataset.hrpCard)")
+        shown = cards_shown()
         for need in ("ratelimit", "compat", "exploits", "tags"):
             if need not in shown:
                 fail("site-editor", f"a non-default setting must never be hidden: the {need} card is not shown in Easy mode")
@@ -2396,11 +2403,12 @@ def site_editor_ui(pg, ctx):
         if pg.evaluate("HrpEditor.isDirty()") or pg.is_visible("#httprpEditModal .zx-savebar"):
             fail("site-editor", "a freshly opened editor must be clean (no false unsaved changes)")
         n0 = len([p for p in posts if "/api/proxy/edit" in p[1]])
+        pg.click("#httprpEditModal #hrpTab-advanced")   # WebSocket sits on the Advanced tab
         pg.click("#httprpEditModal .EnableWebSocket + label")
         pg.wait_for_selector("#httprpEditModal .zx-savebar:visible", timeout=3000)
         if len([p for p in posts if "/api/proxy/edit" in p[1]]) != n0:
             fail("site-editor", "an edit must not be saved before the Save button is used")
-        if "1 unsaved change" not in pg.inner_text("#httprpEditModal .zx-savebar"):
+        if "1 change not saved" not in pg.inner_text("#httprpEditModal .zx-savebar"):
             fail("site-editor", "the save bar must count the changed fields: " + pg.inner_text("#httprpEditModal .zx-savebar"))
         shot("site-editor-savebar-light.png")
         # closing with unsaved edits asks first
@@ -2417,7 +2425,10 @@ def site_editor_ui(pg, ctx):
         if not pg.is_checked("#httprpEditModal .EnableWebSocket"):
             fail("site-editor", "Discard must restore the WebSocket switch")
         # edit, change Protection in Easy mode, save once
+        pg.click("#httprpEditModal #hrpTab-advanced")   # WebSocket sits on the Advanced tab
         pg.click("#httprpEditModal .EnableWebSocket + label")
+        pg.click("#httprpEditModal #hrpTab-security")   # Easy shows the firewall as a switch (detection only); the Block choice is behind the disclosure under it
+        pg.click("#httprpEditModal [data-sec-more]")
         pg.select_option("#hrpProt", "block")
         pg.wait_for_function("document.querySelector('#httprpEditModal .zx-savebar__count').textContent.startsWith('2 ')", timeout=3000)
         pg.click("#httprpEditModal [data-zx-save]")
@@ -2457,6 +2468,7 @@ def site_editor_ui(pg, ctx):
         wait_saved("TLS option reset")
         # the Advanced access picker saves at once: that must not drop other unsaved edits from the bar
         pg.evaluate("HrpEditor.setMode('easy')")
+        pg.click("#httprpEditModal #hrpTab-advanced")   # WebSocket sits on the Advanced tab
         pg.click("#httprpEditModal .EnableWebSocket + label")
         pg.wait_for_selector("#httprpEditModal .zx-savebar:visible", timeout=3000)
         pg.evaluate("updateAccessRuleNameUnderHost(%s, 'default')" % json.dumps(host))
@@ -2480,6 +2492,7 @@ def site_editor_ui(pg, ctx):
         # ---------------------------------------------------------------- 5. app presets in the editor
         current["page"] = "site-editor/presets"
         editor_open(host)
+        pg.click("#httprpEditModal #hrpTab-advanced")   # the presets button is in the tools of the Advanced tab
         pg.click("#hrpPresetBtn")
         pg.wait_for_selector("#hrpPresetModal .zxp-card", timeout=5000)
         cards = pg.locator("#hrpPresetModal .zxp-card").count()
@@ -2511,6 +2524,7 @@ def site_editor_ui(pg, ctx):
         api("/api/waf/endpoint/set", {"rootname": host, "source": "block"})
         pg.evaluate("resyncProxyEditorConfig()")
         pg.wait_for_timeout(900)
+        pg.click("#httprpEditModal #hrpTab-advanced")   # the presets button is in the tools of the Advanced tab
         pg.click("#hrpPresetBtn")
         pg.wait_for_selector("#hrpPresetModal .zxp-card", timeout=5000)
         pg.click("#hrpPresetModal .zxp-card:has-text('Grafana')")
@@ -2526,7 +2540,9 @@ def site_editor_ui(pg, ctx):
         pg.wait_for_selector("#hrpPresetModal", state="hidden", timeout=4000)
         # with unsaved edits the preset must wait
         pg.evaluate("HrpEditor.setMode('easy')")
+        pg.click("#httprpEditModal #hrpTab-advanced")   # WebSocket sits on the Advanced tab
         pg.click("#httprpEditModal .EnableWebSocket + label")
+        pg.click("#httprpEditModal #hrpTab-advanced")   # the presets button is in the tools of the Advanced tab
         pg.click("#hrpPresetBtn")
         pg.wait_for_selector("#hrpPresetModal .zxp-card", timeout=5000)
         pg.click("#hrpPresetModal .zxp-card:has-text('WordPress')")
@@ -2584,6 +2600,7 @@ def site_editor_ui(pg, ctx):
                 for sec in ("general", "upstreams", "security", "limits", "advanced"):
                     pg.evaluate("s => HrpEditor.show(s)", sec)
                     pg.wait_for_timeout(120)
+            pg.click("#httprpEditModal #hrpTab-advanced")   # the presets button is in the tools of the Advanced tab
             pg.click("#hrpPresetBtn")
             pg.wait_for_selector("#hrpPresetModal .zxp-card", timeout=5000)
             pg.wait_for_timeout(500)
