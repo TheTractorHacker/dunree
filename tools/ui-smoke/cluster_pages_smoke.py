@@ -20,7 +20,8 @@ def open_page(br, tag, w, mode):
     ctx = br.new_context(viewport={"width": w, "height": 900}); pg = ctx.new_page()
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     if mode: boardshot.cluster_mocks(pg, floatip=tag == "floatingip", setup=mode == "setup")
-    pg.goto(a.url + "/"); pg.wait_for_timeout(1200); pg.evaluate("t=>openTabById(t)", tag); pg.wait_for_timeout(2500)
+    pg.goto(a.url + "/"); pg.wait_for_timeout(1200); pg.evaluate("t=>openTabById(t)", tag); pg.wait_for_timeout(1500)
+    if tag == "cluster": pg.evaluate("window.ClusterPage && ClusterPage.section('dashboard')"); pg.wait_for_timeout(1500)   # a standalone instance opens on Settings
     return ctx, pg, errs
 with sync_playwright() as p:
     br = p.chromium.launch()
