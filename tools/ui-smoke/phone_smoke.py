@@ -692,7 +692,11 @@ def phone_navigation(br, new_phone, open_home, shot, glance_route, pg, post):
                 fail("phone-editor", "%s: the section navigation is not fully reachable (%s)" % (tag, nav_items))
             shot(p, "phone-%s.png" % tag)
             # a change shows the Save bar inside the screen
-            p.evaluate("""() => { const c = document.querySelector('#httprpEditModal input[name$="UseStickySession"]'); c.closest('.ui.checkbox').click(); }""")
+            # a real tap, as a person does it: the editor stops re-reading late loaded values once the user touches a control
+            # (a scripted element.click() has no pointer events, so a late ajax answer could re-baseline and swallow the change)
+            p.click("#httprpEditModal #hrpTab-upstreams")
+            p.wait_for_timeout(300)
+            p.locator('#httprpEditModal .ui.checkbox:has(input[name$="UseStickySession"])').click()
             p.wait_for_timeout(700)
             sb = p.evaluate("""() => { const b = document.querySelector('#httprpEditModal .zx-savebar:not([hidden])'); if (!b) return null; const r = b.getBoundingClientRect(); return {bottom: r.bottom, vh: innerHeight, h: r.height}; }""")
             if not sb or sb["bottom"] > sb["vh"] + 1:

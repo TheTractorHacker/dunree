@@ -145,6 +145,9 @@
 
         // a real user edit stops the automatic re-baselining after late loaded fields
         var main = $root.find(".hrp-main")[0];
+        ["input", "change"].forEach(function (n) {   // a value typed or picked by the browser itself (autofill, voice input, a switch driven by assistive tech)
+            main.addEventListener(n, function (e) { if (e.isTrusted && $(e.target).closest("input, select, textarea").length) { st.touched = true; } }, true);
+        });
         ["pointerdown", "keydown"].forEach(function (n) {
             main.addEventListener(n, function (e) {
                 if (e.key === "Tab") { return; }
