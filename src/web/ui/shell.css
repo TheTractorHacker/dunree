@@ -299,5 +299,13 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
     #mainmenu .nav-more-toggle { display: none; }
 }
 @media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
-    #mainmenu #group-advanced a.item { padding-top: 5px !important; padding-bottom: 5px !important; }
+    #mainmenu #group-advanced a.item { padding-top: 4px !important; padding-bottom: 4px !important; }
+}
+
+/* editor Security tab as on the board: the glance and the danger zone; the access rule and the certificate picker open on request */
+#hrpSec-security:not(.hrp-sec-more) [data-hrp-card="accesseasy"], #hrpSec-security:not(.hrp-sec-more) [data-hrp-card="certeasy"] { display: none; }
+#httprpEditModal .hrp-secmore { margin: 0 0 var(--zx-space-4, 16px); }
+#httprpEditModal[data-mode="advanced"] .hrp-secmore { display: none; }
+@media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
+    #httprpEditDarkenLayer { background: transparent; backdrop-filter: none; }   /* the board draws no dim behind the drawer */
 }

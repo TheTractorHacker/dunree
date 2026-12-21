@@ -201,7 +201,7 @@
         if (!name) { return; }
         var sec = SECTIONS.indexOf(name) >= 0 ? name : (LEGACY[name] || "general");
         st.section = sec;
-        if (sec === "security") { setTimeout(renderGlance, 0); }
+        if (sec === "security") { ensureSecMore(); setTimeout(renderGlance, 0); }
         $m().find(".hrp-sec").each(function () { $(this).toggleClass("is-active", $(this).attr("data-hrp-sec") === sec); });
         $m().find(".hrpedit_menu_item").each(function () {
             var on = $(this).attr("cfgpage") === sec;
@@ -646,6 +646,16 @@
         else if (k === "tls") { var bp = $m_.find(".BypassGlobalTLS")[0]; if (bp) { bp.checked = on; $(bp).trigger("change"); } }
         renderGlance();
     });
+    // The board's Security tab is the glance and the danger zone; the access rule and the certificate picker stay one tap away
+    $(document).on("click", "#httprpEditModal [data-sec-more]", function () {
+        var $s = $("#hrpSec-security"), on = !$s.hasClass("hrp-sec-more");
+        $s.toggleClass("hrp-sec-more", on); $(this).attr("aria-expanded", on ? "true" : "false").find("span").text(on ? t("Hide access rule and certificate") : t("Access rule and HTTPS certificate"));
+    });
+    function ensureSecMore() {
+        var $g = $("#httprpEditModal [data-hrp-card='protglance']");
+        if (!$g.length || $("#httprpEditModal [data-sec-more]").length) { return; }
+        $g.after("<button type=\"button\" class=\"zx-btn zx-btn--secondary hrp-secmore\" data-sec-more aria-expanded=\"false\" aria-controls=\"hrpSec-security\"><span>" + ZxUI.esc(t("Access rule and HTTPS certificate")) + "</span></button>");
+    }
     $(document).on("click", "#hrpGlance [data-glance-go]", function () {
         var to = $(this).attr("data-glance-go");
         setMode("advanced", true); showSection("security");
