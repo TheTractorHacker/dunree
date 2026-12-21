@@ -20,6 +20,15 @@
     #visitorsPage .vToolbar .zx-btn-row { margin-left: auto; flex-wrap: nowrap; }
     /* tables grow with their rows; columns that matter least leave first, nothing scrolls sideways */
     #visitorsPage table.vTable { width: 100%; }
+    #visitorsPage .vMoreMenu { position: relative; }
+    #visitorsPage .vMoreMenu > summary { list-style: none; cursor: pointer; }
+    #visitorsPage .vMoreMenu > summary::-webkit-details-marker { display: none; }
+    #visitorsPage .vMoreMenu__pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px; display: flex; flex-direction: column; gap: 4px; padding: var(--zx-space-2); background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); box-shadow: var(--zx-shadow-md, 0 8px 24px rgba(0,0,0,.18)); }
+    #visitorsPage .vMoreMenu__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--zx-fs-sm); }
+    #visitorsPage .vMoreMenu__pop .zx-btn { justify-content: flex-start; }
+    #visitorsPage .vSelBar { display: flex; align-items: center; gap: var(--zx-space-3); padding: 6px 10px; margin-bottom: 6px; background: var(--zx-primary-soft, var(--zx-surface-2)); border-radius: var(--zx-radius-md); }
+    #visitorsPage .vSelBar[hidden] { display: none; }
+    #visitorsPage table.vTable th.vcSel, #visitorsPage table.vTable td.vcSel { width: 32px; padding-right: 0; }
     #visitorsPage table.vTable th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
     #visitorsPage table.vTable th.sortable:hover { color: var(--zx-text); }
     #visitorsPage table.vTable th.sortable:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
@@ -236,12 +245,16 @@
                 </select>
                 <select id="vHost" class="zx-select" aria-label="Site"><option value="">All sites</option></select>
                 <select id="vCountry" class="zx-select" aria-label="Country"><option value="">All countries</option></select>
-                <select id="vVia" class="zx-select" aria-label="Via"><option value="">Any route</option><option value="direct">Direct</option><option value="cloudflare">Cloudflare</option><option value="proxy">Other proxy</option></select>
                 <label class="zx-check" id="vBlockedBox"><input type="checkbox" id="vBlocked"> <span>Blocked only</span></label>
                 <div class="zx-btn-row">
-                    <button type="button" class="zx-btn zx-btn--secondary zx-btn--icon" id="vRefresh" title="Refresh" aria-label="Refresh"><i class="sync icon" aria-hidden="true"></i></button>
                     <button type="button" class="zx-btn zx-btn--secondary" id="vExportCsv" title="Download the listed visitors as CSV">Export CSV</button>
-                    <button type="button" class="zx-btn zx-btn--secondary" id="vExportJson" title="Download the listed visitors as JSON">JSON</button>
+                    <details class="vMoreMenu"><summary class="zx-btn zx-btn--secondary zx-btn--icon" aria-label="More" title="More"><i class="ellipsis horizontal icon" aria-hidden="true"></i></summary>
+                        <div class="vMoreMenu__pop">
+                            <label class="vMoreMenu__row"><span>Route</span><select id="vVia" class="zx-select" aria-label="Via"><option value="">Any route</option><option value="direct">Direct</option><option value="cloudflare">Cloudflare</option><option value="proxy">Other proxy</option></select></label>
+                            <button type="button" class="zx-btn zx-btn--ghost" id="vRefresh"><i class="sync icon" aria-hidden="true"></i> Refresh</button>
+                            <button type="button" class="zx-btn zx-btn--ghost" id="vExportJson" title="Download the listed visitors as JSON">Export JSON</button>
+                        </div>
+                    </details>
                 </div>
             </div>
         <section class="zx-card vHours" id="vHours" aria-label="Visitors per hour">
@@ -253,9 +266,13 @@
 
             <div class="vSplit" id="vSplit">
             <div class="vSplit__main">
+            <div class="vSelBar" id="vSelBar" hidden><b id="vSelN"></b>
+                <button type="button" class="zx-btn zx-btn--secondary" id="vSelBlock">Add to block list</button>
+                <button type="button" class="zx-btn zx-btn--ghost" id="vSelClear">Clear selection</button></div>
             <div class="zx-table-wrap vTableWrap">
                 <table class="zx-table zx-table--compact vTable" id="vTable">
                     <thead><tr>
+                        <th class="vcSel"><input type="checkbox" id="vSelAll" aria-label="Select all listed visitors"></th>
                         <th class="sortable" data-sort="ip">Address</th>
                         <th class="sortable" data-sort="country">Where from</th>
                         <th class="sortable vcFirst" data-sort="first">First seen</th>
@@ -391,7 +408,7 @@
 
 <div id="visitorDrawerShade"></div>
 <aside id="visitorDrawer" role="dialog" aria-modal="true" aria-label="Visitor details" aria-hidden="true">
-    <div class="vdHead"><h3 id="vdTitle" class="vMono"></h3>
+    <div class="vdHead"><h3 id="vdTitle" class="vMono"></h3><span id="vdBlockedPill" class="vChip blocked" hidden></span>
         <button type="button" class="zx-btn zx-btn--ghost zx-btn--icon" id="vdClose" title="Close" aria-label="Close"><i class="times icon" aria-hidden="true"></i></button></div>
     <div id="vdBody"></div>
 </aside>
@@ -399,7 +416,7 @@
 <script>
 (function(){
     var P = "#visitorsPage ";
-    var V = {tab: "list", page: 0, size: 25, recentShown: 25, sort: "last", dir: "desc", total: 0, lastJSON: "", seq: 0, paused: false,
+    var V = {sel: {}, tab: "list", page: 0, size: 25, recentShown: 25, sort: "last", dir: "desc", total: 0, lastJSON: "", seq: 0, paused: false,
              summaryLoaded: false, hostsKey: "", countriesKey: "", rows: [], drawerIP: ""};
 
     function esc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -520,7 +537,7 @@
             var now = Math.floor(Date.now() / 1000);
             if (d.items.length === 0){
                 var noFilter = !$("#vSearch").val() && !$("#vHost").val() && !$("#vCountry").val() && !$("#vVia").val() && !$("#vBlocked").prop("checked");
-                $("#vBody").html('<tr><td colspan="9" class="zx-empty-cell">' + esc(
+                $("#vBody").html('<tr><td colspan="10" class="zx-empty-cell">' + esc(
                     noFilter && $("#vSince").val() === "0" ? t("No visitors recorded yet. They show up here as soon as requests reach one of your proxy rules.")
                     : noFilter ? t("No visitor in this time range. Pick a longer range to see earlier ones.")
                     : t("No visitor matches these filters. Clear the search or widen the filters.")) + "</td></tr>");
@@ -530,6 +547,7 @@
                     var hosts = Object.keys(v.hosts || {});
                     hosts.sort(function(a, b){ return v.hosts[b] - v.hosts[a]; });
                     html += '<tr data-ip="' + esc(v.ip) + '" tabindex="0" aria-label="' + esc(tf("Details of {0}", v.ip)) + '">' +
+                        '<td class="vcSel"><input type="checkbox" class="vSel" aria-label="' + esc(tf("Select {0}", v.ip)) + '"' + (V.sel[v.ip] ? " checked" : "") + "></td>" +
                         '<td class="vMono vcIp" data-label="IP address">' + esc(v.ip) + (now - v.first < 3600 ? '<span class="vChip new" title="First seen within the last hour">new</span>' : "") + "</td>" +
                         '<td class="vcCountry" data-label="Country">' + country(v.country) + "</td>" +
                         '<td class="vcTime vcFirst" data-label="First seen">' + when(v.first) + '</td><td class="vcTime vcLast" data-label="Last seen">' + when(v.last) + "</td>" +
@@ -554,7 +572,7 @@
                 if (s === V.sort) $(this).append('<span class="sortArrow"> ' + (V.dir === "asc" ? "▲" : "▼") + "</span>");
             });
         }, function(err){
-            $("#vBody").html('<tr><td colspan="9" class="zx-empty-cell">' + esc(tf("The visitors could not be loaded ({0}). Use Refresh to try again.", err)) + "</td></tr>");
+            $("#vBody").html('<tr><td colspan="10" class="zx-empty-cell">' + esc(tf("The visitors could not be loaded ({0}). Use Refresh to try again.", err)) + "</td></tr>");
         });
     }
 
@@ -595,11 +613,12 @@
     }
 
     /* ---------- drawer ---------- */
+    function selUpdate(){ var n = Object.keys(V.sel).length; $("#vSelBar").prop("hidden", !n); $("#vSelN").text(tf("{0} selected", n)); }
     var drawerOpener = null;
     function openDrawer(ip, opener){
         drawerOpener = opener || null;
         V.drawerIP = ip;
-        $("#vdTitle").text(ip);
+        $("#vdTitle").text(ip); $("#vdBlockedPill").prop("hidden", true);
         $("#vdBody").html('<div class="vdEmpty" role="status"><i class="notched circle loading icon" aria-hidden="true"></i> ' + esc(t("Loading")) + '</div>');
         var inl = $("#visitorDrawer").hasClass("is-inline");
         $("#vBody tr, #vrBody tr").removeClass("is-selected").filter(function(){ return this.getAttribute("data-ip") === ip; }).addClass("is-selected");
@@ -611,6 +630,7 @@
         }
         api("./api/visitors/detail?ip=" + encodeURIComponent(ip), function(d){
             var v = d.Visitor, hosts = Object.keys(v.hosts || {}), paths = Object.keys(v.paths || {});
+            $("#vdBlockedPill").text(tf("{0} blocked", (v.blocked || 0).toLocaleString())).prop("hidden", !v.blocked);
             hosts.sort(function(a, b){ return v.hosts[b] - v.hosts[a]; });
             paths.sort(function(a, b){ return v.paths[b] - v.paths[a]; });
             function list(keys, map){ return keys.length ? '<ul class="vdList">' + keys.map(function(k){ return "<li><span class='vMono' title='" + esc(k) + "'>" + esc(k) + "</span><span>" + map[k] + "</span></li>"; }).join("") + "</ul>" : "<p>-</p>"; }
@@ -868,6 +888,14 @@
     $("#vrMore").on("click", function(){ V.recentShown += 25; trimRecent(); });
     $("#vOffOpen, #vSettingsBtn").on("click", function(){ setTab("settings"); });
     $("#vSetBack").on("click", function(){ setTab("list"); });
+    $("#vBody").on("click", "input.vSel", function(e){ e.stopPropagation(); var ip = $(this).closest("tr").attr("data-ip"); if (this.checked){ V.sel[ip] = 1; } else { delete V.sel[ip]; } selUpdate(); })
+        .on("keydown", "input.vSel", function(e){ e.stopPropagation(); });
+    $("#vSelAll").on("click", function(){ var on = this.checked; $("#vBody input.vSel").each(function(){ this.checked = on; var ip = $(this).closest("tr").attr("data-ip"); if (on){ V.sel[ip] = 1; } else { delete V.sel[ip]; } }); selUpdate(); });
+    $("#vSelClear").on("click", function(){ V.sel = {}; $("#vBody input.vSel, #vSelAll").prop("checked", false); selUpdate(); });
+    $("#vSelBlock").on("click", function(){
+        var ips = Object.keys(V.sel), left = ips.length, bad = 0; if (!left){ return; }
+        ips.forEach(function(ip){ $.ajax({ url: "./api/blacklist/ip/add", method: "POST", data: { ip: ip, comment: "from Visitors" }, dataType: "json" }).fail(function(){ bad++; }).always(function(){ if (--left === 0){ if (window.msgbox){ msgbox(bad ? t("Some addresses could not be added.") : t("Added to the block list."), !bad); } V.sel = {}; $("#vBody input.vSel, #vSelAll").prop("checked", false); selUpdate(); } }); });
+    });
     $("#vBody, #vrBody").on("click", "tr[data-ip]", function(){ openDrawer($(this).attr("data-ip"), this); })
         .on("keydown", "tr[data-ip]", function(e){ if (e.target === this && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); openDrawer($(this).attr("data-ip"), this); } });
     $("#vdClose, #visitorDrawerShade").on("click", closeDrawer);

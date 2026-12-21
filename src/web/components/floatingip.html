@@ -2093,7 +2093,7 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         if (f.startOverHidden) more += "<span class='vipNote'>" + esc(t("Start over on the primary server.")) + "</span>";
         setHtml("#vipFlowBtns", btns);
         setHtml("#vipMoreList", more);
-        $("#vipMore").prop("hidden", !more);
+        $("#vipMore").prop("hidden", !more).prop("open", true);
         if (compact && !btns && !more) bar.prop("hidden", true);
         vipOffRender();
     }

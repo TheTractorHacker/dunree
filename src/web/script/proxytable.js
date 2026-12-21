@@ -253,7 +253,7 @@
             '<td class="ptTagsCell">' + tags + '</td>' +
             '<td class="ptStatusCell"><input type="checkbox" class="zx-switch ptPill" role="switch" data-act="toggle"' + (on ? " checked" : "") + ' aria-label="' + esc(fmt("{0} is enabled", name)) + '" title="' + esc(tr(stateText(r))) + ". " + esc(on ? tr("Click to disable") : tr("Click to enable")) + '"></td>' +
             '<td class="ptAct"><span class="zxs-actions"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm editBtn" data-act="edit" aria-label="' + esc(fmt("Edit {0}", name)) + '">' + esc(tr("Edit")) + '</button>' +
-            '<button type="button" class="zxs-iconbtn ptKebab" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="' + esc(fmt("More actions for {0}", name)) + '" title="' + esc(tr("More actions")) + '"><i class="ellipsis vertical icon" aria-hidden="true"></i></button></span></td>' +
+            '<button type="button" class="zxs-iconbtn ptKebab" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="' + esc(fmt("More actions for {0}", name)) + '" title="' + esc(tr("More actions")) + '"><i class="ellipsis horizontal icon" aria-hidden="true"></i></button></span></td>' +
             '</tr>';
     }
 

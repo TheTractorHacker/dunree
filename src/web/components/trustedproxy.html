@@ -162,9 +162,9 @@
         </section>
         <section class="zx-card" id="tpPort">
             <div class="zx-card__body">
-                <b>Port check</b><span class="tpToolDesc">Check which ports a server answers on.</span>
-                <form class="tpToolRow" id="tpPortForm"><input type="text" class="zx-input" id="tpPortTarget" placeholder="192.0.2.20" aria-label="Server address" autocomplete="off" spellcheck="false"><button type="submit" class="zx-btn zx-btn--primary" id="tpPortRun">Run</button></form>
-                <div class="tpToolOut">Opens Network Tools with the result.</div>
+                <b>Port check</b><span class="tpToolDesc">Check that a program answers on a port.</span>
+                <form class="tpToolRow" id="tpPortForm"><input type="text" class="zx-input" id="tpPortTarget" placeholder="nas.lan : 5001" aria-label="Server and port" autocomplete="off" spellcheck="false"><button type="submit" class="zx-btn zx-btn--primary" id="tpPortRun">Run</button></form>
+                <div class="tpToolOut" id="tpPortOut" role="status" aria-live="polite">Type a server and a port, then press Run.</div>
             </div>
         </section>
     </div>
@@ -308,7 +308,7 @@
                 var have = {}; (cur || []).forEach(function(x){ have[x.IP] = 1; });
                 box.find('.tpChip').each(function(){
                     var p = $(this).data('preset');
-                    if (p && p.ranges.every(function(r){ return have[r.IP]; })) $(this).prop('disabled', true).text(p.label + ' \u2713');
+                    if (p && p.ranges && p.ranges.length && p.ranges.every(function(r){ return have[r.IP]; })) $(this).prop('disabled', true).text(p.label + ' \u2713');
                 });
             });
         });
@@ -316,6 +316,15 @@
     $(document).off('click.tpPreset').on('click.tpPreset', '#tpPresets .tpChip', function(){
         var p = $(this).data('preset');
         if (!p){ $('#trustedProxyIpInput').focus(); return; }
+        if (p.fetch && !p.ranges){
+            var $btn = $(this).prop('disabled', true);
+            $.getJSON('/api/trustedproxy/presetranges', {id: p.id}).done(function(d){
+                $btn.prop('disabled', false);
+                if (d && d.error){ msgbox(d.error, false); return; }
+                p.ranges = d || []; $btn.data('preset', p).trigger('click');
+            }).fail(function(){ $btn.prop('disabled', false); msgbox(t('Could not reach the list this service publishes. Check the internet connection and try again.'), false); });
+            return;
+        }
         $.get('/api/trustedproxy/list', function(cur){
             var seen = {}, lines = [];
             (cur || []).forEach(function(x){ seen[x.IP] = 1; lines.push(x.IP + ', ' + (x.Desc || '')); });
@@ -577,7 +586,14 @@
                 var card = $("<div class='tpNic' role='listitem'>"), head = $("<div class='tpNic__head'>");
                 head.append($("<b>").text(n.Name), $("<span class='zx-badge zx-badge--dot'>").addClass(ips.length ? "zx-badge--ok" : "").text(ips.length ? tt("Up") : tt("No address")));
                 card.append(head, $("<span>").text(shown || tt("No address")));
-                if (ips.length > 1){ card.append($("<span>").text(ips.length === 2 ? tt("1 more address") : ips.length - 1 + " " + tt("more addresses"))); }
+                var used = $("<span class='tpNic__used'>").text(tt("Used by nothing")).attr("title", ips.length > 1 ? ips.join(", ") : "");
+                card.append(used);
+                $.get("/api/proxy/httpListenAddr", function(c){
+                    var addr = (c && (c.runtime || c.config)) || ":80", host = addr.replace(/^\[?([^\]]*)\]?:\d+$/, "$1").replace(/^:\d*$/, "");
+                    var loop = shown.indexOf("127.") === 0 || shown === "::1";
+                    if ((!host || host === "0.0.0.0" || host === "::") && !loop && ips.length){ used.text(tt("Used by the main listener")); }
+                    else if (host && ips.indexOf(host) > -1){ used.text(tt("Used by the main listener")); }
+                });
                 box.append(card);
             });
             if (data.length > 6){ $("#tpNics").append($("<p class='tpNone'>").text((data.length - 6) + " " + tt("more interfaces on the Network Interfaces page."))); }
@@ -599,11 +615,13 @@
             e.preventDefault();
             var target = $("#tpPortTarget").val().trim();
             if (!target){ $("#tpPortTarget").trigger("focus"); return; }
-            openTabById("networktool");
-            var n = 0, iv = setInterval(function(){
-                if (window.ntConsole && $("#ntTarget").length){ clearInterval(iv); window.ntConsole.open("port"); $("#ntTarget").val(target); window.ntConsole.run(); }
-                else if (++n > 40){ clearInterval(iv); }
-            }, 150);
+            var m = /^\s*(\S+?)\s*(?::|\s)\s*(\d{1,5})\s*$/.exec(target), out = $("#tpPortOut");
+            if (!m){ out.text(tt("Type the server and a port, for example nas.lan : 5001.")); return; }
+            $("#tpPortRun").prop("disabled", true); out.text(tt("Checking..."));
+            $.get("/api/tools/portcheck", {target: m[1], port: m[2]}).done(function(d){
+                if (d && d.error){ out.text(String(d.error)); return; }
+                out.text(d.open ? tf("Port {0} is open. It answered in {1} ms.", d.port, d.ms) : tf("Port {0} is closed or blocked.", d.port));
+            }).fail(function(){ out.text(tt("The request failed.")); }).always(function(){ $("#tpPortRun").prop("disabled", false); });
         });
     })();
 })();

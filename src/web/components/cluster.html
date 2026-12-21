@@ -63,7 +63,7 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Cluster / HA</h2>
-            <p class="zx-page-header__sub">Two Dunree servers working as a pair, so your sites stay up if one stops. <span class="nowrapHelp"><button type="button" class="zx-helpbtn" data-help="cluster-and-floating-ip#cluster" aria-label="What are a cluster, a follower and a floating IP?">?</button></span></p>
+            <p class="zx-page-header__sub">Two Dunree servers working as a pair, so your sites stay up if one stops. <a href="#cluster/settings" id="clSettingsLink" class="clSettingsLink">Cluster settings</a> <span class="nowrapHelp"><button type="button" class="zx-helpbtn" data-help="cluster-and-floating-ip#cluster" aria-label="What are a cluster, a follower and a floating IP?">?</button></span></p>
         </div>
         <div class="zx-page-header__actions">
             <button type="button" class="zx-btn zx-btn--secondary" id="clOpenVipBtn">Floating IP</button>
@@ -693,6 +693,7 @@
             if (d && d.error) msg(d.error, true); else msg(tf("Sync finished: {0}", resultWord(d.lastResult || "applied").word));
         }, error: fail, complete: function(){ $("#clSyncBtn, #clForceBtn").prop("disabled", false).removeAttr("aria-busy"); load(); }});
     }
+    $(document).off("click.clsl").on("click.clsl", "#clSettingsLink", function(e){ e.preventDefault(); clSetSection("settings"); });
     $("#clSyncBtn").on("click", function(){ syncNow(false); });
     $("#clForceBtn").on("click", function(){
         ZxUI.confirm({title: t("Force sync?"), message: t("Accept the primary's snapshot even if its version is older than the one applied here."), confirmLabel: t("Force sync"), danger: true}).then(function(ok){ if (ok) syncNow(true); });

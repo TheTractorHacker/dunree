@@ -3,10 +3,12 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/microcosm-cc/bluemonday"
@@ -676,6 +678,7 @@ func handleTrustedProxyPresets(w http.ResponseWriter, r *http.Request) {
 		Label  string                `json:"label"`
 		Note   string                `json:"note"`
 		Ranges []access.TrustedProxy `json:"ranges"`
+		Fetch  bool                  `json:"fetch,omitempty"`
 	}
 	cf := access.DefaultTrustedProxyList()
 	for i := range cf {
@@ -684,12 +687,110 @@ func handleTrustedProxyPresets(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	out := []preset{
-		{"cloudflare", "Cloudflare", "The address ranges Cloudflare publishes.", cf},
-		{"vpn", "NetBird or Tailscale", "Peers of a mesh VPN get addresses from the shared block 100.64.0.0/10.",
-			[]access.TrustedProxy{{IP: "100.64.0.0/10", Desc: "NetBird / Tailscale peers"}}},
+		{"cloudflare", "Cloudflare", "The address ranges Cloudflare publishes.", cf, false},
+		{"fastly", "Fastly", "Fetched from the list Fastly publishes when you add it.", nil, true},
+		{"cloudfront", "CloudFront", "Fetched from the list Amazon publishes when you add it.", nil, true},
+		{"netbird", "NetBird", "Peers of a mesh VPN get addresses from the shared block 100.64.0.0/10.",
+			[]access.TrustedProxy{{IP: "100.64.0.0/10", Desc: "NetBird / Tailscale peers"}}, false},
+		{"tailscale", "Tailscale", "Peers of a mesh VPN get addresses from the shared block 100.64.0.0/10.",
+			[]access.TrustedProxy{{IP: "100.64.0.0/10", Desc: "NetBird / Tailscale peers"}}, false},
 	}
 	js, _ := json.Marshal(out)
 	utils.SendJSONResponse(w, string(js))
+}
+
+// handleTrustedProxyPresetRanges fetches the address ranges a CDN publishes itself (Fastly, CloudFront), so the
+// built-in list never goes stale. Nothing is stored here: the page shows the result and adds it only when the
+// owner clicks the service. Only these two fixed addresses are ever fetched.
+func handleTrustedProxyPresetRanges(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	var url string
+	switch id {
+	case "fastly":
+		url = "https://api.fastly.com/public-ip-list"
+	case "cloudfront":
+		url = "https://ip-ranges.amazonaws.com/ip-ranges.json"
+	default:
+		utils.SendErrorResponse(w, "unknown service")
+		return
+	}
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Get(url)
+	if err != nil {
+		utils.SendErrorResponse(w, "Could not reach the list this service publishes. Check the internet connection and try again.")
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		utils.SendErrorResponse(w, "The service did not answer with its list. Try again later.")
+		return
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	if err != nil {
+		utils.SendErrorResponse(w, "The list could not be read.")
+		return
+	}
+	cidrs := parsePublishedRanges(id, raw)
+	if len(cidrs) == 0 {
+		utils.SendErrorResponse(w, "The list had no usable address ranges.")
+		return
+	}
+	label := map[string]string{"fastly": "Fastly", "cloudfront": "CloudFront"}[id]
+	out := make([]access.TrustedProxy, 0, len(cidrs))
+	for _, c := range cidrs {
+		out = append(out, access.TrustedProxy{IP: c, Desc: label})
+	}
+	js, _ := json.Marshal(out)
+	utils.SendJSONResponse(w, string(js))
+}
+
+// parsePublishedRanges pulls the valid CIDR ranges out of a Fastly or CloudFront list.
+func parsePublishedRanges(id string, raw []byte) []string {
+	var found []string
+	switch id {
+	case "fastly":
+		var d struct {
+			Addresses []string `json:"addresses"`
+			IPv6      []string `json:"ipv6_addresses"`
+		}
+		if json.Unmarshal(raw, &d) != nil {
+			return nil
+		}
+		found = append(d.Addresses, d.IPv6...)
+	case "cloudfront":
+		var d struct {
+			Prefixes []struct {
+				IP      string `json:"ip_prefix"`
+				Service string `json:"service"`
+			} `json:"prefixes"`
+			V6 []struct {
+				IP      string `json:"ipv6_prefix"`
+				Service string `json:"service"`
+			} `json:"ipv6_prefixes"`
+		}
+		if json.Unmarshal(raw, &d) != nil {
+			return nil
+		}
+		for _, p := range d.Prefixes {
+			if p.Service == "CLOUDFRONT" {
+				found = append(found, p.IP)
+			}
+		}
+		for _, p := range d.V6 {
+			if p.Service == "CLOUDFRONT" {
+				found = append(found, p.IP)
+			}
+		}
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, c := range found {
+		if validateTrustedProxyEntry(c) == nil && strings.Contains(c, "/") && !seen[c] {
+			seen[c] = true
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // validateTrustedProxyEntry checks that value is a single IP address or a CIDR range.

@@ -168,9 +168,13 @@
             renderNeeds(); renderBoard();
         }).fail(function () { S.cluster = null; S.dash = null; renderNeeds(); renderBoard(); });
         quiet("/api/stats/day24").done(function (d) { S.day24 = d && d.hours ? d : null; renderTraffic(); }).fail(function () { S.day24 = null; renderTraffic(); });
+        if (S.span === "7d") { loadWeek(); }
         quiet("/api/stats/system").done(function (d) { S.sys = d && !d.error && d.Ready ? d : null; renderBoard(); }).fail(function () { S.sys = null; renderBoard(); });
         quiet("/api/cert/tls").done(function (d) { S.tlsOn = d === true; renderBoard(); });
         quiet("/api/waf/policy").done(function (d) { S.waf = d && !d.error ? d : null; renderBoard(); });
+    }
+    function loadWeek() {
+        quiet("/api/stats/day24?days=7").done(function (d) { S.day7 = d && d.hours ? d : null; renderTraffic(); }).fail(function () { S.day7 = null; renderTraffic(); });
     }
     function loadReasons() {
         getJSON("/api/blocked/summary?since=24").done(function (r) {
@@ -1036,29 +1040,47 @@
     var NSVG = "http://www.w3.org/2000/svg";
     function svgEl(tag, attrs) { var n = document.createElementNS(NSVG, tag); Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); }); return n; }
     function hh(ts) { return ("0" + new Date(ts * 1000).getHours()).slice(-2) + ":00"; }
+    function dd(ts) { return new Date(ts * 1000).toLocaleDateString(undefined, { weekday: "short" }); }
+    function drawSpan() {
+        var head = root && root.querySelector("#phChart .hb-card__head"); if (!head) { return; }
+        var sw = head.querySelector(".ph-span");
+        if (!sw) {
+            sw = el("div", "zx-segmented ph-span"); sw.setAttribute("role", "radiogroup"); sw.setAttribute("aria-label", t("Time range"));
+            [["24h", t("24 hours")], ["7d", t("7 days")]].forEach(function (it) {
+                var b = el("button", "zx-segmented__item", it[1]); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("data-value", it[0]);
+                b.addEventListener("click", function () { S.span = it[0]; if (it[0] === "7d" && !S.day7) { loadWeek(); } renderTraffic(); });
+                sw.appendChild(b);
+            });
+            head.appendChild(sw);
+        }
+        Array.prototype.forEach.call(sw.children, function (b) { b.setAttribute("aria-checked", b.getAttribute("data-value") === (S.span || "24h") ? "true" : "false"); });
+        var h = root.querySelector("#phChartHead"), hint = head.querySelector(".hb-hint");
+        if (h) { h.textContent = S.span === "7d" ? t("Traffic, last 7 days") : t("Traffic, last 24 hours"); }
+        if (hint) { hint.textContent = S.span === "7d" ? t("Requests per day. Amber bars are blocked requests.") : t("Requests per hour. Amber bars are blocked requests."); }
+    }
     function drawChart() {
         var box = refs.chart; if (!box) { return; }
-        var d = S.day24;
+        var week = S.span === "7d", d = week ? S.day7 : S.day24;
         box.innerHTML = "";
         var draw = !box.__zxDrew && !(window.ZxMotion && ZxMotion.reduced()) && !!(d && d.hours && d.hours.length);   // the line draws itself once per visit
         if (draw) { box.__zxDrew = true; }
-        if (!d || !d.hours || !d.hours.length) { box.appendChild(el("p", "ph-note", S.loaded ? t("The hourly chart is not available.") : t("Loading..."))); return; }
+        if (!d || !d.hours || !d.hours.length) { box.appendChild(el("p", "ph-note", S.loaded ? (week ? t("The 7-day chart is not available.") : t("The hourly chart is not available.")) : t("Loading..."))); return; }
         var ph = S.mode === "phone", hrs = d.hours, n = hrs.length, W = ph ? 340 : 640, H = ph ? 170 : 190, x0 = ph ? 40 : 46, x1 = W - (ph ? 8 : 10), yb = H - 24, yt = 10;
         var max = 1; hrs.forEach(function (x) { max = Math.max(max, x.served, x.blocked); });
         var nice = function (v) { var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
         var step = nice(max / 3), top = step * 3;
         var X = function (i) { return x0 + (n > 1 ? i * (x1 - x0) / (n - 1) : 0); }, Y = function (v) { return yb - (v / top) * (yb - yt); };
         var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, width: "100%", role: "img", "class": "hb-chart__svg" });
-        svg.setAttribute("aria-label", tf("Requests per hour for the last 24 hours: {0} served, {1} blocked.", num(d.totalServed), num(d.totalBlocked)));
+        svg.setAttribute("aria-label", tf(week ? "Requests per day for the last 7 days: {0} served, {1} blocked." : "Requests per hour for the last 24 hours: {0} served, {1} blocked.", num(d.totalServed), num(d.totalBlocked)));
         for (var g = 0; g <= 3; g++) {
             var gy = yb - g * (yb - yt) / 3;
             svg.appendChild(svgEl("line", { x1: x0, x2: x1, y1: gy, y2: gy, "class": "hb-chart__grid" }));
             var gl = svgEl("text", { x: x0 - 6, y: gy + 4, "text-anchor": "end", "class": "hb-chart__tick" }); gl.textContent = g === 0 ? "0" : num(step * g); svg.appendChild(gl);
         }
         hrs.forEach(function (x, i) {
-            if (i === n - 1 || (i % 6 === 0 && i < n - 3)) {   // 0, 6, 12, 18 and Now
+            if (week ? true : (i === n - 1 || (i % 6 === 0 && i < n - 3))) {   // 0, 6, 12, 18 and Now (7 days: every day)
                 var tx = svgEl("text", { x: X(i), y: H - 6, "text-anchor": i === n - 1 ? "end" : (i === 0 ? "start" : "middle"), "class": "hb-chart__tick" });
-                tx.textContent = i === n - 1 ? t("Now") : hh(x.t); svg.appendChild(tx);
+                tx.textContent = week ? (i === n - 1 ? t("Today") : dd(x.t)) : (i === n - 1 ? t("Now") : hh(x.t)); svg.appendChild(tx);
             }
         });
         var pts = hrs.map(function (x, i) { return X(i).toFixed(1) + " " + Y(x.served).toFixed(1); });
@@ -1074,16 +1096,17 @@
         svg.appendChild(svgEl("circle", { cx: X(n - 1), cy: Y(hrs[n - 1].served), r: 4, "class": "hb-chart__dot" }));
         hrs.forEach(function (x, i) {
             var cw = n > 1 ? (x1 - x0) / (n - 1) : x1 - x0, r = svgEl("rect", { x: X(i) - cw / 2, y: yt, width: cw, height: yb - yt, "class": "ph-chart__hit" });
-            var ti = svgEl("title"); ti.textContent = hh(x.t) + ": " + tf("{0} served, {1} blocked", num(x.served), num(x.blocked)); r.appendChild(ti); svg.appendChild(r);
+            var ti = svgEl("title"); ti.textContent = (week ? dd(x.t) : hh(x.t)) + ": " + tf("{0} served, {1} blocked", num(x.served), num(x.blocked)); r.appendChild(ti); svg.appendChild(r);
         });
         box.appendChild(svg);
-        if (!d.totalServed && !d.totalBlocked) { box.appendChild(el("p", "hb-chart__empty", t("No requests in the last 24 hours."))); }
+        if (!d.totalServed && !d.totalBlocked) { box.appendChild(el("p", "hb-chart__empty", (week ? t("No requests in the last 7 days.") : t("No requests in the last 24 hours.")))); }
     }
     document.addEventListener("zx:tabopen", function () { if (refs && refs.chart) { refs.chart.__zxDrew = false; } });
     function shortNum(v) { return v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : v >= 1e3 ? (v / 1e3).toFixed(v % 1e3 ? 1 : 0) + "k" : String(Math.round(v)); }
     function renderTraffic() {
         if (!root) { return; }
-        var d = S.day24;
+        var d = S.span === "7d" ? S.day7 : S.day24;
+        drawSpan();
         if (refs.chartNote) {
             refs.chartNote.textContent = d && d.blockedOff ? t("The blocked request log is switched off, so there are no amber bars.") : (d && d.blockedPartial ? t("The blocked log is full, so the amber bars can be too low for the busiest hours.") : "");
             refs.chartNote.hidden = !refs.chartNote.textContent;
@@ -1191,8 +1214,12 @@
     function drawReasons() {
         var sec = refs.reasons; if (!sec) { return; }
         var rs = (S.reasonCounts || []).filter(function (r) { return r.n > 0; });
-        sec.hidden = !rs.length;
-        if (!rs.length) { return; }
+        sec.hidden = false;
+        if (!rs.length) {
+            refs.reasonsTotal.textContent = "0"; refs.reasonRows.innerHTML = "";
+            refs.reasonRows.appendChild(el("p", "hb-hint", S.reasonCounts ? t("Nothing was blocked today.") : t("Loading...")));
+            return;
+        }
         var total = rs.reduce(function (a, r) { return a + r.n; }, 0), mx = rs[0].n;
         refs.reasonsTotal.textContent = num(total);
         refs.reasonRows.innerHTML = "";
@@ -1207,8 +1234,12 @@
     function drawCerts() {
         var sec = refs.certs; if (!sec) { return; }
         var g = S.glance || {}, list = g.CertList || [];
-        sec.hidden = !list.length;
-        if (!list.length) { return; }
+        sec.hidden = false;
+        if (!list.length) {
+            refs.certsCount.textContent = ""; refs.certRows.innerHTML = "";
+            refs.certRows.appendChild(el("p", "hb-hint", t("No certificates yet. They appear here once a site has one.")));
+            return;
+        }
         var okN = list.filter(function (c) { return c.DaysLeft >= 0; }).length;
         refs.certsCount.textContent = g.CertsTotal ? tf("{0} valid", Math.max(0, g.CertsTotal - list.filter(function (c) { return c.DaysLeft < 0; }).length)) : tf("{0} valid", okN);
         refs.certRows.innerHTML = "";

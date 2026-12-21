@@ -261,6 +261,7 @@ func RegisterAccessRuleAPIs(authRouter *auth.RouterDef) {
 	/* Trusted Proxies */
 	authRouter.HandleFunc("/api/trustedproxy/list", handleListTrustedProxies)
 	authRouter.HandleFunc("/api/trustedproxy/presets", handleTrustedProxyPresets)
+	authRouter.HandleFunc("/api/trustedproxy/presetranges", handleTrustedProxyPresetRanges)
 	authRouter.HandleFunc("/api/trustedproxy/add", handleAddTrustedProxy)
 	authRouter.HandleFunc("/api/trustedproxy/remove", handleRemoveTrustedProxy)
 	authRouter.HandleFunc("/api/trustedproxy/update", handleUpdateTrustedProxy)
@@ -399,6 +400,7 @@ func RegisterNetworkUtilsAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/tools/dnsresponder", HandleDNSResponder)
 	authRouter.HandleFunc("/api/tools/ipscan", ipscan.HandleIpScan)
 	authRouter.HandleFunc("/api/tools/portscan", ipscan.HandleScanPort)
+	authRouter.HandleFunc("/api/tools/portcheck", ipscan.HandlePortCheck)
 	authRouter.HandleFunc("/api/tools/traceroute", netutils.HandleTraceRoute)
 	authRouter.HandleFunc("/api/tools/ping", netutils.HandlePing)
 	authRouter.HandleFunc("/api/tools/whois", netutils.HandleWhois)

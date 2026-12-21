@@ -10,7 +10,7 @@ import (
 )
 
 /*
-	GET /api/stats/day24: requests served and blocked in each of the last 24 clock hours (oldest first, the
+	GET /api/stats/day24 (add ?days=7 for one entry per day over the last 7 days, same shape plus span=days): requests served and blocked in each of the last 24 clock hours (oldest first, the
 	current hour last). Drawn by the Home page as one line chart. Read only; viewers may call it.
 
 	Served comes from the per-site statistics (so a rule with statistics switched off is not counted); blocked
@@ -27,6 +27,7 @@ type day24Hour struct {
 }
 
 type day24Reply struct {
+	Span           string      `json:"span,omitempty"` // "days" when each entry of Hours is one day (?days=7)
 	Hours          []day24Hour `json:"hours"`
 	TotalServed    int64       `json:"totalServed"`
 	TotalBlocked   int64       `json:"totalBlocked"`
@@ -66,12 +67,48 @@ func buildDay24(now time.Time) day24Reply {
 	return out
 }
 
+// buildDays: the same answer for the last n calendar days (oldest first, today last), one entry per day, from the saved daily summaries.
+func buildDays(now time.Time, n int) day24Reply {
+	out := day24Reply{Span: "days", Hours: []day24Hour{}}
+	if statisticCollector == nil {
+		return out
+	}
+	for i := n - 1; i >= 0; i-- {
+		d := now.AddDate(0, 0, -i)
+		var total, blocked, errs int64
+		if i == 0 {
+			e := statisticCollector.GetExportSummary()
+			if e != nil {
+				total, blocked, errs = e.TotalRequest, e.BlockedRequest, e.ErrorRequest
+			}
+		} else if sum := statisticCollector.LoadSummaryOfDay(d.Year(), d.Month(), d.Day()); sum != nil {
+			total, blocked, errs = sum.TotalRequest, sum.BlockedRequest, sum.ErrorRequest
+		}
+		served := total
+		if !statisticCollector.ExcludesBlocked() {
+			served -= blocked
+		}
+		if served < 0 {
+			served = 0
+		}
+		start := time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, d.Location()).Unix()
+		out.Hours = append(out.Hours, day24Hour{T: start, Served: served, Blocked: blocked, Errors: errs})
+		out.TotalServed += served
+		out.TotalBlocked += blocked
+	}
+	return out
+}
+
 func HandleStatsDay24(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "405 - Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	js, _ := json.Marshal(buildDay24(time.Now()))
+	reply := buildDay24(time.Now())
+	if r.URL.Query().Get("days") == "7" {
+		reply = buildDays(time.Now(), 7)
+	}
+	js, _ := json.Marshal(reply)
 	w.Header().Set("Cache-Control", "no-store")
 	utils.SendJSONResponse(w, string(js))
 }

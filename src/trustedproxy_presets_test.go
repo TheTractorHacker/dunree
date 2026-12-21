@@ -46,3 +46,14 @@ func TestTrustedProxyPresetsShape(t *testing.T) {
 		}
 	}
 }
+
+func TestParsePublishedRanges(t *testing.T) {
+	fa := parsePublishedRanges("fastly", []byte(`{"addresses":["23.235.32.0/20","bad"],"ipv6_addresses":["2a04:4e40::/32"]}`))
+	if len(fa) != 2 {
+		t.Fatalf("fastly: %v", fa)
+	}
+	cf := parsePublishedRanges("cloudfront", []byte(`{"prefixes":[{"ip_prefix":"13.32.0.0/15","service":"CLOUDFRONT"},{"ip_prefix":"3.0.0.0/15","service":"AMAZON"}],"ipv6_prefixes":[{"ipv6_prefix":"2600:9000::/28","service":"CLOUDFRONT"}]}`))
+	if len(cf) != 2 || cf[0] != "13.32.0.0/15" {
+		t.Fatalf("cloudfront: %v", cf)
+	}
+}

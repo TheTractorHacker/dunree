@@ -46,3 +46,19 @@ func TestBuildDay24HasNoStaleBlocked(t *testing.T) {
 		t.Fatalf("totals should be zero without a collector: %#v", r)
 	}
 }
+
+func TestStatsDay24SevenDays(t *testing.T) {
+	old := statisticCollector
+	statisticCollector = nil
+	defer func() { statisticCollector = old }()
+
+	rec := httptest.NewRecorder()
+	HandleStatsDay24(rec, httptest.NewRequest(http.MethodGet, "/api/stats/day24?days=7", nil))
+	var got day24Reply
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("not JSON: %v", err)
+	}
+	if got.Span != "days" || got.Hours == nil {
+		t.Fatalf("expected a day-span reply with a non-null list, got %#v", got)
+	}
+}

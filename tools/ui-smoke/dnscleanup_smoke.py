@@ -154,9 +154,12 @@ def scenario(b, width, scheme):
             pg.screenshot(path=os.path.join(args.out, f"dnscleanup-{tag}-access.png"), full_page=True)
             pg.locator("#dcSources li", has_text="Main Cloudflare").locator("input").check()
         else:
+            # the board keeps the access card behind the provider chip of the step strip: open it the way a person does
+            pg.click("#dcProvPill")
             check(pg.is_visible("#dcAccessSum") and "Main Cloudflare" in pg.inner_text("#dcAccessSumText"), f"{tag}: the chosen access is remembered and shown as one line")
             check(not pg.is_visible("#dcSources"), f"{tag}: the choice list is folded away once connected")
         pg.wait_for_selector("#dcZone option[value='%s']" % ZONE, state="attached", timeout=15000)
+        pg.evaluate("document.getElementById('dcRefine').open = true")   # zone, search and filters sit behind "Domain, search and filters"
         check(pg.is_visible("#dcRecords"), f"{tag}: records card shown after access is chosen")
         check(pg.inner_text("#dcAccessBadge").strip() == "Connected", f"{tag}: badge says Connected")
         # one domain only: the page must choose it by itself (a missing zone id broke this once)

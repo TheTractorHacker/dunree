@@ -147,7 +147,7 @@ def errorpages_ui(pg, ctx):
     def header(label):
         h = pg.evaluate("""() => {
             const hd = document.querySelector('#errorPagesPage .zx-page-header'), r = e => e.getBoundingClientRect();
-            const kids = [...hd.querySelectorAll('.zx-page-header__actions > *')].map(e => e.matches('details') ? e.querySelector('summary') : e.matches('.zx-related') ? (e.querySelector('summary, button') || e) : e);
+            const kids = [...hd.querySelectorAll('.zx-page-header__actions > *')].filter(e => e.offsetParent !== null).map(e => e.matches('details') ? e.querySelector('summary') : e.matches('.zx-related') ? (e.querySelector('summary, button') || e) : e);
             const title = hd.querySelector('.zx-page-header__title'), tr = r(title);
             return { tops: kids.map(e => Math.round(r(e).top)), heights: kids.map(e => Math.round(r(e).height)),
                      titleLines: Math.round(tr.height / parseFloat(getComputedStyle(title).lineHeight)), titleClipped: title.scrollWidth > title.clientWidth + 1 };
@@ -164,9 +164,9 @@ def errorpages_ui(pg, ctx):
         pg.screenshot(path=out(f"errorpages-header-{w}.png"), clip={"x": 0, "y": 0, "width": w, "height": 300})
     pg.set_viewport_size({"width": 1366, "height": 900})
     pg.wait_for_timeout(250)
-    order = pg.evaluate("""[...document.querySelectorAll('#errorPagesPage .zx-page-header__actions > *')].map(e =>
+    order = pg.evaluate("""[...document.querySelectorAll('#errorPagesPage .zx-page-header__actions > *')].filter(e => e.offsetParent !== null).map(e =>
         e.classList.contains('zx-related') ? 'related' : e.id === 'epMaster' ? 'master' : e.hasAttribute('data-zx-history') ? 'history' : e.id === 'epMore' ? 'more' : e.tagName)""")
-    if order != ["related", "master", "history", "more"]:
+    if order != ["master", "history", "more"]:
         fail("errorpages", f"header actions: {order}")
     if not pg.is_visible("#epMaster #epEnabled") or pg.is_checked("#epEnabled") or "Use my error pages" not in pg.inner_text("#epMaster"):
         fail("errorpages", "the master switch must be in the page header, labelled and off")

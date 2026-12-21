@@ -100,6 +100,10 @@
     #dnsPage .dcSteps li.is-done .dcSteps__n { font-size: 0; }
     #dnsPage .dcSteps li.is-done .dcSteps__n::before { font-size: var(--zx-fs-sm); }
     @media (max-width: 720px) { #dnsPage .dcSteps { grid-template-columns: 1fr; gap: var(--zx-space-2); } }
+    #dnsPage .dcRefine { margin: 0 0 var(--zx-space-3); }
+    #dnsPage .dcRefine > summary { cursor: pointer; font-size: var(--zx-fs-sm); font-weight: 600; color: var(--zx-text-muted); padding: 4px 0; }
+    #dnsPage:has(#dcAccessSum:not([hidden])):not(.dcShowAccess) #dcAccess { display: none; }
+    #dnsPage #dcProvPill { cursor: pointer; }
 </style>
 <div class="standardContainer" id="dnsPage">
     <header class="zx-page-header">
@@ -129,7 +133,7 @@
             <li data-step="2" title="Each record says why it looks unused."><span class="dcSteps__n">2</span><div><b>Review records</b></div></li>
             <li data-step="3" title="Nothing is lost: restore it for 30 days."><span class="dcSteps__n">3</span><div><b>Clean up</b></div></li>
         </ol>
-        <span class="zx-badge zx-badge--info dcStrip__prov" id="dcProvPill" hidden>Cloudflare</span>
+        <span class="zx-badge zx-badge--info dcStrip__prov" id="dcProvPill" role="button" tabindex="0" title="Show or hide the DNS access settings" hidden>Cloudflare</span>
         </div>
 
         <section class="zx-card" id="dcAccess" aria-labelledby="dcAccessTitle">
@@ -189,6 +193,7 @@
                 <p class="zx-card__desc">Pick a domain, tick the records you want gone, then choose what to do with them. The note on each record says why it is listed: a hint, not an order.</p>
             </div>
             <div class="zx-card__body">
+                <details class="dcRefine" id="dcRefine"><summary>Domain, search and filters</summary>
                 <div class="dcBar">
                     <div class="zx-field field dcZone">
                         <label class="zx-field__label" for="dcZone">Domain (zone)</label>
@@ -209,6 +214,7 @@
                     </div>
                     <button type="button" class="zx-btn zx-btn--subtle" id="dcLookup" title="Looks up the target of the alias (CNAME) records shown, from this server"><i class="search icon" aria-hidden="true"></i> Check alias targets now</button>
                 </div>
+                </details>
                 <div id="dcMissing" class="zx-callout dcMissing" hidden></div>
                 <div id="dcBusy" class="dcBusy" hidden><span class="ui active inline loader small"></span><span id="dcBusyText">Loading...</span></div>
                 <div id="dcTableBox" hidden>
@@ -748,4 +754,6 @@
     });
     init();
 })();
+$(document).off("click.dcprov keydown.dcprov").on("click.dcprov", "#dcProvPill", function(){ $("#dnsPage").toggleClass("dcShowAccess"); })
+    .on("keydown.dcprov", "#dcProvPill", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("#dnsPage").toggleClass("dcShowAccess"); } });
 </script>

@@ -313,7 +313,7 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 #upChanges .up-hist-table th:nth-child(1), #upChanges .up-hist-table td:nth-child(1) { width: 26%; }
 #upChanges .up-hist-table th:nth-child(3), #upChanges .up-hist-table td:nth-child(3) { width: 15%; }
 #upChanges .up-hist-table th:nth-child(4), #upChanges .up-hist-table td:nth-child(4) { width: 84px; }
-#upChanges .up-hist-table th.up-ch-act, #upChanges .up-hist-table td.up-ch-act { width: 128px !important; white-space: normal; text-align: right; }
+#upChanges .up-hist-table th.up-ch-act, #upChanges .up-hist-table td.up-ch-act { width: 210px !important; white-space: nowrap; text-align: right; }
 #upChanges .up-hist-table td.up-ch-act .zx-btn { white-space: nowrap; }
 #upPage .up-hist-table:not(#upChanges .up-hist-table) { width: 100%; min-width: 0; }
 #upPage .up-hist-table:not(#upChanges .up-hist-table) td, #upPage .up-hist-table:not(#upChanges .up-hist-table) th { white-space: normal; overflow-wrap: anywhere; }
@@ -369,3 +369,46 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
     #upChanges .up-hist-table td:nth-child(3) { order: 1; color: var(--zx-text-muted); }
     #upChanges .up-hist-table .up-ch-act { order: 3; width: 100% !important; text-align: left; white-space: nowrap; }
 }
+
+/* the boards have no "Related" menu on any page: it is not drawn (the page header keeps History and its own actions) */
+.zx-related { display: none !important; }
+
+/* HTTP Proxy list as on the board: tag chips sit in the filter row, three state filters, one-line rows */
+@media (min-width:749px) and (not ((max-height:500px) and (pointer:coarse))) {
+    #ptTools #ptTagChips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; }
+    #ptTools #ptTagChips .zxs-list__sublabel, #ptTools #ptTagChips .ptChipDot { display: none; }
+    #ptTools #ptTagChips .ptChip { border-radius: 999px; background: transparent; }
+    #ptSeg button[data-f="enabled"], #ptRefresh { display: none; }
+    table.ptTable .zxp-miss--more { display: none; }
+    table.ptTable .ptSub .ptUp, table.ptTable .ptSub .ptAliasName { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    table.ptTable .ptSub .ptLead { min-width: 0; max-width: 100%; }
+    table.ptTable .ptKebab { border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-md); width: 34px; height: 30px; }
+}
+
+/* Update as on the board: History button in the header, one What-is-new, no Running/Latest block, buttons side by side */
+#upPage .up-facts { display: none !important; }
+#upPage #upNotesWrap:not(:target) { display: none !important; }
+#upPage .up-ch-act { white-space: nowrap; }
+#upPage .up-ch-act .zx-btn { display: inline-flex; }
+
+/* Trusted proxies as on the board: no filter row above the list */
+#trustedProxyCard .tpTools { display: none !important; }
+
+/* Cluster as on the board: no Dashboard | Settings tabs on top (Settings is the link under the title and the settings buttons) */
+#clusterPage #clSwitch { display: none; }
+#clusterPage .clSettingsLink { font-size: var(--zx-fs-sm); white-space: nowrap; }
+#clusterPage:has(#clTabSettings[aria-selected="true"]) #clSwitch { display: inline-flex; }
+.lsDot { display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--zx-warn-solid, #d97706); flex: 0 0 auto; align-self: center; }
+
+/* Floating IP as on the board: no "More" box, the few extra actions sit inline */
+#floatingipPage .vipMore > summary { display: none !important; }
+#floatingipPage .vipMore { border: 0 !important; background: none !important; padding: 0 !important; box-shadow: none !important; }
+#wafPage .wafOvSel { width: 9.5rem !important; flex: 0 0 9.5rem; min-width: 0; min-height: 30px; padding-top: 0; padding-bottom: 0; }
+#wafPage .wafNeed__sub { display:block; font-weight:400; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+
+/* Site editor, Security tab: only what the board shows (the list of five switches and the danger zone) */
+#hrpSec-security > .hrp-sec__head { display: none !important; }
+.hrp-glance__sel { margin-top: 6px; max-width: 14rem; }
+.hrp-glance__turn { margin-top: 8px; }
+
+@media (min-width:1300px) { table.ptTable .zxp-prot { flex-wrap: nowrap; white-space: nowrap; } table.ptTable td.ptProt { white-space: nowrap; } }

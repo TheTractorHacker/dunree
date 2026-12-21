@@ -1328,4 +1328,25 @@
             });
         }
     });
+
+    /* a warning dot on each section of the side list that holds changes not saved yet */
+    (function(){
+        var n = 0, iv = setInterval(function(){
+            if (window.listenersBar && listenersBar.tracker){
+                clearInterval(iv);
+                var mark = function(){
+                    var on = {};
+                    listenersBar.tracker.changes().forEach(function(c){ var v = c.el && c.el.closest ? c.el.closest("[data-zx-view]") : null; if (v){ on[v.getAttribute("data-zx-view")] = 1; } });
+                    $("#listenersPage [data-zx-view-btn]").each(function(){
+                        var k = this.getAttribute("data-zx-view-btn"), has = !!on[k];
+                        this.classList.toggle("has-unsaved", has);
+                        var d = this.querySelector(".lsDot");
+                        if (has && !d){ d = document.createElement("i"); d.className = "lsDot"; d.setAttribute("role", "img"); d.setAttribute("aria-label", t("Has changes not saved yet")); d.title = t("Has changes not saved yet"); this.appendChild(d); }
+                        else if (!has && d){ d.remove(); }
+                    });
+                };
+                listenersBar.tracker.onChange(mark); mark();
+            } else if (++n > 80){ clearInterval(iv); }
+        }, 250);
+    })();
 </script>

@@ -291,7 +291,7 @@
                             <div class="zx-field__label-row"><label class="zx-field__label" for="ssoPickFwd">Protect a site</label></div>
                             <select class="zx-select" id="ssoPickFwd" data-sso-pick data-zx-ignore></select>
                         </div>
-                        <button type="button" class="zx-btn zx-btn--secondary" data-sso-open disabled>Open its security settings</button>
+                        <button type="button" class="zx-btn zx-btn--secondary" data-sso-open disabled>Turn on for this site</button>
                     </div>
                 </div>
             </section>
@@ -654,7 +654,7 @@
                         <div class="zx-field__label-row"><label class="zx-field__label" for="ssoPickOauth">Protect a site</label></div>
                         <select class="zx-select" id="ssoPickOauth" data-sso-pick data-zx-ignore></select>
                     </div>
-                    <button type="button" class="zx-btn zx-btn--secondary" data-sso-open disabled>Open its security settings</button>
+                    <button type="button" class="zx-btn zx-btn--secondary" data-sso-open disabled>Turn on for this site</button>
                 </div>
             </div>
         </section>
@@ -754,7 +754,7 @@
                             <div class="zx-field__label-row"><label class="zx-field__label" for="ssoPickZorx">Protect a site</label></div>
                             <select class="zx-select" id="ssoPickZorx" data-sso-pick data-zx-ignore></select>
                         </div>
-                        <button type="button" class="zx-btn zx-btn--secondary" data-sso-open disabled>Open its security settings</button>
+                        <button type="button" class="zx-btn zx-btn--secondary" data-sso-open disabled>Turn on for this site</button>
                     </div>
                 </div>
             </section>
@@ -1082,7 +1082,20 @@
     $("#ssoPage").on("click", ".ssoSite", function () { openSite($(this).attr("data-ep")); });
     $("#ssoPage").on("change", "[data-sso-pick]", function () { $(this).closest("[data-sso-attach]").find("[data-sso-open]").prop("disabled", !$(this).val()); });
     $("#ssoPage").on("click", "[data-sso-gohttp]", function () { if (typeof openTabById === "function") { openTabById("httprp"); } });
-    $("#ssoPage").on("click", "[data-sso-open]", function () { openSite($(this).closest("[data-sso-attach]").find("[data-sso-pick]").val()); });
+    /* "Turn on for this site": sets this method on that one site (the same save the site editor does), after the method is set up */
+    $("#ssoPage").on("click", "[data-sso-open]", function () {
+        var $box = $(this).closest("[data-sso-attach]"), kind = $box.attr("data-sso-attach"), host = $box.find("[data-sso-pick]").val(), $b = $(this);
+        if (!host) { return; }
+        if (kind === "fwd" && !((st.fwd && st.fwd.address) || "").trim()) { toast(t("Set the address of your login server in step 1 first."), false); return; }
+        if (kind === "oauth" && !(st.providers || []).length) { toast(t("Add a sign-in provider in step 1 first."), false); return; }
+        var code = { fwd: 2, oauth: 3, zorx: 4 }[kind];
+        $b.prop("disabled", true);
+        $.cjax({ url: "/api/proxy/edit", method: "POST", data: { ep: host, authprovider: code }, success: function (resp) {
+            $b.prop("disabled", false);
+            if (resp && resp.error) { toast(resp.error, false); return; }
+            toast(tf("Sign-in is on for {0}.", host), true); loadSites();
+        }, error: function () { $b.prop("disabled", false); toast(t("The site could not be changed."), false); } });
+    });
 
     function loadSites() {
         $.getJSON("/api/proxy/list?type=host", function (data) { st.sites = Array.isArray(data) ? data : []; render(); })

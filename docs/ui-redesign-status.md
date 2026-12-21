@@ -48,6 +48,10 @@ Scores are from the last full harness run (`scores.md` in the image folder). "Re
 | Floating IP set-up (FloatIpSetup) | yes | Five-step strip, one card per server with its command, Copy command, Download script and a 'copy the whole script' fallback, live state pill, step 5 manual test. The older step cards sit in a collapsed 'Show every detail of the scripts'. Board has a Back button; the app has the older Cancel setup card below. |
 | Floating IP phone (FloatIpPhone) | yes | Hero, server cards, history; the four numbers are hidden on a phone. Board shows two-line server cards. |
 
+## Board is the spec round (latest)
+Done from the owner's list: Related menus removed everywhere; Home 24 hours | 7 days switch and always-present Blocked today / Certificates cards; HTTP list chips in the filter row, one-line rows; editor Security tab as switches; WAF per-site dropdown and next steps; Update header History and no duplicates; Visitors checkboxes, one-row toolbar, blocked pill; Trusted proxies service chips, Used by, inline Port check; SSO "Turn on for this site"; DNS Cleanup tucked behind the step strip; Cluster Sync now and Join a hub without top tabs; Listeners warning dot; Floating IP without the More box.
+Still different on purpose or for lack of data: "Used by 1 tunnel" on interface cards (the product does not know which tunnel uses a card), Cluster "Sync now" on the main server only refreshes (the backup pulls by itself), the editor keeps a quiet "Access rule and HTTPS certificate" link and "Show advanced settings" below the danger zone (the board has neither; they are the only way to those settings), Visitors shows 12 demo addresses instead of the board's 9.
+
 ## Cannot be matched with real data
 Board numbers that the product does not provide must not be faked; the ones noticed so far: Home "Backup server in sync" and
 "Your servers" panel need `/api/cluster/dashboard`; switch duration, last backup time and Test failover need backend work (see the board captions).

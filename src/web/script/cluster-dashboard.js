@@ -233,7 +233,7 @@
         var inPair = s.mode == "primary" || s.mode == "follower";
         return "<div class='c dash' id='cdFleet' style='margin-top:16px'><div class='zb-fleet'><div><b>" + B.esc(t("Need more than two servers?")) + "</b><div class='hint'>" + B.esc(t("Fleet lets one hub manage many servers. A server can be in a pair or in a fleet, not both.")) + "</div></div>" +
             "<button type='button' class='b' data-cd-act='open_fleet'>" + B.esc(t("Open Fleet")) + "</button>" +
-            (inPair ? "" : "<button type='button' class='b' data-cd-act='join_hub'>" + B.esc(t("Join a hub")) + "</button>") + "</div></div>";
+            "<button type='button' class='b' data-cd-act='join_hub'>" + B.esc(t("Join a hub")) + "</button>" + "</div></div>";
     }
 
     function staleHtml(){
@@ -249,7 +249,7 @@
         var html = (fails >= 2 ? staleHtml() : "") + verdictHtml(d) + stripHtml(d) + fleetStateHtml(d) + serversHtml(d) + two + fleetCardHtml(d);
         // the header button: Sync now only where it does something (a follower)
         var hb = document.getElementById("clHeadSync");
-        if (hb) hb.hidden = s.mode != "follower";
+        if (hb) { hb.hidden = !(s.mode == "follower" || s.mode == "primary"); hb.setAttribute("data-mode", s.mode || ""); }
         if (html === last) return;
         last = html;
         var focus = document.activeElement && document.activeElement.closest && document.activeElement.closest("#clDash") ? (document.activeElement.getAttribute("data-cd-act") || "") : "";
@@ -282,6 +282,10 @@
         switch (a) {
         case "sync_now":
             var btn = document.getElementById("clHeadSync");
+            if (btn && btn.getAttribute("data-mode") == "primary") {   // the backup pulls from this server on its own every few seconds: refresh what is shown
+                if (window.msgbox) { msgbox(t("The backup server copies the latest settings every few seconds. The numbers below are refreshed."), true); }
+                last = ""; load(); break;
+            }
             if (btn) { btn.disabled = true; btn.textContent = t("Syncing..."); }
             if (host.syncNow) host.syncNow(function(){ var b = document.getElementById("clHeadSync"); if (b) { b.disabled = false; b.textContent = t("Sync now"); } last = ""; load(); });
             break;

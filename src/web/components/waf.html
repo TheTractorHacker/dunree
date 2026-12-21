@@ -1395,6 +1395,12 @@
     }
     PAGE.on("click", ".wafOvWhy", function(){ var e = (S.ovEvents || [])[parseInt($(this).attr("data-i"))]; if (e) openDrawer(e); });
     /* every site with the mode it really runs in; the pill says what is in force, the link opens Coverage to change it */
+    function ovModeOpts(c){
+        var cur = c.Source == "inherit" ? "inherit" : (c.Source == "profile" ? "profile" : (c.Source == "custom" ? "custom" : c.Mode));
+        var o = [["inherit", t("Follow global")], ["off", t("Not inspected")], ["detection_only", t("Detection only")], ["block", t("Block")]];
+        if (cur == "profile" || cur == "custom"){ o.push([cur, cur == "profile" ? t("Profile: ") + (c.Profile || "") : t("Custom rules")]); }
+        return o.map(function(x){ return '<option value="' + esc(x[0]) + '"' + (x[0] == cur ? " selected" : "") + (x[0] == "profile" || x[0] == "custom" ? " disabled" : "") + '>' + esc(x[1]) + '</option>'; }).join("");
+    }
     function ovSites(){
         var el = $("#wafOvSites"), cov = S.cov;
         if (!cov){ return; }
@@ -1402,7 +1408,7 @@
         var words = {block: t("Block"), detection_only: t("Detection"), off: t("Off")}, kinds = {block: "ok", detection_only: "warn", off: ""};
         el.html(cov.slice(0, 6).map(function(c){
             var src = c.Source == "inherit" ? t("Follows the global mode") : (c.Mode == "off" ? t("Not inspected") : t("Own setting"));
-            return '<div class="wafOvSite"><b data-i18n-skip title="' + esc(c.Endpoint) + '">' + esc(c.Endpoint == "/" ? t("Default site") : c.Endpoint) + '</b><span class="zx-badge zx-badge--dot' + (kinds[c.Mode] ? ' zx-badge--' + kinds[c.Mode] : '') + '">' + esc(words[c.Mode] || c.Mode) + '</span><span class="zx-help" style="margin:0">' + esc(src) + '</span></div>';
+            return '<div class="wafOvSite"><b data-i18n-skip title="' + esc(c.Endpoint) + '">' + esc(c.Endpoint == "/" ? t("Default site") : c.Endpoint) + '</b><span class="zx-badge zx-badge--dot' + (kinds[c.Mode] ? ' zx-badge--' + kinds[c.Mode] : '') + '">' + esc(words[c.Mode] || c.Mode) + '</span><select class="zx-select wafCovSel wafOvSel" data-ep="' + esc(c.Endpoint) + '" aria-label="' + esc(t("WAF mode for {0}").replace("{0}", c.Endpoint)) + '" title="' + esc(src) + '">' + ovModeOpts(c) + '</select></div>';
         }).join("") + (cov.length > 6 ? '<button type="button" class="zx-btn zx-btn--link wafGoTab" data-t="waf-coverage">' + esc(t("All {0} sites").replace("{0}", cov.length)) + '</button>' : ""));
     }
     /* a kit stat tile: label, number, one line of context; kind = "", "ok", "warn" or "danger" colours the number */
@@ -1435,10 +1441,11 @@
         }).join(""));
     }
     var needN = 0;
-    function need(kind, icon, text, tab, label, f){
+    function need(kind, icon, text, tab, label, f, sub, extra){
         needN++;
-        return '<div class="wafNeed wafNeed--' + kind + '"><span class="wafNeed__n" aria-hidden="true">' + (kind == "ok" ? '<i class="check icon" style="margin:0"></i>' : needN) + '</span><span class="wafNeed__txt">' + esc(text) + '</span>' +
-            (tab ? '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm wafGoTab" data-t="' + tab + '"' + (f !== undefined ? ' data-f="' + f + '"' : '') + '>' + esc(label) + '</button>' : '') + '</div>';
+        return '<div class="wafNeed wafNeed--' + kind + '"><span class="wafNeed__n" aria-hidden="true">' + (kind == "ok" ? '<i class="check icon" style="margin:0"></i>' : needN) + '</span><span class="wafNeed__txt">' + (sub ? '<b>' + esc(text) + '</b><small class="wafNeed__sub">' + esc(sub) + '</small>' : esc(text)) + '</span>' +
+            (extra ? extra : '') +
+            (tab && !extra ? '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm wafGoTab" data-t="' + tab + '"' + (f !== undefined ? ' data-f="' + f + '"' : '') + '>' + esc(label) + '</button>' : '') + '</div>';
     }
     function needs(){
         var items = []; needN = 0;
@@ -1446,15 +1453,24 @@
         if (m == "off") items.push(need("danger", "exclamation circle", t("The global policy is off: proxy rules that follow it are not inspected."), "waf-policy", t("Choose a mode")));
         if (S.cov){
             var off = S.cov.filter(function(r){ return r.Mode == "off"; });
-            if (off.length && m != "off") items.push(need("warn", "exclamation triangle", off.length == 1 ? t("1 proxy rule has no WAF.") : t("{0} proxy rules have no WAF.").replace("{0}", off.length), "waf-coverage", t("Review"), "off"));
+            if (off.length && m != "off"){
+                if (off.length == 1){ var ep = off[0].Endpoint; items.push(need("warn", "exclamation triangle", tf("Protect {0}", ep == "/" ? t("the default site") : ep), "", "", undefined, t("It is the only site the WAF does not inspect."), '<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm wafTurnOn" data-ep="' + esc(ep) + '">' + esc(t("Turn on, detection only")) + '</button>')); }
+                else { items.push(need("warn", "exclamation triangle", off.length == 1 ? t("1 proxy rule has no WAF.") : t("{0} proxy rules have no WAF.").replace("{0}", off.length), "waf-coverage", t("Review"), "off", t("These sites are not inspected yet."))); }
+            }
             var warn = S.cov.filter(function(r){ return r.Warning; });
             if (warn.length) items.push(need("warn", "info circle", warn.length == 1 ? t("1 warning in the coverage list.") : t("{0} warnings in the coverage list.").replace("{0}", warn.length), "waf-coverage", t("Open")));
             var noChal = S.cov.filter(function(r){ return r.ChallengeThreshold > 0 && !r.ChallengeReady; });
             if (noChal.length) items.push(need("warn", "exclamation triangle", (noChal.length == 1 ? t("1 proxy rule has the challenge band on but no CAPTCHA provider, so the band blocks instead.") : t("{0} proxy rules have the challenge band on but no CAPTCHA provider, so the band blocks instead.").replace("{0}", noChal.length)), "waf-policy", t("Graduated response")));
         }
-        if (S.summary && S.summary.summary.detected > 0 && m == "detection_only") items.push(need("info", "info circle", t("{0} events were only detected. Check them for false positives before you switch to Block.").replace("{0}", S.summary.summary.detected), "waf-tuning", t("Tuning")));
+        if (S.summary && S.summary.summary.detected > 0 && m == "detection_only") items.unshift(need("info", "info circle", tf("Check the {0} let-through events", S.summary.summary.detected), "waf-events", t("Open events"), undefined, t("Look for real visitors flagged by mistake before you switch to Block.")));
         $("#wafNeeds").html(items.length ? items.join("") : need("ok", "check circle", t("Nothing needs attention.")));
+        $("#wafNeeds .wafNeed__n").each(function(i){ if (!$(this).find("i").length){ $(this).text(i + 1); } });
+        $("#wafNextDesc").text(effectiveGlobalMode() == "detection_only" ? t("Detection only is the safe way to start.") : t("The safe order to switch the WAF on."));
     }
+    PAGE.on("click", ".wafTurnOn", function(){
+        var ep = $(this).attr("data-ep"); $(this).prop("disabled", true);
+        post("/api/waf/endpoint/set", {rootname: ep, source: "detection_only"}, function(){ msgbox(t("The WAF now watches this site in detection-only mode.")); loadCoverage(); loadOverview(); }, loadCoverage);
+    });
     function gotoTab(name){ $("#wafTabs .item[data-tab='" + name + "']").click(); }
     PAGE.on("click", ".wafGoTab", function(){
         var f = $(this).attr("data-f"), name = $(this).attr("data-t");

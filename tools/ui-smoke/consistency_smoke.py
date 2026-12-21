@@ -92,25 +92,13 @@ def consistency_ui(pg, ctx):
 
             js("t => openTabById(t)", tab)
             pg.wait_for_timeout(500)
-            n = js("t => document.querySelectorAll('#' + t + ' .zx-related a[data-nav-open]').length", tab)
-            if n < 2:
-                fail("related", f"{tab}: Related box has {n} links")
+            # the boards have no Related menu: it is not drawn (the links stay in the markup, so nothing else breaks)
+            if js("t => [...document.querySelectorAll('#' + t + ' .zx-related')].some(e => e.offsetParent !== null)", tab):
+                fail("related", f"{tab}: a Related menu is visible, the boards have none")
             if not js("t => !!document.querySelector('#' + t + ' [data-zx-history]')", tab):
                 fail("related", f"{tab}: no History shortcut in the page header")
             if not js("t => !!document.querySelector('#' + t + ' [data-zx-crumbs]')", tab):
                 fail("related", f"{tab}: no kit page header with breadcrumbs")
-            target = js("t => document.querySelector('#' + t + ' .zx-related a[data-nav-open]').getAttribute('data-nav-open')", tab)
-            # design v2: the Related links are a menu in the page header (zxpage.js); open it, then follow the first link
-            if js("t => !!document.querySelector('#' + t + ' .zx-page-header__actions .zx-related.is-menu .zx-related__btn')", tab):
-                pg.click(f"#{tab} .zx-related__btn")
-                if js("t => document.querySelector('#' + t + ' .zx-related__btn').getAttribute('aria-expanded')", tab) != "true":
-                    fail("related", f"{tab}: the Related button did not open its menu")
-            else:
-                fail("related", f"{tab}: the Related links are not a menu in the page header")
-            pg.click(f"#{tab} .zx-related a[data-nav-open] >> nth=0")
-            pg.wait_for_timeout(400)
-            if visible_tab() != target:
-                fail("related", f"{tab}: first Related link opened {visible_tab()}, expected {target}")
 
         # ---- Auto-ban save bar and the "View history" toast action ----
         current["page"] = "savebar-history"
