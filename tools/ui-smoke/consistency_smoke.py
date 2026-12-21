@@ -88,7 +88,8 @@ def consistency_ui(pg, ctx):
 
         # ---- Related boxes and header History shortcuts ----
         current["page"] = "related-boxes"
-        for tab in ("access", "trustproxy", "seccenter", "sso", "captcha", "waf", "cert", "acme", "vdir"):
+        for tab in ("access", "trustproxy", "seccenter", "sso", "captcha", "waf", "acme", "vdir"):   # cert: the board of the Certificates page has no Related box (History and Add a certificate only)
+
             js("t => openTabById(t)", tab)
             pg.wait_for_timeout(500)
             n = js("t => document.querySelectorAll('#' + t + ' .zx-related a[data-nav-open]').length", tab)

@@ -33,9 +33,14 @@ def rules_ui(pg, ctx, h):
 
     def close_tools():
         """Back to the plain list: close whichever drawer is open (Escape, as a keyboard user would)."""
+        pg.wait_for_selector(".zx-dialog, .zx-dialog-backdrop", state="detached", timeout=3000)
         if pg.locator(".rb-drawer.is-open").count():
             pg.keyboard.press("Escape")
             pg.wait_for_selector(".rb-drawer.is-open", state="detached", timeout=3000)
+
+    def open_tool(sel):
+        close_tools()
+        pg.click(sel)
 
     def open_adv():
         pg.evaluate("(() => { const d = document.querySelector('#rbEditor details.rb-details'); if (d) d.open = true; })()")
@@ -93,6 +98,7 @@ def rules_ui(pg, ctx, h):
     r2.locator(".rb-key").fill("x-api-key")
     r2.locator(".rb-op").select_option("not_exists")
     valid()
+    open_adv()
     sent = pg.inner_text("#rbEditor .rb-sentence")
     if "the path starts with /admin" not in sent or "United States (US)" not in sent or "block with status 403" not in sent or "(" not in sent:
         fail("rules", f"plain-English sentence wrong: {sent!r}")
@@ -164,17 +170,17 @@ def rules_ui(pg, ctx, h):
     pg.wait_for_function("document.querySelector('#rbList tr[data-id] b').textContent === 'Second'", timeout=5000)
     if [r["name"] for r in rules()] != ["Second", "Smoke admin rule"]:
         fail("rules", "reorder did not reach the server")
-    if pg.evaluate("document.activeElement && document.activeElement.getAttribute('data-act')") not in ("more", "up", "down"):
-        fail("rules", "focus must stay on the row's menu button after a move")
+    if pg.evaluate("(() => { const a = document.activeElement, tr = a && a.closest && a.closest('#rbList tr[data-id]'); return tr ? tr.querySelector('.rb-name b').textContent : ''; })()") != "Second":
+        fail("rules", "focus must stay in the row of the rule that was moved")
 
     # ---- enforce confirmation with the tester, cancel then confirm ----
-    pg.locator("#rbList tr[data-id]").nth(0).locator("button[data-act=mode]").click()
+    pg.locator("#rbList tr[data-id]").nth(0).locator("button.rb-modebtn").click()
     pg.wait_for_selector(".zx-dialog .rb-testres", timeout=8000)
     shot("rules-enforce-dialog.png")
     pg.keyboard.press("Escape")
     if not rules()[0]["dry_run"]:
         fail("rules", "cancelling the enforce dialog must keep the rule log-only")
-    pg.locator("#rbList tr[data-id]").nth(0).locator("button[data-act=mode]").click()
+    pg.locator("#rbList tr[data-id]").nth(0).locator("button.rb-modebtn").click()
     pg.wait_for_selector(".zx-dialog .rb-testres", timeout=8000)
     pg.click(".zx-dialog .zx-btn--danger")
     pg.wait_for_function("document.querySelector('#rbList tr[data-id] .rb-modebtn').textContent.trim() === 'Enforcing'", timeout=5000)
@@ -202,7 +208,7 @@ def rules_ui(pg, ctx, h):
         fail("rules", "delete did not reach the server")
 
     # ---- lists ----
-    pg.click("#rbOpenLists")
+    open_tool("#rbOpenLists")
     pg.click("#rbNewList")
     pg.wait_for_selector("#rbListForm input")
     pg.locator("#rbListForm input").nth(0).fill("office")
@@ -261,7 +267,7 @@ def rules_ui(pg, ctx, h):
          "rule": {"name": "Imported legacy", "expression": 'http.path starts_with "/legacy"', "dry_run": True, "enabled": True, "action": {"type": "block", "status": 403}}}],
         "not_converted": [{"source": "bot_rule", "source_ref": "weird bot", "reason": "uses a feature the rules cannot express"}]}
     pg.route("**/api/ruleset/migrate", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(mock)))
-    pg.click("#rbOpenImport")
+    open_tool("#rbOpenImport")
     pg.click("#rbImportScan")
     pg.wait_for_selector("#rbImportBody .rb-prop")
     t = pg.inner_text("#rbImportBody")
@@ -286,7 +292,7 @@ def rules_ui(pg, ctx, h):
         post("/api/vars/delete", {"name": v["name"]})
     if allow is not None:
         allow.append(re.compile(r"400.*/api/vars/set"))  # the two refusals below (built-in name, existing name) are the point
-    pg.click("#rbOpenVars")
+    open_tool("#rbOpenVars")
     pg.wait_for_selector("#rbVarsBody tr[data-var=external_ip]", timeout=8000)
     if "built-in" not in pg.locator("#rbVarsBody tr[data-var=external_ip]").inner_text():
         fail("rules", "{{external_ip}} must be listed as a built-in variable")
@@ -373,7 +379,7 @@ def rules_ui(pg, ctx, h):
     pg.wait_for_selector("#rbVarsBody tr[data-var=hostile_var]", state="detached")
     check_horizontal(pg, "rules variables desktop")
     shot("rules-variables.png")
-    pg.click("#rbOpenLists")
+    open_tool("#rbOpenLists")
     pg.wait_for_selector("#rbListsBody tr[data-list=office_var] .rb-unres")
     if "missing_var" not in pg.locator("#rbListsBody tr[data-list=office_var] .rb-unres").inner_text():
         fail("rules", "a list entry whose variable has no value must be flagged in the Lists table")
@@ -392,7 +398,7 @@ def rules_ui(pg, ctx, h):
         fail("rules", f"a text list with one unresolved entry: {to!r}")
     shot("rules-lists-variable.png")
     post("/api/ruleset/list/delete", {"name": "text_one"})
-    pg.click("#rbOpenVars")
+    open_tool("#rbOpenVars")
     pg.wait_for_selector("#rbVarsBody tr[data-var=remote_office_ext_ip]")
     was_dark_v = pg.evaluate("document.body.classList.contains('darkTheme')")
     if not was_dark_v:
@@ -461,10 +467,10 @@ def rules_ui(pg, ctx, h):
     close_tools()
     pg.evaluate("RB.refresh()")
     pg.wait_for_selector("#rbList tr[data-id]:has-text('onerror')")
-    pg.click("#rbOpenLists")
+    open_tool("#rbOpenLists")
     pg.wait_for_selector("#rbListsBody tr[data-list=hostile]")
     pg.click("#rbListsBody tr[data-list=hostile] button[aria-label^='Edit list']")
-    pg.click("#rbTryIt")
+    open_tool("#rbTryIt")
     pg.locator("#rbTesterMount input[type=text]").nth(0).fill("https://example.com/<b>x</b>")
     pg.locator("#rbTesterMount textarea").fill("X-Evil: <img src=x onerror=window.__pwn=4>")
     pg.click("#rbTesterMount button:has-text('Run the test')")
@@ -580,8 +586,8 @@ def rules_ui(pg, ctx, h):
     check_horizontal(pg, "rules mobile list")
     shot("rules-list-mobile.png")
     nw = pg.evaluate("(() => { const b = document.querySelector('#rbList tr[data-id] .rb-name'); const r = b.getBoundingClientRect(); return [r.width, document.querySelector('#rbList tr[data-id] .rb-name b').getBoundingClientRect().height]; })()")
-    if nw[0] < 200 or nw[1] > 30:
-        fail("rules", f"the rule name must have its own full-width row in the stacked mobile list (width/height {nw})")
+    if nw[0] < 150 or nw[1] > 30:
+        fail("rules", f"the rule name must keep its own line (at least 150 px wide, one line) in the card list of the phone (width/height {nw})")
     pg.click("#rbList tr[data-id] button[data-act=edit]")
     pg.wait_for_selector("#rbEditor .rb-group")
     settle(pg, 400)

@@ -411,8 +411,8 @@
                     <span class="redirMenu">
                       <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm redirMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="${ZxUI.esc(t("More actions for {0}").replace("{0}", entry.RedirectURL))}" title="${ZxUI.esc(t("More actions"))}">&middot;&middot;&middot;</button>
                       <span class="redirMenu__list" role="menu" hidden>
-                        <button type="button" role="menuitem" class="redirMenu__item" payload="${encodedEntry}" data-redir="toggle">${ZxUI.esc(entry.Enabled ? t("Switch off") : t("Switch on"))}</button>
-                        <button type="button" role="menuitem" class="redirMenu__item redirMenu__item--danger" rurl="${enc}" data-redir="delete" title="${ZxUI.esc(t("Delete redirection rule"))}">${ZxUI.esc(t("Remove"))}</button>
+                        <button type="button" role="menuitem" class="redirMenu__item" payload="${encodedEntry}" data-redir="toggle" aria-label="${ZxUI.esc((entry.Enabled ? t("Switch off the redirection for {0}") : t("Switch on the redirection for {0}")).replace("{0}", entry.RedirectURL))}">${ZxUI.esc(entry.Enabled ? t("Switch off") : t("Switch on"))}</button>
+                        <button type="button" role="menuitem" class="redirMenu__item redirMenu__item--danger" rurl="${enc}" data-redir="delete" title="${ZxUI.esc(t("Delete redirection rule"))}" aria-label="${ZxUI.esc(t("Remove the redirection for {0}").replace("{0}", entry.RedirectURL))}">${ZxUI.esc(t("Remove"))}</button>
                       </span>
                     </span>
                     </span>

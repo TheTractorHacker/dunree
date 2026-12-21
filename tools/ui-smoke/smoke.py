@@ -995,7 +995,7 @@ def nav_palette(pg, ctx):
     pg.fill("#idleTimeoutInput", str(int(old["idleTimeout"]) + 3))
     pg.wait_for_timeout(300)
     bar_txt = pg.inner_text("#globalsettings .zx-savebar")
-    if "2 unsaved changes" not in bar_txt or "read header timeout" not in bar_txt.lower():
+    if "2 changes not saved" not in bar_txt or "read header timeout" not in bar_txt.lower():
         fail("listeners", f"save bar should count and name the two changed fields: {bar_txt!r}")
     pg.screenshot(path=out("listeners-savebar-light.png"))
     pg.click("#globalsettings [data-zx-save]")
@@ -1015,7 +1015,7 @@ def nav_palette(pg, ctx):
         fail("listeners", "turning a switch must open the save bar")
     if pg.evaluate("$.get('/api/proxy/developmentMode')") != dev0:
         fail("listeners", "a staged switch was applied before Save")
-    if "unsaved change" not in pg.inner_text("#globalsettings .zx-savebar"):
+    if "change not saved" not in pg.inner_text("#globalsettings .zx-savebar"):
         fail("listeners", "the save bar must count the staged switch")
     pg.click("#globalsettings [data-zx-discard]")
     pg.wait_for_timeout(500)
