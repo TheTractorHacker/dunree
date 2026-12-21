@@ -44,6 +44,7 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
     .zx-top-actions .zx-searchbtn:hover { background: var(--zx-surface); border-color: var(--zx-primary); }
     .zx-top-actions .zx-searchbtn .zx-searchbtn__text { color: var(--zx-text-muted); }
     .zx-top-actions .zx-searchbtn kbd { margin-left: auto; border: 0; background: transparent; padding: 0; font: 400 12px var(--zx-font-mono); color: var(--zx-text-muted); }
+    @media (max-width:1180px) { .zx-top-actions .zx-searchbtn { width: 36px; min-width: 36px; padding: 0; justify-content: center; } .zx-top-actions .zx-searchbtn svg { display: block; } }
     #zxThemeBtn, #zxLangBtn, #zxUserBtn { display: none !important; }
     #zxRecentBtn { height: 28px; min-width: 0; padding: 0 10px; font-size: 12.5px; font-weight: 600; border-color: var(--zx-border-strong); border-radius: 8px; }
     body.darkTheme #zxRecentBtn { border-color: var(--zx-border-strong); }
@@ -350,9 +351,21 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 }
 
 /* phone: the editor's cards use the width (the Headers card holds a page that needs 320px) */
-@media (max-width: 748px) { #httprpEditModal .hrp-main { padding: 10px; } }
+@media (max-width: 748px) { #httprpEditModal .hrp-main { padding: 10px; } #httprpEditModal .zx-savebar-slot { bottom: 0; margin: 0 -10px -10px; } #httprpEditModal .zx-savebar { padding-left: 14px; padding-right: 14px; } }
 
 /* the select box column is as wide as its padding and the box need */
 @media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
     #httprpPage table.ptTable .ptSel { width: 44px; min-width: 44px; }
+}
+
+/* phone: the history of changes is one block per change (the fixed desktop columns cut "system" into "syste / m") */
+@media (max-width: 748px) {
+    #upChanges .up-hist-table, #upChanges .up-hist-table tbody { display: block; table-layout: auto; width: 100%; }
+    #upChanges .up-hist-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    #upChanges .up-hist-table tr { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--zx-border); }
+    #upChanges .up-hist-table td { display: block; padding: 0; border: 0; width: auto !important; }
+    #upChanges .up-hist-table td:nth-child(2) { flex: 1 1 100%; font-weight: 600; order: 2; }
+    #upChanges .up-hist-table td:nth-child(1) { order: 1; color: var(--zx-text-muted); }
+    #upChanges .up-hist-table td:nth-child(3) { order: 1; color: var(--zx-text-muted); }
+    #upChanges .up-hist-table .up-ch-act { order: 3; width: 100% !important; text-align: left; white-space: nowrap; }
 }

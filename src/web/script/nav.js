@@ -40,7 +40,7 @@
             { tag: "vdir", label: N_("Folders (paths)"), icon: "folder", kw: "virtual directory vdir path prefix subpath" },
             { tag: "streamproxy", label: N_("Stream Proxy"), icon: "exchange", kw: "tcp udp port forward stream" },
             { tag: "webserv", label: N_("Static Web Server"), icon: "globe", kw: "static files webdav web server hosting" },
-            { tag: "rules", label: N_("Advanced: new rule form"), icon: "plus square", kw: "advanced rule form create proxy rule manual" }
+            { tag: "rules", label: N_("Advanced: new rule form"), icon: "plus square", hidden: true, kw: "advanced rule form create proxy rule manual" }
         ] },
         { id: "security", label: N_("Security"), icon: "shield alternate", items: [
             { tag: "secoverview", label: N_("Security Overview"), icon: "tachometer alternate", kw: "score posture overview protected recommendations fix harden checklist" },
