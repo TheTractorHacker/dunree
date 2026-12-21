@@ -77,6 +77,7 @@ def ech_fallback_ui(pg, ctx):
         js("""h => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => { initHttpProxyRuleEditorModal(l.filter(x => x.RootOrMatchingDomain === h)[0]); })""", EF_HOST)
         pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=8000)
         pg.wait_for_timeout(900)
+        pg.click("#httprpEditModal #hrpTab-advanced")   # the mode switch is in the tools of the Advanced tab
         pg.click("#hrpMode [data-value='advanced']")  # the per-hostname table is an Advanced card
         pg.wait_for_timeout(500)
         js("document.getElementById('hrpTab-security').click()")

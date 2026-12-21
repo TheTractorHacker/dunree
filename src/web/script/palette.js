@@ -89,7 +89,7 @@
         { label: N_("Cluster primary URL"), page: "cluster", at: "#clPrimaryUrl", kw: "follower ha high availability" },
         { label: N_("Cluster secret"), page: "cluster", at: "#clGenBtn", kw: "ha shared key generate" },
         { label: N_("Set up a floating IP"), page: "floatingip", at: "#fpActions", kw: "vip keepalived vrrp virtual ip failover scripts main backup" },
-        { label: N_("When the floating IP moved"), page: "floatingip", at: "#fpHistory", kw: "failover history switch holder" },
+        { label: N_("When the floating IP moved"), page: "floatingip", at: "#floatingipPage .zx-page-header", kw: "failover history switch holder" },
         // Security > Rules (RULES-BUILDER)
         { label: N_("Create a security rule"), page: "ruleset", at: "#rbNew", kw: "rule builder when then block allow redirect log only condition" },
         { label: N_("Rule templates"), page: "ruleset", at: "#rbToggleTpl", kw: "quick start block country admin ip user agent rate limit redirect header" },
@@ -517,6 +517,12 @@
         if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
             e.preventDefault();
             if (root && !root.hidden) { close(); } else { open(); }
+        }
+        // "/" is the old menu filter's key: the shell has one search now, so it opens that (never while typing in a field)
+        if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !(root && !root.hidden)) {
+            var a = document.activeElement, tn = a && a.tagName;
+            if (tn === "INPUT" || tn === "TEXTAREA" || tn === "SELECT" || (a && a.isContentEditable)) { return; }
+            e.preventDefault(); open();
         }
     }, true);
     document.addEventListener("click", function (e) {

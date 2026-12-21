@@ -212,6 +212,8 @@ def blocked_ui(pg, ctx):
         js("""h => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => { initHttpProxyRuleEditorModal(l.filter(x => x.RootOrMatchingDomain === h)[0]); })""", BLK_HOSTS[0])
         pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=8000)
         pg.wait_for_timeout(800)
+        pg.click("#httprpEditModal #hrpTab-security")   # the allowed User-Agents are on the Security tab of the tabbed editor
+        pg.wait_for_timeout(300)
         if not pg.is_visible("#httprpEditModalWrapper .hrpBotAllow"):
             fail("blocked", "the site editor must list the allowed User-Agent in the Security section")
         if js("[...document.querySelectorAll('#httprpEditModalWrapper .hrpBotAllowItem')].map(e => e.textContent).join()") != "curl/":

@@ -75,6 +75,10 @@ def live_sites_ui(pg, ctx):
             n += 1
             time.sleep(0.1)  # 10 req/s, a third of them answered 500
 
+    def idle_cell(host):
+        # The shell board keeps a quiet rule quiet: the word "idle" stays in the cell (screen readers read it) but is not drawn, so only the health shows
+        return pg.evaluate("h => { const td = document.querySelector('#httpProxyList td.ptLive[data-live=\"' + h + '\"]'); return td ? [td.textContent.replace(/\\s+/g, ' ').trim(), !!(td.querySelector('.ptLiveIdle') && td.querySelector('.ptLiveIdle').offsetParent === null), td.innerText.indexOf('req/s') >= 0] : null; }", host)
+
     def cell(host):
         return pg.evaluate("h => { const td = document.querySelector('#httpProxyList td.ptLive[data-live=\"' + h + '\"]'); return td ? td.innerText.replace(/\\s+/g, ' ').trim() : null; }", host)
 
@@ -106,7 +110,8 @@ def live_sites_ui(pg, ctx):
             fail("live-sites", f"the busy rule must show about 10 req/s while traffic flows, got {busy!r}")
         if "5xx/s" not in busy:
             fail("live-sites", f"a third of the traffic is answered 500: the busy rule must show a 5xx rate, got {busy!r}")
-        if "idle" not in idle:
+        ic = idle_cell(LS_HOSTS[1]) or ["", False, True]
+        if "idle" not in ic[0] or ic[2]:
             fail("live-sites", f"the idle rule must say idle, got {idle!r}")
         n = pg.evaluate("h => { const p = document.querySelector('#httpProxyList td.ptLive[data-live=\"' + h + '\"] svg.ptSpark path:not(.fill)'); return p ? (p.getAttribute('d').match(/ L/g) || []).length + 1 : 0; }", LS_HOSTS[0])
         if n < 4:
@@ -135,7 +140,8 @@ def live_sites_ui(pg, ctx):
         stop.set()
         pg.wait_for_timeout(16000)
         after = cell(LS_HOSTS[0]) or ""
-        if "idle" not in after:
+        ac = idle_cell(LS_HOSTS[0]) or ["", False, True]
+        if "idle" not in ac[0] or ac[2]:
             fail("live-sites", f"after the traffic stopped the busy rule must say idle, got {after!r}")
         # no polling off the page
         pg.evaluate("openTabById('cert')")

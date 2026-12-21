@@ -130,7 +130,7 @@ def editor_section(pg, name):
 def pick_language(pg, code):
     """Switch language through the top bar's language menu (the native select that used to sit in the bar was replaced by the
     top bar rework: a button #zxLangBtn that opens a menu of [data-lang] items, wide screens only)."""
-    pg.click("#zxLangBtn")
+    pg.click("#zxMoreBtn")   # the language list is in the account menu of the top bar (the shell shows no separate language button on the desktop)
     pg.click(".zx-menu [data-lang=%s]" % code)
 
 
@@ -229,7 +229,7 @@ def proxy_ux(pg, ctx):
     pg.evaluate("openTabById('status')")
     settle(pg, 400)
     groups = pg.eval_on_selector_all("#mainmenu .menugroup-items", "els => els.map(e => e.id.replace('group-', ''))")
-    if groups != ["sites", "security", "certs", "traffic", "settings", "advanced", "network", "ha", "plugins", "system", "help"]:
+    if groups != ["sites", "security", "certs", "traffic", "settings", "advanced"]:
         fail("nav", f"unexpected nav groups {groups}")
     missing = pg.evaluate("""() => [...document.querySelectorAll('#mainmenu a.item[tag]')].filter(a => {
         const i = a.querySelector(':scope > i.icon'); if (!i) return true;
@@ -249,31 +249,31 @@ def proxy_ux(pg, ctx):
         fail("a11y", f"menu group headers need role=button, aria-controls, aria-expanded and to be focusable: {heads}")
     if pg.locator("#mainmenu a.item[aria-current=page]").count() != 1:
         fail("a11y", "exactly one menu item must carry aria-current=page")
-    pg.evaluate("if ($('#group-network').is(':hidden')) toggleMenuGroup('network')")
+    pg.evaluate("if ($('#group-advanced').is(':hidden')) toggleMenuGroup('advanced')")
     pg.wait_for_timeout(400)
-    pg.click("#mainmenu .menugroup-header[data-group=network]")
+    pg.click("#mainmenu .menugroup-header[data-group=advanced]")
     pg.wait_for_timeout(450)
-    if pg.is_visible("#group-network"):
+    if pg.is_visible("#group-advanced"):
         fail("nav", "clicking a group header did not collapse the group")
-    if pg.evaluate("JSON.parse(localStorage.getItem('dunree_menu_groups')).network") is not False:
+    if pg.evaluate("JSON.parse(localStorage.getItem('dunree_menu_groups')).advanced") is not False:
         fail("nav", "collapsed state not saved")
-    if pg.get_attribute("#mainmenu .menugroup-header[data-group=network]", "aria-expanded") != "false":
+    if pg.get_attribute("#mainmenu .menugroup-header[data-group=advanced]", "aria-expanded") != "false":
         fail("a11y", "aria-expanded not updated after collapsing")
-    pg.click("#mainmenu .menugroup-header[data-group=network]")
+    pg.click("#mainmenu .menugroup-header[data-group=advanced]")
     pg.wait_for_timeout(450)
-    if not pg.is_visible("#group-network"):
+    if not pg.is_visible("#group-advanced"):
         fail("nav", "clicking the header again did not expand the group")
     # keyboard: Enter on a focused header toggles it, ArrowDown moves to the next entry
-    pg.focus("#mainmenu .menugroup-header[data-group=network]")
+    pg.focus("#mainmenu .menugroup-header[data-group=advanced]")
     pg.keyboard.press("ArrowDown")
     if pg.evaluate("document.activeElement.getAttribute('tag')") != "globalsettings":
         fail("a11y", "ArrowDown from a group header should focus its first item")
     pg.keyboard.press("ArrowLeft")
-    if pg.evaluate("document.activeElement.dataset.group") != "network":
+    if pg.evaluate("document.activeElement.dataset.group") != "advanced":
         fail("a11y", "ArrowLeft on an item should focus its group header")
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(450)
-    if pg.is_visible("#group-network"):
+    if pg.is_visible("#group-advanced"):
         fail("a11y", "Enter on a group header did not collapse it")
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(450)
@@ -283,11 +283,11 @@ def proxy_ux(pg, ctx):
     pg.wait_for_timeout(900)
     pg.evaluate("openTabById('cert')")
     pg.wait_for_timeout(500)
-    if not pg.is_visible("#group-certs") or pg.is_visible("#group-sites") or pg.is_visible("#group-system"):
+    if not pg.is_visible("#group-certs") or pg.is_visible("#group-sites") or pg.is_visible("#group-advanced"):
         fail("nav", "opening a page must expand its group and close the other groups (accordion)")
-    pg.evaluate("toggleMenuGroup('system')")
+    pg.evaluate("toggleMenuGroup('advanced')")
     pg.wait_for_timeout(450)
-    if not pg.is_visible("#group-system") or pg.is_visible("#group-certs"):
+    if not pg.is_visible("#group-advanced") or pg.is_visible("#group-certs"):
         fail("nav", "opening a group by its header must close the group that was open")
     if pg.evaluate("JSON.parse(localStorage.getItem('dunree_menu_groups')).certs") is not False:
         fail("nav", "the accordion must save the closed state of the other groups")
@@ -790,7 +790,7 @@ def nav_palette(pg, ctx):
             fail("legacy-tab", f"#{tab} did not open or is empty ({vis})")
         crumbs = pg.evaluate("""() => { const vis = [...document.querySelectorAll('.zx-crumbs')].filter(c => c.offsetParent !== null)[0];
             return vis ? [...vis.querySelectorAll('li')].map(li => li.textContent.trim()) : null }""")
-        if crumbs != [group, label]:
+        if crumbs != ([label] if group == label else [group, label]):   # a page that is its own group (Settings) has the one crumb
             fail("breadcrumb", f"{tab}: expected {[group, label]}, got {crumbs}")
         if pg.evaluate("location.hash") != "#" + tab:
             fail("legacy-tab", f"{tab}: location.hash is {pg.evaluate('location.hash')}")
@@ -885,13 +885,14 @@ def nav_palette(pg, ctx):
     pg.keyboard.press("Control+k")
     if pg.evaluate("document.querySelector('#zxPalette').hidden") is not True:
         fail("palette", "Ctrl+K again should close it")
-    # the header button, and the old "/" menu filter next to it
+    # the header button, and "/" (the key of the old menu filter, which the shell no longer has)
     pg.click("#zxSearchBtn")
     pg.wait_for_selector("#zxPalette:not([hidden])", timeout=3000)
     pg.keyboard.press("Escape")
     pg.keyboard.press("/")
-    if pg.evaluate("document.activeElement.id") != "navFilterInput":
-        fail("palette", "'/' no longer focuses the menu filter")
+    pg.wait_for_selector("#zxPalette:not([hidden])", timeout=3000)
+    if pg.evaluate("document.activeElement.closest('#zxPalette') === null"):
+        fail("palette", "'/' must open the search with the cursor in it")
     pg.keyboard.press("Escape")
     # XSS: a host name that is HTML must be shown as text and must not run. The hostile rule exists only for this check
     # (other pages of the UI render rule names too).

@@ -36,14 +36,14 @@ def editor_layout_ui(pg, ctx):
                 pg.wait_for_timeout(1500)
                 tag = "%s-%dx%d" % (layout, w, h)
 
-                # 1. the window clears the top bar and the bottom edge
+                # 1. the editor is a drawer on the board: it starts under the top bar and runs to the bottom of the screen; it must neither cover the bar nor go past the screen
                 r = js("""() => { const m = document.getElementById('httprpEditModal').getBoundingClientRect();
                     const bb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--zx-topbar-h')) || 52;
                     return {top: m.top, bottom: m.bottom, barBottom: bb, vh: window.innerHeight, left: m.left, right: m.right, vw: window.innerWidth}; }""")
-                if r["top"] < r["barBottom"] + 8:
-                    fail("editor-layout", "%s: the Edit site window touches the top bar (window top %.0f, bar bottom %.0f)" % (tag, r["top"], r["barBottom"]))
-                if r["bottom"] > r["vh"] - 8:
-                    fail("editor-layout", "%s: the Edit site window runs to the bottom edge (bottom %.0f of %d)" % (tag, r["bottom"], r["vh"]))
+                if r["top"] < r["barBottom"] - 1:
+                    fail("editor-layout", "%s: the Edit site window covers the top bar (window top %.0f, bar bottom %.0f)" % (tag, r["top"], r["barBottom"]))
+                if r["bottom"] > r["vh"] + 1:
+                    fail("editor-layout", "%s: the Edit site window runs past the bottom edge (bottom %.0f of %d)" % (tag, r["bottom"], r["vh"]))
                 if r["left"] < 0 or r["right"] > r["vw"]:
                     fail("editor-layout", "%s: the Edit site window is wider than the screen" % tag)
 
@@ -101,6 +101,8 @@ def editor_layout_ui(pg, ctx):
                 # the mode lives in memory once changed in this page, so switch it the way a user does
                 js("() => { const b = [...document.querySelectorAll('#httprpEditModal button')].find(e => e.textContent.trim() === 'Easy'); if (b) b.click(); }")
                 pg.wait_for_timeout(900)
+                pg.click("#httprpEditModal #hrpTab-advanced")   # the Headers card sits on the Advanced tab of the tabbed editor
+                pg.wait_for_timeout(400)
                 js("""() => { const c = document.querySelector("#httprpEditModal [data-hrp-card='headers']"); if (c) c.scrollIntoView({block: 'start'}); }""")
                 pg.wait_for_timeout(700)
                 shot("headers-editor-%s-%d.png" % (theme, w))

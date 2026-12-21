@@ -635,7 +635,7 @@ def phone_navigation(br, new_phone, open_home, shot, glance_route, pg, post):
     finally:
         c.close()
 
-    # tables are cards at 390, 600 and 748; no legacy wrapper scrolls sideways
+    # tables are cards at 390, 600 and 748 (a row is a block, or a grid for the rebuilt pages); no legacy wrapper scrolls sideways
     for w in (390, 600, 748):
         c, p = new_phone(w, 900, 2, PH_ANDROID, "light", mobile=(w < 600), routes=glance_route, name="cards%d" % w)
         try:
@@ -645,7 +645,7 @@ def phone_navigation(br, new_phone, open_home, shot, glance_route, pg, post):
                 current["page"] = "phone/cards-%d-%s" % (w, t)
                 p.evaluate("t => openTabById(t)", t)
                 p.wait_for_timeout(900)
-                bad = p.evaluate("""() => [...document.querySelectorAll('.functiontab:not([style*="display: none"]) table.zx-table')].filter(t => t.offsetParent !== null && t.querySelector('tbody tr') && getComputedStyle(t.querySelector('tbody tr')).display !== 'block').length""")
+                bad = p.evaluate("""() => [...document.querySelectorAll('.functiontab:not([style*="display: none"]) table.zx-table')].filter(t => t.offsetParent !== null && t.querySelector('tbody tr') && !['block', 'grid'].includes(getComputedStyle(t.querySelector('tbody tr')).display)).length""")
                 if bad:
                     fail("phone-cards", "%d px: %d table(s) on %s are not cards" % (w, bad, t))
                 sc = p.evaluate(PH_SCROLLERS)

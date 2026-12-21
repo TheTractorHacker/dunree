@@ -348,3 +348,11 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 @media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
     #errorPagesPage .ep-master { min-height: 32px; }
 }
+
+/* phone: the editor's cards use the width (the Headers card holds a page that needs 320px) */
+@media (max-width: 748px) { #httprpEditModal .hrp-main { padding: 10px; } }
+
+/* the select box column is as wide as its padding and the box need */
+@media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
+    #httprpPage table.ptTable .ptSel { width: 44px; min-width: 44px; }
+}

@@ -115,8 +115,9 @@ def export_ui(pg, ctx):
     current["page"] = "export-menu"
     ok(js("document.getElementById('ptExport').getAttribute('aria-haspopup')") == "menu", "Export button has no aria-haspopup")
     pg.focus("#ptExport")
+    pg.wait_for_timeout(400)   # the scroll that focusing causes must be over: a scroll closes an open menu
     pg.keyboard.press("Enter")
-    pg.wait_for_selector(".zxs-menu")
+    pg.wait_for_selector(".zxs-menu .zxs-menu__item")   # the items are added a moment after the menu opens
     ok(js("document.getElementById('ptExport').getAttribute('aria-expanded')") == "true", "Export button does not say it is expanded")
     counts_ok(menu_items(), {"all": 7, "enabled": 4, "disabled": 3, "filter": 0, "selected": 0})
     ok(js("document.querySelector('.zxs-menu').getAttribute('role')") == "menu", "menu has no role")
@@ -139,7 +140,7 @@ def export_ui(pg, ctx):
             pg.wait_for_selector("#exScope")
             return
         pg.click("#ptExport")
-        pg.wait_for_selector(".zxs-menu")
+        pg.wait_for_selector(".zxs-menu .zxs-menu__item")   # the items are added a moment after the menu opens
         pg.click(f".zxs-menu__item[data-act='export-{scope}']")
         pg.wait_for_selector(".zx-drawer")
         pg.wait_for_selector("#exScope")

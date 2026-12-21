@@ -52,8 +52,8 @@ def brand_ui(pg, ctx):
                                                                   left: Math.round(r.left), right: Math.round(r.right)}; })"""
 
     info = None
-    # ---- top bar logo: lockup on a desktop, mark on a phone; light and dark file by theme ----
-    for width, height, kind in ((1366, 800, "lockup"), (390, 844, "mark")):
+    # ---- top bar logo: the board shows the mark (24px) with the name "Dunree" as text beside it, on a desktop and on a phone; light and dark file by theme ----
+    for width, height, kind in ((1366, 800, "mark"), (390, 844, "mark")):
         for theme in ("light", "dark"):
             goto(width, height, theme)
             shown = pg.evaluate(LOGO)
@@ -64,8 +64,10 @@ def brand_ui(pg, ctx):
                 s = shown[0]
                 if not s["done"] or s["nat"] <= 0:
                     bfail("logo", f"{width}px {theme}: {want} did not load")
-                if s["h"] != 32:
-                    bfail("logo", f"{width}px {theme}: the logo is {s['h']}px high, 32 expected (a multiple of 16 keeps the mark on whole pixels)")
+                if s["h"] != 24:
+                    bfail("logo", f"{width}px {theme}: the logo is {s['h']}px high, 24 expected (as on the board)")
+                if width > 748 and pg.evaluate("(() => { const n = document.querySelector('.zx-top-name'); return n && n.offsetParent !== null ? n.textContent.trim() : '' })()") != "Dunree":
+                    bfail("logo", f"{width}px {theme}: the name Dunree must show as text next to the mark")
                 ratio = s["w"] / max(1, s["h"])
                 if kind == "lockup" and not (4.4 < ratio < 4.9) or kind == "mark" and not (0.95 < ratio < 1.05):
                     bfail("logo", f"{width}px {theme}: the {kind} is stretched ({s['w']}x{s['h']})")
