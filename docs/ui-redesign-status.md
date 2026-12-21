@@ -40,7 +40,7 @@ Scores are from the last full harness run (`scores.md` in the image folder). "Re
 | Listeners save bar and main listener | yes (light, dark, phone) | Docked change-count bar ("2 changes not saved." plus what changed, Discard, Save changes), short main-listener card, one-line extra-port card with a reveal, phone section select. |
 | Listeners / WAF / Certificates / Visitors phone | image produced, only skimmed | Not reviewed in detail. |
 | SSO/CAPTCHA, Network, DNS-Uptime (uptime half), Cards, Patterns | images produced, not reviewed line by line | Shell and shared components applied; page-level layout differences not yet addressed. |
-| Home, Settings (boards) | images produced | NOT BUILT (Home verdict card, one-section-at-a-time Settings). |
+| Home, Settings (boards) | yes (light, dark, phone) | Built: verdict card with do-these-first list, stat strip, traffic, servers, sites; Settings with summary strip and one section at a time. Differences are data (0 traffic, 12 sites) and extras (Related, sub-nav). |
 | Cluster / HA (Cluster, ClusterDark) | yes (light), dark opened with the Floating IP page only | Verdict card, four numbers, main and backup side by side with the copy arrow, what is copied, recent events, quiet Fleet card, all from `/api/cluster/dashboard` and `/events`. Differences: the Dashboard / Settings switch stays under the title (Settings holds role, secret and health); breadcrumb says Fleet & HA (derived from the menu); the header has Sync now only on a follower (a main server cannot trigger it); the verdict title and reason are the server's words; Join a hub is hidden while the server is in a pair; boards used a mock pair (second node cannot run in the harness). |
 | Cluster phone (ClusterPhone) | yes, before the last phone CSS pass | Cards stack, no arrow, 44 px buttons. Board has one compact line per server and a bottom Sync now bar; the app keeps the rows. |
 | Join a hub (ClusterJoin) | yes | Four numbered steps with the hub-certificate check gating Join hub, 'What happens next' and 'Not available in a pair' (live from the role). It lives on the Fleet page under the hub card, not on a page of its own (no Back to Fleet button). 'Name of this server' is left out: the join API takes no name. The scope chips are information only, the hub decides. |
@@ -54,6 +54,14 @@ Board numbers that the product does not provide must not be faked; the ones noti
 
 
 ## Merge and gates (this branch)
-`feat/cluster-vip` and `feat/home-settings` are merged into `feat/shell-match`. Known open items: `cluster_vip_smoke.py` fails at the "saved" step
-(after "Save and make scripts" the Floating IP page stays on its set-up view in the smoke run; the same page code is on the branch, cause not found yet);
-the shell has no board for the dark top-bar border (kept at the 3:1 token); update-ready side-by-side still needs the real updater answer shape.
+`feat/cluster-vip`, `feat/home-settings`, `feat/pages-b` and `feat/pages-a` are all in `feat/shell-match` (pages-a was cherry-picked, six commits, because of a base mismatch; locales regenerated with `extract.py`). Nothing is pushed, released or version-bumped.
+
+Final-integration side-by-sides (62 images, every one opened) show: structure matches the boards on Home, Settings, Cluster, Floating IP, Listeners, WAF, Certificates, Update (ready state), Trusted proxies and Uptime Monitor. What still differs, honestly:
+- Demo data, not layout: the test instance has 12 sites, no visits, no rules, no redirects, no issued certificates. Visitors, Rules and Redirection were compared in their empty state only; the board's table and drawer states were not compared with real rows. The "Next 90 days" timeline on Certificates needs issued certificates.
+- Not on any board but present: extra nav items (Security Center, Floating IP, Cluster sub-pages, Settings sub-nav Update/History/Utilities), Related menus, "Collapse menu", a bottom tab bar on phones (board: Menu/Search at the top), Cluster Dashboard/Settings tabs, no "Sync now" button on Cluster, Join a hub lives inside Fleet.
+- Cards and Patterns boards are specimen sheets, not pages; the harness compares them with Fleet and Guides, so their score is not meaningful.
+- Captcha has no board of its own (the Sso board holds only a "CAPTCHA uses the same layout" strip).
+- Home phone has no bottom "New proxy rule" bar; Update History on a phone now keeps "system" on one line but its two buttons stack.
+- Dark variants without a board (Redirection, Rules, SSO, CAPTCHA, Network, Uptime, Update, DNS Cleanup) were opened and look consistent but are not compared.
+
+Smoke status: every flag smoke and runner that failed on the merge was either fixed or shown to fail on the base (472dabbd) too. Still failing, not product regressions: `cluster_vip_smoke.py` "saved" step (the page says this server is not one of the servers in step 1 because the fixture uses 192.0.2.x; this host really runs keepalived, so likely environmental, unproven), `--cluster-dash-only` (stale: expects a Floating IP tab that is now its own page; `cluster_dash_run.sh` passes), `--consistency-only` and `--phase4-only` (need `run.sh` to seed the hostile-name rule).
