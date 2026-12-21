@@ -312,6 +312,50 @@
         #rbPage .rb-table td:nth-child(4) { grid-area: then; } #rbPage .rb-table td:nth-child(5) { grid-area: on; } #rbPage .rb-table td:nth-child(6) { grid-area: act; }
         #rbPage .rb-rowact .zx-btn { min-height: 44px; }
     }
+    /* the editor drawer as on the board: rows of chips, then the action, then Try it; the page behind is not dimmed */
+    @media (min-width: 749px) { #rbPage .rb-backdrop { background: transparent; } #rbPage .rb-drawer--editor { width: min(472px, 100vw); } }
+    #rbPage .rb-drawer--editor .rb-drawer__body { display: flex; flex-direction: column; }
+    #rbPage .rb-drawer--editor .rb-drawer__body > * { order: 6; }
+    #rbPage .rb-drawer--editor .rb-drawer__body > .rb-about { order: 0; }
+    #rbPage .rb-drawer--editor .rb-drawer__body > .rb-when { order: 1; }
+    #rbPage .rb-drawer--editor .rb-drawer__body > .rb-then { order: 2; }
+    #rbPage .rb-drawer--editor .rb-drawer__body > .rb-sumcard { order: 5; margin-top: 18px; }
+    #rbPage .rb-drawer--editor .rb-drawer__body > .rb-testcard { order: 4; }
+    #rbPage .rb-drawer--editor .rb-drawer__body > .zx-sr-only { order: 0; }
+    #rbPage .rb-about { margin-top: 4px; border-bottom: 1px solid var(--zx-border); padding-bottom: 6px; }
+    #rbPage .rb-about > summary { cursor: pointer; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); padding: 4px 0; }
+    #rbPage .rb-about[open] > summary { margin-bottom: 6px; }
+    #rbPage .rb-about__body { display: grid; gap: 10px; padding-bottom: 6px; }
+    #rbPage .rb-drawer .rb-conds .rb-group.is-root { border: 0; padding: 0; background: transparent; display: flex; flex-direction: column; gap: 10px; }
+    #rbPage .rb-drawer .rb-conds .rb-group.is-root .rb-ghead--simple { margin: 0; }
+    #rbPage .rb-drawer .rb-conds .rb-row { padding: 8px 12px; border-radius: 8px; }
+    #rbPage .rb-drawer .rb-conds .rb-line { flex-wrap: wrap; align-items: center; gap: 8px; }
+    #rbPage .rb-drawer .rb-conds .rb-group.is-root > .rb-gkids > .rb-row > .rb-line .rb-field,
+    #rbPage .rb-drawer .rb-conds .rb-group.is-root > .rb-gkids > .rb-row > .rb-line .rb-op,
+    #rbPage .rb-drawer .rb-conds .rb-group.is-root > .rb-gkids > .rb-row > .rb-line .rb-key { flex: 0 1 auto; width: auto; min-width: 0; max-width: 10rem; field-sizing: content; }
+    #rbPage .rb-drawer .rb-conds .rb-line .zx-select, #rbPage .rb-drawer .rb-conds .rb-line .zx-input { height: 30px; min-height: 30px; border-radius: 999px; font-size: 13px; padding-top: 0; padding-bottom: 0; background-color: var(--zx-surface); }
+    #rbPage .rb-drawer .rb-conds .rb-line .zx-select { padding-left: 12px; }
+    #rbPage .rb-drawer .rb-conds .rb-line .rb-val { flex: 1 1 7rem; min-width: 0; }
+    #rbPage .rb-drawer .rb-conds .rb-line .rb-rm { margin-left: auto; flex: none; }
+    #rbPage .rb-drawer .rb-conds .rb-ghead--simple .zx-btn--ghost { color: var(--zx-text-muted); }
+    #rbPage .rb-drawer__body > .rb-then .zx-field:first-child .zx-select { border-radius: 999px; width: auto; min-width: 10rem; height: 30px; field-sizing: content; }
+    #rbPage .rb-drawer__body > .rb-then .zx-field:first-child .zx-field__label-row { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    #rbPage .rb-inline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+    #rbPage .rb-inline .zx-input { width: 4.5rem; text-align: center; border-radius: 999px; height: 30px; }
+    #rbPage .rb-tline { display: flex; gap: 8px; align-items: center; }
+    #rbPage .rb-tline .zx-select { flex: 0 0 5.5rem; width: 5.5rem; }
+    #rbPage .rb-tline .zx-input { flex: 1 1 auto; min-width: 0; }
+    #rbPage .rb-tline .zx-btn { flex: none; }
+    #rbPage .rb-tform--compact .rb-tmore { margin-top: 8px; }
+    #rbPage .rb-testres--compact { margin-top: 10px; }
+    #rbPage .rb-testres--compact .rb-verdict { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #rbPage .rb-drawer--editor .rb-testcard > .zx-help { display: none; }
+    #rbPage .rb-drawer--editor .rb-dsec { margin-top: 14px; }
+    #rbPage .rb-drawer--editor .rb-drawer__foot .zxp-hint { font-size: 12px; }
+    #rbPage .rb-drawer__body > .rb-then .zx-field:first-child .zx-select { width: auto !important; max-width: 100%; }
+    #rbPage .rb-drawer__body > .rb-then .zx-field:first-child { margin-bottom: 0; }
+    #rbPage .rb-drawer__body > .rb-then .zx-help { margin: 6px 0 0; }
+    #rbPage .rb-drawer--editor .rb-statusline { margin-top: 2px; }
 </style>
 
 <script src="script/rulesdata.js"></script>

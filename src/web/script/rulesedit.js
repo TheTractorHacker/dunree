@@ -123,7 +123,22 @@
         var before = text.slice(0, pos), line = before.split("\n").length, col = pos - (before.lastIndexOf("\n") + 1) + 1;
         return { line: line, col: col };
     }
+    // what the rule being edited would do to a request it matches, in one phrase (shown next to "Matches this rule")
+    function effectText() {
+        var a = ed.a || {};
+        switch (a.type) {
+            case "rate_limit": return tf("would be limited to {0} per second", a.rate || "?");
+            case "block": return tf("would be blocked with status {0}", a.status || 403);
+            case "redirect": return tf("would be redirected ({0})", a.status || 302);
+            case "challenge": return t("would be asked to solve a challenge");
+            case "allow": return t("would be allowed, later rules are skipped");
+            case "skip": return t("would skip the protections you picked");
+            case "tag": return tf("would be tagged {0}", a.tag || "");
+            default: return t("would get the changes of this rule");
+        }
+    }
     function paint() {
+        if (ed && ed.check && ed.check.state === "ok" && ui && ui.tester && ui.tester.schedule) { ui.tester.schedule(); }
         if (!ed || !ui) { return; }
         var c = ed.check || { state: "empty" }, res = c.res || {};
         // clear row errors
@@ -330,6 +345,10 @@
         var i = p.children.indexOf(g); [].splice.apply(p.children, [i, 1].concat(g.children));
         rerender("[data-nid=\"" + p.id + "\"] [data-act=\"addc\"]"); touch();
     }
+    // a plain list of conditions that must all be true: the board's simple view (rows of chips). Anything else needs the full builder.
+    function isSimple(root) {
+        return !!root && root.kind === "group" && root.op === "and" && !root.not && root.children.every(function (c) { return c.kind === "cond" && !c.not && !c.lower; });
+    }
     function depthOf(node) { var d = 0, p = parentOf(ed.root, node); while (p) { d++; p = parentOf(ed.root, p); } return d; }
 
     function ctlButtons(node, isRoot) {
@@ -377,7 +396,7 @@
         });
         var notCb = check(t("NOT"), c.not, function (on) { c.not = on; touch(); }, { "aria-label": t("Negate this condition (NOT)"), title: t("Negate this condition (NOT)") });
         notCb.className = "zx-check rb-not";
-        var top = h("div", { class: "rb-line" }, notCb, fieldSelect(c));
+        var top = h("div", { class: "rb-line" }, ed.full ? notCb : null, fieldSelect(c));
         if (f.indexed) {
             top.appendChild(inp(c.key, function (v) { c.key = v; }, { "aria-label": t(fd.keyLabel || "Name"), placeholder: fd.keyPlaceholder || "name", class: "zx-input rb-key", maxlength: "200" }));
         }
@@ -385,10 +404,14 @@
         var val = h("div", { class: "rb-val" }, valueWidget(c));
         top.appendChild(val);
         var kind = M.valueKind(c.field, c.op);
-        if (f.type === "string" && kind !== "none" && kind !== "regex" && c.field !== "ip.country") {
+        if (ed.full && f.type === "string" && kind !== "none" && kind !== "regex" && c.field !== "ip.country") {
             top.appendChild(check(t("Ignore case"), c.lower, function (on) { c.lower = on; touch(); }, { title: t("Compare in lower case: the value is lower-cased too") }));
         }
-        top.appendChild(ctlButtons(c));
+        if (ed.full) { top.appendChild(ctlButtons(c)); }
+        else {
+            var rmb = h("button", { type: "button", class: "zx-btn zx-btn--secondary zx-btn--sm rb-rm", "data-act": "rm", "aria-label": t("Remove"), onclick: function () { removeNode(c); } }, t("Remove"));
+            top.appendChild(rmb);
+        }
         row.appendChild(top);
         row.appendChild(h("div", { class: "zx-error rb-rowerr", id: "rberr-" + c.id, hidden: true }));
         row.addEventListener("keydown", function (e) {
@@ -410,12 +433,22 @@
         var addG = h("button", { type: "button", class: "zx-btn zx-btn--secondary zx-btn--sm", "data-act": "addg", disabled: depth + 2 >= lim.depth || nodes >= lim.nodes - 1, onclick: function () {
             var c = M.newCond("http.path", S.meta), ng = M.newGroup("or", [c]); g.children.push(ng); rerender("[data-nid=\"" + c.id + "\"] .rb-field"); touch();
         } }, h("i", { class: "sitemap icon", "aria-hidden": "true" }), t("Add group"));
-        var head = h("div", { class: "rb-ghead" }, op, notCb, h("span", { class: "zx-grow" }), addC, addG, isRoot ? null : ctlButtons(g, false));
-        el.appendChild(head);
+        var simple = isRoot && !ed.full;
+        var head;
+        if (simple) {
+            var more = h("button", { type: "button", class: "zx-btn zx-btn--ghost zx-btn--sm", id: "rbFull", "data-act": "full", onclick: function () { ed.full = true; rerender("#rbSimple"); } }, t("Combine, negate or group conditions"));
+            head = h("div", { class: "rb-ghead rb-ghead--simple" }, addC, h("span", { class: "zx-grow" }), more);
+            addC.textContent = ""; addC.appendChild(document.createTextNode(t("Add a condition")));
+        } else {
+            var back = isRoot && isSimple(g) ? h("button", { type: "button", class: "zx-btn zx-btn--ghost zx-btn--sm", id: "rbSimple", "data-act": "simple", onclick: function () { ed.full = false; rerender("#rbFull"); } }, t("Simple view")) : null;
+            head = h("div", { class: "rb-ghead" }, op, notCb, h("span", { class: "zx-grow" }), back, addC, addG, isRoot ? null : ctlButtons(g, false));
+        }
+        if (!simple) { el.appendChild(head); }
         var kids = h("div", { class: "rb-gkids" });
         g.children.forEach(function (ch) { kids.appendChild(ch.kind === "cond" ? condNode(ch, g) : groupNode(ch, g)); });
         if (!g.children.length) { kids.appendChild(h("p", { class: "zx-help" }, t("No conditions yet. Add one to say which requests this rule is about."))); }
         el.appendChild(kids);
+        if (simple) { el.appendChild(head); }
         return el;
     }
 
@@ -472,9 +505,10 @@
                 p.appendChild(fld(t("Remember a solved challenge for (minutes)"), inp(a.ttl, function (v) { a.ttl = v; }, { type: "number", min: "1", max: "1440", class: "zx-input zx-input--short" }), t("1-1440. The CAPTCHA of the site is used. Without a CAPTCHA provider on the site, matching requests are blocked (fail closed).")));
                 break;
             case "rate_limit":
-                p.appendChild(fld(t("Requests per second, per client"), inp(a.rate, function (v) { a.rate = v; }, { type: "number", min: "1", class: "zx-input zx-input--short" })));
-                p.appendChild(fld(t("Burst (optional)"), inp(a.burst, function (v) { a.burst = v; }, { type: "number", min: "1", class: "zx-input zx-input--short" }), t("How many requests may arrive at once. Empty = the same as the rate.")));
-                p.appendChild(fld(t("Status when over the limit"), inp(a.rstatus, function (v) { a.rstatus = v; }, { type: "number", min: "400", max: "599", placeholder: "429", class: "zx-input zx-input--short" })));
+                p.appendChild(h("div", { class: "rb-inline" }, h("span", {}, t("at most")), inp(a.rate, function (v) { a.rate = v; }, { type: "number", min: "1", class: "zx-input zx-input--short", "aria-label": t("Requests per second, per client") }), h("span", {}, t("requests per second per visitor"))));
+                p.appendChild(h("details", { class: "rb-details" }, h("summary", {}, t("More options: burst and status")),
+                    fld(t("Burst (optional)"), inp(a.burst, function (v) { a.burst = v; }, { type: "number", min: "1", class: "zx-input zx-input--short" }), t("How many requests may arrive at once. Empty = the same as the rate.")),
+                    fld(t("Status when over the limit"), inp(a.rstatus, function (v) { a.rstatus = v; }, { type: "number", min: "400", max: "599", placeholder: "429", class: "zx-input zx-input--short" }))));
                 break;
             case "skip":
                 p.appendChild(h("div", { class: "rb-checks", role: "group", "aria-label": t("Protections to skip") }, (S.meta.skip || Object.keys(D.skipLabels)).map(function (s) {
@@ -545,7 +579,9 @@
         var descI = inp(ed.description, function (v) { ed.description = v; }, { maxlength: "500", placeholder: t("Optional: why does this rule exist?") });
         ui.nameI = nameI;
         var scopeCtl = ed.isNew ? sel(RB.scopeOptions(), ed.site, function (v) { ed.site = v; touch(); }, { "aria-label": t("Scope") }) : null;
-        body.appendChild(section("", null, [fld(t("Name"), nameI), fld(t("Description"), descI), scopeCtl ? fld(t("Applies to"), scopeCtl, t("Global rules run first for every site, then the rules of the site.")) : null]));
+        ui.about = h("details", { class: "rb-about", open: ed.isNew ? true : null }, h("summary", {}, t("Name and notes")),
+            h("div", { class: "rb-about__body" }, fld(t("Name"), nameI), fld(t("Description"), descI), scopeCtl ? fld(t("Applies to"), scopeCtl, t("Global rules run first for every site, then the rules of the site.")) : null));
+        body.appendChild(ui.about);
         // summary
         body.appendChild(h("div", { class: "rb-sumcard" }, h("div", { class: "zx-muted rb-sumlabel" }, t("In plain English")), ui.sentence));
         // when
@@ -577,7 +613,7 @@
         ZxUI.segmented(seg, { onChange: function (v) { var dry = v === "log"; if (dry !== ed.dry_run) { ed.dry_run = dry; modeText(); paintLock(); touch(); } } });
         body.appendChild(ui.warn); body.appendChild(ui.lock);
         // tester
-        ui.tester = RB.tester({ site: function () { return ed.site; }, candidate: function () { if (ed.adv && !(ed.check && ed.check.state === "ok")) { return null; } return candidate(); }, sample: RB.sampleFor(ed.adv ? null : M.toTree(ed.root)) });
+        ui.tester = RB.tester({ compact: true, effect: effectText, site: function () { return ed.site; }, candidate: function () { if (ed.adv && !(ed.check && ed.check.state === "ok")) { return null; } return candidate(); }, sample: RB.sampleFor(ed.adv ? null : M.toTree(ed.root)) });
         ui.testCard = section(t("Try it"), t("Describe a request and see whether this rule would match it. Nothing is performed."), ui.tester.el, "rb-testcard");
         body.appendChild(ui.testCard);
         root.appendChild(ui.stateBox);
@@ -597,7 +633,7 @@
         } else {
             runCheck().then(function (c) {
                 if (!c || c.state !== "ok" || !c.res || !c.res.tree) { ui.advSwitch.checked = true; RB.toast(t("The text has problems. Fix them first, then switch back to the visual builder."), { type: "error" }); return; }
-                ed.root = M.fromTree(c.res.tree); ed.adv = false; ed.text = "";
+                ed.root = M.fromTree(c.res.tree); ed.adv = false; ed.text = ""; ed.full = !isSimple(ed.root);
                 renderConds(); touch();
                 var f = rootEl().querySelector(".rb-field"); if (f) { f.focus(); }
             });
@@ -618,6 +654,7 @@
         else { ed.root = M.newGroup("and", [M.newCond("http.path", S.meta)]); }
         var rootNode = RB.q("#rbEditor");
         S.editingId = ed.id; if (RB.renderRules) { RB.renderRules(); }
+        ed.full = !isSimple(ed.root);
         build(); renderConds(); renderAction();
         RB.openDrawer(rootNode, ui.nameI);
         ui.advSwitch.checked = ed.adv;

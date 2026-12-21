@@ -91,6 +91,7 @@ def rules_edge(pg, h, post, rules, valid, savebar_click):
     pg.wait_for_selector("#rbEditor .rb-group")
     valid()
     update("A", "Rule A by other")
+    pg.click("#rbEditor .rb-about > summary")   # the name sits behind "Name and notes" when an existing rule is opened
     pg.locator("#rbEditor input.zx-input").first.fill("Rule A mine")
     savebar_click()
     pg.wait_for_function("document.querySelector('#rbEditor').textContent.indexOf('changed in another session') >= 0", timeout=8000)

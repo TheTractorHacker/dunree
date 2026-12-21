@@ -86,7 +86,8 @@ def rules_ui(pg, ctx, h):
     row1.locator(".rb-op").select_option("not_in")
     row1.locator(".rb-picker input").fill("US")
     row1.locator(".rb-picker input").press("Enter")
-    # nested group (OR) with two conditions
+    # nested group (OR) with two conditions: groups and OR live in the full builder, one click behind "Combine, negate or group conditions"
+    pg.click("#rbFull")
     pg.click("#rbEditor .rb-group.is-root > .rb-ghead [data-act=addg]")
     pg.wait_for_selector("#rbEditor .rb-group .rb-group")
     inner = pg.locator("#rbEditor .rb-group .rb-group")
@@ -136,10 +137,11 @@ def rules_ui(pg, ctx, h):
     # ---- tester inside the editor shows the rule matching ----
     ti = pg.locator("#rbEditor .rb-tform input[type=text]")
     ti.nth(0).fill("https://example.com/admin/users")
+    pg.click("#rbEditor .rb-tmore > summary")   # client address and country sit behind "More request details"
     ti.nth(2).fill("DE")
     pg.click("#rbEditor .rb-tform button:has-text('Run the test')")
     pg.wait_for_selector("#rbEditor .rb-testres .rb-verdict", timeout=8000)
-    if "This rule matches the request" not in pg.inner_text("#rbEditor .rb-testres") or "nothing was performed" not in pg.inner_text("#rbEditor .rb-testres").lower():
+    if "Matches this rule" not in pg.inner_text("#rbEditor .rb-testres") or "nothing was performed" not in pg.evaluate("document.querySelector('#rbEditor .rb-testres').textContent").lower():
         fail("rules", "tester must show the match and say nothing was performed")
     ti.nth(2).fill("US")
     pg.click("#rbEditor .rb-tform button:has-text('Run the test')")

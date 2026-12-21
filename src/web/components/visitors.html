@@ -67,7 +67,8 @@
         #visitorsPage .zx-statrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         #visitorsPage .zx-statrow > .zx-stat:last-child:nth-child(odd) { grid-column: 1 / -1; }   /* no orphan tile */
         #visitorsPage .vSearch { flex: 1 1 100%; max-width: none; }
-        #visitorsPage .vToolbar .zx-select { flex: 1 1 calc(50% - var(--zx-space-3)); max-width: none; }
+        #visitorsPage .vToolbar .zx-select { flex: 0 1 auto; max-width: 100%; }   /* pills that wrap, as on the board */
+        #visitorsPage .vToolbar { gap: var(--zx-space-2); }
         #visitorsPage .vToolbar .zx-btn-row { margin-left: 0; flex: 1 1 100%; }
     }
     @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
@@ -404,17 +405,12 @@
     function esc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
     var LOCAL_ZONES = {private:1, loopback:1, carriernat:1, linklocal:1, uniquelocal:1, multicast:1, reserved:1, documentation:1, interconnect:1, unspecified:1, lan:1, ipv4mapped:1, "6to4":1, teredo:1, orchid:1, benchmarking:1, discard:1, translation:1};
     function isLocalZone(cc){ return !!cc && LOCAL_ZONES[String(cc).toLowerCase()] === 1; }
-    function flag(cc){
-        if (!cc || cc.length !== 2 || isLocalZone(cc)) return "";
-        var A = 0x1F1E6, a = "A".charCodeAt(0), u = cc.toUpperCase();
-        return String.fromCodePoint(A + u.charCodeAt(0) - a, A + u.charCodeAt(1) - a);
-    }
     function country(cc){
         if (!cc) return '<span class="vFaint">' + esc(t("Unknown")) + '</span>';
         if (isLocalZone(cc)) return '<span title="Private, loopback or other non-public address: no country applies"><i class="home icon" aria-hidden="true"></i> Local network</span>';
         var name = "";
         try { name = getCountryName(cc); } catch (e) {}
-        return '<span title="' + esc(name) + '">' + flag(cc) + " " + esc(cc) + (name ? " <small class='vFaint'>" + esc(name) + "</small>" : "") + "</span>";
+        return '<span title="' + esc(cc) + '">' + esc(name || cc) + "</span>";
     }
     function ago(sec){
         var d = Math.max(0, Math.floor(Date.now() / 1000) - sec);
@@ -501,7 +497,7 @@
                 $("#vCountry").html('<option value="">All countries</option>' + (s.countries || []).map(function(c){
                     var n = ""; try { n = getCountryName(c); } catch (e) {}
                     if (isLocalZone(c)) return '<option value="' + esc(c) + '">Local network</option>';
-                    return '<option value="' + esc(c) + '">' + flag(c) + " " + esc(c) + (n ? " " + esc(n) : "") + "</option>";
+                    return '<option value="' + esc(c) + '">' + (n ? esc(n) + " (" + esc(c) + ")" : esc(c)) + "</option>";
                 }).join("")).val(cc);
             }
             fillSettings(d);

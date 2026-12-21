@@ -468,6 +468,22 @@
     }
 
     // ------------------------------------------------------------------ request tester (also used inside the editor and the enforce dialog)
+    // one line: does the rule being edited match the sample request, and what would happen
+    function testBoxCompact(res, effect) {
+        var box = h("div", { class: "rb-testres rb-testres--compact" });
+        if (res.error) { box.appendChild(h("div", { class: "zx-callout zx-callout--danger", role: "alert" }, h("div", { class: "zx-callout__body" }, res.error))); return box; }
+        var draft = (res.rules || []).filter(function (x) { return x.scope === "draft"; })[0];
+        if (draft) {
+            box.appendChild(h("p", { class: "rb-verdict" }, draft.matched ? badge(t("Matches this rule"), "ok") : badge(t("Does not match this rule"), ""), " ",
+                h("span", { class: "zx-muted", text: draft.matched ? (effect || draft.effect || res.effect || draft.action || "") : "" })));
+            var det = h("details", { class: "rb-details rb-trace-all" }, h("summary", {}, t("Show how it was checked")));
+            det.appendChild(testBox(res, null));
+            box.appendChild(det);
+        } else {
+            box.appendChild(testBox(res, null));
+        }
+        return box;
+    }
     function testBox(res, candidate) {
         var box = h("div", { class: "rb-testres" });
         if (res.error) { box.appendChild(h("div", { class: "zx-callout zx-callout--danger", role: "alert" }, h("div", { class: "zx-callout__body" }, res.error))); return box; }
@@ -528,11 +544,21 @@
         var out = h("div", { "aria-live": "polite" });
         var run = h("button", { type: "button", class: "zx-btn zx-btn--secondary" }, t("Run the test"));
         function field(label, ctl, forId, help) { return h("div", { class: "zx-field" }, h("div", { class: "zx-field__label-row" }, h("label", { class: "zx-field__label", for: forId }, label)), h("div", { class: "zx-field__control" }, ctl), help ? h("p", { class: "zx-help" }, help) : null); }
-        var form = h("div", { class: "rb-tform" },
-            field(t("Address (URL)"), url, id + "u", t("A full address (https://host/path?x=1) or just a path; the host then comes from a Host header.")),
-            h("div", { class: "rb-trow" }, field(t("Method"), method, id + "m"), field(t("Client IP address"), ip, id + "i"), field(t("Country (optional)"), country, id + "c", t("Two letters; empty = look up the address in the GeoIP database."))),
-            field(t("Request headers (optional)"), hdrs, id + "h", t("One per line: Name: value")),
-            h("div", { class: "zx-row" }, run));
+        var form;
+        if (opts.compact) {
+            // the drawer's "Try it": one line (method, address, run); the rest of the request is a click away
+            form = h("div", { class: "rb-tform rb-tform--compact" },
+                h("div", { class: "rb-tline" }, h("label", { class: "zx-sr-only", for: id + "m" }, t("Method")), method, h("label", { class: "zx-sr-only", for: id + "u" }, t("Address (URL)")), url, run),
+                h("details", { class: "rb-details rb-tmore" }, h("summary", {}, t("More request details")),
+                    h("div", { class: "rb-trow" }, field(t("Client IP address"), ip, id + "i"), field(t("Country (optional)"), country, id + "c", t("Two letters; empty = look up the address in the GeoIP database."))),
+                    field(t("Request headers (optional)"), hdrs, id + "h", t("One per line: Name: value"))));
+        } else {
+            form = h("div", { class: "rb-tform" },
+                field(t("Address (URL)"), url, id + "u", t("A full address (https://host/path?x=1) or just a path; the host then comes from a Host header.")),
+                h("div", { class: "rb-trow" }, field(t("Method"), method, id + "m"), field(t("Client IP address"), ip, id + "i"), field(t("Country (optional)"), country, id + "c", t("Two letters; empty = look up the address in the GeoIP database."))),
+                field(t("Request headers (optional)"), hdrs, id + "h", t("One per line: Name: value")),
+                h("div", { class: "zx-row" }, run));
+        }
         function parseHeaders() {
             var m = {};
             hdrs.value.split("\n").forEach(function (l) { var i = l.indexOf(":"); if (i > 0) { m[l.slice(0, i).trim()] = l.slice(i + 1).trim(); } });
@@ -546,14 +572,21 @@
             ZxUI.setLoading(run, true);
             return RB.post("./api/ruleset/test", body).then(function (res) {
                 ZxUI.setLoading(run, false);
-                RB.clear(out).appendChild(testBox(res, cand));
+                RB.clear(out).appendChild(opts.compact ? testBoxCompact(res, opts.effect ? opts.effect() : "") : testBox(res, cand));
                 if (opts.onResult) { opts.onResult(res); }
                 return res;
             }, function (e) { ZxUI.setLoading(run, false); RB.clear(out).appendChild(h("div", { class: "zx-callout zx-callout--danger", role: "alert" }, h("div", { class: "zx-callout__body" }, RB.errText(e)))); });
         }
         run.addEventListener("click", doRun);
+        var tmr = null;
+        function schedule() {
+            if (!opts.compact) { return; }
+            clearTimeout(tmr);
+            tmr = setTimeout(function () { if (el.isConnected && (!opts.candidate || opts.candidate())) { doRun(); } }, 350);
+        }
+        if (opts.compact) { [url, method, ip, country].forEach(function (c) { c.addEventListener("input", schedule); c.addEventListener("change", schedule); }); }
         var el = h("div", {}, form, out);
-        return { el: el, run: doRun, setSample: function (s) { if (s.url) { url.value = s.url; } if (s.method) { method.value = s.method; } if (s.ip) { ip.value = s.ip; } }, inputs: { url: url, ip: ip } };
+        return { el: el, run: doRun, schedule: schedule, setSample: function (s) { if (s.url) { url.value = s.url; } if (s.method) { method.value = s.method; } if (s.ip) { ip.value = s.ip; } }, inputs: { url: url, ip: ip } };
     };
 
     // ------------------------------------------------------------------ client-side lock-out heuristics (+ server probes through the tester)
