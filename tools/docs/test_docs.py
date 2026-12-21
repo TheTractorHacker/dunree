@@ -403,7 +403,7 @@ class Addons(unittest.TestCase):
         self.assertIn("Open Add-ons", plugins)
         self.assertIn('id="appstore" class="functiontab" target="appstore.html"', read("src", "web", "index.html"))
         self.assertIn("| App Store | **Add-ons** |", read("docs", "ux", "terminology.md"))
-        self.assertIn('"appstore": ("Plugins", "Add-ons")', read("tools", "ui-smoke", "smoke.py"))
+        self.assertIn('"appstore": ("Advanced", "Add-ons")', read("tools", "ui-smoke", "smoke.py"))
 
     def test_recent_and_pinned_show_the_current_name(self):
         # Recent and pinned menu entries are stored in the browser with the label the page had then; an admin who
