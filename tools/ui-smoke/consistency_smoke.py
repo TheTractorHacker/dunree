@@ -88,7 +88,7 @@ def consistency_ui(pg, ctx):
 
         # ---- Related boxes and header History shortcuts ----
         current["page"] = "related-boxes"
-        for tab in ("access", "trustproxy", "seccenter", "sso", "captcha", "waf", "acme", "vdir"):   # cert: the board of the Certificates page has no Related box (History and Add a certificate only)
+        for tab in ("access", "trustproxy", "seccenter", "sso", "captcha", "waf", "acme"):   # cert: the board of the Certificates page has no Related box (History and Add a certificate only)
 
             js("t => openTabById(t)", tab)
             pg.wait_for_timeout(500)
@@ -99,6 +99,21 @@ def consistency_ui(pg, ctx):
                 fail("related", f"{tab}: no History shortcut in the page header")
             if not js("t => !!document.querySelector('#' + t + ' [data-zx-crumbs]')", tab):
                 fail("related", f"{tab}: no kit page header with breadcrumbs")
+
+        # ---- the list pages have no Related menu: the destinations are plain links in the page text ----
+        current["page"] = "plain-links"
+        for tab, want in (("vdir", ("httprp", "redirectset")), ("webserv", ("httprp", "setroot")), ("setroot", ("httprp", "webserv", "vdir")), ("errorpages", ("access", "stats", "setroot", "settings"))):
+            js("t => openTabById(t)", tab)
+            pg.wait_for_timeout(600)
+            if js("t => !!document.querySelector('#' + t + ' .zx-related')", tab):
+                fail("related", f"{tab}: still has a Related menu")
+            for target in want:
+                js("t => openTabById(t)", tab)
+                pg.wait_for_timeout(300)
+                pg.click(f"#{tab} p a[data-nav-open='{target}'] >> visible=true >> nth=0")
+                pg.wait_for_timeout(400)
+                if visible_tab() != target:
+                    fail("related", f"{tab}: the link to {target} opened {visible_tab()}")
 
         # ---- Auto-ban save bar and the "View history" toast action ----
         current["page"] = "savebar-history"

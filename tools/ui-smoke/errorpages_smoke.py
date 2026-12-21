@@ -2,10 +2,10 @@
 settle, check_horizontal, allow); run alone with --errorpages-only on a THROW-AWAY instance: it saves error page settings and
 resets them at the end (and at the start, so a run that was interrupted does not poison the next one).
 
-Checks: default off (API, switch, the test link answers with the built-in page), the header (Related, the master switch
+Checks: default off (API, switch, the test link answers with the built-in page), the header (the master switch
 "Use my error pages": ONE state indicator, no badge, as high as the buttons, its plain-words line as description and tooltip; History;
 a "More actions" menu that holds the reset; the title stays on one line and the actions on one row at 1366, 1024 and 800), the page opens
-on Theme with the sectioned navigation and six page classes that each carry a state dot, ONE save bar and one primary button, the live preview follows the theme and the text, hostile
+on the list of six pages and "Your look", each with what visitors get, Preview (drawer with the real answer) and Edit, ONE save bar and one primary button, the live preview follows the theme and the text, hostile
 markup typed as a title is shown as text in the preview and in the served page, the three starter templates, a broken template is
 reported in the preview and refused by Save, Save switches it on (API, badge, navigation state, served page with its status code,
 no-store and the Content-Security-Policy), the pages of one site (scope), "Use the built-in page", "Switch on" of the note on a
@@ -40,8 +40,16 @@ def errorpages_ui(pg, ctx):
             pg.wait_for_timeout(300)
 
     def section(name):
-        pg.dispatch_event("#epNav .zx-sectionnav__item[data-ep='%s']" % name, "click")
+        """the list (name "list") or the editor of one page; the list is the navigation of the page"""
+        if pg.evaluate("!document.getElementById('epDetail').hidden"):
+            pg.dispatch_event("#epBack", "click")
+            pg.wait_for_timeout(100)
+        if name != "list":
+            pg.dispatch_event("#epRows [data-ep-edit='%s']" % name, "click")
         pg.wait_for_timeout(150)
+
+    def row(name):
+        return pg.evaluate("n => { const r = document.querySelector(`#epRows .ep-row[data-ep='${n}']`); return [r.getAttribute('data-state'), r.querySelector('.ep-row__state').textContent.trim()]; }", name)
 
     def preview_html():
         return pg.evaluate("document.getElementById('epPreview').srcdoc || ''")
@@ -85,7 +93,7 @@ def errorpages_ui(pg, ctx):
             });
             // one scroller: the preview frame shows its whole document
             const f = document.getElementById('epPreview');
-            try {
+            if (f.offsetParent !== null) try {
                 const d = f.contentDocument;
                 if (d && d.documentElement && d.documentElement.scrollHeight > f.clientHeight + 4) msgs.push('the preview scrolls inside the page: document ' + d.documentElement.scrollHeight + 'px in a ' + f.clientHeight + 'px frame');
                 // ... and is not a tall empty frame: the built-in pages are short
@@ -93,12 +101,11 @@ def errorpages_ui(pg, ctx):
                 if (d && src && !src.includes('What you can do') && f.clientHeight > 620) msgs.push('the preview frame is ' + f.clientHeight + 'px high for a short page');
             } catch (e) { msgs.push('the preview frame cannot be measured: ' + e); }
             // composition on wide screens: navigation and section head start on one line, editor and preview cards too, the preview is sticky
-            if (window.innerWidth >= 1321) {
+            if (window.innerWidth >= 1321 && !document.getElementById('epDetail').hidden) {
                 window.scrollTo(0, 0);   // sticky parts are compared where they start
                 const top = s => { const e = page.querySelector(s); return e && e.offsetParent !== null ? Math.round(e.getBoundingClientRect().top + window.scrollY) : null; };
-                const nav = top('#epNav'), head = top('#epHead'), prev = top('#epPreviewCard');
+                const prev = top('#epPreviewCard');
                 const left = top('#epThemePanel:not([hidden]) > .zx-card') ?? top('#epEditorCard');
-                if (nav === null || head === null || Math.abs(nav - head) > 1) msgs.push('navigation and section head do not start on one line: ' + nav + ' / ' + head);
                 if (left === null || prev === null || Math.abs(left - prev) > 1) msgs.push('editor and preview cards do not start on one line: ' + left + ' / ' + prev);
                 if (getComputedStyle(page.querySelector('#epPreviewCard')).position !== 'sticky') msgs.push('the preview is not sticky on a wide screen');
                 const pe = page.querySelector('#epPreviewCard').getBoundingClientRect(), le = (page.querySelector('#epThemePanel:not([hidden])') || page.querySelector('#epEditorCard')).getBoundingClientRect();
@@ -132,7 +139,7 @@ def errorpages_ui(pg, ctx):
     pg.set_viewport_size({"width": 1366, "height": 900})
     pg.evaluate("openTabById('errorpages')")
     settle(pg, 900)
-    pg.wait_for_selector("#errorPagesPage #epThemePanel:not([hidden])", timeout=8000)
+    pg.wait_for_selector("#errorPagesPage #epList:not([hidden])", timeout=8000)
 
     # ---- default: everything off, nothing saved ----
     cfg = api_get()
@@ -141,7 +148,7 @@ def errorpages_ui(pg, ctx):
     crumbs = pg.inner_text("#errorPagesPage .zx-page-header__crumbs")
     if "Sites" not in crumbs or "Error pages" not in crumbs:
         fail("errorpages", f"breadcrumb: {crumbs!r}")
-    # header: Related, the master switch (label, the switch is the only state indicator), History, More actions; the reset is not a header button
+    # header: no Related menu (plain links in the page), the master switch (label, the switch is the only state indicator), History, More actions; the reset is not a header button
     if pg.query_selector_all("#errorPagesPage .zx-page-header .zx-badge"):
         fail("errorpages", "the header must not carry a state badge next to the switch (two indicators that can disagree)")
     def header(label):
@@ -175,19 +182,35 @@ def errorpages_ui(pg, ctx):
         fail("errorpages", "the master switch must say in plain words what visitors get (description and tooltip): " + pg.text_content("#epStatusSub"))
     if pg.is_visible("#epResetAll") or pg.evaluate("document.querySelectorAll('#errorPagesPage .zx-page-header__actions .zx-btn--danger-outline, #errorPagesPage .zx-page-header__actions .zx-btn--danger').length"):
         fail("errorpages", "the reset must not be a button of the header (More actions menu)")
-    states = pg.eval_on_selector_all("#epNav .zx-sectionnav__item", "els => els.map(e => { const s = e.querySelector('.zx-sectionnav__state'); return s ? s.getAttribute('data-state') + ':' + s.textContent.trim() : '-'; })")
-    if states != ["-"] + ["off:Built-in"] * 6:
-        fail("errorpages", f"state dots of the navigation: {states}")
-    items = pg.eval_on_selector_all("#epNav .zx-sectionnav__item", "els => els.map(e => e.getAttribute('data-ep'))")
-    if items != ["theme", "403", "404", "429", "5xx", "nohost", "maintenance"]:
-        fail("errorpages", f"sections: {items}")
-    if pg.inner_text("#epHead .zx-sectionhead__title").strip() != "Theme":
-        fail("errorpages", "the page must open on Theme")
+    items = pg.eval_on_selector_all("#epRows .ep-row", "els => els.map(e => e.getAttribute('data-ep'))")
+    if items != ["404", "5xx", "maintenance", "403", "429", "nohost", "theme"]:
+        fail("errorpages", f"rows: {items}")
+    links = pg.eval_on_selector_all("#epList .ep-links a[data-nav-open]", "els => els.map(e => e.getAttribute('data-nav-open'))")
+    if links != ["access", "stats", "setroot", "settings"] or pg.query_selector("#errorPagesPage .zx-related"):
+        fail("errorpages", f"no Related menu, the destinations are plain links in the page: {links}")
+    states = [row(c) for c in items[:-1]]
+    if states != [["", "Dunree default"]] * 6:
+        fail("errorpages", f"row states: {states}")
+    if pg.is_visible("#epDetail") or pg.evaluate("document.querySelectorAll('#epRows [data-ep-preview]').length") != 6:
+        fail("errorpages", "the page must open on the list, with a Preview on every page row")
+    shots("list")
+    # "Preview" shows what a visitor gets now, with its status
+    pg.click("#epRows [data-ep-preview='403']")
+    try:
+        pg.wait_for_function("(document.getElementById('epDrawerFrame') || {}).srcdoc && document.getElementById('epDrawerFrame').srcdoc.includes('403 - Forbidden')", timeout=6000)
+    except Exception:
+        fail("errorpages", "the Preview drawer does not show the built-in 403 page")
+    if "403" not in pg.inner_text(".zx-drawer .ep-dnote") or pg.get_attribute("#epDrawerFrame", "sandbox") != "allow-same-origin":
+        fail("errorpages", "the Preview drawer must name the status and be sandboxed without scripts")
+    pg.screenshot(path=out("errorpages-drawer.png"))
+    pg.keyboard.press("Escape")
+    pg.wait_for_selector(".zx-drawer", state="detached", timeout=4000)
     status, headers, body = served("403")
     if status != 403 or headers.get("x-zoraxy-error-page") != "built-in" or headers.get("content-security-policy", "frame-ancestors 'self'") not in ("frame-ancestors 'self'", "frame-ancestors 'self'; base-uri 'self'; object-src 'none'") or "403 - Forbidden" not in body:   # only the admin interface's own no-framing policy, no page policy
         fail("errorpages", f"with nothing saved the test link must answer with the built-in 403 page: {status} {headers}")
     if bar_visible():
         fail("errorpages", "the save bar shows without a change")
+    section("theme")
     wait_preview("Access denied", "default")
     if pg.get_attribute("#epPreview", "sandbox") != "allow-same-origin":
         fail("errorpages", "the preview frame must be sandboxed without scripts")
@@ -310,9 +333,8 @@ def errorpages_ui(pg, ctx):
     if not cfg.get("Active") or cfg["Pages"]["403"]["Title"] != hostile or cfg["Theme"]["LogoText"] != "Smoke <b>Corp</b>" or not cfg["Pages"]["403"].get("Template"):
         fail("errorpages", f"not saved as entered: {json.dumps(cfg)[:600]}")
     pg.wait_for_function("document.getElementById('epStatusSub').textContent.trim() === 'Visitors see your pages' && !document.getElementById('epMaster').classList.contains('is-pending')", timeout=3000)
-    if pg.get_attribute("#epNav .zx-sectionnav__item[data-ep='403'] .zx-sectionnav__state", "data-state") != "on" or "Customised" not in pg.text_content("#epNav .zx-sectionnav__item[data-ep='403']") \
-            or pg.get_attribute("#epNav .zx-sectionnav__item[data-ep='404'] .zx-sectionnav__state", "data-state") != "off":
-        fail("errorpages", "the navigation does not show which pages are customised")
+    if row("403") != ["own", "Your own page"] or row("404") != ["", "Dunree default"]:
+        fail("errorpages", f"the list does not show which pages are customised: {row('403')} {row('404')}")
     if not pg.is_checked("#epEnabled") or pg.text_content("#epStatusSub").strip() != "Visitors see your pages":
         fail("errorpages", "the master switch does not show that the pages are on: " + pg.text_content("#epMaster"))
     status, headers, body = served("403")
@@ -351,7 +373,11 @@ def errorpages_ui(pg, ctx):
         fail("errorpages", f"scope options: {opts}")
     if pg.input_value("#epTitle") != "":
         fail("errorpages", "the page of all sites shows the text of one site")
+    section("list")
     pg.select_option("#epScope", "shop.smoke.example.com")
+    if row("404") != ["own", "Its own page for this site"]:
+        fail("errorpages", f"the list of a site must say that it has its own page: {row('404')}")
+    section("404")
     try:
         pg.wait_for_function("document.getElementById('epPreviewNote').textContent.includes('host shop.smoke.example.com')", timeout=5000)
     except Exception:
@@ -366,13 +392,18 @@ def errorpages_ui(pg, ctx):
         fail("errorpages", "the page of one site is served for another")
     # leaving a site with unsaved changes asks first
     pg.fill("#epTitle", "Shop page gone!")
+    section("list")
+    if row("404")[0] != "warn":
+        fail("errorpages", f"the list must mark an unsaved page: {row('404')}")
     pg.select_option("#epScope", "")
     confirm(False)
+    section("404")
     if pg.input_value("#epScope") != "shop.smoke.example.com" or pg.input_value("#epTitle") != "Shop page gone!":
         fail("errorpages", "cancelling the site switch lost the edit")
     pg.evaluate("document.querySelector('#errorpages .zx-savebar [data-zx-discard]').click()")
     pg.wait_for_function("document.getElementById('epTitle').value === 'Shop page gone'", timeout=3000)
     shots("scope")
+    section("list")
     pg.click("#epScopeRemove")
     confirm(True)
     pg.wait_for_function("document.getElementById('epScope').value === ''", timeout=5000)
@@ -392,14 +423,14 @@ def errorpages_ui(pg, ctx):
     if "403" in (api_get().get("Pages") or {}):
         fail("errorpages", "the 403 page is still saved")
 
-    # ---- phone: the navigation is a select ----
+    # ---- phone: the list is the navigation ----
     current["page"] = "errorpages/phone"
+    section("list")
     pg.set_viewport_size({"width": 390, "height": 1100})
     pg.wait_for_timeout(400)
-    if not pg.is_visible("#epNav .zx-sectionnav__picker select"):
-        fail("errorpages", "the section picker is missing on a phone")
-    pg.select_option("#epNav .zx-sectionnav__picker select", "5xx")
-    pg.wait_for_function("document.querySelector('#epHead .zx-sectionhead__title').textContent.trim() === 'Server error'", timeout=3000)
+    layout("phone/list")
+    pg.click("#epRows [data-ep-edit='5xx']")
+    pg.wait_for_function("document.querySelector('#epHead .zx-sectionhead__title').textContent.trim() === 'Server not answering'", timeout=3000)
     layout("phone/5xx")
     pg.set_viewport_size({"width": 1366, "height": 900})
 

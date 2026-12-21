@@ -48,6 +48,10 @@ PAGES = {
     "visitors-dark": ("VisitorsDark", "visitors", "dark", 1366, None),
     "visitors-phone": ("VisitorsPhone", "visitors", "dark", 390, None),
     "lists": ("Lists", "redirectset", "light", 1366, None),
+    # the four cards in the lower half of the Lists board (CARDS picks the card), and dark / phone of each page
+    **{k + suffix: ("Lists" if not suffix else None, tag, theme, width, None)
+       for k, tag in (("errorpages", "errorpages"), ("folders", "vdir"), ("webserv", "webserv"), ("defaultsite", "setroot"))
+       for suffix, theme, width in (("", "light", 1366), ("-dark", "dark", 1366), ("-phone", "light", 390), ("-tablet", "light", 820))},
     "rules": ("Rules", "ruleset", "light", 1366, "open-rule-2"),   # the board shows the editor of rule 2 beside the list
     "rules-list": (None, "ruleset", "light", 1366, None),
     "rules-dark": (None, "ruleset", "dark", 1366, "open-rule-2"),
@@ -96,6 +100,10 @@ PAGES = {
     "settings-dark": ("SettingsDark", "settings", "dark", 1366, None),
     "settings-phone": ("SettingsPhone", "settings", "dark", 390, None),
 }
+
+# a page that is one card of a board: the board side shows just that card (the title of the card)
+CARDS = {"errorpages": "Error pages", "folders": "Folders (paths)", "webserv": "Static web server", "defaultsite": "Default site"}
+
 
 def dns_mocks(pg):
     import json as _j
@@ -271,7 +279,10 @@ def main():
             if el is not None:
                 pg.evaluate("h => { document.querySelector('.pg').style.height = h + 'px'; }", ph)
                 pg.set_viewport_size({"width": bw, "height": ph})
-                el.screenshot(path=bp)
+                if name in CARDS:
+                    pg.locator("div.c", has=pg.locator("div.h2", has_text=CARDS[name])).last.screenshot(path=bp)
+                else:
+                    el.screenshot(path=bp)
             else:
                 pg.screenshot(path=bp)
             ctx.close()
@@ -310,7 +321,7 @@ def main():
             L, R = Image.open(bp).convert("RGB"), Image.open(ap_path).convert("RGB")
             gl, gr = grey(L), grey(R)
             res = {"score": score(gl, gr) if board else "n/a (no board)"}
-            if w >= 1000 and board:
+            if w >= 1000 and board and name not in CARDS:
                 res["topbar"] = score(gl[:52], gr[:52])
                 res["nav"] = score(gl[52:, :240], gr[52:, :240])
                 res["content"] = score(gl[52:, 240:], gr[52:, 240:])

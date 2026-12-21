@@ -75,7 +75,7 @@
         { label: N_("Renew certificates now"), page: "acme", at: "#acmeRenewNowBtn", kw: "acme force renew" },
         // Sites
         { label: N_("Search proxy rules"), page: "httprp", at: "#searchInput", kw: "find host domain filter" },
-        { label: N_("Default site"), page: "setroot", at: "#proxyRoot", kw: "fallback unknown host root" },
+        { label: N_("Default site"), page: "setroot", at: "#rootChoiceTitle", kw: "fallback unknown host root" },
         { label: N_("Static web server"), page: "webserv", at: "#webserv_enable", kw: "files directory listing" },
         { label: N_("WebDAV server"), page: "webserv", at: "#webdav_enable", kw: "webdav files share" },
         // System

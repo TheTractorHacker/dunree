@@ -80,9 +80,10 @@ func (ep *ProxyEndpoint) AddUserDefinedHeader(newHeaderRule *rewrite.UserDefined
 func (ep *ProxyEndpoint) GetVirtualDirectoryHandlerFromRequestURI(requestURI string) *VirtualDirectoryEndpoint {
 	//The longest matching prefix wins, so the order in which the directories were added does not matter
 	//(a "/" directory used to shadow every directory added after it, upstream #417). Equal length: first added.
+	//A switched off directory is skipped, so a shorter one that is on still takes the request.
 	var best *VirtualDirectoryEndpoint
 	for _, vdir := range ep.VirtualDirectories {
-		if strings.HasPrefix(requestURI, vdir.MatchingPath) && (best == nil || len(vdir.MatchingPath) > len(best.MatchingPath)) {
+		if !vdir.Disabled && strings.HasPrefix(requestURI, vdir.MatchingPath) && (best == nil || len(vdir.MatchingPath) > len(best.MatchingPath)) {
 			best = vdir
 		}
 	}

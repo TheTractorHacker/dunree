@@ -114,7 +114,7 @@ func TestErrorPagesAPI_SavePreviewTestReset(t *testing.T) {
 		Error string `json:"error"`
 	}
 	json.Unmarshal(w.Body.Bytes(), &pv)
-	if pv.HTML != "<b>429 Too many requests app.example.com Acme</b>" {
+	if pv.HTML != "<b>429 Too many requests app.lan Acme</b>" {
 		t.Fatalf("preview: %s", w.Body.String())
 	}
 	if _, err := os.Stat(file); !os.IsNotExist(err) {
@@ -224,5 +224,24 @@ func TestErrorPagesAPI_MethodsAndRoles(t *testing.T) {
 	}
 	if w := epCall(HandleErrorPagesGet, http.MethodPost, "/api/errorpages/get", nil); w.Code != http.StatusMethodNotAllowed {
 		t.Errorf("POST get answered %d", w.Code)
+	}
+}
+
+func TestErrorPageTestAsJSON(t *testing.T) {
+	old := errorPageMgr
+	defer func() { errorPageMgr = old }()
+	errorPageMgr = errorpages.NewManager(filepath.Join(t.TempDir(), errorpages.FileName), func(string) {})
+	rec := httptest.NewRecorder()
+	HandleErrorPageTest(rec, httptest.NewRequest(http.MethodGet, "/api/errorpages/test?class=403&as=json", nil))
+	var out struct {
+		Status int
+		Type   string
+		Body   string
+	}
+	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &out) != nil {
+		t.Fatalf("want a 200 JSON answer, got %d %s", rec.Code, rec.Body.String())
+	}
+	if out.Status != http.StatusForbidden || !strings.HasPrefix(out.Type, "text/html") || out.Body == "" {
+		t.Fatalf("the page and its status: %d %q %d bytes", out.Status, out.Type, len(out.Body))
 	}
 }

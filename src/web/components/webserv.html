@@ -4,6 +4,26 @@
         #webservPage .zx-field > .zx-field__label { display: block; margin: 0 0 4px; }
         #webservPage .zx-form-grid { margin-top: var(--zx-space-4); grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: 0 var(--zx-space-5); }
         #webservPage .zx-form-grid .zx-input { width: 100%; }
+        #webservPage .ws-main { padding: 16px 20px; margin-top: var(--zx-space-4); }
+        #webservPage .ws-main .field { margin: 0; }
+        #webservPage .ws-main > .field .zx-input { width: 100%; max-width: none; }
+        #webservPage .ws-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: var(--zx-space-4); }
+        #webservPage .ws-port { width: 8rem; }
+        #webservPage .ws-port .zx-input { width: 100%; font-family: var(--zx-font-mono); }
+        #webservPage .ws-state { display: inline-flex; align-items: center; gap: 12px; min-height: 36px; }
+        #webservPage .ws-state .zx-badge.zx-badge--ok { background: var(--zx-ok-bg); border-color: var(--zx-ok-line); color: var(--zx-ok-text); }
+        #webservPage .ws-switch { margin: 0; display: inline-flex; align-items: center; min-height: 36px; }
+        #webservPage .ws-main .zxs-usedby { margin: var(--zx-space-3) 0 0; }
+        #webservPage .ws-more { margin-top: var(--zx-space-4); }
+        #webservPage .ws-more > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 16px 20px; cursor: pointer; }
+        #webservPage .ws-more > summary .zx-card__title { margin: 0; }
+        #webservPage .ws-more > summary::before { content: "\25B8"; color: var(--zx-text-muted); }
+        #webservPage .ws-more[open] > summary::before { content: "\25BE"; }
+        #webservPage .ws-more > summary { list-style: none; }
+        #webservPage .ws-more > summary::-webkit-details-marker { display: none; }
+        #webservPage .ws-more > summary .zx-badge { margin-left: auto; align-self: center; }
+        #webservPage .ws-hint { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+        #webservPage .ws-more > .zx-card__body { padding-top: 0; }
         #webservPage .zx-disclosure { margin: var(--zx-space-2) 0 0; }
         #webservPage .zx-disclosure__body { padding-top: var(--zx-space-2); }
         #webservPage .zx-disclosure__body code, #webservPage .zx-help code { font-family: var(--zx-font-mono); font-size: 0.93em; background: var(--zx-surface-2); color: var(--zx-text); border: 1px solid var(--zx-border); padding: 1px 6px; border-radius: var(--zx-radius-sm); overflow-wrap: anywhere; }
@@ -14,102 +34,87 @@
         #webservPage .zxs-notes { padding-left: 1.3em; margin: 4px 0 0; }
         #webservPage .zxs-creds { margin-top: var(--zx-space-3); }
         #webservPage .zxs-creds .zx-form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); margin-top: 0; }
-        #webservPage .zx-stat__hint code { font-family: var(--zx-font-mono); }
         #webservPage .zxs-usedby { color: var(--zx-text); }
         #webservPage .zxs-usedby[hidden] { display: none; }
         #webservPage .zxs-usedby i.icon { margin: 0 4px 0 0; color: var(--zx-text-muted); }
-        @media (max-width: 748px) { #webservPage .zx-form-grid { grid-template-columns: minmax(0, 1fr); } }
+        @media (max-width: 748px) {
+            #webservPage .zx-form-grid { grid-template-columns: minmax(0, 1fr); }
+            #webservPage .ws-switch { min-height: 44px; min-width: 44px; justify-content: center; }
+        }
     </style>
     <header class="zx-page-header">
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Static Web Server</h2>
-            <p class="zx-page-header__sub">Serve HTML, CSS and JavaScript files from a folder on this host, without setting up Apache or Nginx.</p>
+            <p class="zx-page-header__sub">Serve a folder of files without another program. Give it a name on <a href="#httprp" data-nav-open="httprp">HTTP Proxy</a>, or show it for unknown addresses with <a href="#setroot" data-nav-open="setroot">Default Site</a>.</p>
         </div>
     </header>
-    <aside class="zx-related" aria-label="Related pages">
-        <span class="zx-related__title">Related</span>
-        <ul>
-            <li><a href="#httprp" data-nav-open="httprp">HTTP Proxy</a> <span>Give the web server a host name</span></li>
-            <li><a href="#setroot" data-nav-open="setroot">Default Site</a> <span>Show the web server for unknown addresses</span></li>
-        </ul>
-    </aside>
 
-    <div class="zx-statrow zxs-statrow">
-        <div class="zx-stat"><span class="zx-stat__label">Web server</span><span class="zx-stat__value zxs-stat__text"><span class="zx-badge zx-badge--dot webservStateBadge" role="status"><span class="webserv_status">Stopped</span></span></span><span class="zx-stat__hint">port <span class="webserv_port">8081</span></span></div>
-        <div class="zx-stat"><span class="zx-stat__label">WebDAV file access</span><span class="zx-stat__value zxs-stat__text"><span class="zx-badge zx-badge--dot webdavStateBadge" role="status"><span class="webdav_status">Stopped</span></span></span><span class="zx-stat__hint">port <span class="webdav_port">5488</span>, this host only</span></div>
-        <div class="zx-stat"><span class="zx-stat__label">Web folder</span><span class="zx-stat__value zxs-stat__text"><span class="zxs-addr webserv_docRootText">./www/html/</span></span><span class="zx-stat__hint">put your files here</span></div>
-    </div>
-
-    <section class="zx-card">
-        <div class="zxs-svc__head">
-            <span class="zxs-svc__icon"><i class="globe icon" aria-hidden="true"></i></span>
-            <div class="zxs-svc__name">
-                <h3 class="zx-card__title">Web server</h3>
-                <p class="zx-card__desc">Serves the web folder over plain HTTP. Every change on this page is saved at once.</p>
-                <p class="zx-card__desc zxs-usedby" id="webservUsedByRoot" hidden><i class="home icon" aria-hidden="true"></i> Used by the <a href="#setroot" data-nav-open="setroot" onclick="openTabById('setroot'); return false;">Default Site</a>: while it is stopped, visitors with an unknown address get an error.</p>
-            </div>
-            <label class="zxs-svc__switch webservRootDisabled" for="webserv_enable" title="Starts or stops the built-in server at once">
-                <span class="zx-badge zx-badge--dot webservStateBadge" id="webservRunningState"><span class="webserv_status">Stopped</span></span>
-                <input id="webserv_enable" type="checkbox" class="zx-switch" role="switch" aria-label="Run the static web server">
-            </label>
-        </div>
+    <section class="zx-card ws-main" aria-label="Web server">
         <div class="zx-callout zx-callout--warn zxs-inlinemsg" id="webservError" role="alert" hidden><div class="zx-callout__body"><i class="exclamation triangle icon" aria-hidden="true"></i> <span></span></div></div>
+        <div class="field zx-field">
+            <label class="zx-field__label" for="webserv_docRoot">Folder to serve</label>
+            <input id="webserv_docRoot" type="text" readonly="true" class="zx-input zxs-readonly">
+            <p class="zx-help">Put your web pages in this folder on this machine. To serve another folder, start Dunree with the <code>-webserv</code> setting.</p>
+        </div>
+        <div class="ws-row">
+            <div class="field zx-field webservRootDisabled ws-port">
+                <label class="zx-field__label" for="webserv_listenPort">Port</label>
+                <input id="webserv_listenPort" class="zx-input" type="number" step="1" min="1" max="65535" value="8081" onchange="updateWebServLinkExample(this.value);">
+            </div>
+            <span class="ws-state">
+                <span class="zx-badge zx-badge--dot webservStateBadge" id="webservRunningState" role="status"><span class="webserv_status">Stopped</span></span>
+                <label class="ws-switch webservRootDisabled" for="webserv_enable" title="Starts or stops the built-in server at once">
+                    <input id="webserv_enable" type="checkbox" class="zx-switch" role="switch" aria-label="Run the static web server">
+                </label>
+            </span>
+        </div>
+        <p class="zx-help zxs-usedby" id="webservUsedByRoot" hidden><i class="home icon" aria-hidden="true"></i> Used by the <a href="#setroot" data-nav-open="setroot" onclick="openTabById('setroot'); return false;">Default Site</a>: while it is stopped, visitors with an unknown address get an error.</p>
+    </section>
+
+    <details class="zx-card ws-more" id="webservOptions">
+        <summary><span class="zx-card__title">Options and how to reach it</span><span class="ws-hint">File lists, who can connect, and how to open your files. Changes are saved at once.</span></summary>
         <div class="zx-card__body">
             <label class="zx-toggle-row" for="webserv_enableDirList">
                 <span class="zx-toggle-row__text">
-                    <span class="zx-toggle-row__title">Show directory listing</span>
-                    <span class="zx-toggle-row__desc">If a folder has no index file, list what is inside it</span>
+                    <span class="zx-toggle-row__title">Show a list of files</span>
+                    <span class="zx-toggle-row__desc">If a folder has no start page (index file), list what is inside it</span>
                 </span>
                 <input id="webserv_enableDirList" type="checkbox" class="zx-switch" role="switch">
             </label>
             <label class="zx-toggle-row" for="webserv_enableAllInterfaces">
                 <span class="zx-toggle-row__text">
-                    <span class="zx-toggle-row__title">Listen on all interfaces</span>
-                    <span class="zx-toggle-row__desc">When off, the server only listens on localhost (127.0.0.1) and can only be reached through proxy rules</span>
+                    <span class="zx-toggle-row__title">Let other computers connect directly</span>
+                    <span class="zx-toggle-row__desc">Off: the server only listens on this machine (127.0.0.1) and is reached through Dunree</span>
                 </span>
                 <input id="webserv_enableAllInterfaces" type="checkbox" class="zx-switch" role="switch">
             </label>
-            <div class="zx-form-grid">
-                <div class="field zx-field webservRootDisabled">
-                    <label class="zx-field__label" for="webserv_listenPort">Port number</label>
-                    <input id="webserv_listenPort" class="zx-input" type="number" step="1" min="1" max="65535" value="8081" onchange="updateWebServLinkExample(this.value);">
-                    <p class="zx-help">1 to 65535</p>
-                </div>
-                <div class="field zx-field">
-                    <label class="zx-field__label" for="webserv_docRoot">Document root folder</label>
-                    <input id="webserv_docRoot" type="text" readonly="true" class="zx-input zxs-readonly">
-                    <p class="zx-help">Fixed for security reasons. To use another folder, start Dunree with the <code>-webserv</code> flag.</p>
-                </div>
-            </div>
             <details class="zx-disclosure webservhelp">
                 <summary>How to reach the static web server</summary>
                 <div class="zx-disclosure__body">
                     <ol class="zxs-steps">
                         <li><b>Through Dunree (recommended)</b><span>Add a proxy rule for a host name that points to <code>http://127.0.0.1:<span class="webserv_port">8081</span></code></span></li>
                         <li><b>Behind another reverse proxy</b><span>Add <code>http://127.0.0.1:<span class="webserv_port">8081</span></code> to that proxy's configuration</span></li>
-                        <li><b>Directly (not recommended)</b><span>Open <code>http://{dunree_host_ip}:<span class="webserv_port">8081</span></code>. Needs "Listen on all interfaces".</span></li>
+                        <li><b>Directly (not recommended)</b><span>Open <code>http://{dunree_host_ip}:<span class="webserv_port">8081</span></code>. Needs "Let other computers connect directly".</span></li>
                     </ol>
                 </div>
             </details>
         </div>
-    </section>
+    </details>
 
-    <section class="zx-card">
-        <div class="zxs-svc__head">
-            <span class="zxs-svc__icon"><i class="folder open outline icon" aria-hidden="true"></i></span>
-            <div class="zxs-svc__name">
-                <h3 class="zx-card__title">WebDAV file access</h3>
-                <p class="zx-card__desc">Upload and edit the files of the web folder from your computer with a WebDAV client. Off by default.</p>
-            </div>
-            <label class="zxs-svc__switch" for="webdav_enable" title="You still need a proxy rule to reach it from outside">
-                <span class="zx-badge zx-badge--dot webdavStateBadge" id="webdavRunningState"><span class="webdav_status">Stopped</span></span>
+    <details class="zx-card ws-more" id="webdavCard">
+        <summary><span class="zx-card__title">Upload files from your computer (WebDAV)</span><span class="ws-hint">Off by default.</span>
+            <span class="zx-badge zx-badge--dot webdavStateBadge" id="webdavRunningState"><span class="webdav_status">Stopped</span></span></summary>
+        <div class="zx-card__body">
+            <label class="zx-toggle-row" for="webdav_enable">
+                <span class="zx-toggle-row__text">
+                    <span class="zx-toggle-row__title">Run the WebDAV server</span>
+                    <span class="zx-toggle-row__desc">Edit the files of the web folder with a WebDAV program. You still need a proxy rule to reach it from outside.</span>
+                </span>
                 <input id="webdav_enable" type="checkbox" class="zx-switch" role="switch" aria-label="Run the WebDAV server">
             </label>
-        </div>
         <div class="zx-callout zx-callout--warn zxs-inlinemsg" id="webdavError" role="alert" hidden><div class="zx-callout__body"><i class="exclamation triangle icon" aria-hidden="true"></i> <span></span></div></div>
-        <div class="zx-card__body">
-            <div class="zx-form-grid" style="margin-top:0;">
+                    <div class="zx-form-grid" style="margin-top:0;">
                 <div class="field zx-field">
                     <label class="zx-field__label" for="webdav_port">WebDAV port</label>
                     <input id="webdav_port" class="zx-input" type="number" step="1" min="1" max="65535" value="5488">
@@ -150,26 +155,26 @@
                 <summary>How to reach the WebDAV server</summary>
                 <div class="zx-disclosure__body">
                     <ol class="zxs-steps">
-                        <li><b>Add a proxy rule</b><span>Add a proxy rule for a host name (for example <code>webdav.example.com</code>) that points to <code>http://127.0.0.1:<span class="webdav_port">5488</span></code></span></li>
+                        <li><b>Add a proxy rule</b><span>Add a proxy rule for a host name (for example <code>webdav.lan</code>) that points to <code>http://127.0.0.1:<span class="webdav_port">5488</span></code></span></li>
                         <li><b>Connect with a WebDAV client</b>
                             <ul class="zxs-oslist">
                                 <li><b><i class="windows icon" aria-hidden="true"></i> Windows</b> Use <strong>WinSCP</strong> or map a network drive:
                                     <ol>
                                         <li>Open File Explorer</li>
                                         <li>Right-click "This PC" and choose "Map network drive"</li>
-                                        <li>Enter <code>\\webdav.example.com@SSL\</code> (or <code>http://webdav.example.com</code>)</li>
+                                        <li>Enter <code>\\webdav.lan@SSL\</code> (or <code>http://webdav.lan</code>)</li>
                                         <li>Sign in with your Dunree admin user name and password</li>
                                     </ol>
                                 </li>
                                 <li><b><i class="apple icon" aria-hidden="true"></i> macOS</b> Use <strong>Finder, Go, Connect to Server</strong>:
                                     <ol>
                                         <li>Press <kbd>Cmd</kbd>+<kbd>K</kbd></li>
-                                        <li>Enter <code>https://webdav.example.com</code></li>
+                                        <li>Enter <code>https://webdav.lan</code></li>
                                         <li>Click "Connect" and enter your Dunree admin credentials</li>
                                     </ol>
                                 </li>
                                 <li><b><i class="linux icon" aria-hidden="true"></i> Linux</b> Use the "Connect to Server" feature of your file manager, or mount it with <code>davfs2</code>:
-                                    <br><code>mount -t davfs https://webdav.example.com /mnt/webdav</code>
+                                    <br><code>mount -t davfs https://webdav.lan /mnt/webdav</code>
                                 </li>
                             </ul>
                         </li>
@@ -183,8 +188,9 @@
                     </ol>
                 </div>
             </details>
+        
         </div>
-    </section>
+    </details>
 
     <script>
 
@@ -203,9 +209,27 @@
             $(statusClass).text(running ? t("Running") : t("Stopped"));
         }
 
+        //"Serving N files": the number the server counted in the folder it serves
+        var webservFiles = null, webservFilesCapped = false;
+        function webservStateText(running){
+            if (!running){ return t("Stopped"); }
+            if (webservFiles === null){ return t("Running"); }
+            if (webservFiles === 0){ return t("Running, the folder is empty"); }
+            if (webservFilesCapped){ return t("Serving more than {0} files").replace("{0}", webservFiles); }
+            return webservFiles === 1 ? t("Serving 1 file") : t("Serving {0} files").replace("{0}", webservFiles);
+        }
+        function refreshWebservFiles(){
+            $.get("/api/webserv/status", function(d){
+                if (!d || d.FileCount === undefined){ return; }
+                webservFiles = d.FileCount; webservFilesCapped = !!d.FileCountCapped;
+                $(".webserv_status").text(webservStateText(!!d.Running));
+            });
+        }
+
         function setWebServerRunningState(running){
             setSwitchState("#webserv_enable", running);
             setRunningBadge(".webservStateBadge", ".webserv_status", running);
+            $(".webserv_status").text(webservStateText(running));
             $(".webservRunningStateWrapper").toggleClass("enabled", running);
             //the Default Site page reports whether its answer really works: tell it the server changed
             if (typeof renderDefaultSiteNow == "function"){ renderDefaultSiteNow(); }
@@ -245,12 +269,13 @@
                 $("#webdav_useCustomCredentials").off("change");
                 $("#webdav_saveCustomCredentials").off("click");
 
+                webservFiles = data.FileCount === undefined ? null : data.FileCount;
+                webservFilesCapped = !!data.FileCountCapped;
                 setWebServerRunningState(data.Running);
 
                 $("#webserv_enableDirList").prop("checked", !!data.EnableDirectoryListing);
 
                 $("#webserv_docRoot").val(data.WebRoot + "/html/");
-                $(".webserv_docRootText").text(data.WebRoot + "/html/");
 
                 if (!data.EnableWebDirManager){
                     $("#webdirManDisabledNotice").show();
@@ -491,7 +516,7 @@
         }
         updateWebServState();
         refreshWebservUsedBy();
-        tabSwitchEventBind["webserv"] = function(){ refreshWebservUsedBy(); };
+        tabSwitchEventBind["webserv"] = function(){ refreshWebservUsedBy(); refreshWebservFiles(); };
 
         function updateWebServLinkExample(newport){
             $(".webserv_port").text(newport);
