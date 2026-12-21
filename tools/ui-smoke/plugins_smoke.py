@@ -700,8 +700,13 @@ def plugins_mock_part(pg, ok, shot, no_injection, row_text, badge, open_details,
         if "2 plugins stopped unexpectedly" not in text:
             fail("menu", f"two plugins that ended by themselves: expected '2 plugins stopped unexpectedly', got {text!r}")
         text = menu_with([])
-        if "No Plugins Installed" not in text:
-            fail("menu", f"empty list: expected 'No Plugins Installed', got {text!r}")
+        # The flat Advanced list of the shell board has no placeholder row: the row is still built (screen readers and the
+        # rail read the DOM text) but kept out of sight, so a menu with nothing to show does not end in a dead grey line.
+        dom = pg.evaluate("document.getElementById('pluginMenu').textContent")
+        if "No Plugins Installed" not in dom:
+            fail("menu", f"empty list: expected 'No Plugins Installed' in the menu, got {dom!r}")
+        elif text.strip():
+            fail("menu", f"empty list: the placeholder row must stay hidden in the shell menu, but shows {text!r}")
         else:
             ok("side menu wording for stopped, ended and no plugins")
         no_injection("side menu")

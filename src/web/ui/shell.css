@@ -338,3 +338,12 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 @media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
     #httprpEditDarkenLayer { background: transparent; backdrop-filter: none; }   /* the board draws no dim behind the drawer */
 }
+
+/* a field with its buttons (Hostname in the site editor): one row, one height */
+.zx-field-actions > .zx-input, .zx-field-actions > .zx-select { flex: 1 1 9rem; }
+.zx-field-actions > .zx-btn { min-height: 36px; height: 36px; }
+
+/* the master switch in a page header is as high as the buttons beside it (32px on the desktop shell) */
+@media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
+    #errorPagesPage .ep-master { min-height: 32px; }
+}

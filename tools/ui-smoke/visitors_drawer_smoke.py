@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 
 VD_HOST = "vdrawer.demo.test"
+VD_IP = "198.51.100.77"   # a public (documentation) address the trusted proxy reports
 
 
 def visitors_drawer_ui(pg, ctx):
@@ -27,7 +28,7 @@ def visitors_drawer_ui(pg, ctx):
         tls.check_hostname = False
         tls.verify_mode = ssl.CERT_NONE
         for scheme in ("http", "https"):
-            r = urllib.request.Request("%s://127.0.0.1:%d/" % (scheme, port), headers={"Host": VD_HOST, "User-Agent": "vdrawer-smoke/1.0"})
+            r = urllib.request.Request("%s://127.0.0.1:%d/" % (scheme, port), headers={"Host": VD_HOST, "User-Agent": "vdrawer-smoke/1.0", "X-Forwarded-For": VD_IP})
             try:
                 urllib.request.urlopen(r, timeout=5, context=tls)
                 return True
@@ -53,7 +54,17 @@ def visitors_drawer_ui(pg, ctx):
     if post("/api/proxy/add", dict(base, rootname=VD_HOST)) != "OK":
         fail("visitors-drawer", "could not add " + VD_HOST)
         return
-    ip = "127.0.0.1"
+    ip = VD_IP
+    # The smoke connects from loopback, which is never banned (and never shown as a visitor of its own). So the visit
+    # arrives through a trusted proxy (this machine) that names a public client address, as a real reverse proxy in front would.
+    tp = post("/api/trustedproxy/add", {"ip": "127.0.0.1", "desc": "vdrawer-smoke"})
+    added_proxy = tp == "OK"
+    # the default access rule only believes a trusted proxy's headers when that switch is on (restored below)
+    try:
+        was_trusting = str(post("/api/whitelist/trustProxy", {})).strip().lower() == "true"
+    except Exception:
+        was_trusting = False
+    post("/api/whitelist/trustProxy", {"enable": "true"})
     try:
         if not hit():
             fail("visitors-drawer", "proxy port not reachable, scenario cannot record a visit")
@@ -93,3 +104,6 @@ def visitors_drawer_ui(pg, ctx):
         for url, data in (("/api/whitelist/ip/remove", {"ip": ip}), ("/api/blacklist/ip/remove", {"ip": ip}), ("/api/abuse/unban", {"ip": ip})):
             post(url, data)
         post("/api/proxy/del", {"ep": VD_HOST})
+        if added_proxy:
+            post("/api/trustedproxy/remove", {"ip": "127.0.0.1"})
+        post("/api/whitelist/trustProxy", {"enable": "true" if was_trusting else "false"})
