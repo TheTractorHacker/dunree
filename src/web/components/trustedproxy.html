@@ -22,6 +22,28 @@
     }
     @media (max-width: 748px) { #trustedProxyCard .tpTextBar .tpReset { margin-left: 0; } #trustedProxyCard .tpTools .ui.input { max-width: none; } }
 
+    /* board layout: add row at the foot of the list, interfaces and tools below */
+    #trustedProxyCard .tpAdd { margin-top: var(--zx-space-4); }
+    #trustedProxyCard .tpAdd__row { display: flex; gap: var(--zx-space-3); align-items: center; }
+    #trustedProxyCard .tpAdd__row input { flex: 1 1 14rem; min-width: 0; }
+    #trustedProxyCard .tpAdd__row input:first-child { flex: 2 1 14rem; }
+    @media (max-width: 748px) { #trustedProxyCard .tpAdd__row { flex-wrap: wrap; } #trustedProxyCard .tpAdd__row .zx-btn { flex: 1 1 100%; min-height: var(--zx-touch, 44px); } }
+    .tpSection { display: flex; align-items: baseline; gap: var(--zx-space-3); margin: var(--zx-space-6) 0 var(--zx-space-3); font-size: var(--zx-fs-xs) !important; line-height: 1.3; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--zx-text-muted); }
+    .tpSection__more { margin-left: auto; font-size: var(--zx-fs-sm); text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--zx-link); }
+    .tpNics { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--zx-space-3); }
+    .tpNic { border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); background: var(--zx-surface); padding: var(--zx-space-3) var(--zx-space-4); display: grid; gap: 2px; min-width: 0; }
+    .tpNic__head { display: flex; align-items: center; gap: var(--zx-space-2); }
+    .tpNic__head b { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    .tpNic span { color: var(--zx-text-muted); font-size: var(--zx-fs-md); overflow-wrap: anywhere; }
+    .tpNone { color: var(--zx-text-muted); margin: 0; }
+    .tpTools2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--zx-space-4); }
+    @media (max-width: 900px) { .tpTools2 { grid-template-columns: minmax(0, 1fr); } }
+    .tpTools2 .zx-card__body { display: grid; gap: var(--zx-space-2); }
+    .tpToolDesc { color: var(--zx-text-muted); font-size: var(--zx-fs-md); }
+    .tpToolRow { display: flex; gap: var(--zx-space-2); margin: var(--zx-space-1) 0; }
+    .tpToolRow .zx-input { flex: 1 1 auto; min-width: 0; }
+    .tpToolOut { padding: var(--zx-space-3); background: var(--zx-surface-2); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); font-size: var(--zx-fs-md); color: var(--zx-text-muted); }
+    .tpToolOut[hidden] { display: none; }
     /* managed group + service presets (concept: pages batch 3) */
     #trustedProxyCard .tpPresets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2); margin: 0 0 var(--zx-space-3); }
     #trustedProxyCard .tpPresets__label { font-size: var(--zx-fs-sm); font-weight: 600; color: var(--zx-text-muted); margin-right: var(--zx-space-1); }
@@ -61,13 +83,13 @@
 
     <section class="zx-card" id="trustedProxyCard" aria-labelledby="tpListTitle">
         <div class="zx-card__head">
-            <h3 class="zx-card__title" id="tpListTitle">Trusted proxy list</h3>
+            <h3 class="zx-card__title" id="tpListTitle">Proxies Dunree believes</h3>
             <span class="zx-badge" id="tpCountBadge" hidden></span>
             <button type="button" class="zx-whatis" aria-expanded="false" aria-controls="tpWhat" aria-label="What is trusted proxy gating?">?</button>
             <button id="toggleTextEditBtn" class="ui basic small button" style="margin-left:auto;" onclick="window.toggleTrustedProxyTextEdit();">
                 <i class="edit icon"></i> Edit as text
             </button>
-            <p class="zx-card__desc">Dunree reads the visitor's real address from headers such as <code>X-Forwarded-For</code> only when the connection comes from an address on this list.</p>
+            <p class="zx-card__desc">Dunree reads the visitor's real address from headers such as <code>X-Forwarded-For</code> only when the connection comes from a proxy on this list.</p>
             <div class="zx-popover" id="tpWhat" role="note" hidden>Headers such as <code>X-Forwarded-For</code> can be forged by anyone. With gating on, Dunree only reads the real client IP from them when the connection comes from an address on this list; otherwise the header is ignored. Only add proxies you control or that are run by a service you trust, for example the published address ranges of your CDN.</div>
         </div>
         <div class="zx-card__body">
@@ -79,7 +101,6 @@
                         <input type="search" id="trustedProxyFilter" placeholder="Filter by address or description" aria-label="Filter the list">
                         <i class="search icon"></i>
                     </div>
-                    <button id="refreshProxyListBtn" class="ui basic button" onclick="window.initTrustedProxyTable();"><i class="refresh icon"></i> Refresh</button>
                 </div>
                 <div class="zx-table-wrap zx-table-wrap--flush" tabindex="0" role="region" aria-label="Trusted proxies">
                     <table class="zx-table zx-table--compact">
@@ -93,6 +114,15 @@
                         <tbody id="trustedProxyTable">
                         </tbody>
                     </table>
+                </div>
+                <div id="trustedProxyAddForm" class="tpAdd">
+                    <div class="ui form tpAdd__row">
+                        <input type="text" id="trustedProxyIpInput" placeholder="203.0.113.0/24" aria-label="IP address or CIDR range" autocomplete="off" spellcheck="false">
+                        <input type="text" id="trustedProxyDescInput" placeholder="What is it (optional)" aria-label="Description (optional)" autocomplete="off">
+                        <button type="button" class="zx-btn zx-btn--primary" onclick="window.addTrustedProxy();">Add</button>
+                    </div>
+                    <p class="zx-help">A single address or a range such as 192.0.2.0/24. Only add proxies you run or a service you trust. A range that matches every address (/0) is refused.</p>
+                    <p class="zx-error" id="trustedProxyIpError" role="alert"></p>
                 </div>
             </div>
 
@@ -117,33 +147,27 @@
         </div>
     </section>
 
-    <section id="trustedProxyAddForm" class="zx-card" aria-labelledby="tpAddTitle" style="margin-top: var(--zx-space-4);">
-        <!-- Add new trusted proxy form -->
-        <div class="zx-card__head">
-            <h3 class="zx-card__title" id="tpAddTitle">Add a trusted proxy</h3>
-            <p class="zx-card__desc">Only add proxies you control or a service you trust, such as the address ranges of your CDN.</p>
-        </div>
-        <div class="zx-card__body">
-            <div class="ui form">
-                <div class="zx-form-grid">
-                    <div class="field zx-field">
-                        <label for="trustedProxyIpInput">IP address or CIDR range</label>
-                        <input type="text" id="trustedProxyIpInput" placeholder="e.g. 103.21.244.0/22 or 192.168.1.1">
-                        <p class="zx-help">A single address or a CIDR range such as 192.168.1.0/24. A range that matches every address (/0) is refused.</p>
-                        <p class="zx-error" id="trustedProxyIpError" role="alert"></p>
-                    </div>
-                    <div class="field zx-field">
-                        <label for="trustedProxyDescInput">Description (optional)</label>
-                        <input type="text" id="trustedProxyDescInput" placeholder="e.g. Cloudflare">
-                        <p class="zx-help">A note to remind you what this proxy is.</p>
-                    </div>
-                </div>
-                <button class="ui primary button" onclick="window.addTrustedProxy();">
-                    <i class="add icon"></i> Add proxy
-                </button>
+    <!-- the other two parts of the Network board: interfaces and tools -->
+    <h3 class="tpSection">Network interfaces <a href="#iface" data-nav-open="iface" class="tpSection__more">All interfaces</a></h3>
+    <div class="tpNics" id="tpNics" role="list" aria-live="polite"><p class="tpNone">Loading the network cards of this machine.</p></div>
+
+    <h3 class="tpSection">Network tools <a href="#networktool" data-nav-open="networktool" class="tpSection__more">All tools</a></h3>
+    <div class="tpTools2">
+        <section class="zx-card" id="tpPing">
+            <div class="zx-card__body">
+                <b>Ping</b><span class="tpToolDesc">Check that Dunree can reach a server.</span>
+                <form class="tpToolRow" id="tpPingForm"><input type="text" class="zx-input" id="tpPingTarget" placeholder="nas.lan" aria-label="Server to ping" autocomplete="off" spellcheck="false"><button type="submit" class="zx-btn zx-btn--primary" id="tpPingRun">Run</button></form>
+                <div class="tpToolOut" id="tpPingOut" role="status" aria-live="polite" hidden></div>
             </div>
-        </div>
-    </section>
+        </section>
+        <section class="zx-card" id="tpPort">
+            <div class="zx-card__body">
+                <b>Port check</b><span class="tpToolDesc">Check which ports a server answers on.</span>
+                <form class="tpToolRow" id="tpPortForm"><input type="text" class="zx-input" id="tpPortTarget" placeholder="192.0.2.20" aria-label="Server address" autocomplete="off" spellcheck="false"><button type="submit" class="zx-btn zx-btn--primary" id="tpPortRun">Run</button></form>
+                <div class="tpToolOut">Opens Network Tools with the result.</div>
+            </div>
+        </section>
+    </div>
 </div>
 <script>
 (function(){
@@ -541,5 +565,46 @@
 
     initTrustedProxyTable();
     renderPresets();
+
+    /* ---------- interfaces and tools of the Network board ---------- */
+    (function(){
+        function tt(x){ return typeof window.t === "function" ? window.t(x) : x; }
+        $.get("/api/stats/listnic", function(data){
+            var box = $("#tpNics").empty();
+            if (!Array.isArray(data) || !data.length){ box.append($("<p class='tpNone'>").text(tt("No network interfaces were found on this machine."))); return; }
+            data.slice(0, 6).forEach(function(n){
+                var ips = n.IPs || [], v4 = ips.filter(function(ip){ return ip.indexOf(":") < 0; }), shown = v4[0] || ips[0] || "";
+                var card = $("<div class='tpNic' role='listitem'>"), head = $("<div class='tpNic__head'>");
+                head.append($("<b>").text(n.Name), $("<span class='zx-badge zx-badge--dot'>").addClass(ips.length ? "zx-badge--ok" : "").text(ips.length ? tt("Up") : tt("No address")));
+                card.append(head, $("<span>").text(shown || tt("No address")));
+                if (ips.length > 1){ card.append($("<span>").text(ips.length === 2 ? tt("1 more address") : ips.length - 1 + " " + tt("more addresses"))); }
+                box.append(card);
+            });
+            if (data.length > 6){ $("#tpNics").append($("<p class='tpNone'>").text((data.length - 6) + " " + tt("more interfaces on the Network Interfaces page."))); }
+        }).fail(function(){ $("#tpNics").empty().append($("<p class='tpNone'>").text(tt("The list could not be loaded."))); });
+        $("#tpPingForm").on("submit", function(e){
+            e.preventDefault();
+            var target = $("#tpPingTarget").val().trim(), out = $("#tpPingOut");
+            if (!target){ $("#tpPingTarget").trigger("focus"); return; }
+            $("#tpPingRun").prop("disabled", true); out.prop("hidden", false).text(tt("Sending probes..."));
+            $.get("/api/tools/ping", {target: target}).done(function(d){
+                if (d && d.error){ out.text(String(d.error)); return; }
+                var sent = 0, got = 0, ms = [];
+                ["ICMP", "TCP", "UDP"].forEach(function(p){ (d[p] || []).forEach(function(l){ var m = /Time=(\d+(?:\.\d+)?)ms/.exec(l); sent++; if (m){ got++; ms.push(Number(m[1])); } }); });
+                var avg = ms.length ? (ms.reduce(function(a, b){ return a + b; }, 0) / ms.length).toFixed(1) : "";
+                out.text(got ? got + " / " + sent + " " + tt("answered") + ", " + tt("average") + " " + avg + " ms" : tt("No answer from this server. Open All tools for the details."));
+            }).fail(function(){ out.text(tt("The request failed.")); }).always(function(){ $("#tpPingRun").prop("disabled", false); });
+        });
+        $("#tpPortForm").on("submit", function(e){
+            e.preventDefault();
+            var target = $("#tpPortTarget").val().trim();
+            if (!target){ $("#tpPortTarget").trigger("focus"); return; }
+            openTabById("networktool");
+            var n = 0, iv = setInterval(function(){
+                if (window.ntConsole && $("#ntTarget").length){ clearInterval(iv); window.ntConsole.open("port"); $("#ntTarget").val(target); window.ntConsole.run(); }
+                else if (++n > 40){ clearInterval(iv); }
+            }, 150);
+        });
+    })();
 })();
 </script>
