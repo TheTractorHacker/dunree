@@ -56,11 +56,11 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
     /* ------------------------------------------------------------------------- page frame */
     .wrapper { padding-top: var(--zx-topbar-h); align-items: stretch; }
     .toolbar {
-        width: 240px; padding: 16px 12px; background: var(--zx-surface); border-right: 1px solid var(--zx-border);
+        width: var(--zx-side-w, 240px); padding: 16px 12px; background: var(--zx-surface); border-right: 1px solid var(--zx-border);
         height: calc(100vh - var(--zx-topbar-h)); height: calc(100dvh - var(--zx-topbar-h)); top: var(--zx-topbar-h);
         display: flex; flex-direction: column;
     }
-    .contentWindow { width: calc(100% - 240px); margin: 0; border-radius: 0; background: var(--zx-bg); min-height: calc(100vh - var(--zx-topbar-h)); }
+    .contentWindow { width: calc(100% - var(--zx-side-w, 240px)); margin: 0; border-radius: 0; background: var(--zx-bg); min-height: calc(100vh - var(--zx-topbar-h)); }
 
     /* ------------------------------------------------------------------------- navigation column */
     #mainmenu.ui.vertical.menu { width: 100%; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; }

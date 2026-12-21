@@ -191,7 +191,10 @@ def cluster_vip_ui(pg, ctx):
                 body["status"].update(installed=False, markerFingerprint="", installedAt="")
             route.fulfill(status=resp.status, content_type="application/json", body=json.dumps(body))
         except Exception:
-            route.continue_()
+            try:   # fulfill may already have run (page closed or navigated meanwhile): then there is nothing left to continue
+                route.continue_()
+            except Exception:
+                pass
 
     pg.route("**/api/cluster/vip/status*", real_status)
 
