@@ -248,6 +248,7 @@ def help_ui(pg, ctx):
                     fail("help", f"{tag}: a click outside must close the help")
 
                 # the Burst traffic panel (the quiet rule below has none yet)
+                pg.click("#httprpEditModal #hrpTab-limits")   # the editor is a drawer with tabs: the burst panel lives on Limits
                 pg.wait_for_selector("#httprpEditModal .zx-burst .zx-burst__stats", timeout=15000)
                 pn = js("""() => { const b = document.querySelector('#httprpEditModal .zx-burst'); const stats = {}; b.querySelectorAll('.zx-burst__stat').forEach(s => { stats[s.querySelector('dt').textContent] = s.querySelector('dd').textContent; });
                     const svg = b.querySelector('svg'); const r = b.getBoundingClientRect();

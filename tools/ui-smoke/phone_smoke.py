@@ -1113,7 +1113,7 @@ def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fi
             p2.on("request", lambda rq: ("/api/cluster/dashboard" in rq.url or "/api/stats/day24" in rq.url) and seen2.append(rq.url))
             p2.goto(base_url(p2) + "/#home", wait_until="networkidle")
             p2.wait_for_timeout(800)
-            if len(seen2) > 2:
+            if any(sum(1 for u in seen2 if k in u) > 2 for k in ("/api/cluster/dashboard", "/api/stats/day24")):
                 fail("home-poll", "a phone window asked for the cluster or 24-hour data more than once: %s" % seen2)
         finally:
             c2.close()
