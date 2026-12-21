@@ -26,6 +26,20 @@ def rules_ui(pg, ctx, h):
     def shot(name):
         pg.screenshot(path=os.path.join(out, name), full_page=True)
 
+    def row_menu(row, act):
+        """Move up / Move down / Duplicate / Delete live in the row's ··· menu."""
+        row.locator(".rb-menu__btn").click()
+        row.locator(".rb-menu__list [data-act=%s]" % act).click()
+
+    def close_tools():
+        """Back to the plain list: close whichever drawer is open (Escape, as a keyboard user would)."""
+        if pg.locator(".rb-drawer.is-open").count():
+            pg.keyboard.press("Escape")
+            pg.wait_for_selector(".rb-drawer.is-open", state="detached", timeout=3000)
+
+    def open_adv():
+        pg.evaluate("(() => { const d = document.querySelector('#rbEditor details.rb-details'); if (d) d.open = true; })()")
+
     def savebar_click():
         pg.click("#rbEditor .zx-savebar [data-zx-save]")
 
@@ -40,6 +54,7 @@ def rules_ui(pg, ctx, h):
         post("/api/ruleset/list/delete", {"name": l["name"]})
     pg.evaluate("openTabById('ruleset')")
     pg.wait_for_selector("#rbList .zx-empty", timeout=8000)
+    pg.click("#rbToggleTpl")
     if pg.locator("#rbTemplates .rb-tpl").count() != 7:
         fail("rules", "the template gallery must show 7 templates")
     shot("rules-empty.png")
@@ -87,6 +102,7 @@ def rules_ui(pg, ctx, h):
     shot("rules-editor-light.png")
 
     # ---- text view round trip and validation error display ----
+    open_adv()
     pg.check("#rbAdv")
     pg.wait_for_selector("#rbEditor textarea.rb-text")
     text = pg.input_value("#rbEditor textarea.rb-text")
@@ -106,7 +122,7 @@ def rules_ui(pg, ctx, h):
 
     # ---- save as log-only ----
     savebar_click()
-    pg.wait_for_function("document.querySelector('#rbEdTitle').textContent.indexOf('Edit rule') === 0", timeout=8000)
+    pg.wait_for_function("document.querySelector('#rbEdTitle').textContent.indexOf('Smoke admin rule') >= 0", timeout=8000)
     rs = rules()
     if len(rs) != 1 or not rs[0]["dry_run"] or rs[0]["name"] != "Smoke admin rule" or "/admin" not in rs[0]["expression"]:
         fail("rules", f"saved rule wrong: {rs}")
@@ -144,12 +160,12 @@ def rules_ui(pg, ctx, h):
     post("/api/ruleset/rule/create", {"site": "", "rule": {"name": "Second", "expression": 'http.path == "/two"', "action": {"type": "log"}}})
     pg.evaluate("RB.refresh()")
     pg.wait_for_selector("#rbList tr[data-id] >> nth=1")
-    pg.locator("#rbList tr[data-id]").nth(1).locator("button[data-act=up]").click()
+    row_menu(pg.locator("#rbList tr[data-id]").nth(1), "up")
     pg.wait_for_function("document.querySelector('#rbList tr[data-id] b').textContent === 'Second'", timeout=5000)
     if [r["name"] for r in rules()] != ["Second", "Smoke admin rule"]:
         fail("rules", "reorder did not reach the server")
-    if pg.evaluate("document.activeElement && document.activeElement.getAttribute('data-act')") not in ("up", "down"):
-        fail("rules", "focus must stay on the move button after a move")
+    if pg.evaluate("document.activeElement && document.activeElement.getAttribute('data-act')") not in ("more", "up", "down"):
+        fail("rules", "focus must stay on the row's menu button after a move")
 
     # ---- enforce confirmation with the tester, cancel then confirm ----
     pg.locator("#rbList tr[data-id]").nth(0).locator("button[data-act=mode]").click()
@@ -178,7 +194,7 @@ def rules_ui(pg, ctx, h):
     pg.wait_for_selector("#rbList tr[data-id]")
 
     # ---- delete with confirmation ----
-    pg.locator("#rbList tr[data-id]").nth(1).locator("button[data-act=del]").click()
+    row_menu(pg.locator("#rbList tr[data-id]").nth(1), "del")
     pg.wait_for_selector(".zx-dialog")
     pg.click(".zx-dialog .zx-btn--danger")
     pg.wait_for_function("document.querySelectorAll('#rbList tr[data-id]').length === 1", timeout=5000)
@@ -186,7 +202,7 @@ def rules_ui(pg, ctx, h):
         fail("rules", "delete did not reach the server")
 
     # ---- lists ----
-    pg.click("#rbTabs .zx-tab[data-zx-panel=rbPanelLists]")
+    pg.click("#rbOpenLists")
     pg.click("#rbNewList")
     pg.wait_for_selector("#rbListForm input")
     pg.locator("#rbListForm input").nth(0).fill("office")
@@ -245,7 +261,7 @@ def rules_ui(pg, ctx, h):
          "rule": {"name": "Imported legacy", "expression": 'http.path starts_with "/legacy"', "dry_run": True, "enabled": True, "action": {"type": "block", "status": 403}}}],
         "not_converted": [{"source": "bot_rule", "source_ref": "weird bot", "reason": "uses a feature the rules cannot express"}]}
     pg.route("**/api/ruleset/migrate", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(mock)))
-    pg.click("#rbTabs .zx-tab[data-zx-panel=rbPanelImport]")
+    pg.click("#rbOpenImport")
     pg.click("#rbImportScan")
     pg.wait_for_selector("#rbImportBody .rb-prop")
     t = pg.inner_text("#rbImportBody")
@@ -270,7 +286,7 @@ def rules_ui(pg, ctx, h):
         post("/api/vars/delete", {"name": v["name"]})
     if allow is not None:
         allow.append(re.compile(r"400.*/api/vars/set"))  # the two refusals below (built-in name, existing name) are the point
-    pg.click("#rbTabs .zx-tab[data-zx-panel=rbPanelVars]")
+    pg.click("#rbOpenVars")
     pg.wait_for_selector("#rbVarsBody tr[data-var=external_ip]", timeout=8000)
     if "built-in" not in pg.locator("#rbVarsBody tr[data-var=external_ip]").inner_text():
         fail("rules", "{{external_ip}} must be listed as a built-in variable")
@@ -357,7 +373,7 @@ def rules_ui(pg, ctx, h):
     pg.wait_for_selector("#rbVarsBody tr[data-var=hostile_var]", state="detached")
     check_horizontal(pg, "rules variables desktop")
     shot("rules-variables.png")
-    pg.click("#rbTabs .zx-tab[data-zx-panel=rbPanelLists]")
+    pg.click("#rbOpenLists")
     pg.wait_for_selector("#rbListsBody tr[data-list=office_var] .rb-unres")
     if "missing_var" not in pg.locator("#rbListsBody tr[data-list=office_var] .rb-unres").inner_text():
         fail("rules", "a list entry whose variable has no value must be flagged in the Lists table")
@@ -376,7 +392,7 @@ def rules_ui(pg, ctx, h):
         fail("rules", f"a text list with one unresolved entry: {to!r}")
     shot("rules-lists-variable.png")
     post("/api/ruleset/list/delete", {"name": "text_one"})
-    pg.click("#rbTabs .zx-tab[data-zx-panel=rbPanelVars]")
+    pg.click("#rbOpenVars")
     pg.wait_for_selector("#rbVarsBody tr[data-var=remote_office_ext_ip]")
     was_dark_v = pg.evaluate("document.body.classList.contains('darkTheme')")
     if not was_dark_v:
@@ -442,13 +458,13 @@ def rules_ui(pg, ctx, h):
     bad = "<img src=x onerror=window.__pwn=1>"
     post("/api/ruleset/rule/create", {"site": "", "rule": {"name": bad, "description": "<script>window.__pwn=2</script>", "expression": 'http.path == "<b>x</b>"', "action": {"type": "tag", "tag": "x"}}})
     post("/api/ruleset/list/save", {"name": "hostile", "type": "string", "description": bad, "items": [bad, "<script>window.__pwn=3</script>"]})
-    pg.click("#rbTabs .zx-tab[data-zx-panel=rbPanelRules]")
+    close_tools()
     pg.evaluate("RB.refresh()")
     pg.wait_for_selector("#rbList tr[data-id]:has-text('onerror')")
-    pg.click("#rbTabs .zx-tab[data-zx-panel=rbPanelLists]")
+    pg.click("#rbOpenLists")
     pg.wait_for_selector("#rbListsBody tr[data-list=hostile]")
     pg.click("#rbListsBody tr[data-list=hostile] button[aria-label^='Edit list']")
-    pg.click("#rbTabs .zx-tab[data-zx-panel=rbPanelTest]")
+    pg.click("#rbTryIt")
     pg.locator("#rbTesterMount input[type=text]").nth(0).fill("https://example.com/<b>x</b>")
     pg.locator("#rbTesterMount textarea").fill("X-Evil: <img src=x onerror=window.__pwn=4>")
     pg.click("#rbTesterMount button:has-text('Run the test')")
@@ -526,7 +542,7 @@ def rules_ui(pg, ctx, h):
         post("/api/ruleset/rule/delete", {"site": "", "id": r["id"]})
     batch = [{"name": f"Bulk {i}", "expression": f'http.path == "/bulk/{i}"', "action": {"type": "log"}} for i in range(500)]
     pg.evaluate("""async (b) => { for (const r of b) await new Promise(res => $.cjax({url: './api/ruleset/rule/create', method: 'POST', contentType: 'application/json', data: JSON.stringify({site: 'x'.slice(1), rule: r}), success: () => res(), error: () => res()})); }""", batch)
-    pg.click("#rbTabs .zx-tab[data-zx-panel=rbPanelRules]")
+    close_tools()
     pg.evaluate("RB.refresh()")
     pg.wait_for_selector("#rbList .rb-more", timeout=10000)
     if pg.locator("#rbList tr[data-id]").count() != 100:

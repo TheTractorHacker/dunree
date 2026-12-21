@@ -355,6 +355,7 @@
         if (focus) {
             var el = box.querySelector('tr[data-id="' + focus.id + '"] [data-act="' + focus.act + '"]');
             if (el && el.disabled) { el = box.querySelector('tr[data-id="' + focus.id + '"] [data-act="' + (focus.act === "up" ? "down" : "up") + '"]'); }
+            if (el && el.closest && el.closest(".rb-menu__list")) { el = el.closest(".rb-menu").querySelector(".rb-menu__btn"); }  // the menu closed itself: focus its button
             if (el && !el.disabled) { el.focus(); } else if ((el = box.querySelector('tr[data-id="' + focus.id + '"] [data-act]:not([disabled])'))) { el.focus(); }
         }
         updateOverview();

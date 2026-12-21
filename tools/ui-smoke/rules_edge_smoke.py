@@ -61,15 +61,18 @@ def rules_edge(pg, h, post, rules, valid, savebar_click):
     def server_rule(n):
         return [r for r in rules() if r["id"] == ids[n]][0]
 
-    pg.click("#rbTabs .zx-tab[data-zx-panel=rbPanelRules]")
     pg.evaluate("RB.refresh()")
     pg.wait_for_selector("#rbList tr[data-id]")
 
     # ---- reorder after another session added a rule: error, then the list reloads and the next move works ----
     ids["C"] = post("/api/ruleset/rule/create", {"site": "", "rule": dict(base, name="Rule C", expression='http.path starts_with "/xx"')})["id"]
-    pg.locator("#rbList tr[data-id] [data-act=down]").first.click()
+    first = pg.locator("#rbList tr[data-id]").first
+    first.locator(".rb-menu__btn").click()
+    first.locator(".rb-menu__list [data-act=down]").click()
     pg.wait_for_function("document.querySelectorAll('#rbList tr[data-id]').length === 3", timeout=8000)
-    pg.locator("#rbList tr[data-id] [data-act=down]").first.click()
+    first = pg.locator("#rbList tr[data-id]").first
+    first.locator(".rb-menu__btn").click()
+    first.locator(".rb-menu__list [data-act=down]").click()
     pg.wait_for_function("(() => { const t = document.querySelector('#rbLive'); return t && t.textContent.indexOf('moved to position') >= 0; })()", timeout=8000)
     if [r["name"] for r in rules()][1] != "Rule A":
         fail("rules-edge", "the move after the reload must reach the server")
