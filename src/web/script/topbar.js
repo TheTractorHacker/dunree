@@ -235,6 +235,8 @@
         lsSet("theme", mode === "system" ? null : mode);
         renderTheme();
     }
+    ZxTopbar.themeMode = function () { return themeMode(); };
+    ZxTopbar.setThemeMode = function (m) { setThemeMode(m); };
     var THEMES = [["light", N_("Light"), "sun"], ["dark", N_("Dark"), "moon"], ["system", N_("System"), "system"]];
     function renderTheme() {
         var b = $id("zxThemeBtn");

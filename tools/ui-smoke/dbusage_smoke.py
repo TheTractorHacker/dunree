@@ -61,6 +61,7 @@ def dbusage_ui(pg, ctx):
     pg.set_viewport_size({"width": 1366, "height": 900})
     pg.evaluate("openTabById('settings')")
     settle(pg, 900)
+    pg.click("#settings [data-zx-view-btn=database]")   # beta.19: Settings shows one section at a time
     pg.wait_for_selector("#dbUsageCard:not([hidden]) #dbUsageMain:not([hidden])", timeout=8000)
     allow.append(re.compile(r"(405|403).*api/system/dbusage"))  # the refusals this scenario provokes on purpose
     pg.click("#dbUsageRefresh")  # re-read, so the rows and the API answer are from the same moment

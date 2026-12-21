@@ -196,9 +196,9 @@
             var name = btn && btn.length ? btn.text().replace(/\s+/g, " ").trim() : "";
             list[1].label = name || N_("Plugin");
         }
+        if ((tag === "home" || tag === "settings") && list.length > 1) { list = list.slice(0, 1); }   // the board shows just "Overview" above the title
         var html = crumbsHtml(list);
         var s = ensureStrip();
-        if (tag === "home") { s.hidden = true; return; }   // the phone page has its own big headings
         var slot = document.querySelector("#" + tag + " [data-zx-crumbs]");   // a page that renders its own page header
         if (slot) {
             slot.classList.add("zx-crumbs");

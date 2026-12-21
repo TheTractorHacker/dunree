@@ -3,24 +3,61 @@
     Built on the component kit (ui/zxui.css, script/zxui.js, docs/ux/components.md).
 -->
 <div class="standardContainer" id="settingsPage">
+    <style>
+    /* Settings as drawn in the board: rows without icons, one section at a time */
+    #settingsPage .sy-side { margin-top: 16px; }
+    #settingsPage .sy-row__icon { display: none; }
+    #settingsPage .sy-rows { margin: 0; padding: 0; list-style: none; }
+    #settingsPage .sy-pane-card { padding: 0; overflow: hidden; }
+    #settingsPage .sy-pane-card > .zx-card__head { padding: 16px 20px 12px; margin: 0; }
+    #settingsPage .sy-pane-card > .zx-card__body { padding: 0; }
+    #settingsPage .sy-row { display: flex; align-items: center; gap: 24px; padding: 16px 20px; border-top: 1px solid var(--zx-border); }
+    #settingsPage .sy-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    #settingsPage .sy-row__title { font-weight: 700; }
+    #settingsPage .sy-row__sub { font-size: 13px; color: var(--zx-text-muted); max-width: 520px; }
+    #settingsPage .sy-row__end { flex: none; }
+    #settingsPage .sy-row__end .zx-select { width: 200px; }
+    .zxp-seg { display: inline-flex; border: 1px solid var(--zx-border-strong); border-radius: 8px; overflow: hidden; }
+    .zxp-seg button { appearance: none; background: var(--zx-surface); border: 0; border-left: 1px solid var(--zx-border-strong); padding: 6px 12px; font: 600 13px var(--zx-font-sans); color: var(--zx-text); cursor: pointer; }
+    .zxp-seg button:first-child { border-left: 0; }
+    .zxp-seg button.is-on { background: var(--zx-primary-soft); color: var(--zx-primary-text, var(--zx-primary)); }
+    .zxp-seg button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--zx-focus); }
+    #settingsPage #dbUsageCard > .zx-card__head { padding: 16px 20px 12px; }
+    #settingsPage #dbUsageCard > .zx-card__body { padding: 0 20px 16px; }
+    #settingsPage .zxp-hint { white-space: normal; }
+    #settingsPage .sy-foot { border-top: 1px solid var(--zx-border); }
+    #settingsPage .sy-foot__idle { display: flex; align-items: center; gap: 12px; padding: 12px 20px; color: var(--zx-text-muted); font-size: 14px; }
+    #settingsPage .sy-foot__btns { margin-left: auto; display: inline-flex; gap: 8px; }
+    #settingsPage .sy-foot__btns .zx-btn[disabled] { opacity: 1; cursor: default; }
+    #settingsPage .sy-foot:has(.zx-savebar:not([hidden])) .sy-foot__idle { display: none; }
+    #settingsPage .sy-foot .zx-savebar-slot { position: static; padding: 0; }
+    #settingsPage .sy-foot .zx-savebar { margin: 0; border: 0; box-shadow: none; border-radius: 0; background: transparent; padding: 12px 20px; }
+    #settingsPage .sy-foot .zx-savebar__actions { margin-left: auto; }
+    @media (max-width: 748px) { #settingsPage .sy-row { flex-wrap: wrap; gap: 10px; } #settingsPage .sy-row__end { width: 100%; } #settingsPage .sy-row__end .zx-select, #settingsPage .sy-row__end .zx-btn { width: 100%; min-height: 44px; } .zxp-seg { width: 100%; } .zxp-seg button { flex: 1; min-height: 44px; } }
+</style>
+
     <header class="zx-page-header">
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Settings</h2>
-            <p class="zx-page-header__sub">Preferences of this admin interface, the error pages your visitors see and what the settings database holds.</p>
+            <p class="zx-page-header__sub">How Dunree looks, updates and looks after itself.</p>
         </div>
     </header>
-    <aside class="zx-related" aria-label="Related pages">
-        <span class="zx-related__title">Related</span>
-        <ul>
-            <li><a href="#utils" data-nav-open="utils">Utilities</a> <span>Password, backups, updates, logs and Geo-IP data</span></li>
-            <li><a href="#errorpages" data-nav-open="errorpages">Error pages</a> <span>Design the pages Dunree shows when it blocks or fails</span></li>
-            <li><a href="#globalsettings" data-nav-open="globalsettings">Listeners</a> <span>Ports, TLS and timeouts</span></li>
-            <li><a href="#updater" data-nav-open="updater">Update</a> <span>Check for and install a new version</span></li>
-        </ul>
-    </aside>
-
-    <section class="zx-card sy-pane-card" id="trustCard" aria-labelledby="trustCardTitle" hidden>
+    <div class="zxp-strip" id="syStrip" role="group" aria-label="Summary">
+        <div class="zxp-cell"><span class="zxp-lab">Dunree</span><span class="zxp-num"><span class="zxp-v" id="syVer">-</span></span><span class="zxp-hint" id="syVerHint">&nbsp;</span></div>
+        <div class="zxp-cell"><span class="zxp-lab">Update channel</span><span class="zxp-num"><span class="zxp-v" id="syChan">-</span></span><span class="zxp-hint" id="syChanHint">&nbsp;</span></div>
+        <div class="zxp-cell"><span class="zxp-lab">Last backup</span><span class="zxp-num"><span class="zxp-v" id="syBak">-</span></span><span class="zxp-hint" id="syBakHint">&nbsp;</span></div>
+        <div class="zxp-cell"><span class="zxp-lab">Database</span><span class="zxp-num"><span class="zxp-v" id="syDb">-</span></span><span class="zxp-hint" id="syDbHint">&nbsp;</span></div>
+    </div>
+    <div class="zxp-side sy-side">
+    <div class="zx-viewbar zx-viewbar--side" role="tablist" aria-label="Settings sections" aria-orientation="vertical" data-zx-views-key="settings">
+        <button type="button" role="tab" class="zxp-side__item" data-zx-view-btn="general"><span>General</span></button>
+        <button type="button" role="tab" class="zxp-side__item" data-zx-view-btn="updates"><span>Updates and backups</span></button>
+        <button type="button" role="tab" class="zxp-side__item" data-zx-view-btn="database"><span>Database</span></button>
+        <button type="button" role="tab" class="zxp-side__item" data-zx-view-btn="elsewhere"><span>Elsewhere</span></button>
+    </div>
+    <div class="zxp-side__body">
+    <section class="zx-card sy-pane-card" id="trustCard" aria-labelledby="trustCardTitle" data-zx-view="general" hidden>
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="trustCardTitle">Make this app installable <button type="button" class="zx-helpbtn" data-help="install-as-an-app#short" aria-label="Help: install Dunree as an app">?</button></h3>
             <p class="zx-card__desc">Trust this server once on each device, and Dunree can be installed as an app.</p>
@@ -28,10 +65,10 @@
         <div class="zx-card__body" id="trustCardBody"></div>
     </section>
 
-    <section class="zx-card sy-pane-card" aria-labelledby="settingsGenTitle">
+    <section class="zx-card sy-pane-card sy-general" aria-labelledby="settingsGenTitle" data-zx-view="general">
         <div class="zx-card__head">
             <h3 class="zx-card__title" id="settingsGenTitle">General</h3>
-            <p class="zx-card__desc">How this interface looks to you, and what visitors see when something goes wrong.</p>
+            <p class="zx-card__desc">How this admin page looks to you, and what visitors see when something goes wrong.</p>
         </div>
         <div class="zx-card__body">
             <ul class="sy-rows" id="settingsGenForm">
@@ -39,17 +76,28 @@
                     <span class="sy-row__icon" aria-hidden="true"><i class="language icon"></i></span>
                     <div class="sy-row__main">
                         <label class="sy-row__title" for="uiLanguageSetting">Interface language</label>
-                        <span class="sy-row__sub">Choose a language, then save. It only changes the text of this admin interface, not the pages your visitors see. Translations are machine-assisted. To help translate, see <code>docs/translating.md</code> in the Dunree source.</span>
+                        <span class="sy-row__sub">Only changes the text of this admin page, not your visitors' pages. Translations are machine-assisted.</span>
                     </div>
                     <div class="sy-row__end">
                         <select class="zx-select" id="uiLanguageSetting" aria-label="Interface language"></select>
+                    </div>
+                </li>
+                <li class="sy-row" id="syThemeRow">
+                    <div class="sy-row__main">
+                        <span class="sy-row__title" id="syThemeLabel">Theme</span>
+                        <span class="sy-row__sub">Light, dark, or follow this device. The button in the top bar does the same.</span>
+                    </div>
+                    <div class="sy-row__end">
+                        <div class="zxp-seg" role="radiogroup" aria-labelledby="syThemeLabel" id="syTheme">
+                            <button type="button" role="radio" data-theme="light">Light</button><button type="button" role="radio" data-theme="dark">Dark</button><button type="button" role="radio" data-theme="system">System</button>
+                        </div>
                     </div>
                 </li>
                 <li class="sy-row">
                     <span class="sy-row__icon" aria-hidden="true"><i class="home icon"></i></span>
                     <div class="sy-row__main">
                         <label class="sy-row__title" for="startPageSetting">Start page</label>
-                        <span class="sy-row__sub">The page Dunree opens first on this device. Automatic means Home on a phone and Status on a computer.</span>
+                        <span class="sy-row__sub">The page Dunree opens first on this device. Automatic opens Home.</span>
                     </div>
                     <div class="sy-row__end">
                         <select class="zx-select" id="startPageSetting" aria-label="Start page">
@@ -63,7 +111,7 @@
                     <span class="sy-row__icon" aria-hidden="true"><i class="mobile alternate icon"></i></span>
                     <div class="sy-row__main">
                         <span class="sy-row__title">Install on this phone</span>
-                        <span class="sy-row__sub">Open Dunree from your home screen like an app. Shows what works on this address.</span>
+                        <span class="sy-row__sub">Open Dunree from your home screen like an app.</span>
                     </div>
                     <div class="sy-row__end">
                         <button type="button" class="zx-btn zx-btn--secondary" id="installPhoneBtn">Show how</button>
@@ -73,28 +121,103 @@
                     <span class="sy-row__icon" aria-hidden="true"><i class="exclamation triangle icon"></i></span>
                     <div class="sy-row__main">
                         <span class="sy-row__title">Default error pages</span>
-                        <span class="sy-row__sub">The pages visitors see when a host is not found, access is denied or an upstream fails. Opens an editor in a side panel.</span>
+                        <span class="sy-row__sub">What visitors see when a host is not found, access is denied or a server fails.</span>
                     </div>
                     <div class="sy-row__end">
-                        <button type="button" class="zx-btn zx-btn--secondary" id="defaultErrorPagesBtn" onclick="showSideWrapper('snippet/globalErrorPages.html?t=' + Date.now());"><i class="edit outline icon" aria-hidden="true"></i> Edit default error pages</button>
+                        <button type="button" class="zx-btn zx-btn--secondary" id="defaultErrorPagesBtn" onclick="showSideWrapper('snippet/globalErrorPages.html?t=' + Date.now());">Edit error pages</button>
                     </div>
                 </li>
                 <li class="sy-row quickStartShowAgain" style="display:none;">
                     <span class="sy-row__icon" aria-hidden="true"><i class="magic icon"></i></span>
                     <div class="sy-row__main">
                         <span class="sy-row__title">Quick Start</span>
-                        <span class="sy-row__sub">The guided walkthroughs for a first site, sub-domain routing and HTTPS. Quick Start leaves the menu once a proxy rule exists and the proxy runs; you can still open it from here.</span>
+                        <span class="sy-row__sub">The guided walk-throughs for a first site and HTTPS.</span>
                     </div>
                     <div class="sy-row__end">
-                        <button type="button" class="zx-btn zx-btn--secondary" onclick="setQuickStartDismissed(false);" title="Open the Quick Start page"><i class="play circle outline icon" aria-hidden="true"></i> Open Quick Start</button>
+                        <button type="button" class="zx-btn zx-btn--secondary" onclick="setQuickStartDismissed(false);" title="Open the Quick Start page">Open Quick Start</button>
                     </div>
                 </li>
             </ul>
+            <div class="sy-foot" id="syFoot"><div class="sy-foot__idle"><span>No unsaved changes</span><span class="sy-foot__btns"><button type="button" class="zx-btn zx-btn--secondary" disabled>Discard</button><button type="button" class="zx-btn zx-btn--primary" disabled>Save changes</button></span></div></div>
         </div>
     </section>
 
+    <section class="zx-card sy-pane-card sy-elsewhere" aria-labelledby="syElseTitle" data-zx-view="general">
+        <div class="zx-card__head"><h3 class="zx-card__title" id="syElseTitle">Looked for something else?</h3></div>
+        <ul class="sy-rows">
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Listening ports and HTTPS</span><span class="sy-row__sub">Ports, TLS versions, timeouts.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="globalsettings">Open Listeners</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Trusted proxies and client IP</span><span class="sy-row__sub">Who may tell Dunree a visitor's address.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="trustproxy">Open</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Sign-in and API tokens</span><span class="sy-row__sub">Admin sign-in, single sign-on and access tokens.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="apitokens">Open</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Cluster / HA and Floating IP</span><span class="sy-row__sub">Pair two servers.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="cluster">Open</button></div>
+            </li>
+        </ul>
+    </section>
+    <section class="zx-card sy-pane-card" aria-labelledby="syUpdTitle" data-zx-view="updates" id="syUpdCard">
+        <div class="zx-card__head">
+            <h3 class="zx-card__title" id="syUpdTitle">Updates and backups</h3>
+            <p class="zx-card__desc">Keep Dunree current, and keep a copy of your settings.</p>
+        </div>
+        <ul class="sy-rows">
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Updates</span><span class="sy-row__sub"><span id="syUpdSub">Checking...</span></span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="updater">Open Update</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Update channel</span><span class="sy-row__sub"><span id="syChanSub">Stable gets fully tested releases. Beta gets new things sooner.</span></span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="updater">Change</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Saved copies of your settings</span><span class="sy-row__sub"><span id="syHistSub">Dunree keeps a copy each time a setting changes, so you can go back.</span></span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="history">Open History</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Back up and restore</span><span class="sy-row__sub">Download your whole setup as one file, or restore one.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="syOpenBackup">Open backup</button></div>
+            </li>
+        </ul>
+    </section>
+    <section class="zx-card sy-pane-card sy-elsewhere" aria-labelledby="syElse2Title" data-zx-view="elsewhere">
+        <div class="zx-card__head"><h3 class="zx-card__title" id="syElse2Title">Elsewhere</h3><p class="zx-card__desc">Settings that live on their own page.</p></div>
+        <ul class="sy-rows">
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Listening ports and HTTPS</span><span class="sy-row__sub">Ports, TLS versions, timeouts.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="globalsettings">Open Listeners</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Trusted proxies and client IP</span><span class="sy-row__sub">Who may tell Dunree a visitor's address.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="trustproxy">Open</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Sign-in and API tokens</span><span class="sy-row__sub">Admin sign-in, single sign-on and access tokens.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="apitokens">Open</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Cluster / HA and Floating IP</span><span class="sy-row__sub">Pair two servers.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="cluster">Open</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Error pages</span><span class="sy-row__sub">Design the pages Dunree shows when it blocks or fails.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="errorpages">Open</button></div>
+            </li>
+            <li class="sy-row">
+                <div class="sy-row__main"><span class="sy-row__title">Utilities</span><span class="sy-row__sub">Password, logs and Geo-IP data.</span></div>
+                <div class="sy-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="utils">Open</button></div>
+            </li>
+        </ul>
+    </section>
     <!-- Database: what sys.db holds (read only), see docs/ux/changes.md and docs/db-growth.md -->
-    <section class="zx-card" id="dbUsageCard" aria-labelledby="dbUsageTitle" hidden>
+    <section class="zx-card" id="dbUsageCard" aria-labelledby="dbUsageTitle" data-zx-view="database" hidden>
         <style>
             #settingsPage > .zx-card { margin-bottom: var(--zx-space-4); }
             #settingsPage .sy-row.quickStartShowAgain[style*="none"] { display: none; }
@@ -168,6 +291,8 @@
             </div>
         </div>
     </section>
+    </div>
+    </div>
 </div>
 <script>
     (function () {
@@ -194,6 +319,7 @@
         // Save bar: the language is chosen here and applied with Save (the picker in the top bar stays an instant shortcut)
         var bar = ZxUI.saveBar({
             form: "#settingsGenForm",
+            mount: "#syFoot",
             id: "settings",
             onSave: function () {
                 try { if (startSel.value === "auto") { zxStore.remove("startPage"); } else { zxStore.set("startPage", startSel.value); } } catch (e) {}
@@ -308,6 +434,8 @@
                 "sudo systemctl start " + (d.service || "dunree");
             if (u.fileBytes >= d.largeBytes) { document.getElementById("dbCompactHelp").open = true; }
             show("main");
+            document.getElementById("syDb").textContent = human(u.fileBytes);
+            document.getElementById("syDbHint").textContent = tf("{0} is free space", human(u.freeBytes));
         }
         // POSIX shell quoting, only when the path needs it
         function shQuote(p) {
@@ -321,7 +449,7 @@
                 if (!d.supported) { show("error", t("Usage details are only available for the BoltDB database backend (this instance uses {0}).").replace("{0}", d.backend)); return; }
                 render(d);
             }).fail(function (xhr) {
-                if (xhr.status === 403 || xhr.status === 401) { card.hidden = true; return; } // viewers do not see this card
+                if (xhr.status === 403 || xhr.status === 401) { card.hidden = true; var dbv = document.querySelector("[data-zx-view-btn=database]"); if (dbv) { dbv.hidden = true; } return; } // viewers do not see this card
                 card.hidden = false;
                 show("error", t("Could not read the database usage: ") + "HTTP " + xhr.status);
             });
@@ -334,3 +462,59 @@
         load();
     })();
 </script>
+<script>
+    // Summary on top, theme row, backup shortcut. Everything comes from endpoints that already exist.
+    (function () {
+        var $id = function (i) { return document.getElementById(i); };
+        function setCell(v, hint, val, sub) { $id(v).textContent = val; $id(hint).textContent = sub || "\u00a0"; }
+        function agoText(sec) {
+            var d = Math.max(0, Math.floor(Date.now() / 1000) - sec);
+            if (d < 90) { return t("just now"); }
+            if (d < 5400) { return tf("{0} min ago", Math.round(d / 60)); }
+            if (d < 129600) { return tf("{0} h ago", Math.round(d / 3600)); }
+            return tf("{0} days ago", Math.round(d / 86400));
+        }
+        var auto = false, avail = false, chan = "";
+        function paint() {
+            var upd = $id("syUpdSub"); if (!upd) { return; }
+            var v = $id("syVer").getAttribute("data-full") || "";
+            $id("syVerHint").textContent = avail ? t("update ready") : (auto ? t("up to date") : t("not checked automatically"));
+            upd.textContent = (v ? tf("You run {0}. ", v) : "") + (avail ? t("An update is ready.") : (auto ? t("Dunree is up to date.") : t("Dunree does not check by itself. Open Update to check.")));
+            $id("syChanHint").textContent = auto ? t("checked daily") : t("checked when you ask");
+        }
+        // read only when the tab is opened: a component loaded with the page must not ask for the updater (topnav smoke)
+        var loaded = false;
+        function loadSummary() {
+            if (loaded) { return; }
+            loaded = true;
+            $.getJSON("/api/updater/info").done(function (d) {
+                var full = (d && d.current && d.current.version) || "";
+                var short = full.replace(/^v/i, "").replace(/^\d+\.\d+\.\d+-/, "");
+                $id("syVer").textContent = short || full || "-"; $id("syVer").setAttribute("data-full", full);
+                chan = d && d.settings ? d.settings.channel : ""; auto = !!(d && d.settings && d.settings.auto_check);
+                $id("syChan").textContent = chan === "beta" ? t("Beta") : chan ? t("Stable") : "-";
+                $.getJSON("/api/updater/badge").done(function (b) { avail = !!(b && b.update_available); paint(); }).fail(paint);
+            }).fail(function () { $id("syVer").textContent = "-"; });
+            // "Last backup" = the newest automatic copy of the settings (History). No new backend: /api/history/list already says when.
+            $.getJSON("/api/history/list?pageSize=1").done(function (d) {
+                if (d && d.settings && d.settings.enabled === false) { setCell("syBak", "syBakHint", t("Off"), t("saved copies are switched off")); $id("syHistSub").textContent = t("Saved copies are switched off. Open History to turn them on."); return; }
+                var it = d && d.items && d.items[0];
+                if (!it) { setCell("syBak", "syBakHint", t("None yet"), t("copy of your settings")); return; }
+                setCell("syBak", "syBakHint", agoText(it.time), t("copy of your settings"));
+                $id("syHistSub").textContent = tf("{0} saved copies. The newest is from {1}.", d.totalAll || d.total || 1, agoText(it.time));
+            }).fail(function () { setCell("syBak", "syBakHint", "-", ""); });
+        }
+        tabSwitchEventBind["settings"] = function () { loaded = false; loadSummary(); };
+        if ($("#settings").is(":visible")) { loadSummary(); }
+        $id("syOpenBackup").addEventListener("click", function () { openTabById("utils"); setTimeout(function () { if (window.ZxUtils && ZxUtils.go) { ZxUtils.go("backup"); } }, 400); });
+        // Theme: the same choice as the top bar button, applied at once (it lives in this browser, not on the server)
+        var seg = $id("syTheme");
+        function themeSync() {
+            var m = window.ZxTopbar && ZxTopbar.themeMode ? ZxTopbar.themeMode() : "system";
+            seg.querySelectorAll("button").forEach(function (b) { var on = b.getAttribute("data-theme") === m; b.setAttribute("aria-checked", on ? "true" : "false"); b.classList.toggle("is-on", on); });
+        }
+        seg.addEventListener("click", function (e) { var b = e.target.closest("button[data-theme]"); if (b && window.ZxTopbar && ZxTopbar.setThemeMode) { ZxTopbar.setThemeMode(b.getAttribute("data-theme")); themeSync(); } });
+        document.addEventListener("zoraxy:theme", themeSync); themeSync();
+    })();
+</script>
+
