@@ -67,6 +67,8 @@ def visitors_drawer_ui(pg, ctx):
 
         for act, done, undoes in (("whitelist", "Whitelisted", "/api/whitelist/ip/remove"), ("blacklist", "Blacklisted", "/api/blacklist/ip/remove"), ("ban", "Banned", "/api/abuse/unban")):
             sel = "#visitorDrawer [data-act=%s]" % act
+            if act == "ban" and not js("document.querySelector('#visitorDrawer .vdMore').open"):
+                pg.click("#visitorDrawer .vdMore summary")   # Ban 24h lives under "More actions"
             pg.click(sel)
             pg.wait_for_selector("#vdStatus.show.ok", timeout=8000)
             txt = js("document.getElementById('vdStatus').textContent")
