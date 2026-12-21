@@ -268,16 +268,20 @@ func TestPageTitlesSayDunree(t *testing.T) {
 // The logo in the top bar and on the login page: both variants are in the page, the theme picks one.
 func TestLogoHasLightAndDarkVariant(t *testing.T) {
 	index := brandRead(t, "web", "index.html")
-	for _, f := range []string{"dunree-lockup.svg", "dunree-lockup-dark.svg", "dunree-mark.svg", "dunree-mark-dark.svg"} {
+	for _, f := range []string{"dunree-mark.svg", "dunree-mark-dark.svg"} {
 		if !strings.Contains(index, `src="img/public/brand/`+f+`"`) {
 			t.Errorf("index.html: the top bar does not carry %s", f)
 		}
+	}
+	// the concept boards draw the top bar as the mark plus the name set in text (the lockup artwork is not used there)
+	if !strings.Contains(index, `class="zx-top-name"`) {
+		t.Error("index.html: the top bar lost the Dunree name next to the mark")
 	}
 	if !strings.Contains(index, `class="zx-top-logo" href="#status" aria-label="Dunree, go to Status"`) {
 		t.Error("index.html: the logo link lost its name")
 	}
 	css := brandRead(t, "web", "ui", "topbar.css")
-	for _, rule := range []string{".zx-top-logo .zx-brand { display: none; height: 32px; width: auto; }", "body:not(.darkTheme) .zx-top-logo .zx-brand--lockup.zx-brand--light,\nbody.darkTheme .zx-top-logo .zx-brand--lockup.zx-brand--dark { display: block; }",
+	for _, rule := range []string{".zx-top-logo .zx-brand { display: none; height: 32px; width: auto; }",
 		"body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block; }"} {
 		if !strings.Contains(css, rule) {
 			t.Errorf("ui/topbar.css: missing rule %q", rule)
