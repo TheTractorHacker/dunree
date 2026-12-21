@@ -144,7 +144,7 @@ def cluster_mocks(pg, floatip=False, setup=False):
             if kind == "config":
                 d["exists"] = True
                 d["shared"].update({"enabled": True, "vip": "192.0.2.9", "prefix": 24, "main": "192.0.2.10"})
-                for m, (lab, ad) in zip(d["shared"].get("members", []), (("proxy-a.lan", "192.0.2.10"), ("proxy-b.lan", "192.0.2.11"))):
+                for m, (lab, ad) in zip((d["shared"].get("members") or []), (("proxy-a.lan", "192.0.2.10"), ("proxy-b.lan", "192.0.2.11"))):
                     m["label"], m["address"] = lab, ad
                     m["priority"] = 150 if lab == "proxy-a.lan" else 100
                 d.setdefault("effective", {})["sourceAddress"] = "192.0.2.10"
