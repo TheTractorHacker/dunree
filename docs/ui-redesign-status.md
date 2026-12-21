@@ -15,7 +15,7 @@ Run: `PY=$HOME/ui-test-tools/py.sh; $PY tools/ui-audit/boardshot.py --url http:/
 
 Inter 400-700 variable, self-hosted (`web/fonts/inter.css`, SIL OFL in `web/fonts/inter/OFL.txt`), tabular numbers; board tokens
 (light and dark); 52 px top bar (mark + "Dunree" 19 px bold, Online pill and attention pills, search field with Ctrl K, Recent button,
-round avatar = account menu with theme, language, status and log out); plain 240 px navigation column (group labels, no icons or
+round avatar = account menu with theme, language, status and log out); plain 240 px navigation column (Advanced is ONE flat list, only the active group is open; breadcrumbs "Advanced / ...") (group labels, no icons or
 chevrons, blue-tint active pill, sub-items indented 14 px). Relocated, not removed: menu filter -> search field / Ctrl K (the `/` key opens it),
 Recent block -> top bar Recent button, theme and language buttons -> avatar menu, "blocked today" pill -> avatar menu (Status),
 icon-rail collapse -> button at the foot of the column (and `[`). Phone keeps the bottom bar and More sheet. Page header 28 px,
@@ -47,3 +47,9 @@ Scores are from the last full harness run (`scores.md` in the image folder). "Re
 ## Cannot be matched with real data
 Board numbers that the product does not provide must not be faked; the ones noticed so far: Home "Backup server in sync" and
 "Your servers" panel need `/api/cluster/dashboard`; switch duration, last backup time and Test failover need backend work (see the board captions).
+
+
+## Merge and gates (this branch)
+`feat/cluster-vip` and `feat/home-settings` are merged into `feat/shell-match`. Known open items: `cluster_vip_smoke.py` fails at the "saved" step
+(after "Save and make scripts" the Floating IP page stays on its set-up view in the smoke run; the same page code is on the branch, cause not found yet);
+the shell has no board for the dark top-bar border (kept at the 3:1 token); update-ready side-by-side still needs the real updater answer shape.
