@@ -134,7 +134,7 @@ try:
         for role in args.roles.split(","):
             for w in [int(x) for x in args.widths.split(",")]:
                 for theme in args.themes.split(","):
-                    h = 900 if w > 700 else 844
+                    h = 800 if w > 700 else 844   # 800: a laptop window, so a menu that needs a scrollbar of its own shows up
                     ctx = b.new_context(viewport={"width": w, "height": h}, color_scheme=theme, ignore_https_errors=True, has_touch=w < 700, is_mobile=w < 700)
                     ctx.add_cookies(cookies[role])
                     pg = ctx.new_page()
@@ -183,6 +183,9 @@ try:
                             for e in r["empty"][:5]: bad(role, w, theme, tag, "empty-tile", e)
                             for e in r["clipped"][:5]: bad(role, w, theme, tag, "clipped", e)
                             for e in pg.evaluate(NESTED_JS): bad(role, w, theme, tag, "nested-scroll", e)
+                            if w >= 749:   # the navigation column must fit its window: no scrollbar inside the menu
+                                nv = pg.evaluate("(() => { const t = document.querySelector('.toolbar'); const m = document.getElementById('mainmenu'); if (!t) return 0; const o = t.scrollHeight - t.clientHeight; const o2 = m ? m.scrollHeight - m.clientHeight : 0; return Math.max(o, o2); })()")
+                                if nv > 1: bad(role, w, theme, tag, "nav-overflow", f"the navigation column is {nv}px taller than its window (it would scroll inside)")
                             pg.screenshot(path=os.path.join(d, tag + ".png"), full_page=True)
                         except Exception as ex:
                             bad(role, w, theme, tag, "crash", str(ex).splitlines()[0][:200])

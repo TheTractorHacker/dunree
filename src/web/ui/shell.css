@@ -286,3 +286,18 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 #upChanges .up-hist-table td.up-ch-act .zx-btn { white-space: nowrap; }
 #upPage .up-hist-table:not(#upChanges .up-hist-table) { width: 100%; min-width: 0; }
 #upPage .up-hist-table:not(#upChanges .up-hist-table) td, #upPage .up-hist-table:not(#upChanges .up-hist-table) th { white-space: normal; overflow-wrap: anywhere; }
+
+/* Advanced: twelve pages as on the board, the rest behind "More tools" (nothing scrolls inside the column) */
+#mainmenu .nav-more { display: none !important; }
+#mainmenu .menugroup-items.nav-more-open .nav-more, #mainmenu .nav-more.active { display: block !important; }
+#mainmenu .nav-more-toggle { display: block; cursor: pointer; font-size: 13px; color: var(--zx-text-muted); padding: 6px 12px 6px 14px; border-radius: 8px; margin: 2px 0; user-select: none; }
+#mainmenu .nav-more-toggle::after { content: " \25BE"; }
+#mainmenu .nav-more-open > .nav-more-toggle::after { content: " \25B4"; }
+#mainmenu .nav-more-toggle:hover { background: var(--zx-surface-2); color: var(--zx-text); }
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
+    #mainmenu .nav-more { display: block !important; }
+    #mainmenu .nav-more-toggle { display: none; }
+}
+@media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
+    #mainmenu #group-advanced a.item { padding-top: 5px !important; padding-bottom: 5px !important; }
+}

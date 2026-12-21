@@ -114,6 +114,13 @@
         NAV.forEach(function (g) {
             if (g.advanced) { if (at < 0) { at = out.length; out.push(flat); } flat.items = flat.items.concat(g.items); } else { out.push(g); }
         });
+        // the board lists twelve pages; the rest sit behind one "More tools" row so the column never needs a scrollbar of its own
+        var first = ["globalsettings", "trustproxy", "iface", "networktool", "dnscleanup", "fleet", "cluster", "floatingip", "plugins", "appstore", "apitokens", "help"];
+        flat.items.sort(function (a, b) {
+            var ia = first.indexOf(a.tag), ib = first.indexOf(b.tag);
+            return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+        });
+        flat.items.forEach(function (it) { if (first.indexOf(it.tag) < 0) { it.more = true; } });
         NAV.length = 0;
         out.forEach(function (g) { NAV.push(g); });
     })();
@@ -137,12 +144,17 @@
         if (it.href) { attrs = " data-nav-tag=\"" + esc(it.tag) + "\" tab_group=\"" + esc(g.id) + "\" href=\"" + esc(it.href) + "\" target=\"_blank\" rel=\"noopener\""; }
         if (it.id) { attrs += " id=\"" + esc(it.id) + "\""; }
         if (it.hidden || (it.dev && !devMode)) { attrs += " style=\"display:none;\""; }
-        return "<a class=\"item" + (it.dev ? " nav-dev" : "") + "\"" + attrs + "><i class=\"simplistic " + esc(it.icon) + " icon\"></i> " + esc(it.label) + "</a>";
+        return "<a class=\"item" + (it.dev ? " nav-dev" : "") + (it.more ? " nav-more" : "") + "\"" + attrs + "><i class=\"simplistic " + esc(it.icon) + " icon\"></i> " + esc(it.label) + "</a>";
     }
 
     function groupHtml(g) {
         var items = g.items.map(function (it) { return itemHtml(g, it); }).join("");
         if (!items) { return ""; }
+        if (g.items.some(function (it) { return it.more; })) {   // the toggle sits in front of the first extra page
+            var at = items.indexOf("class=\"item nav-more");
+            at = items.lastIndexOf("<a ", at);
+            items = items.slice(0, at) + "<a class=\"nav-more-toggle\" role=\"button\" tabindex=\"0\" aria-expanded=\"false\">" + esc(N_("More tools")) + "</a>" + items.slice(at);
+        }
         return "<div class=\"menugroup-container\" data-group=\"" + esc(g.id) + "\">" +
             "<div class=\"menugroup-header\" role=\"button\" tabindex=\"0\" aria-expanded=\"true\" aria-controls=\"group-" + esc(g.id) + "\" data-group=\"" + esc(g.id) + "\">" +
             "<i class=\"" + esc(g.icon) + " icon menugroup-icon-i\" aria-hidden=\"true\"></i><span>" + esc(g.label) + "</span>" +
@@ -158,6 +170,13 @@
         host.innerHTML = html;
     }
     render();
+    (function () {   // "More tools": the extra Advanced pages stay folded until asked for, or until one of them is the open page
+        var host = document.getElementById("navTree");
+        if (!host) { return; }
+        function flip(t) { var box = t.parentElement; var on = box.classList.toggle("nav-more-open"); t.setAttribute("aria-expanded", on ? "true" : "false"); }
+        host.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".nav-more-toggle"); if (t) { e.preventDefault(); flip(t); } });
+        host.addEventListener("keydown", function (e) { var t = e.target.closest && e.target.closest(".nav-more-toggle"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(t); } });
+    })();
 
     /* ---------------------------------------------------------------- lookups */
     function crumbsFor(tag) {
