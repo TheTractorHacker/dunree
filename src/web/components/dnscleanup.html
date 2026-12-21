@@ -54,6 +54,7 @@
     #dnsPage .dcWhy { margin-top: 4px; font-size: var(--zx-fs-sm); color: var(--zx-text-muted); line-height: 1.4; max-width: 34rem; }
     #dnsPage .dcAct.has-marks { position: sticky; bottom: var(--zx-space-3); z-index: 5; padding: var(--zx-space-3) var(--zx-space-4); background: var(--zx-surface); border: 1px solid var(--zx-primary); border-radius: var(--zx-radius-lg); }
     #dnsPage .dcAct { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-3); margin: var(--zx-space-4) 0 var(--zx-space-3); }
+    @media (max-width: 748px) { #dnsPage .dcAct.has-marks { bottom: calc(var(--zx-bottomnav-h, 56px) + var(--zx-safe-bottom, 0px) + var(--zx-space-3)); } }
     #dnsPage .dcAct__count { font-weight: 700; margin-right: auto; }
     #dnsPage .dcAct__count.is-none { font-weight: 400; color: var(--zx-text-muted); }
     #dnsPage .dcTable { width: 100%; }
