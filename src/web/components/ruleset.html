@@ -9,114 +9,119 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Rules</h2>
-            <p class="zx-page-header__sub">Your own rules for requests: WHEN a request looks a certain way (path, country, address, header), THEN block, redirect, challenge, rate limit or just log it. For one site or for all of them.</p>
+            <p class="zx-page-header__sub">Plain if-this-then-that rules that run on every request, in order.</p>
         </div>
         <div class="zx-page-header__actions rb-headactions">
-            <button type="button" class="zx-btn zx-btn--secondary" id="rbTryIt"><i class="play icon" aria-hidden="true"></i>Try a request</button>
-            <button type="button" class="zx-btn zx-btn--secondary" id="rbToggleTpl" aria-expanded="false" aria-controls="rbTemplatesCard">Templates</button>
-            <button type="button" class="zx-btn zx-btn--primary" id="rbNew"><i class="plus icon" aria-hidden="true"></i>New rule</button>
+            <button type="button" class="zx-btn zx-btn--secondary" id="rbOpenImport">Import</button>
+            <button type="button" class="zx-btn zx-btn--primary" id="rbNew">Add a rule</button>
         </div>
     </header>
-    <aside class="zx-related" aria-label="Related pages">
-        <span class="zx-related__title">Related</span>
-        <ul>
-            <li><a href="#waf" data-nav-open="waf">WAF</a> <span>inspects requests for known attacks</span></li>
-            <li><a href="#access" data-nav-open="access">Access Rules</a> <span>block by address or country</span></li>
-            <li><a href="#httprp" data-nav-open="httprp">HTTP Proxy</a> <span>where a site's rules apply</span></li>
-        </ul>
-    </aside>
 
     <div id="rbMain">
-        <div class="zx-tabs" id="rbTabs" aria-label="Security rules sections">
-            <button type="button" class="zx-tab" data-zx-panel="rbPanelRules" aria-selected="true">Rules</button>
-            <button type="button" class="zx-tab" data-zx-panel="rbPanelTest">Request tester</button>
-            <button type="button" class="zx-tab" data-zx-panel="rbPanelLists">Lists</button>
-            <button type="button" class="zx-tab" data-zx-panel="rbPanelVars">Variables</button>
-            <button type="button" class="zx-tab" data-zx-panel="rbPanelImport">Import</button>
-        </div>
-
-        <div id="rbPanelRules" class="zx-tabpanel">
-            <div class="rb-toolbar">
-                <div class="zx-field rb-scope">
-                    <div class="zx-field__label-row"><label class="zx-field__label" for="rbScope">Rules of</label></div>
-                    <select id="rbScope" class="zx-select"></select>
-                </div>
-                <div class="zx-field rb-search">
-                    <div class="zx-field__label-row"><label class="zx-field__label" for="rbSearch">Search</label></div>
-                    <input id="rbSearch" class="zx-input" type="search" autocomplete="off" placeholder="Name, description or expression">
-                </div>
-                <div class="rb-toolbtns">
-                    <button type="button" class="zx-btn zx-btn--ghost zx-btn--icon" id="rbRefresh" aria-label="Refresh" title="Refresh"><i class="sync alternate icon" aria-hidden="true"></i></button>
-                </div>
+        <div class="rb-toolbar">
+            <div class="zx-field rb-scope">
+                <div class="zx-field__label-row"><label class="zx-field__label" for="rbScope">Rules of</label></div>
+                <select id="rbScope" class="zx-select"></select>
             </div>
-            <p class="zx-muted" id="rbOverview"></p>
-            <div class="zx-sr-only" id="rbLive" role="status" aria-live="polite"></div>
-            <div id="rbList" aria-live="off"></div>
-            <p class="zx-muted" id="rbCount"></p>
-
-            <section class="zx-card" id="rbTemplatesCard">
-                <div class="zx-card__head">
-                    <h3 class="zx-card__title">Quick-start templates</h3>
-                    <p class="zx-card__desc">Each one opens the builder with the conditions filled in, in log-only mode. Complete the empty parts, test it and create it.</p>
-                </div>
-                <div class="zx-card__body"><div class="rb-tpls" id="rbTemplates"></div></div>
-            </section>
-        </div>
-
-        <div id="rbPanelTest" class="zx-tabpanel" hidden>
-            <section class="zx-card">
-                <div class="zx-card__head">
-                    <h3 class="zx-card__title">Request tester</h3>
-                    <p class="zx-card__desc">Describe a request and see which rules would match it, in order, and what would happen. It only simulates: nothing is performed, counted or sent.</p>
-                </div>
-                <div class="zx-card__body zx-stack">
-                    <div class="zx-field">
-                        <div class="zx-field__label-row"><label class="zx-field__label" for="rbTestSite">Test against the rules of</label></div>
-                        <select id="rbTestSite" class="zx-select"></select>
-                        <p class="zx-help">The global rules run first, then the rules of this site.</p>
-                    </div>
-                    <div id="rbTesterMount"></div>
-                </div>
-            </section>
-        </div>
-
-        <div id="rbPanelLists" class="zx-tabpanel" hidden>
-            <div class="rb-toolbar">
-                <p class="zx-muted rb-grow">Named lists of addresses, countries or words. A rule uses a list by name (<span class="zx-mono">$office</span>), so you maintain it in one place. A list that a rule uses cannot be deleted.</p>
-                <button type="button" class="zx-btn zx-btn--primary" id="rbNewList"><i class="plus icon" aria-hidden="true"></i>New list</button>
+            <div class="zx-field rb-search">
+                <div class="zx-field__label-row"><label class="zx-field__label" for="rbSearch">Search</label></div>
+                <input id="rbSearch" class="zx-input" type="search" autocomplete="off" placeholder="Name, description or expression">
             </div>
-            <div id="rbListForm"></div>
-            <div id="rbListsBody"></div>
-        </div>
-
-        <div id="rbPanelVars" class="zx-tabpanel" hidden>
-            <div class="rb-toolbar">
-                <p class="zx-muted rb-grow">Values you keep in one place and use by name. Write <span class="zx-mono">{{name}}</span> in a custom header value, a redirect target or a static response, as an entry of a list, or as an IP entry of an access rule. Change the value here and every place follows.</p>
-                <button type="button" class="zx-btn zx-btn--primary" id="rbNewVar"><i class="plus icon" aria-hidden="true"></i>New variable</button>
+            <div class="rb-toolbtns">
+                <button type="button" class="zx-btn zx-btn--ghost zx-btn--icon" id="rbRefresh" aria-label="Refresh" title="Refresh"><i class="sync alternate icon" aria-hidden="true"></i></button>
             </div>
-            <div id="rbVarForm"></div>
-            <div id="rbVarsBody"></div>
         </div>
+        <div class="zx-sr-only" id="rbLive" role="status" aria-live="polite"></div>
+        <div class="zx-card rb-tablecard"><div id="rbList" aria-live="off"></div></div>
+        <p class="rb-draghint" id="rbDragHint">Drag a row to change the order. Rules run from the top.</p>
+        <p class="zx-muted rb-overview" id="rbOverview"></p>
+        <p class="zx-muted" id="rbCount"></p>
 
-        <div id="rbPanelImport" class="zx-tabpanel" hidden>
-            <section class="zx-card">
-                <div class="zx-card__head">
-                    <h3 class="zx-card__title">Import from your existing rules</h3>
-                    <p class="zx-card__desc">Looks at your path rules, header rules, bot rules and access lists and proposes the same thing as security rules. Nothing is created until you choose, and imported rules start in log-only mode.</p>
-                </div>
-                <div class="zx-card__body zx-stack">
-                    <div class="zx-row"><button type="button" class="zx-btn zx-btn--secondary" id="rbImportScan">Look for rules to import</button></div>
-                    <div id="rbImportBody" aria-live="polite"></div>
-                </div>
-            </section>
-        </div>
+        <section class="zx-card rb-tplcard" id="rbTemplatesCard" hidden>
+            <div class="zx-card__head">
+                <h3 class="zx-card__title">Quick-start templates</h3>
+                <p class="zx-card__desc">Each one opens the rule with the conditions filled in, in log-only mode. Complete the empty parts, try it and create it.</p>
+            </div>
+            <div class="zx-card__body"><div class="rb-tpls" id="rbTemplates"></div></div>
+        </section>
+
+        <section class="zx-card rb-access" id="rbAccessCard" aria-labelledby="rbAccessT">
+            <div class="rb-access__head">
+                <div><h3 class="zx-card__title" id="rbAccessT">Access rules</h3>
+                    <p class="zxp-hint">Allow or block addresses and countries before anything else is checked.</p></div>
+                <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-nav-open="access" id="rbAccessOpen">Add an address</button>
+            </div>
+            <div class="rb-access__cols" id="rbAccessBody"></div>
+        </section>
+
+        <section class="zx-card rb-tools" aria-labelledby="rbToolsT">
+            <h3 class="zx-card__title" id="rbToolsT">Tools for your rules</h3>
+            <ul class="rb-tools__list">
+                <li><div><b>Request tester</b><span class="zxp-hint">Describe a request and see which rules would match it, in order. Nothing is sent or counted.</span></div><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="rbTryIt">Try a request</button></li>
+                <li><div><b>Lists</b><span class="zxp-hint" id="rbListsHint">Named lists of addresses, countries or words that rules use by name.</span></div><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="rbOpenLists">Open lists</button></li>
+                <li><div><b>Variables</b><span class="zxp-hint">Values you keep in one place and use by name in rules and lists.</span></div><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="rbOpenVars">Open variables</button></li>
+                <li><div><b>Templates</b><span class="zxp-hint">Start a rule from a ready-made example.</span></div><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="rbToggleTpl" aria-expanded="false" aria-controls="rbTemplatesCard">Show templates</button></li>
+            </ul>
+        </section>
     </div>
 
-    <div id="rbEditor" hidden></div>
+    <div class="rb-backdrop" id="rbBackdrop" hidden></div>
+
+    <!-- Right-hand drawers. The rule editor and the four tools share one look; each keeps the ids the page script uses. -->
+    <aside class="rb-drawer rb-drawer--editor" id="rbEditor" role="dialog" aria-modal="true" aria-label="Rule" hidden></aside>
+
+    <aside class="rb-drawer" id="rbDrawerTest" role="dialog" aria-modal="true" aria-labelledby="rbDrawerTestT" hidden>
+        <header class="rb-drawer__head"><div><h3 class="zx-card__title" id="rbDrawerTestT">Request tester</h3><p class="zxp-hint">Describe a request and see which rules would match it, in order, and what would happen. It only simulates: nothing is performed, counted or sent.</p></div>
+            <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-rb-close>Close</button></header>
+        <div class="rb-drawer__body">
+            <div id="rbPanelTest" class="zx-stack">
+                <div class="zx-field">
+                    <div class="zx-field__label-row"><label class="zx-field__label" for="rbTestSite">Test against the rules of</label></div>
+                    <select id="rbTestSite" class="zx-select"></select>
+                    <p class="zx-help">The global rules run first, then the rules of this site.</p>
+                </div>
+                <div id="rbTesterMount"></div>
+            </div>
+        </div>
+    </aside>
+
+    <aside class="rb-drawer" id="rbDrawerLists" role="dialog" aria-modal="true" aria-labelledby="rbDrawerListsT" hidden>
+        <header class="rb-drawer__head"><div><h3 class="zx-card__title" id="rbDrawerListsT">Lists</h3><p class="zxp-hint">Named lists of addresses, countries or words. A rule uses a list by name (<span class="zx-mono">$office</span>), so you maintain it in one place. A list that a rule uses cannot be deleted.</p></div>
+            <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-rb-close>Close</button></header>
+        <div class="rb-drawer__body">
+            <div id="rbPanelLists">
+                <div class="rb-toolbar"><button type="button" class="zx-btn zx-btn--primary" id="rbNewList"><i class="plus icon" aria-hidden="true"></i>New list</button></div>
+                <div id="rbListForm"></div>
+                <div id="rbListsBody"></div>
+            </div>
+        </div>
+    </aside>
+
+    <aside class="rb-drawer" id="rbDrawerVars" role="dialog" aria-modal="true" aria-labelledby="rbDrawerVarsT" hidden>
+        <header class="rb-drawer__head"><div><h3 class="zx-card__title" id="rbDrawerVarsT">Variables</h3><p class="zxp-hint">Values you keep in one place and use by name. Write <span class="zx-mono">{{name}}</span> in a custom header value, a redirect target or a static response, as an entry of a list, or as an IP entry.</p></div>
+            <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-rb-close>Close</button></header>
+        <div class="rb-drawer__body">
+            <div id="rbPanelVars">
+                <div class="rb-toolbar"><button type="button" class="zx-btn zx-btn--primary" id="rbNewVar"><i class="plus icon" aria-hidden="true"></i>New variable</button></div>
+                <div id="rbVarForm"></div>
+                <div id="rbVarsBody"></div>
+            </div>
+        </div>
+    </aside>
+
+    <aside class="rb-drawer" id="rbDrawerImport" role="dialog" aria-modal="true" aria-labelledby="rbDrawerImportT" hidden>
+        <header class="rb-drawer__head"><div><h3 class="zx-card__title" id="rbDrawerImportT">Import from your existing rules</h3><p class="zxp-hint">Looks at your path rules, header rules, bot rules and access lists and proposes the same thing as security rules. Nothing is created until you choose, and imported rules start in log-only mode.</p></div>
+            <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-rb-close>Close</button></header>
+        <div class="rb-drawer__body">
+            <div id="rbPanelImport" class="zx-stack">
+                <div class="zx-row"><button type="button" class="zx-btn zx-btn--secondary" id="rbImportScan">Look for rules to import</button></div>
+                <div id="rbImportBody" aria-live="polite"></div>
+            </div>
+        </div>
+    </aside>
 </div>
 
 <style>
-    #rbPage:has(#rbEditor:not([hidden])) .rb-headactions { display: none; }
     #rbPage .rb-toolbar { display: flex; flex-wrap: wrap; gap: var(--zx-space-3); align-items: flex-end; margin-bottom: var(--zx-space-3); }
     #rbPage .rb-toolbar .zx-field { margin: 0; }
     #rbPage .rb-search { flex: 1 1 14rem; max-width: 26rem; }
@@ -215,15 +220,101 @@
         #rbPage .rb-search { flex: 1 1 10rem; max-width: none; min-width: 0; }
         #rbPage .rb-toolbtns { margin-left: 0; flex: 0 0 auto; }
     }
+
+    /* ---- rules page of beta.19: ordered table, tools, right-hand drawers ---- */
+    #rbPage .rb-toolbar { margin: var(--zx-space-4) 0 var(--zx-space-3); }
+    #rbPage .rb-tablecard { padding: 0; overflow: visible; }
+    #rbPage .rb-tablecard .zx-table-wrap { overflow: visible; }
+    #rbPage table.rb-table { table-layout: fixed; width: 100%; }
+    #rbPage .rb-table th:nth-child(1) { width: 34px; padding-right: 0; } #rbPage .rb-table td:nth-child(1) { padding-right: 0; }
+    #rbPage .rb-table th:nth-child(4) { width: 190px; } #rbPage .rb-table th:nth-child(5) { width: 64px; } #rbPage .rb-table th:nth-child(6) { width: 140px; }
+    #rbPage .rb-table td { vertical-align: middle; }
+    #rbPage .rb-table td .rb-when { display: block; color: var(--zx-text-muted); overflow-wrap: anywhere; }
+    #rbPage .rb-table td .rb-stats { display: block; font-size: 12px; color: var(--zx-text-muted); margin-top: 2px; }
+    #rbPage .rb-table td .rb-then { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+    #rbPage tr.is-editing { background: var(--zx-primary-soft); }
+    #rbPage tr.is-dragging { opacity: .45; }
+    #rbPage tr.is-over-top > td { box-shadow: inset 0 2px 0 var(--zx-primary); }
+    #rbPage tr.is-over-bottom > td { box-shadow: inset 0 -2px 0 var(--zx-primary); }
+    #rbPage .rb-grip { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 32px; padding: 0; border: 0; background: none; color: var(--zx-text-faint); cursor: grab; border-radius: 6px; }
+    #rbPage .rb-grip:hover { color: var(--zx-text); background: var(--zx-surface-2); }
+    #rbPage .rb-grip:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+    #rbPage .rb-grip svg { width: 12px; height: 18px; fill: currentColor; pointer-events: none; }
+    #rbPage .rb-grip[disabled] { opacity: .3; cursor: default; }
+    #rbPage .rb-rowact { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+    #rbPage .rb-menu { position: relative; }
+    #rbPage .rb-menu__list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 190px; padding: 4px; border: 1px solid var(--zx-border); border-radius: 10px; background: var(--zx-surface); box-shadow: var(--zx-shadow-md, 0 8px 24px rgba(0,0,0,.14)); display: flex; flex-direction: column; text-align: left; }
+    #rbPage .rb-menu__list[hidden] { display: none; }
+    #rbPage .rb-menu__item { padding: 8px 12px; border: 0; background: none; font: inherit; text-align: left; color: var(--zx-text); border-radius: 6px; cursor: pointer; white-space: nowrap; }
+    #rbPage .rb-menu__item:hover, #rbPage .rb-menu__item:focus-visible { background: var(--zx-surface-2, rgba(0,0,0,.05)); outline: none; }
+    #rbPage .rb-menu__item[disabled] { opacity: .4; cursor: default; }
+    #rbPage .rb-menu__item--danger { color: var(--zx-danger-text, #b42318); }
+    #rbPage .rb-draghint { margin: 10px 4px 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #rbPage .rb-overview { margin: 2px 4px 0; font-size: var(--zx-fs-sm); }
+    #rbPage .rb-tplcard { margin-top: var(--zx-space-4); }
+    #rbPage .rb-access, #rbPage .rb-tools { margin-top: var(--zx-space-4); padding: 16px 20px; }
+    #rbPage .rb-access__head { display: flex; align-items: center; gap: 12px; } #rbPage .rb-access__head > div { flex: 1; }
+    #rbPage .rb-access__head .zx-card__title, #rbPage .rb-tools .zx-card__title { margin: 0; }
+    #rbPage .rb-access__cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    #rbPage .rb-access__col { border: 1px solid var(--zx-border); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+    #rbPage .rb-access__lab { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--zx-text-muted); text-transform: uppercase; }
+    #rbPage .rb-access__item { margin-top: 6px; font-family: var(--zx-font-mono); font-size: 13px; overflow-wrap: anywhere; }
+    #rbPage .rb-access__item span { font-family: var(--zx-font-sans, inherit); color: var(--zx-text-muted); }
+    #rbPage .rb-tools__list { list-style: none; margin: 8px 0 0; padding: 0; }
+    #rbPage .rb-tools__list li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--zx-border); }
+    #rbPage .rb-tools__list li:first-child { border-top: 0; }
+    #rbPage .rb-tools__list li > div { flex: 1; min-width: 0; } #rbPage .rb-tools__list b { display: block; } #rbPage .rb-tools__list .zxp-hint { display: block; white-space: normal; }
+
+    /* drawers */
+    #rbPage .rb-backdrop { position: fixed; inset: var(--zx-topbar-h, 52px) 0 0 0; z-index: 1090; background: rgba(15, 23, 42, .10); animation: zx-fade-in .15s ease-out; }
+    #rbPage .rb-backdrop[hidden] { display: none; }
+    #rbPage .rb-drawer { position: fixed; top: var(--zx-topbar-h, 52px); right: 0; bottom: 0; z-index: 1100; width: min(520px, 100vw); display: flex; flex-direction: column; background: var(--zx-surface); border-left: 1px solid var(--zx-border); border-radius: 12px 0 0 12px; box-shadow: -12px 0 32px rgba(0,0,0,.14); transform: translateX(24px); opacity: 0; transition: transform .18s var(--zx-ease-out, ease-out), opacity .18s var(--zx-ease-out, ease-out); }
+    #rbPage .rb-drawer--editor { width: min(560px, 100vw); }
+    #rbPage .rb-drawer.is-open { transform: none; opacity: 1; }
+    #rbPage .rb-drawer[hidden] { display: none; }
+    #rbPage .rb-drawer__head { display: flex; align-items: flex-start; gap: 12px; padding: 20px 24px 12px; }
+    #rbPage .rb-drawer__head > div { flex: 1; min-width: 0; }
+    #rbPage .rb-drawer__head .zx-card__title { margin: 0; overflow-wrap: anywhere; }
+    #rbPage .rb-drawer__head .zxp-hint { display: block; white-space: normal; margin-top: 2px; }
+    #rbPage .rb-drawer__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 24px 20px; }
+    #rbPage .rb-drawer__foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-top: 1px solid var(--zx-border); background: var(--zx-surface-2); border-radius: 0 0 0 12px; }
+    #rbPage .rb-drawer__foot .zxp-hint { flex: 1; white-space: normal; }
+    #rbPage .rb-drawer__foot .zx-savebar-slot { position: static; flex: 1; padding: 0; pointer-events: auto; }
+    #rbPage .rb-drawer__foot .zx-savebar { position: static; box-shadow: none; border: 0; background: transparent; padding: 0; margin: 0; width: auto; max-width: none; transform: none; }
+    #rbPage .rb-drawer__foot:has(.zx-savebar:not([hidden])) > .rb-foothint, #rbPage .rb-drawer__foot:has(.zx-savebar:not([hidden])) > .rb-footbtns { display: none; }
+    #rbPage .rb-footbtns { display: flex; gap: 10px; }
+    #rbPage .rb-dsec { margin-top: 18px; }
+    #rbPage .rb-dlab { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--zx-text-muted); margin-bottom: 8px; }
+    #rbPage .rb-dsec > .zx-help, #rbPage .rb-dsec > .zxp-hint { display: block; white-space: normal; margin: -4px 0 8px; }
+    #rbPage .rb-dsec--about { margin-top: 4px; }
+    #rbPage .rb-details { margin-top: 12px; }
+    #rbPage .rb-details > summary { cursor: pointer; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); padding: 4px 0; }
+    #rbPage .rb-details[open] > summary { margin-bottom: 8px; }
+    #rbPage .rb-sumline { margin: 0 0 4px; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #rbPage .rb-sumcard { position: static; margin: 12px 0 0; }
+    #rbPage .rb-drawer .rb-line .rb-field { flex: 1 1 9rem; } #rbPage .rb-drawer .rb-line .rb-op { flex: 1 1 8rem; } #rbPage .rb-drawer .rb-line .rb-key { flex: 1 1 7rem; } #rbPage .rb-drawer .rb-val { flex: 2 1 10rem; }
+    #rbPage .rb-drawer .rb-sentence { font-size: var(--zx-fs-sm, 14px); line-height: 1.45; }
+    #rbPage .rb-drawer .rb-sumcard { background: var(--zx-surface-2); color: var(--zx-text); padding: 10px 12px; }
+    #rbPage .rb-drawer .rb-sumlabel { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+    #rbPage .rb-statusline { margin-top: 6px; }
+    #rbPage .rb-drawer .rb-ctl { margin-left: 0; }
+    @media (max-width: 748px) {
+        #rbPage .rb-drawer { border-radius: 0; width: 100vw; }
+        #rbPage .rb-drawer__head { padding: 16px 16px 8px; } #rbPage .rb-drawer__body { padding: 0 16px 16px; } #rbPage .rb-drawer__foot { padding: 10px 16px; border-radius: 0; }
+        #rbPage .rb-access__cols { grid-template-columns: 1fr; }
+        #rbPage .rb-tablecard { background: transparent; border: 0; box-shadow: none; }
+        #rbPage .rb-table thead { display: none; }
+        #rbPage .rb-table tbody tr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: "grip name on" ". when when" ". then act"; gap: 6px 8px; padding: 14px; margin: 0 0 12px; border: 1px solid var(--zx-border); border-radius: 12px; background: var(--zx-surface); }
+        #rbPage .rb-table td { padding: 0; border: 0; display: block; text-align: left; } #rbPage .rb-table td::before { display: none !important; }
+        #rbPage .rb-access__head { flex-wrap: wrap; } #rbPage .rb-access__head .zxp-hint { white-space: normal; }
+        #rbPage .rb-table td.zx-actions { text-align: right; } #rbPage .rb-table .rb-rowact { justify-content: flex-end; }
+        #rbPage .rb-table td:nth-child(1) { grid-area: grip; } #rbPage .rb-table td:nth-child(2) { grid-area: name; } #rbPage .rb-table td:nth-child(3) { grid-area: when; }
+        #rbPage .rb-table td:nth-child(4) { grid-area: then; } #rbPage .rb-table td:nth-child(5) { grid-area: on; } #rbPage .rb-table td:nth-child(6) { grid-area: act; }
+        #rbPage .rb-rowact .zx-btn { min-height: 44px; }
+    }
 </style>
 
 <script src="script/rulesdata.js"></script>
 <script src="script/rulesmodel.js"></script>
 <script src="script/rulesbuilder.js"></script>
 <script src="script/rulesedit.js"></script>
-<script>
-(function(){
-    /* "Try a request": the request tester is one click away from the rule list (it only simulates, nothing is done or counted) */
-    $("#rbPage").on("click", "#rbTryIt", function(){ var tab = document.querySelector('#rbTabs [data-zx-panel="rbPanelTest"]'); if (tab) tab.click(); });
-})();
-</script>

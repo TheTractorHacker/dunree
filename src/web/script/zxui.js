@@ -410,6 +410,8 @@
             mount:     optional element; the bar is appended here (default: the page container of the form, so it
                        sticks to the bottom of the viewport while the page is scrolled)
             ignore:    optional selector of controls that are not part of the form state
+            className: optional extra class of the slot ("zx-savebar-slot--dock" = flat bar docked to the bottom of the content)
+            describe:  optional function(changes) -> the plain-language line under the count (default: the names of the fields)
             saveLabel / discardLabel / successText / noHistory (no "View history" toast: the setting is not versioned) / historyObject (substring of the History "Object" filter, e.g. "WAF")
         })
         -> bar: {reset(), isDirty(), save(), discard(), tracker, destroy()}
@@ -422,7 +424,7 @@
         var formEl = tracker.root;
         var mount = o.mount ? $(o.mount)[0] : ($(formEl).closest(".functiontab")[0] || formEl.parentNode);
         var slot = document.createElement("div");
-        slot.className = "zx-savebar-slot";
+        slot.className = "zx-savebar-slot" + (o.className ? " " + o.className : "");
         slot.innerHTML =
             "<div class=\"zx-savebar\" role=\"region\" aria-label=\"Unsaved changes\" hidden>" +
             "<div class=\"zx-savebar__msg\" role=\"status\" aria-live=\"polite\"><span class=\"zx-savebar__count\"></span><span class=\"zx-savebar__what\"></span></div>" +
@@ -463,7 +465,7 @@
                 else {
                     countEl.textContent = o.countFmt ? (n === 1 ? o.countFmt : (o.countFmtMany || o.countFmt)).replace("{0}", n) : (n === 1 ? trf(N_("{0} unsaved change"), n) : trf(N_("{0} unsaved changes"), n));
                     var names = ch.map(function (c) { return c.label; }).filter(Boolean);
-                    whatEl.textContent = o.noteText ? o.noteText : names.length ? names.slice(0, 4).join(", ") + (names.length > 4 ? trf(N_(" and {0} more"), names.length - 4) : "") : "";
+                    whatEl.textContent = o.noteText ? o.noteText : typeof o.describe === "function" ? o.describe(ch) : names.length ? names.slice(0, 4).join(", ") + (names.length > 4 ? trf(N_(" and {0} more"), names.length - 4) : "") : "";
                 }
             }
             if (visible !== shown) {

@@ -98,6 +98,22 @@
     #listenersPage .lsLabel { display: block; font-weight: 700; color: var(--zx-text); margin: 0 0 var(--zx-space-1); }
     #listenersPage #tlsCipherProfileSelect { max-width: 22rem; }
 
+    /* main listener: port and HTTPS switch side by side, one short card */
+    #listenersPage .lsMain { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: var(--zx-space-4) var(--zx-space-6); align-items: start; }
+    #listenersPage .lsMain .lsField { margin: 0; }
+    #listenersPage .lsMain .ui.toggle.checkbox { margin: 22px 0 0; }
+    #listenersPage .lsRestartNote { margin: var(--zx-space-3) 0 0; }
+    #listenersPage .lsAddHead { align-items: center; }
+    #listenersPage .lsAddHead .zx-card__desc { margin-bottom: 0; }
+    #listenersPage #lsAddWrap { border-top: 1px solid var(--zx-border); padding-top: var(--zx-space-4); }
+    #listenersPage #lsAddWrap[hidden] { display: none; }
+    #listenersPage .lsViewSelect { display: none; }
+    @media (max-width: 748px) {
+        #listenersPage .lsViewSelect { display: block; width: 100%; margin: 0 0 var(--zx-space-3); }
+        #listenersPage .zx-viewbar--side { display: none; }
+    }
+    @media (max-width: 748px) { #listenersPage .lsMain { grid-template-columns: 1fr; } #listenersPage .lsMain .ui.toggle.checkbox { margin-top: 0; } }
+
     /* timeouts */
     #listenersPage .lsTimeouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--zx-space-4); }
     #listenersPage .lsTimeouts .zx-field { margin: 0; }
@@ -132,6 +148,15 @@
         Settings that could cut off your own access (ports, HTTPS mode, timeouts) are locked. Open the management port directly to change them.</div>
     </div>
 
+    <select class="zx-select lsViewSelect" id="lsViewSelect" aria-label="Listener settings" data-zx-ignore>
+        <option value="ports">Ports and HTTPS</option>
+        <option value="http">Plain HTTP</option>
+        <option value="tls">TLS and protocols</option>
+        <option value="timeouts">Timeouts</option>
+        <option value="ip">Client IP and own network</option>
+        <option value="headers">Security headers for new sites</option>
+        <option value="dev">Development</option>
+    </select>
     <div class="zxp-side">
     <div class="zx-viewbar zx-viewbar--side" role="tablist" aria-label="Listener settings" aria-orientation="vertical">
         <span class="zxp-side__label" aria-hidden="true">Listeners</span>
@@ -150,7 +175,7 @@
         <div class="zx-card__head lsHead">
             <div>
                 <h3 class="zx-card__title" id="lsNowTitle">Listening now</h3>
-                <p class="zx-card__desc">Every address Dunree accepts visitors on. The first three are set on this page; extra ports belong to single sites.</p>
+                <p class="zx-card__desc">Every address Dunree accepts visitors on.</p>
             </div>
             <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" onclick="loadSecondaryListeners();" aria-label="Refresh the list"><i class="sync icon" aria-hidden="true"></i> Refresh</button>
         </div>
@@ -164,13 +189,41 @@
         </div>
     </section>
 
-    <!-- ============ add a port for one site ============ -->
-    <section class="zx-card" aria-labelledby="lsAddTitle" data-zx-view="ports">
+    <!-- ============ main listener ============ -->
+    <section class="zx-card" aria-labelledby="lsPortsTitle" data-zx-view="ports">
         <div class="zx-card__head">
-            <h3 class="zx-card__title" id="lsAddTitle">Add a listening port for one site</h3>
-            <p class="zx-card__desc">Let one site also answer on a port of its own, for example <code>:8443</code>. It keeps answering on the main listener. Dunree tries to open the port at once.</p>
+            <h3 class="zx-card__title" id="lsPortsTitle">Main listener</h3>
+            <p class="zx-card__desc">The port all your sites answer on. It cannot be the port of this admin page.</p>
         </div>
         <div class="zx-card__body">
+            <div class="lsMain">
+                <div class="lsField zx-field">
+                    <label class="zx-field__label" for="incomingPort" data-zx-label="Listening port">Port</label>
+                    <div class="ui notloopbackOnly input" tourstep="incomingPort">
+                        <input type="text" id="incomingPort" placeholder="443" value="443" inputmode="numeric">
+                    </div>
+                    <p class="zx-help">Normally 443 with HTTPS, 80 without.</p>
+                </div>
+                <div id="tls" class="ui toggle notloopbackOnly checkbox">
+                    <input type="checkbox">
+                    <label>Serve sites over HTTPS (TLS)
+                    <small>Visitors connect with https:// and see your certificate. Turn off only behind another proxy that already does HTTPS.</small></label>
+                </div>
+            </div>
+            <p class="lsRestartNote"><span class="zx-badge zx-badge--warn zx-badge--dot">Changing the port restarts the proxy for about a second</span></p>
+        </div>
+    </section>
+
+    <!-- ============ add a port for one site ============ -->
+    <section class="zx-card" aria-labelledby="lsAddTitle" data-zx-view="ports">
+        <div class="zx-card__head lsHead lsAddHead">
+            <div>
+                <h3 class="zx-card__title" id="lsAddTitle">Extra port for one site</h3>
+                <p class="zx-card__desc">Let a single site also answer on its own port, for example <code>:8443</code>.</p>
+            </div>
+            <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="lsAddToggle" aria-expanded="false" aria-controls="lsAddWrap">Add a port</button>
+        </div>
+        <div class="zx-card__body" id="lsAddWrap" hidden>
             <form class="lsRow" id="lsAddForm" data-zx-ignore novalidate onsubmit="lsAddPort(); return false;">
                 <div class="zx-field">
                     <label class="zx-field__label" for="lsAddSite">Site</label>
@@ -182,35 +235,9 @@
                     <input type="text" class="zx-input zx-mono" id="lsAddAddr" placeholder=":8443" autocomplete="off" spellcheck="false">
                     <p class="zx-error" role="alert"></p>
                 </div>
-                <button type="submit" class="zx-btn zx-btn--secondary" id="lsAddBtn"><i class="add icon" aria-hidden="true"></i> Add port</button>
+                <button type="submit" class="zx-btn zx-btn--primary" id="lsAddBtn"><i class="add icon" aria-hidden="true"></i> Add port</button>
             </form>
             <p class="zx-help" style="margin-top: var(--zx-space-2);">As <code>:port</code> for every network card, or <code>ip:port</code> for one. Not a port a listener on this page or the management interface already uses. The same list is in the editor of the site, under Networking.</p>
-        </div>
-    </section>
-
-    <!-- ============ main listener ============ -->
-    <section class="zx-card" aria-labelledby="lsPortsTitle" data-zx-view="ports">
-        <div class="zx-card__head lsHead">
-            <div>
-                <h3 class="zx-card__title" id="lsPortsTitle">Main listener</h3>
-                <p class="zx-card__desc">The port all your sites answer on. The port and the HTTPS switch are applied with Save changes.</p>
-            </div>
-        </div>
-        <div class="zx-card__body lsSplit">
-            <div class="lsField zx-field">
-                <label class="zx-field__label" for="incomingPort" data-zx-label="Listening port">Listening port</label>
-                <div class="ui notloopbackOnly input" tourstep="incomingPort">
-                    <input type="text" id="incomingPort" placeholder="443" value="443" inputmode="numeric">
-                </div>
-                <p class="zx-help">Normally 443 with HTTPS, 80 without. It cannot be the port of this management interface.</p>
-            </div>
-            <div>
-                <div id="tls" class="ui toggle notloopbackOnly checkbox">
-                    <input type="checkbox">
-                    <label>Serve sites over HTTPS (TLS)
-                    <small>On: visitors connect with https:// and Dunree answers with the certificate of the site. Off: plain HTTP, for use behind another proxy that already does TLS.</small></label>
-                </div>
-            </div>
         </div>
     </section>
 
@@ -1241,9 +1268,34 @@
         one "Save changes" instead of one Apply button per field. Same API calls and validation as before, in this order.
         The switches, the TLS version / cipher profile keep applying immediately (they are live toggles).
     */
+    // phone: the section list is one select (the buttons of the list stay the source of truth)
+    (function(){
+        var sel = document.getElementById("lsViewSelect"), bar = document.querySelector("#listenersPage .zx-viewbar--side");
+        function sync(){ var a = bar.querySelector('[aria-selected="true"]'); if (a){ sel.value = a.getAttribute("data-zx-view-btn"); } }
+        sel.addEventListener("change", function(){ var b = bar.querySelector('[data-zx-view-btn="' + sel.value + '"]'); if (b){ b.click(); } });
+        new MutationObserver(sync).observe(bar, {subtree: true, attributes: true, attributeFilter: ["aria-selected", "class"]});
+        sync();
+    })();
+    $("#lsAddToggle").on("click", function(){
+        var wrap = $("#lsAddWrap"), open = wrap.prop("hidden");
+        wrap.prop("hidden", !open);
+        $(this).attr("aria-expanded", open ? "true" : "false").text(open ? t("Hide") : t("Add a port"));
+        if (open){ $("#lsAddSite").trigger("focus"); }
+    });
     window.listenersBar = ZxUI.saveBar({
         form: "#listenersPage",
         id: "listeners",
+        className: "zx-savebar-slot--dock",
+        countFmt: t("{0} change not saved."),
+        countFmtMany: t("{0} changes not saved."),
+        describe: function(ch){
+            return ch.map(function(c){
+                if (c.key === "incomingPort"){ return tf("Port {0} (restarts the proxy)", c.to); }
+                if (c.key === "httpListenAddrInput"){ return tf("Plain HTTP address {0}", c.to); }
+                if (c.el && c.el.closest && c.el.closest("#tls")){ return c.to ? t("HTTPS on") : t("HTTPS off"); }
+                return c.label + (typeof c.to === "boolean" ? (c.to ? t(" on") : t(" off")) : "");
+            }).slice(0, 4).join(", ") + (ch.length > 4 ? tf(" and {0} more", ch.length - 4) : "");
+        },
         ignore: "#tlsCipherProfileSelect, #lsAddForm, #lsHdrCard, #lsHdrCard *",
         onSave: function(ctx){
             var keys = ctx.changes.map(function(c){ return c.key; });

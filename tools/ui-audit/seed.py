@@ -185,6 +185,36 @@ def seed_redirects():
 
 seed_redirects() if DOM.endswith(".lan") else None
 
+
+def seed_rules():
+    """The four rules of the Rules board (in this order) and one address each in the always-allow and always-block lists. Posted as JSON, like the editor does."""
+    def post(url, body):
+        req = urllib.request.Request(args.url + url, data=json.dumps(body).encode(), method="POST")
+        req.add_header("X-CSRF-Token", token)
+        req.add_header("Content-Type", "application/json")
+        return json.loads(opener.open(req).read().decode() or "null")
+    have = {r["name"] for r in (json.loads(opener.open(args.url + "/api/ruleset/rules?site=").read().decode()) or [])}
+    def cond(field, op, value):
+        return {"type": "cond", "field": field, "op": op, "value": value}
+    rules = [
+        ("Block admin paths", {"type": "and", "children": [cond("http.path", "starts_with", "/admin"), {"type": "not", "children": [cond("ip.src", "in", ["192.0.2.0/24"])]}]}, {"type": "block", "status": 403}, False, True),
+        ("Slow down the API", {"type": "and", "children": [cond("http.host", "eq", "api.lan")]}, {"type": "rate_limit", "rate": 50}, False, True),
+        ("Send old docs", {"type": "and", "children": [cond("http.path", "starts_with", "/old-docs")]}, {"type": "redirect", "status": 302, "url": "https://wiki.lan/docs"}, False, True),
+        ("Maintenance banner", {"type": "and", "children": [{"type": "cond", "field": "http.header", "key": "X-Beta", "op": "exists"}]}, {"type": "set_response_header", "name": "X-Beta", "value": "1"}, True, False),
+    ]
+    for name, tree, action, dry, enabled in rules:
+        if name in have:
+            continue
+        try:
+            print("rule", name, bool(post("/api/ruleset/rule/create", {"site": "", "rule": {"name": name, "tree": tree, "action": action, "dry_run": dry, "enabled": enabled}})))
+        except Exception as e:
+            print("rule failed", name, e)
+    print("allow", api("/api/whitelist/ip/add", {"ip": "192.0.2.0/24", "id": "default", "comment": "office"}))
+    print("block", api("/api/blacklist/ip/add", {"ip": "198.51.100.7", "id": "default", "comment": "scanner"}))
+
+
+seed_rules() if DOM.endswith(".lan") else None
+
 if args.keep_upstream:
     print("upstream serving on %d, Ctrl-C to stop" % args.upstream_port)
     try:

@@ -502,7 +502,12 @@
 
     // ------------------------------------------------------------------ editor skeleton
     function section(title, desc, body, cls) {
-        return h("section", { class: "zx-card " + (cls || "") }, h("div", { class: "zx-card__head" }, h("h3", { class: "zx-card__title" }, title), desc ? h("p", { class: "zx-card__desc" }, desc) : null), h("div", { class: "zx-card__body zx-stack" }, body));
+        return h("section", { class: "rb-dsec " + (cls || "") }, title ? h("div", { class: "rb-dlab" }, title) : null, desc ? h("p", { class: "zx-help" }, desc) : null, h("div", { class: "rb-dbody" }, body));
+    }
+    function rulePlaceText(pos) {
+        if (!pos) { return tf("New rule, added at the end. Applies to: {0}", RB.scopeLabel(ed.site)); }
+        if (pos.index === 0) { return tf("Rule 1 of {0}, runs first", pos.total); }
+        return tf("Rule {0} of {1}, runs after rule {2}", pos.index + 1, pos.total, pos.index);
     }
     function build() {
         var root = RB.clear(rootEl());
@@ -518,14 +523,21 @@
         ui.advSwitch = h("input", { type: "checkbox", class: "zx-switch", role: "switch", id: "rbAdv", "aria-describedby": "rbAdvHelp" });
         ui.exprView = h("pre", { class: "rb-expr zx-mono", tabindex: "0", "aria-label": t("Rule expression (read only)") });
 
-        var title = h("h2", { class: "zx-page-header__title", id: "rbEdTitle" }, ed.isNew ? t("New rule") : tf("Edit rule: {0}", ed.name));
+        var title = h("h3", { class: "zx-card__title", id: "rbEdTitle" }, ed.isNew ? t("New rule") : ed.name);
         ui.title = title;
-        var back = h("button", { type: "button", class: "zx-btn zx-btn--ghost", id: "rbBack", onclick: function () { closeEditor(false); } }, h("i", { class: "arrow left icon", "aria-hidden": "true" }), t("Back to rules"));
-        root.appendChild(h("header", { class: "zx-page-header" }, h("div", { class: "zx-page-header__main" }, back, title,
-            h("p", { class: "zx-page-header__sub" }, tf("Scope: {0}. Rules run top to bottom; this rule only acts when its conditions match.", RB.scopeLabel(ed.site))))));
-        root.appendChild(ui.live);
+        var pos = RB.rulePosition(ed.id);
+        ui.sub = h("p", { class: "zxp-hint", id: "rbEdSub" }, rulePlaceText(pos));
+        var back = h("button", { type: "button", class: "zx-btn zx-btn--secondary zx-btn--sm", id: "rbBack", onclick: function () { closeEditor(false); } }, t("Close"));
+        root.appendChild(h("header", { class: "rb-drawer__head" }, h("div", {}, title, ui.sub), back));
+        var body = h("div", { class: "rb-drawer__body" });
+        ui.foot = h("div", { class: "rb-drawer__foot" }, h("span", { class: "zxp-hint rb-foothint" }, t("Saved rules apply to new requests at once.")));
+        ui.foot.appendChild(h("span", { class: "rb-footbtns" },
+            h("button", { type: "button", class: "zx-btn zx-btn--secondary", id: "rbCancel", onclick: function () { closeEditor(false); } }, t("Cancel")),
+            h("button", { type: "button", class: "zx-btn zx-btn--primary", id: "rbSaveStatic", onclick: function () { if (bar) { bar.save(); } } }, ed.isNew ? t("Create rule") : t("Save rule"))));
+        root.appendChild(body); root.appendChild(ui.foot);
+        body.appendChild(ui.live);
         if (ed.isAI) {
-            root.appendChild(h("div", { class: "zx-callout zx-callout--info", role: "note" }, h("span", { class: "zx-callout__icon", "aria-hidden": "true" }, h("i", { class: "lightbulb outline icon" })),
+            body.appendChild(h("div", { class: "zx-callout zx-callout--info", role: "note" }, h("span", { class: "zx-callout__icon", "aria-hidden": "true" }, h("i", { class: "lightbulb outline icon" })),
                 h("div", { class: "zx-callout__body" }, t("This rule was proposed by the AI assistant. It is not trusted: read the conditions, test it, and only then enforce it."))));
         }
         // about
@@ -533,9 +545,9 @@
         var descI = inp(ed.description, function (v) { ed.description = v; }, { maxlength: "500", placeholder: t("Optional: why does this rule exist?") });
         ui.nameI = nameI;
         var scopeCtl = ed.isNew ? sel(RB.scopeOptions(), ed.site, function (v) { ed.site = v; touch(); }, { "aria-label": t("Scope") }) : null;
-        root.appendChild(section(t("About this rule"), null, [fld(t("Name"), nameI), fld(t("Description"), descI), scopeCtl ? fld(t("Applies to"), scopeCtl, t("Global rules run first for every site, then the rules of the site.")) : null]));
+        body.appendChild(section("", null, [fld(t("Name"), nameI), fld(t("Description"), descI), scopeCtl ? fld(t("Applies to"), scopeCtl, t("Global rules run first for every site, then the rules of the site.")) : null]));
         // summary
-        root.appendChild(h("div", { class: "rb-sumcard" }, h("div", { class: "zx-muted rb-sumlabel" }, t("In plain English")), ui.sentence));
+        body.appendChild(h("div", { class: "rb-sumcard" }, h("div", { class: "zx-muted rb-sumlabel" }, t("In plain English")), ui.sentence));
         // when
         var copy = h("button", { type: "button", class: "zx-btn zx-btn--secondary zx-btn--sm", onclick: function () {
             var txt = ui.exprView.textContent;
@@ -546,10 +558,11 @@
         ui.advSwitch.addEventListener("change", function () { setAdvanced(ui.advSwitch.checked); });
         var advRow = h("div", { class: "zx-toggle-row" }, h("label", { class: "rb-swlabel", for: "rbAdv" }, ui.advSwitch, h("span", {}, t("Edit as text (advanced)"))),
             h("p", { class: "zx-help", id: "rbAdvHelp" }, t("Type the expression yourself. It is checked by the same parser as the visual builder; you can switch back when it is valid.")));
-        root.appendChild(section(t("When"), t("Which requests does this rule apply to?"), [ui.condBox, ui.errBox, advRow,
-            h("div", { class: "rb-exprbox" }, h("div", { class: "zx-row" }, h("b", {}, t("Expression")), h("span", { class: "zx-grow" }), ui.status, copy, testBtn), ui.exprView)], "rb-when"));
+        ui.advDetails = h("details", { class: "rb-details" }, h("summary", {}, t("Show the rule as text (advanced)")), advRow,
+            h("div", { class: "rb-exprbox" }, h("div", { class: "zx-row" }, h("b", {}, t("Expression")), h("span", { class: "zx-grow" }), copy, testBtn), ui.exprView));
+        body.appendChild(section(t("When all of these are true"), null, [ui.condBox, ui.errBox, h("div", { class: "rb-statusline" }, ui.status), ui.advDetails], "rb-when"));
         // then
-        root.appendChild(section(t("Then"), t("What happens to matching requests?"), ui.actionBox, "rb-then"));
+        body.appendChild(section(t("Then"), null, ui.actionBox, "rb-then"));
         // mode
         var seg = h("div", { class: "zx-segmented", "aria-label": t("Mode") },
             h("button", { type: "button", class: "zx-segmented__item", "data-value": "log", "aria-checked": ed.dry_run ? "true" : "false" }, t("Log-only")),
@@ -559,20 +572,21 @@
         var modeHelp = h("p", { class: "zx-help", id: "rbModeHelp" });
         function modeText() { modeHelp.textContent = ed.dry_run ? t("Log-only: the rule is checked for every request and its matches are counted and listed, but nothing is blocked, redirected or changed. This is the safe way to find out what a rule would do.") : t("Enforce: matching requests are handled by the action above. You are asked to confirm, with a test, when you save."); }
         modeText();
-        root.appendChild(section(t("Mode"), null, [seg, modeHelp, h("div", { class: "zx-toggle-row" }, h("label", { class: "rb-swlabel", for: "rbEnabled" }, enabled, h("span", {}, t("The rule is active (enabled)"))),
+        body.appendChild(section(t("Mode"), null, [seg, modeHelp, h("div", { class: "zx-toggle-row" }, h("label", { class: "rb-swlabel", for: "rbEnabled" }, enabled, h("span", {}, t("The rule is active (enabled)"))),
             h("p", { class: "zx-help" }, t("A disabled rule is kept but never evaluated.")))]));
         ZxUI.segmented(seg, { onChange: function (v) { var dry = v === "log"; if (dry !== ed.dry_run) { ed.dry_run = dry; modeText(); paintLock(); touch(); } } });
-        root.appendChild(ui.warn); root.appendChild(ui.lock);
+        body.appendChild(ui.warn); body.appendChild(ui.lock);
         // tester
         ui.tester = RB.tester({ site: function () { return ed.site; }, candidate: function () { if (ed.adv && !(ed.check && ed.check.state === "ok")) { return null; } return candidate(); }, sample: RB.sampleFor(ed.adv ? null : M.toTree(ed.root)) });
-        ui.testCard = section(t("Test this rule"), t("Describe a request and see whether this rule would match it. Nothing is performed."), ui.tester.el, "rb-testcard");
-        root.appendChild(ui.testCard);
+        ui.testCard = section(t("Try it"), t("Describe a request and see whether this rule would match it. Nothing is performed."), ui.tester.el, "rb-testcard");
+        body.appendChild(ui.testCard);
         root.appendChild(ui.stateBox);
         root.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (bar) { bar.save(); } } });
     }
 
     function setAdvanced(on) {
         if (on === ed.adv) { return; }
+        if (ui.advDetails && on) { ui.advDetails.open = true; }
         if (on) {
             runCheck().then(function (c) {
                 ed.text = (c && c.res && c.res.text) || ed.canon || "";
@@ -602,13 +616,14 @@
         else if (parsed && parsed.ok) { ed.root = M.fromTree(parsed.tree); }
         else if (d.expression) { ed.root = M.newGroup("and", []); ed.adv = true; ed.text = d.expression; }
         else { ed.root = M.newGroup("and", [M.newCond("http.path", S.meta)]); }
-        RB.q("#rbMain").hidden = true;
-        var rootNode = RB.q("#rbEditor"); rootNode.hidden = false;
+        var rootNode = RB.q("#rbEditor");
+        S.editingId = ed.id; if (RB.renderRules) { RB.renderRules(); }
         build(); renderConds(); renderAction();
+        RB.openDrawer(rootNode, ui.nameI);
         ui.advSwitch.checked = ed.adv;
         ed.origSig = ruleSig();
         ui.state.value = ed.isNew ? "" : JSON.stringify(snapshot());
-        bar = ZxUI.saveBar({ form: ui.stateBox, mount: rootNode, id: "rules-editor", saveLabel: ed.isNew ? t("Create rule") : t("Save rule"), discardLabel: t("Discard changes"),
+        bar = ZxUI.saveBar({ form: ui.stateBox, mount: ui.foot, id: "rules-editor", saveLabel: ed.isNew ? t("Create rule") : t("Save rule"), discardLabel: t("Discard changes"),
             successText: t("Saved"), onSave: save, onDiscard: function () {
                 var again = ui.state.value === "" ? null : { site: ed.site, id: ed.id };
                 closeEditor(true);
@@ -616,7 +631,6 @@
             } });
         if (ed.isNew) { touch(); } else { runCheck(); }
         (ed.name ? rootNode.querySelector(".rb-field") : ui.nameI).focus();
-        rootNode.scrollIntoView({ block: "start" });
         if (o.fromTemplate) { RB.toast(t("Template loaded in log-only mode. Fill in the empty values, then create the rule.")); }
     }
 
@@ -631,16 +645,16 @@
         }).catch(function (e) { RB.toast(RB.errText(e), { type: "error" }); });
     };
 
+    RB.requestCloseEditor = function () { closeEditor(false); };
     function closeEditor(force) {
         if (!ed) { return; }
         function done() {
             clearTimeout(timer);
             if (bar) { bar.destroy(); bar = null; }
             ed = null; ui = null;
-            RB.clear(RB.q("#rbEditor")).hidden = true;
-            RB.q("#rbMain").hidden = false;
+            RB.hideDrawer(RB.clear(RB.q("#rbEditor")));
+            S.editingId = null;
             RB.refresh();
-            var b = RB.q("#rbNew"); if (b) { b.focus(); }
         }
         if (!force && bar && bar.isDirty()) {
             ZxUI.confirm({ title: t("Discard your changes?"), message: t("The rule has changes that are not saved."), confirmLabel: t("Discard changes"), danger: true }).then(function (ok) { if (ok) { done(); } });
@@ -673,7 +687,9 @@
                 var req = ed.isNew ? RB.post("./api/ruleset/rule/create", { site: ed.site, rule: rule }) : RB.post("./api/ruleset/rule/update", { site: ed.site, id: ed.id, rule: rule });
                 return req.then(function (ri) {
                     ed.id = ri.id; ed.isNew = false; ed.origDry = ri.dry_run; ed.name = ri.name; ed.updated = ri.updated; ed.origSig = ruleSig();
-                    ui.title.textContent = tf("Edit rule: {0}", ri.name);
+                    ui.title.textContent = ri.name;
+                    S.editingId = ri.id;
+                    RB.loadRules(S.site).then(function () { ui.sub.textContent = rulePlaceText(RB.rulePosition(ri.id)); if (RB.renderRules) { RB.renderRules(); } });
                     if (S.site === ed.site) { RB.loadRules(S.site); }
                     RB.toast(rule.dry_run ? tf("Rule “{0}” saved in log-only mode", ri.name) : tf("Rule “{0}” saved and enforcing", ri.name));
                     return true;

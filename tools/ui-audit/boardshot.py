@@ -35,9 +35,9 @@ PAGES = {
     "http-dark": ("HttpDark", "httprp", "dark", 1366, None),
     "http-phone": ("HttpPhone", "httprp", "dark", 390, None),
     "http-editor": ("HttpEditor", "httprp", "light", 1366, "edit-first-site"),
-    "listeners": ("Listeners", "globalsettings", "light", 1366, None),
-    "listeners-dark": ("ListenersDark", "globalsettings", "dark", 1366, None),
-    "listeners-phone": ("ListenersPhone", "globalsettings", "dark", 390, None),
+    "listeners": ("Listeners", "globalsettings", "light", 1366, "stage-listeners"),
+    "listeners-dark": ("ListenersDark", "globalsettings", "dark", 1366, "stage-listeners"),
+    "listeners-phone": ("ListenersPhone", "globalsettings", "dark", 390, "stage-listeners"),
     "waf": ("Waf", "waf", "light", 1366, None),
     "waf-dark": ("WafDark", "waf", "dark", 1366, None),
     "waf-phone": ("WafPhone", "waf", "dark", 390, None),
@@ -48,7 +48,10 @@ PAGES = {
     "visitors-dark": ("VisitorsDark", "visitors", "dark", 1366, None),
     "visitors-phone": ("VisitorsPhone", "visitors", "dark", 390, None),
     "lists": ("Lists", "redirectset", "light", 1366, None),
-    "rules": ("Rules", "ruleset", "light", 1366, None),
+    "rules": ("Rules", "ruleset", "light", 1366, "open-rule-2"),   # the board shows the editor of rule 2 beside the list
+    "rules-list": (None, "ruleset", "light", 1366, None),
+    "rules-dark": (None, "ruleset", "dark", 1366, "open-rule-2"),
+    "rules-phone": (None, "ruleset", "dark", 390, None),
     "sso": ("Sso", "sso", "light", 1366, None),
     "captcha": ("Sso", "captcha", "light", 1366, None),   # the CAPTCHA card at the foot of the Sso board is the spec for this page
     "update": ("Update", "updater", "light", 1366, None),
@@ -171,6 +174,8 @@ def cluster_mocks(pg, floatip=False, setup=False):
 
 
 ACTIONS = {
+    "stage-listeners": """() => { const p=document.getElementById('incomingPort'); p.value='443'; p.dispatchEvent(new Event('input',{bubbles:true})); const c=document.querySelector('#tls input'); if(c) c.click(); }""",   # the boards show the save bar with two staged changes
+    "open-rule-2": """() => { const b=document.querySelector('#rbList tr:nth-child(2) [data-act=edit]'); if(b) b.click(); }""",
     "mock-cluster": "window.ClusterPage && ClusterPage.section('dashboard')",   # a standalone instance opens on Settings; the board is the Dashboard
     "edit-first-site": """() => { const row=[...document.querySelectorAll('#httprp tr')].find(r=>/files\\.lan/.test(r.textContent)&&r.querySelector('button')); const b=[...(row||document).querySelectorAll('button, a')].find(e=>/^\\s*edit\\s*$/i.test(e.textContent)&&e.offsetParent); if(b) b.click(); setTimeout(()=>{const t=document.getElementById('hrpTab-security'); if(t) t.click(); setTimeout(()=>{const c=document.querySelector('#httprpEditModal .hrp-glance__sw'); if(c) c.click();},800);},1200); }""",
 }

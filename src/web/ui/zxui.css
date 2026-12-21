@@ -558,6 +558,24 @@ input.zx-check::before, .zx-check > input[type="checkbox"]::before { content: ""
 .zx-savebar.is-error .zx-savebar__count { color: var(--zx-danger-text); }
 .zx-savebar.is-success { border-color: var(--zx-ok-solid); }
 .zx-savebar.is-success .zx-savebar__count { color: var(--zx-ok-text); }
+/* docked variant: a flat bar across the content, a warning dot in front of the count (Listeners board) */
+.zx-savebar-slot--dock { margin: 0 calc(-1 * var(--zx-space-4)); padding-bottom: 0; }
+.zx-savebar-slot--dock .zx-savebar { margin: var(--zx-space-4) 0 0; border-radius: 0; border-width: 1px 0 0; box-shadow: none; padding: var(--zx-space-3) var(--zx-space-5); flex-wrap: nowrap; }
+.zx-savebar-slot--dock .zx-savebar__msg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--zx-space-2); padding-left: 20px; position: relative; }
+.zx-savebar-slot--dock .zx-savebar__msg::before { content: ""; position: absolute; left: 2px; top: 0.55em; width: 8px; height: 8px; border-radius: 50%; background: var(--zx-warn-solid, #d99a00); }
+.zx-savebar-slot--dock .zx-savebar.is-error .zx-savebar__msg::before { background: var(--zx-danger-solid); }
+.zx-savebar-slot--dock .zx-savebar.is-success .zx-savebar__msg::before { background: var(--zx-ok-solid); }
+.zx-savebar-slot--dock .zx-savebar__count { display: inline; }
+.zx-savebar-slot--dock .zx-savebar__what { display: inline; white-space: normal; }
+@media (max-width: 748px) {
+    .zx-savebar-slot--dock { margin: 0 calc(-1 * var(--zx-space-3)); }
+    .zx-savebar-slot--dock .zx-savebar { flex-wrap: wrap; padding: var(--zx-space-3); }
+    .zx-savebar-slot--dock .zx-savebar__msg { flex: 1 1 100%; }
+    .zx-savebar-slot--dock .zx-savebar__actions { flex: 1 1 100%; flex-wrap: nowrap; }
+    .zx-savebar-slot--dock .zx-savebar__actions .zx-btn { min-height: 44px; flex: 1; }
+    .zx-savebar-slot--dock .zx-savebar__actions [data-zx-save] { flex: 2; }
+    .zx-savebar-slot--dock .zx-savebar__what { display: none; }
+}
 .zx-savebar--static { position: static; }  /* kit page demo */
 
 /* ===================================================================================== toast */

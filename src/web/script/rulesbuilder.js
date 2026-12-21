@@ -202,39 +202,121 @@
         return (r.name + " " + (r.description || "") + " " + (r.expression || "")).toLowerCase().indexOf(needle) >= 0;
     }
 
+    // the grip: six dots. Mouse: drag the row. Keyboard: focus the grip and press the up or down arrow.
+    var GRIP = '<svg viewBox="0 0 12 18" aria-hidden="true"><circle cx="3" cy="3" r="1.6"/><circle cx="9" cy="3" r="1.6"/><circle cx="3" cy="9" r="1.6"/><circle cx="9" cy="9" r="1.6"/><circle cx="3" cy="15" r="1.6"/><circle cx="9" cy="15" r="1.6"/></svg>';
+
+    function closeMenus(except) {
+        Array.prototype.forEach.call($page().querySelectorAll(".rb-menu__list"), function (l) {
+            if (l !== except && !l.hidden) { l.hidden = true; l.parentNode.querySelector(".rb-menu__btn").setAttribute("aria-expanded", "false"); }
+        });
+    }
+    document.addEventListener("click", function (e) { if (!e.target.closest || !e.target.closest(".rb-menu")) { closeMenus(); } });
+
+    function rowMenu(r, pos, nrows, filtered) {
+        var list = h("div", { class: "rb-menu__list", role: "menu", hidden: true });
+        var btn = h("button", { type: "button", class: "zx-btn zx-btn--secondary zx-btn--sm rb-menu__btn", "aria-haspopup": "menu", "aria-expanded": "false", "data-act": "more",
+            "aria-label": tf("More actions for {0}", r.name), title: t("More actions"), text: "\u00b7\u00b7\u00b7" });
+        function item(label, act, fn, o) {
+            o = o || {};
+            var b = h("button", { type: "button", role: "menuitem", class: "rb-menu__item" + (o.danger ? " rb-menu__item--danger" : ""), "data-act": act, "aria-label": o.aria || label, text: label });
+            if (o.disabled) { b.disabled = true; }
+            b.addEventListener("click", function () { closeMenus(); fn(); });
+            list.appendChild(b);
+        }
+        item(t("Move up"), "up", function () { move(r, -1); }, { disabled: filtered || pos === 0, aria: tf("Move {0} up", r.name) });
+        item(t("Move down"), "down", function () { move(r, 1); }, { disabled: filtered || pos === nrows - 1, aria: tf("Move {0} down", r.name) });
+        item(t("Duplicate"), "dup", function () { duplicate(r); }, { aria: tf("Duplicate {0}", r.name) });
+        item(r.dry_run ? t("Enforce this rule") : t("Switch to log-only"), "mode", function () { toggleMode(r); }, { aria: (r.dry_run ? t("Log-only") : t("Enforcing")) + ": " + (r.dry_run ? t("switch to enforce") : t("switch to log-only")) });
+        item(t("Delete"), "del", function () { remove(r); }, { danger: true, aria: tf("Delete {0}", r.name) });
+        btn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var open = list.hidden;
+            closeMenus(list);
+            list.hidden = !open;
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+            if (open) { var f = list.querySelector("button:not([disabled])"); if (f) { f.focus(); } }
+        });
+        list.addEventListener("keydown", function (e) {
+            var items = Array.prototype.filter.call(list.querySelectorAll("button"), function (b) { return !b.disabled; }), k = items.indexOf(document.activeElement);
+            if (e.key === "ArrowDown") { e.preventDefault(); items[(k + 1) % items.length].focus(); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); items[(k - 1 + items.length) % items.length].focus(); }
+            else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenus(); btn.focus(); }
+            else if (e.key === "Tab") { closeMenus(); }
+        });
+        return h("span", { class: "rb-menu" }, btn, list);
+    }
+
+    // the conditions of a rule in one sentence ("The path starts with ..."): the list says the action in its own column
+    function ruleWhen(r) {
+        var x = r.tree ? M.whenSentence(M.fromTree(r.tree)) : (r.expression || "");
+        return x ? x.charAt(0).toUpperCase() + x.slice(1) : "";
+    }
     function ruleRow(r, i, filtered) {
         var total = (r.stats.hits || 0) + (r.stats.dry_run || 0);
-        var tr = h("tr", { "data-id": r.id, class: r.enabled ? "" : "rb-off" });
-        var nameCell = h("td", { "data-label": t("Rule"), class: "rb-namecell" },
+        var nrows = S.rules.length, pos = S.rules.indexOf(r);
+        var tr = h("tr", { "data-id": r.id, class: (r.enabled ? "" : "rb-off") + (S.editingId === r.id ? " is-editing" : "") });
+        var grip = h("button", { type: "button", class: "rb-grip", "data-act": "grip", title: t("Drag to change the order"), "aria-label": tf("Move {0}: drag it, or press the up or down arrow key", r.name) });
+        grip.innerHTML = GRIP;
+        if (filtered || nrows < 2) { grip.disabled = true; grip.title = filtered ? t("Clear the search to change the order") : ""; }
+        grip.addEventListener("keydown", function (e) {
+            if (e.key === "ArrowUp") { e.preventDefault(); move(r, -1, "grip"); } else if (e.key === "ArrowDown") { e.preventDefault(); move(r, 1, "grip"); }
+        });
+        tr.appendChild(h("td", { class: "rb-gripcell" }, grip));
+        tr.appendChild(h("td", { "data-label": t("Rule"), class: "rb-namecell" },
             h("div", { class: "rb-name" }, h("b", { text: r.name }), " ",
                 RB.isAI(r) ? badge(t("AI proposal"), "info", t("Created from an AI suggestion after a human click")) : null,
                 r.error ? badge(t("Cannot run"), "danger", r.error) : null,
                 (r.warnings && r.warnings.length) ? badge(tf("{0} warning(s)", r.warnings.length), "warn", r.warnings.join("\n")) : null),
-            h("div", { class: "rb-sum zx-muted", text: M.ruleSentence(r) }),
-            r.error ? h("div", { class: "zx-error", text: r.error }) : null);
+            r.error ? h("div", { class: "zx-error", text: r.error }) : null));
+        var statText = total ? tf("{0} matches", total) + (r.stats.last_hit ? ", " + tf("last {0}", ago(r.stats.last_hit)) : "") : t("No matches yet");
+        if (r.stats.dry_run) { statText += " " + tf("({0} while log-only)", r.stats.dry_run); }
+        var stat = h("span", { class: "rb-stats" }, statText);
+        tr.appendChild(h("td", { "data-label": t("When") }, h("span", { class: "rb-when rb-sum", text: ruleWhen(r) }), stat));
         var modeBtn = h("button", { type: "button", class: "zx-badge rb-modebtn zx-badge--" + (r.dry_run ? "info" : "ok"), "data-act": "mode",
             title: r.dry_run ? t("Log-only: matches are counted and recorded but nothing is done. Click to enforce.") : t("Enforcing: the action is performed. Click to switch to log-only."),
             "aria-label": (r.dry_run ? t("Log-only") : t("Enforcing")) + ": " + (r.dry_run ? t("switch to enforce") : t("switch to log-only")),
             onclick: function () { toggleMode(r); } }, r.dry_run ? t("Log-only") : t("Enforcing"));
+        tr.appendChild(h("td", { "data-label": t("Then") }, h("div", { class: "rb-then" }, RB.actionBadge(r.action), modeBtn)));
         var sw = h("input", { type: "checkbox", class: "zx-switch", role: "switch", checked: r.enabled, "aria-label": tf("Enable rule {0}", r.name), "data-act": "enable",
             onchange: function () { setEnabled(r, sw); } });
-        var nrows = S.rules.length, pos = S.rules.indexOf(r);
-        tr.appendChild(h("td", { "data-label": "#", class: "zx-num rb-pos" }, String(pos + 1)));
-        tr.appendChild(nameCell);
-        tr.appendChild(h("td", { "data-label": t("Action") }, RB.actionBadge(r.action)));
-        tr.appendChild(h("td", { "data-label": t("Mode") }, modeBtn));
-        tr.appendChild(h("td", { "data-label": t("Matches"), class: "rb-hits" },
-            h("div", {}, h("b", { class: "zx-num" }, String(total)), " ", h("span", { class: "zx-muted", text: r.stats.dry_run ? tf("({0} while log-only)", r.stats.dry_run) : "" })),
-            h("div", { class: "rb-sparkbox" }, spark(r))));
-        tr.appendChild(h("td", { "data-label": t("Last match") }, ago(r.stats.last_hit)));
-        tr.appendChild(h("td", { "data-label": t("Enabled") }, sw));
-        tr.appendChild(h("td", { class: "zx-actions" }, h("div", { class: "zx-row-actions" },
-            (function () { var b = ibtn("arrow up", tf("Move {0} up", r.name), function () { move(r, -1); }); b.setAttribute("data-act", "up"); if (filtered || pos === 0) { b.disabled = true; } return b; })(),
-            (function () { var b = ibtn("arrow down", tf("Move {0} down", r.name), function () { move(r, 1); }); b.setAttribute("data-act", "down"); if (filtered || pos === nrows - 1) { b.disabled = true; } return b; })(),
-            (function () { var b = ibtn("edit outline", tf("Edit {0}", r.name), function () { RB.openEditor({ site: S.site, rule: r }); }); b.setAttribute("data-act", "edit"); return b; })(),
-            (function () { var b = ibtn("copy outline", tf("Duplicate {0}", r.name), function () { duplicate(r); }); b.setAttribute("data-act", "dup"); return b; })(),
-            (function () { var b = ibtn("trash alternate outline", tf("Delete {0}", r.name), function () { remove(r); }); b.setAttribute("data-act", "del"); return b; })())));
+        tr.appendChild(h("td", { "data-label": t("On") }, sw));
+        var edit = h("button", { type: "button", class: "zx-btn zx-btn--secondary zx-btn--sm", "data-act": "edit", "aria-label": tf("Edit {0}", r.name), title: t("Edit this rule"),
+            onclick: function () { RB.openEditor({ site: S.site, rule: r }); } }, t("Edit"));
+        tr.appendChild(h("td", { class: "zx-actions" }, h("div", { class: "rb-rowact" }, edit, rowMenu(r, pos, nrows, filtered))));
+        // drag and drop with the mouse
+        if (!grip.disabled) {
+            grip.addEventListener("mousedown", function () { tr.draggable = true; });
+            tr.addEventListener("dragstart", function (e) { if (!tr.draggable) { return; } S.dragId = r.id; tr.classList.add("is-dragging"); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", r.id); } catch (x) { /* old browser */ } });
+            tr.addEventListener("dragend", function () { tr.draggable = false; S.dragId = null; clearDragMarks(); tr.classList.remove("is-dragging"); });
+            tr.addEventListener("dragover", function (e) {
+                if (!S.dragId || S.dragId === r.id) { return; }
+                e.preventDefault();
+                var rect = tr.getBoundingClientRect(), top = e.clientY < rect.top + rect.height / 2;
+                clearDragMarks(); tr.classList.add(top ? "is-over-top" : "is-over-bottom");
+                tr.dataset.drop = top ? "before" : "after";
+            });
+            tr.addEventListener("drop", function (e) {
+                if (!S.dragId || S.dragId === r.id) { return; }
+                e.preventDefault();
+                var where = tr.dataset.drop === "before" ? 0 : 1, from = S.dragId;
+                clearDragMarks();
+                dropRule(from, r.id, where);
+            });
+        }
         return tr;
+    }
+    function clearDragMarks() {
+        Array.prototype.forEach.call($page().querySelectorAll("tr.is-over-top, tr.is-over-bottom"), function (x) { x.classList.remove("is-over-top", "is-over-bottom"); });
+    }
+    // move rule "from" next to rule "to" (where 0: before it, 1: after it)
+    function dropRule(from, to, where) {
+        var ids = S.rules.map(function (x) { return x.id; }), a = ids.indexOf(from);
+        if (a < 0) { return; }
+        ids.splice(a, 1);
+        var b = ids.indexOf(to);
+        if (b < 0) { return; }
+        ids.splice(b + where, 0, from);
+        postOrder(ids, from, "grip");
     }
 
     function renderRules(focus) {
@@ -243,6 +325,7 @@
         var rows = S.rules.filter(matchesFilter);
         q("#rbCount").textContent = S.rules.length ? (filtered ? tf("{0} of {1} rules", rows.length, S.rules.length) : tf("{0} rules", S.rules.length)) : "";
         q("#rbTemplatesCard").hidden = S.rules.length > 0 && !S.showTemplates;
+        q("#rbDragHint").hidden = S.rules.length < 2;
         if (!S.rules.length) {
             box.appendChild(h("div", { class: "zx-empty" },
                 h("div", { class: "zx-empty__icon", "aria-hidden": "true" }, h("i", { class: "shield alternate icon" })),
@@ -259,12 +342,12 @@
         var shown = rows.slice(0, S.shown);
         var tbody = h("tbody");
         shown.forEach(function (r, i) { tbody.appendChild(ruleRow(r, i, filtered)); });
-        var tbl = h("table", { class: "zx-table zx-table--comfortable" },
+        var tbl = h("table", { class: "zx-table zx-table--comfortable rb-table" },
             h("caption", { class: "zx-sr-only" }, t("Rules in evaluation order")),
-            h("thead", {}, h("tr", {}, h("th", { scope: "col", class: "zx-num" }, "#"), h("th", { scope: "col" }, t("Rule")), h("th", { scope: "col" }, t("Action")), h("th", { scope: "col" }, t("Mode")),
-                h("th", { scope: "col" }, t("Matches")), h("th", { scope: "col" }, t("Last match")), h("th", { scope: "col" }, t("Enabled")), h("th", { scope: "col", class: "zx-actions" }, t("Actions")))),
+            h("thead", {}, h("tr", {}, h("th", { scope: "col" }, h("span", { class: "zx-sr-only" }, t("Order"))), h("th", { scope: "col" }, t("Rule")), h("th", { scope: "col" }, t("When")), h("th", { scope: "col" }, t("Then")),
+                h("th", { scope: "col" }, t("On")), h("th", { scope: "col", class: "zx-actions" }, h("span", { class: "zx-sr-only" }, t("Actions"))))),
             tbody);
-        box.appendChild(h("div", { class: "zx-table-wrap zx-table-wrap--tall", tabindex: "0", role: "region", "aria-label": t("Rules") }, tbl));
+        box.appendChild(h("div", { class: "zx-table-wrap zx-table-wrap--flush", role: "region", "aria-label": t("Rules") }, tbl));
         if (rows.length > shown.length) {
             box.appendChild(h("p", { class: "rb-more" }, h("button", { type: "button", class: "zx-btn zx-btn--secondary",
                 onclick: function () { S.shown += PAGE; renderRules(); } }, tf("Show {0} more ({1} left)", Math.min(PAGE, rows.length - shown.length), rows.length - shown.length))));
@@ -277,6 +360,12 @@
         updateOverview();
     }
     RB.renderRules = renderRules;
+    // where a rule sits in the list it runs in: {index, total}, null for a rule that is not saved yet
+    RB.rulePosition = function (id) {
+        var i = -1;
+        S.rules.forEach(function (r, k) { if (r.id === id) { i = k; } });
+        return i < 0 ? null : { index: i, total: S.rules.length };
+    };
 
     function updateOverview() {
         var on = S.rules.filter(function (r) { return r.enabled; }).length, lo = S.rules.filter(function (r) { return r.enabled && r.dry_run; }).length;
@@ -287,7 +376,8 @@
         return Promise.all([loadMeta().then(fillScopeSelects), loadRules(S.site), RB.loadLists()]).then(function () {
             renderRules(focus);
             if (q("#rbListsBody")) { renderLists(); }
-            if (q("#rbVarsBody") && !q("#rbPanelVars").hidden) { loadVars().then(renderVars, function () {}); }
+            if (q("#rbVarsBody") && !q("#rbDrawerVars").hidden) { loadVars().then(renderVars, function () {}); }
+            loadAccess();
         }, function (e) {
             RB.clear(q("#rbList")).appendChild(h("div", { class: "zx-callout zx-callout--danger", role: "alert" }, h("div", { class: "zx-callout__body" }, RB.errText(e))));
         });
@@ -312,14 +402,19 @@
     // another session changed the rules: show what is really there
     function staleReload() { return loadRules(S.site).then(function () { renderRules(); }, function () {}); }
 
-    function move(r, dir) {
+    function move(r, dir, via) {
         var ids = S.rules.map(function (x) { return x.id; }), i = ids.indexOf(r.id), j = i + dir;
         if (i < 0 || j < 0 || j >= ids.length) { return; }
         ids.splice(i, 1); ids.splice(j, 0, r.id);
+        postOrder(ids, r.id, via || (dir < 0 ? "up" : "down"));
+    }
+    // save a new order; "act" is the control that gets the focus back (the grip after a drag or an arrow key)
+    function postOrder(ids, movedId, act) {
+        var moved = S.rules.filter(function (x) { return x.id === movedId; })[0];
         RB.post("./api/ruleset/rule/reorder", { site: S.site, order: ids }).then(function (list) {
             S.rules = list || [];
-            renderRules({ id: r.id, act: dir < 0 ? "up" : "down" });
-            var s = q("#rbLive"); if (s) { s.textContent = tf("{0} moved to position {1} of {2}", r.name, j + 1, ids.length); }
+            renderRules({ id: movedId, act: act === "grip" ? "grip" : (act === "up" || act === "down" ? "edit" : "edit") });
+            var s = q("#rbLive"); if (s && moved) { s.textContent = tf("{0} moved to position {1} of {2}", moved.name, ids.indexOf(movedId) + 1, ids.length); }
         }, function (e) {
             RB.toast(RB.errText(e), { type: "error" });
             // the list was out of date (a rule added or deleted elsewhere): reload it so the next move works
@@ -839,16 +934,89 @@
         q("#rbSearch").addEventListener("input", function () { S.q = this.value.trim(); S.shown = PAGE; if (S.inited) { renderRules(); } });
         q("#rbNew").addEventListener("click", function () { RB.openEditor({ site: S.site }); });
         q("#rbRefresh").addEventListener("click", function () { ready(function () { refresh(); }); });
-        q("#rbToggleTpl").addEventListener("click", function () { S.showTemplates = !S.showTemplates; q("#rbToggleTpl").setAttribute("aria-expanded", String(!!S.showTemplates)); ready(function () { renderRules(); }); });
+        q("#rbToggleTpl").addEventListener("click", function () {
+            S.showTemplates = !S.showTemplates;
+            var b = q("#rbToggleTpl"); b.setAttribute("aria-expanded", String(!!S.showTemplates)); b.textContent = S.showTemplates ? t("Hide templates") : t("Show templates");
+            ready(function () { renderRules(); });
+        });
         q("#rbNewList").addEventListener("click", function () { ready(function () { listForm(null); }); });
         q("#rbNewVar").addEventListener("click", function () { ready(function () { (S.vars ? Promise.resolve() : loadVars()).then(function () { varForm(null); }, function (e) { RB.toast(RB.errText(e), { type: "error" }); }); }); });
         q("#rbImportScan").addEventListener("click", runImport);
         var tt = RB.tester({ site: function () { return q("#rbTestSite").value; } });
         q("#rbTesterMount").appendChild(tt.el);
-        ZxUI.tabs(q("#rbTabs"), { onChange: function (panel) {
-            if (panel === "rbPanelLists" && S.inited) { renderLists(); }
-            if (panel === "rbPanelVars") { ready(function () { loadVars().then(renderVars, function (e) { RB.toast(RB.errText(e), { type: "error" }); }); }); }
-        } });
+        // the tools open in a drawer on the right
+        q("#rbTryIt").addEventListener("click", function () { ready(function () { RB.openDrawer(q("#rbDrawerTest")); }); });
+        q("#rbOpenImport").addEventListener("click", function () { ready(function () { RB.openDrawer(q("#rbDrawerImport")); }); });
+        q("#rbOpenLists").addEventListener("click", function () { ready(function () { renderLists(); RB.openDrawer(q("#rbDrawerLists")); }); });
+        q("#rbOpenVars").addEventListener("click", function () { ready(function () { RB.openDrawer(q("#rbDrawerVars")); loadVars().then(renderVars, function (e) { RB.toast(RB.errText(e), { type: "error" }); }); }); });
+        Array.prototype.forEach.call($page().querySelectorAll("[data-rb-close]"), function (b) { b.addEventListener("click", function () { RB.closeDrawer(b.closest(".rb-drawer")); }); });
+        q("#rbBackdrop").addEventListener("mousedown", function () { var d = q(".rb-drawer.is-open"); if (d) { RB.closeDrawer(d); } });
+    }
+
+    // ------------------------------------------------------------------ drawers (the rule editor and the four tools)
+    var lastOpener = null;
+    RB.openDrawer = function (el, focusEl) {
+        var cur = q(".rb-drawer.is-open");
+        if (cur && cur !== el) { cur.classList.remove("is-open"); cur.hidden = true; }
+        else if (!cur) { lastOpener = document.activeElement; }
+        q("#rbBackdrop").hidden = false;
+        el.hidden = false;
+        requestAnimationFrame(function () { el.classList.add("is-open"); });
+        document.addEventListener("keydown", drawerKey, true);
+        var f = focusEl || el.querySelector("button:not([data-rb-close]), input, select, textarea") || el.querySelector("[data-rb-close]");
+        if (f) { setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { /* gone */ } }, 30); }
+    };
+    // closing the editor goes through its own check (unsaved changes); the tools just close
+    RB.closeDrawer = function (el) {
+        if (!el || el.hidden) { return; }
+        if (el.id === "rbEditor" && RB.requestCloseEditor) { RB.requestCloseEditor(); return; }
+        RB.hideDrawer(el);
+    };
+    RB.hideDrawer = function (el) {
+        el.classList.remove("is-open");
+        el.hidden = true;
+        q("#rbBackdrop").hidden = true;
+        document.removeEventListener("keydown", drawerKey, true);
+        if (lastOpener && lastOpener.isConnected && lastOpener.focus) { try { lastOpener.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
+        lastOpener = null;
+    };
+    function drawerKey(e) {
+        if (e.key !== "Escape") { return; }
+        if (document.querySelector(".zx-dialog-backdrop, .rb-dlg, .rb-dialog-back") || document.body.classList.contains("zx-palette-open")) { return; }
+        var d = q(".rb-drawer.is-open");
+        if (!d) { return; }
+        var openMenu = d.querySelector(".rb-menu__list:not([hidden])");
+        if (openMenu) { return; }
+        e.preventDefault(); e.stopPropagation();
+        RB.closeDrawer(d);
+    }
+
+    // the "Access rules" card: what is always allowed and always blocked, read from the access rules (edited on their own page)
+    function loadAccess() {
+        var box = q("#rbAccessBody");
+        if (!box) { return; }
+        RB.get("./api/access/list").then(function (list) {
+            var allow = [], block = [], cAllow = [], cBlock = [];
+            (list || []).forEach(function (a) {
+                Object.keys(a.WhiteListIP || {}).forEach(function (k) { allow.push([k, a.WhiteListIP[k]]); });
+                Object.keys(a.BlackListIP || {}).forEach(function (k) { block.push([k, a.BlackListIP[k]]); });
+                Object.keys(a.WhiteListCountryCode || {}).forEach(function (k) { cAllow.push(k.toUpperCase()); });
+                Object.keys(a.BlackListContryCode || {}).forEach(function (k) { cBlock.push(k.toUpperCase()); });
+            });
+            function col(label, ips, countries) {
+                var c = h("div", { class: "rb-access__col" }, h("div", { class: "rb-access__lab", text: label }));
+                ips.slice(0, 3).forEach(function (x) {
+                    var com = typeof x[1] === "string" ? x[1] : (x[1] && (x[1].Comment || x[1].comment)) || "";
+                    c.appendChild(h("div", { class: "rb-access__item" }, x[0], com ? " " : "", com ? h("span", { text: com }) : null));
+                });
+                if (ips.length > 3) { c.appendChild(h("div", { class: "rb-access__item" }, h("span", { text: tf("and {0} more addresses", ips.length - 3) }))); }
+                if (countries.length) { c.appendChild(h("div", { class: "rb-access__item" }, h("span", { text: tf("Countries: {0}", countries.slice(0, 6).join(", ") + (countries.length > 6 ? ", ..." : "")) }))); }
+                if (!ips.length && !countries.length) { c.appendChild(h("div", { class: "rb-access__item" }, h("span", { text: t("Nothing listed") }))); }
+                return c;
+            }
+            RB.clear(box).appendChild(col(t("Always allow"), allow, cAllow));
+            box.appendChild(col(t("Always block"), block, cBlock));
+        }, function () { RB.clear(box).appendChild(h("p", { class: "zxp-hint", text: t("The access rules could not be read.") })); });
     }
     function init() {
         if (initP) { return initP; }
