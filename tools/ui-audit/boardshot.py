@@ -144,6 +144,8 @@ def cluster_mocks(pg, floatip=False, setup=False):
             if kind == "config":
                 d["exists"] = True
                 d["shared"].update({"enabled": True, "vip": "192.0.2.9", "prefix": 24, "main": "192.0.2.10"})
+                if not d["shared"].get("members"):   # a fresh instance has no saved members: give the fixture its two servers
+                    d["shared"]["members"] = [{"label": "", "address": "", "priority": 0, "interfaceHint": "eth0"}, {"label": "", "address": "", "priority": 0, "interfaceHint": "eth0"}]
                 for m, (lab, ad) in zip((d["shared"].get("members") or []), (("proxy-a.lan", "192.0.2.10"), ("proxy-b.lan", "192.0.2.11"))):
                     m["label"], m["address"] = lab, ad
                     m["priority"] = 150 if lab == "proxy-a.lan" else 100
@@ -161,11 +163,14 @@ def cluster_mocks(pg, floatip=False, setup=False):
                 d["status"].update({"held": True, "installed": True, "keepalivedRunning": "yes", "markerFingerprint": d["status"].get("fingerprint", ""), "interface": "eth0", "prefix": 24, "memberLabel": "proxy-a.lan"})
             route.fulfill(response=r, body=_j.dumps(d))
         return h
+    scr = {"keepalivedConf": "vrrp_instance DUNREE_VIP {\n  state BACKUP\n  interface eth0\n  virtual_router_id 51\n  virtual_ipaddress { 192.0.2.9/24 }\n}\n", "script": "#!/bin/sh\n# makes keepalived hold 192.0.2.9 for Dunree\nexit 0\n", "installScript": "#!/bin/sh\nexit 0\n", "interface": "eth0", "label": "proxy-a.lan"}
+    pg.route("**/api/cluster/vip/script*", lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps(scr)))
     pg.route("**/api/cluster/vip/config*", patched("config"))
     pg.route("**/api/cluster/vip/status*", patched("status"))
 
 
 ACTIONS = {
+    "mock-cluster": "window.ClusterPage && ClusterPage.section('dashboard')",   # a standalone instance opens on Settings; the board is the Dashboard
     "edit-first-site": """() => { const row=[...document.querySelectorAll('#httprp tr')].find(r=>/files\\.lan/.test(r.textContent)&&r.querySelector('button')); const b=[...(row||document).querySelectorAll('button, a')].find(e=>/^\\s*edit\\s*$/i.test(e.textContent)&&e.offsetParent); if(b) b.click(); setTimeout(()=>{const t=document.getElementById('hrpTab-security'); if(t) t.click(); setTimeout(()=>{const c=document.querySelector('#httprpEditModal .hrp-glance__sw'); if(c) c.click();},800);},1200); }""",
 }
 
