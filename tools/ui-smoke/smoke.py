@@ -99,13 +99,13 @@ OLD_TABS = {
     "vdir": ("Sites", "Folders (paths)"), "streamproxy": ("Sites", "Stream Proxy"), "rules": ("Sites", "Advanced: new rule form"), "webserv": ("Sites", "Static Web Server"),
     "seccenter": ("Security", "Security Center"), "waf": ("Security", "WAF"), "access": ("Security", "Access Rules"),
     "sso": ("Security", "SSO / OAuth2"), "captcha": ("Security", "CAPTCHA"),
-    "cert": ("Certificates", "TLS / SSL Certificates"), "acme": ("Certificates", "ACME Client"),
+    "cert": ("Certificates", "TLS / SSL"), "acme": ("Certificates", "ACME Client"),
     "stats": ("Traffic", "Statistics"), "visitors": ("Traffic", "Visitors"), "utm": ("Traffic", "Uptime Monitor"),
-    "globalsettings": ("Network", "Listeners"), "trustproxy": ("Network", "Trusted Proxies"), "zrok": ("Network", "Tunnels (zrok)"),
-    "ech": ("Network", "Encrypted Client Hello"), "iface": ("Network", "Network Interfaces"), "networktool": ("Network", "Network Tools"),
-    "fleet": ("Fleet & HA", "Fleet"), "cluster": ("Fleet & HA", "Cluster / HA"),
-    "updater": ("Settings", "Update"), "apitokens": ("System", "API Tokens"), "plugins": ("Plugins", "Plugin Manager"),
-    "appstore": ("Plugins", "Add-ons"), "utils": ("Settings", "Utilities"), "settings": ("Settings", "Settings"),
+    "globalsettings": ("Advanced", "Listeners"), "trustproxy": ("Advanced", "Trusted Proxies"), "zrok": ("Advanced", "Tunnels (zrok)"),
+    "ech": ("Advanced", "Encrypted Client Hello"), "iface": ("Advanced", "Network Interfaces"), "networktool": ("Advanced", "Network Tools"),
+    "fleet": ("Advanced", "Fleet"), "cluster": ("Advanced", "Cluster / HA"),
+    "updater": ("Settings", "Update"), "apitokens": ("Advanced", "API Tokens"), "plugins": ("Advanced", "Plugins"),
+    "appstore": ("Advanced", "Add-ons"), "utils": ("Settings", "Utilities"), "settings": ("Settings", "Settings"),
 }
 
 
@@ -823,7 +823,7 @@ def nav_palette(pg, ctx):
     pg.screenshot(path=out("palette-light.png"))
     pg.fill("#zxPalette input", "ssl")
     pg.wait_for_timeout(200)
-    if "TLS / SSL Certificates" not in pg.inner_text("#zxPalette [role=option] >> nth=0"):
+    if "TLS / SSL" not in pg.inner_text("#zxPalette [role=option] >> nth=0"):
         fail("palette", "'ssl' should find Certificates")
     pg.fill("#zxPalette input", "ban")
     pg.wait_for_timeout(200)

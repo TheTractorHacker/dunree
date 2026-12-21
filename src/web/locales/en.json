@@ -9718,6 +9718,7 @@
   "Tips: You can check the \"Use DNS Challenge\" if you are trying to request a certificate containing wildcard character (*).": "Tips: You can check the \"Use DNS Challenge\" if you are trying to request a certificate containing wildcard character (*).",
   "Title": "Title",
   "TLS": "TLS",
+  "TLS / SSL": "TLS / SSL",
   "TLS / SSL Certificates": "TLS / SSL Certificates",
   "TLS and protocols": "TLS and protocols",
   "TLS certificate": "TLS certificate",

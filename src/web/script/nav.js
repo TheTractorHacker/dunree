@@ -52,7 +52,7 @@
             { tag: "captcha", label: N_("CAPTCHA"), icon: "check square", kw: "challenge turnstile recaptcha bot human verification" }
         ] },
         { id: "certs", label: N_("Certificates"), icon: "certificate", items: [
-            { tag: "cert", label: N_("TLS / SSL Certificates"), icon: "lock", kw: "ssl https certificate pem upload sni expire fallback" },
+            { tag: "cert", label: N_("TLS / SSL"), icon: "lock", kw: "ssl https certificate pem upload sni expire fallback" },
             { tag: "acme", label: N_("ACME Client"), icon: "asterisk", kw: "lets encrypt letsencrypt auto renew certificate authority dns challenge zerossl" }
         ] },
         { id: "traffic", label: N_("Traffic"), icon: "chart line", items: [
@@ -82,7 +82,7 @@
             { tag: "floatingip", label: N_("Floating IP"), icon: "random", kw: "vip keepalived vrrp virtual ip failover address backup main server" }
         ] },
         { id: "plugins", advanced: true, label: N_("Plugins"), icon: "puzzle piece", items: [
-            { tag: "plugins", label: N_("Plugin Manager"), icon: "puzzle piece", kw: "extensions addons plugins" },
+            { tag: "plugins", label: N_("Plugins"), icon: "puzzle piece", kw: "extensions addons plugins" },
             { tag: "appstore", label: N_("Add-ons"), icon: "shopping bag", kw: "app store apps plugin store marketplace addon addons" }
         ] },
         { id: "system", advanced: true, label: N_("System"), icon: "wrench", items: [
