@@ -130,6 +130,14 @@
 
     /* board layout: underlined tabs, pill filters, chart card, then table + detail pane */
     #visitorsPage .vTabs { margin-bottom: var(--zx-space-4); }
+    @media (max-width: 560px) {
+        #visitorsPage .vTabLong { display: none; }
+    }
+    @media (min-width: 561px) { #visitorsPage .vTabShort { display: none; } }
+    @media (max-width: 560px) {
+        #visitorsPage .vTabs { display: flex; gap: 0; width: 100%; }
+        #visitorsPage .vTabs .zx-tab { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; justify-content: center; white-space: nowrap; }
+    }
     #visitorsPage .vSplit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--zx-space-4); align-items: start; }
     #visitorsPage .vSplit__side:empty { display: none; }
     #visitorsPage .vAggNote { margin: 0 0 var(--zx-space-3); color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
@@ -210,7 +218,7 @@
         <div class="zx-tabs vTabs" id="vTabs" role="tablist">
             <button type="button" class="zx-tab item active" role="tab" data-vtab="list" aria-selected="true">Visitors</button>
             <button type="button" class="zx-tab item" role="tab" data-vtab="sites" aria-selected="false">Sites</button>
-            <button type="button" class="zx-tab item" role="tab" data-vtab="devices" aria-selected="false">Devices and software</button>
+            <button type="button" class="zx-tab item" role="tab" data-vtab="devices" aria-selected="false"><span class="vTabLong">Devices and software</span><span class="vTabShort">Devices</span></button>
             <button type="button" class="zx-tab item" role="tab" data-vtab="recent" aria-selected="false">Requests</button>
         </div>
 
