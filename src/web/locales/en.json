@@ -6681,7 +6681,7 @@
   "Pick `dunree-local-ca.pem`, tick **Trust this certificate for identifying websites** and press **OK**.": "Pick `dunree-local-ca.pem`, tick **Trust this certificate for identifying websites** and press **OK**.",
   "Pick a device the mDNS scanner has found": "Pick a device the mDNS scanner has found",
   "Pick a DNS Provider": "Pick a DNS Provider",
-  "Pick a domain, tick the records you want gone, then choose what to do with them. The last column says why a record is listed: a hint, not an order.": "Pick a domain, tick the records you want gone, then choose what to do with them. The last column says why a record is listed: a hint, not an order.",
+  "Pick a domain, tick the records you want gone, then choose what to do with them. The note on each record says why it is listed: a hint, not an order.": "Pick a domain, tick the records you want gone, then choose what to do with them. The note on each record says why it is listed: a hint, not an order.",
   "Pick a list.": "Pick a list.",
   "Pick a saved profile to skip typing the provider and credentials. Renewals reuse it.": "Pick a saved profile to skip typing the provider and credentials. Renewals reuse it.",
   "Pick a site and tick the lists whose users may sign in. The site must use Basic auth as its login method (HTTP Proxy, Authentication), otherwise the lists are not asked.": "Pick a site and tick the lists whose users may sign in. The site must use Basic auth as its login method (HTTP Proxy, Authentication), otherwise the lists are not asked.",
