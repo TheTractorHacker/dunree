@@ -108,6 +108,16 @@
         { key: "more", label: N_("More"), icon: "bars", action: "more" }
     ];
 
+    // The boards draw Advanced as ONE flat list (no nested accordions): fold every advanced group into one.
+    (function () {
+        var flat = { id: "advanced", label: N_("Advanced"), icon: "sliders horizontal", items: [] }, out = [], at = -1;
+        NAV.forEach(function (g) {
+            if (g.advanced) { if (at < 0) { at = out.length; out.push(flat); } flat.items = flat.items.concat(g.items); } else { out.push(g); }
+        });
+        NAV.length = 0;
+        out.forEach(function (g) { NAV.push(g); });
+    })();
+
     var devMode = false;      // set by the /api/info/x answer
     var byTag = {};
 
@@ -143,16 +153,7 @@
         var host = document.getElementById("navTree");
         if (!host) { return; }
         var html = TOP.map(function (it) { return itemHtml(NAV[0], it); }).join("");
-        var adv = "";
-        NAV.forEach(function (g) { if (g.advanced) { adv += groupHtml(g); } else { html += groupHtml(g); } });
-        // the less used areas sit together in one collapsed "Advanced" group (group id "advanced"; its pages keep their own group ids)
-        if (adv) {
-            html += "<div class=\"menugroup-container menugroup-advanced\" data-group=\"advanced\">" +
-                "<div class=\"menugroup-header\" role=\"button\" tabindex=\"0\" aria-expanded=\"false\" aria-controls=\"group-advanced\" data-group=\"advanced\">" +
-                "<i class=\"sliders horizontal icon menugroup-icon-i\" aria-hidden=\"true\"></i><span>" + esc(N_("Advanced")) + "</span>" +
-                "<i class=\"chevron down icon menugroup-chevron\" id=\"chevron-advanced\" aria-hidden=\"true\"></i></div>" +
-                "<div class=\"menugroup-items\" id=\"group-advanced\" role=\"group\" aria-label=\"" + esc(N_("Advanced")) + "\">" + adv + "</div></div>";
-        }
+        NAV.forEach(function (g) { html += groupHtml(g); });
         host.innerHTML = html;
     }
     render();

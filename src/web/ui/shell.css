@@ -88,7 +88,7 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
     #mainmenu #pluginMenu a.item[style*="pointer-events: none"] { display: none; }
     #mainmenu #pluginMenu .item { padding: 7px 12px; }
     /* collapse to the icon rail: the button moved to the foot of the column (the "[" key still works) */
-    .toolbar > .zx-rail-btn { order: 99; margin: auto 0 0; font-size: 12.5px; color: var(--zx-text-muted); border-radius: 8px; }
+    .toolbar > .zx-rail-btn { order: 99; margin: auto 0 0; font-size: 12.5px; color: var(--zx-text-muted); border-radius: 8px; position: sticky; bottom: 0; background: var(--zx-bg); z-index: 2; flex: none; }
     body.zx-rail .toolbar { padding: 16px 6px; }
     body.zx-rail #mainmenu a.item { font-size: 0 !important; }
     body.zx-rail #mainmenu a.item > i.icon { display: inline-block !important; font-size: 1.1rem; }
