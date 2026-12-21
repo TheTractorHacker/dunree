@@ -574,14 +574,17 @@ def certs_traffic_ui(pg, ctx):
         pg.set_viewport_size({"width": 390, "height": 800})
         pg.wait_for_timeout(300)
         check_horizontal(pg, "visitors 390")
-        pg.click("#vTabs [data-vtab=settings]")
+        pg.click("#vSettingsBtn")
         pg.wait_for_timeout(300)
-        if not pg.locator("#vTabs [data-vtab=settings]").evaluate("e => { e.scrollIntoView({inline: 'nearest'}); const r = e.getBoundingClientRect(); return r.right <= innerWidth + 1 && r.width > 90; }"):
-            fail("layout", "the Settings & privacy tab is cut off at 390px")
+        if not pg.locator("#vSettingsBtn").evaluate("e => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.width > 90; }"):
+            fail("layout", "the Settings and privacy button is cut off at 390px")
+        for tab in ("list", "sites", "devices", "recent"):
+            if not pg.locator("#vTabs [data-vtab=%s]" % tab).evaluate("e => { e.scrollIntoView({inline: 'nearest'}); const r = e.getBoundingClientRect(); return r.right <= innerWidth + 1 && r.width > 40; }"):
+                fail("layout", "the %s tab is cut off at 390px" % tab)
         pg.set_viewport_size({"width": 1366, "height": 900})
         pg.click("#vTabs [data-vtab=recent]")
         pg.wait_for_timeout(400)
-        pg.click("#vTabs [data-vtab=settings]")
+        pg.click("#vSettingsBtn")
         pg.wait_for_selector("#vsAge", timeout=10000)
         saves = []
         pg.on("request", lambda r: saves.append(r.url) if "visitors/settings" in r.url and r.method == "POST" else None)
@@ -601,8 +604,10 @@ def certs_traffic_ui(pg, ctx):
         pg.fill("#vsRing", "5000")
         pg.click("#vsSave")
         pg.wait_for_function("document.getElementById('vsMsg').innerText.includes('Saved')", timeout=10000)
-        if js("document.querySelector('#vTabs [data-vtab=recent] i.icon') && getComputedStyle(document.querySelector('#vTabs [data-vtab=recent] i.icon'), '::before').content") in ("none", "normal", '""'):
-            fail("visitors", "the Recent visits tab has no icon")
+        for tab, label in (("list", "Visitors"), ("sites", "Sites"), ("devices", "Devices and software"), ("recent", "Requests")):
+            if js("(document.querySelector('#vTabs [data-vtab=%s]') || {innerText: ''}).innerText.trim()" % tab) != label:
+                fail("visitors", "the %s tab is missing or has another name" % label)
+        pg.click("#vSetBack")
         shot("ct-visitors.png")
 
         # ---- Uptime Monitor ----

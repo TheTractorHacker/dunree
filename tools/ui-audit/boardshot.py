@@ -50,6 +50,7 @@ PAGES = {
     "lists": ("Lists", "redirectset", "light", 1366, None),
     "rules": ("Rules", "ruleset", "light", 1366, None),
     "sso": ("Sso", "sso", "light", 1366, None),
+    "captcha": ("Sso", "captcha", "light", 1366, None),   # the CAPTCHA card at the foot of the Sso board is the spec for this page
     "update": ("Update", "updater", "light", 1366, None),
     "network": ("Network", "trustproxy", "light", 1366, None),
     "dnsuptime": ("DnsUptime", "utm", "light", 1366, None),
@@ -265,10 +266,10 @@ def main():
                 cluster_mocks(pg, floatip=action != "mock-cluster", setup=action == "mock-floatip-setup")
             if action == "mock-update":
                 import json as _j
-                pg.route("**/api/updater/check*", lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps({
+                pg.route("**/api/updater/check*", lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps({"result": {
                     "update_available": True, "current": "v1.0.0-beta.18", "asset_name": "dunree-linux-amd64", "asset_size": 52000000,
                     "latest": {"tag": "v1.0.0-beta.19", "published": "2026-12-20T09:00:00Z", "prerelease": True, "early_access": False,
-                               "notes": "- Visitors on your own network can skip rate limits.\n- Game servers with player statistics.\n- Fixes for sign-in rules behind trusted proxies."}})))
+                               "notes": "- Visitors on your own network can skip rate limits.\n- Game servers with player statistics.\n- Fixes for sign-in rules behind trusted proxies."}}})))
             pg.goto(a.url + "/")
             pg.wait_for_timeout(1500)
             pg.evaluate("t => openTabById(t)", tag)

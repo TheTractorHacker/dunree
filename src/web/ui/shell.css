@@ -199,9 +199,13 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 #dnsPage .dcTabs .zx-segmented__item[aria-checked="true"] { color: var(--zx-primary); font-weight: 600; border-bottom-color: var(--zx-primary); background: transparent; }
 #dnsPage .dcTable { table-layout: fixed; }
 #dnsPage .dcTable th:nth-child(1), #dnsPage .dcTable td:nth-child(1) { width: 44px; }
-#dnsPage .dcTable th:nth-child(2), #dnsPage .dcTable td:nth-child(2) { width: 76px; }
-#dnsPage .dcTable th:nth-child(3), #dnsPage .dcTable td:nth-child(3) { width: 27%; }
-#dnsPage .dcTable th:nth-child(5), #dnsPage .dcTable td:nth-child(5) { width: 26%; }
+#dnsPage #dcTrashBox .dcTable th:nth-child(2), #dnsPage #dcTrashBox .dcTable td:nth-child(2) { width: 76px; }
+#dnsPage #dcTrashBox .dcTable th:nth-child(3), #dnsPage #dcTrashBox .dcTable td:nth-child(3) { width: 27%; }
+#dnsPage #dcTrashBox .dcTable th:nth-child(5), #dnsPage #dcTrashBox .dcTable td:nth-child(5) { width: 26%; }
+/* records: check | name | type | points to | why it is listed */
+#dnsPage #dcTableBox .dcTable th:nth-child(2), #dnsPage #dcTableBox .dcTable td:nth-child(2) { width: 27%; }
+#dnsPage #dcTableBox .dcTable th:nth-child(3), #dnsPage #dcTableBox .dcTable td:nth-child(3) { width: 92px; }
+#dnsPage #dcTableBox .dcTable th:nth-child(5), #dnsPage #dcTableBox .dcTable td:nth-child(5) { width: 28%; }
 #dnsPage .dcName { font-family: var(--zx-font-sans); font-size: 13px; font-weight: 500; overflow-wrap: normal; word-break: normal; }
 #dnsPage .dcContent { font-family: var(--zx-font-mono); font-size: 12px; overflow-wrap: anywhere; word-break: break-all; }
 #dnsPage .dcContent.dcLong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }

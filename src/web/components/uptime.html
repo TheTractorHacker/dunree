@@ -25,7 +25,7 @@
     /* the list: one card, one row per site */
     #utm .utmList { padding: 0; overflow: hidden; }
     #utm .utmCols, #utm .utmRow__main {
-        display: grid; grid-template-columns: 8rem minmax(0, 1.25fr) minmax(0, 2.1fr) 4.25rem minmax(9.5rem, 0.85fr) minmax(0, 1.15fr) 2rem;
+        display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2.2fr) 4.5rem 6.5rem 6rem 2rem;
         column-gap: var(--zx-space-5); align-items: center; padding: 0 var(--zx-card-pad);
     }
     #utm .utmCols { min-height: 38px; background: var(--zx-surface-2); border-bottom: 1px solid var(--zx-border); color: var(--zx-text-muted); font-size: var(--zx-fs-xs); font-weight: 700; }
@@ -52,6 +52,16 @@
     #utm .utmToggle i.icon { display: flex; align-items: center; justify-content: center; width: 1em; height: 1em; line-height: 1; margin: 0; transition: transform var(--zx-dur, 140ms) var(--zx-ease, ease); }
     #utm .utmRow.is-open .utmToggle i.icon { transform: rotate(90deg); }
 
+    #utm .utmListHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--zx-space-1) var(--zx-space-4); padding: var(--zx-space-4) var(--zx-card-pad) var(--zx-space-3); }
+    #utm .utmListHead .zx-card__title { margin: 0; }
+    #utm .utmListHead__hint { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #utm .utmRow__main { padding-top: 10px; padding-bottom: 10px; }
+    #utm .utmStrip30 { height: 22px; gap: 2px; }
+    #utm .utmStrip30 i { border-radius: 1px; min-width: 3px; }
+    #utm .utmFoot { font-size: var(--zx-fs-md); color: var(--zx-text-muted); }
+    #utm .utmFoot b { color: var(--zx-text); }
+    #utm .utmViewbar { display: none; }
+    #utm .utmBackRow { margin: 0 0 var(--zx-space-3); }
     /* the uptime strip: one bar per time slot, oldest left */
     #utm .utmStrip { display: flex; gap: 2px; height: 28px; min-width: 0; }
     #utm .utmStrip i { flex: 1 1 0; min-width: 2px; border-radius: 2px; background: var(--zx-surface-3); }
@@ -142,10 +152,9 @@
 
     @media (max-width: 1240px) {
         #utm .utmCols { display: none; }
-        #utm .utmRow__main { grid-template-columns: 7.5rem minmax(0, 1fr) 4.5rem 10.5rem 2rem; grid-template-areas: "status name pct resp toggle" "strip strip strip strip strip" "inc inc inc inc inc"; row-gap: 10px; }
+        #utm .utmRow__main { grid-template-columns: minmax(0, 1fr) 4.5rem 5.5rem 6rem 2rem; grid-template-areas: "name pct resp status toggle" "strip strip strip strip strip"; row-gap: 10px; }
         #utm .utmStatus { grid-area: status; } #utm .utmName { grid-area: name; } #utm .utmStripCell { grid-area: strip; } #utm .utmRow__main > .utmPct { grid-area: pct; }
         #utm .utmResp { grid-area: resp; } #utm .utmInc { grid-area: inc; display: flex; flex-wrap: wrap; gap: 2px var(--zx-space-2); align-items: baseline; } #utm .utmToggle { grid-area: toggle; }
-        #utm .utmStripAxis { display: flex; }
         #utm .utmDetail { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 748px) {
@@ -154,7 +163,7 @@
         #utm .utmBar .zx-segmented__item { flex: 1 1 auto; }
         #utm .utmBar .zx-select { flex: 1 1 100%; width: 100%; max-width: 100%; }
         #utm .utmBar__gap { display: none; }
-        #utm .utmRow__main { grid-template-columns: auto minmax(0, 1fr) 2.75rem; grid-template-areas: "name name toggle" "status pct pct" "strip strip strip" "resp resp resp" "inc inc inc"; }
+        #utm .utmRow__main { grid-template-columns: auto minmax(0, 1fr) 2.75rem; grid-template-areas: "name status toggle" "strip strip strip" "pct resp resp"; }
         #utm .utmRow__main > .utmPct { text-align: left; }
         #utm .utmToggle { width: 2.75rem; height: 2.75rem; }
         #utm .utmName b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
@@ -172,7 +181,7 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Uptime Monitor</h2>
-            <p class="zx-page-header__sub">Which of your sites answer, how fast, and when they did not. Every upstream of an enabled proxy rule is checked about every 5 minutes.</p>
+            <p class="zx-page-header__sub">Which of your sites answer, how fast, and when they did not. Checked about every 5 minutes.</p>
         </div>
         <div class="zx-page-header__actions">
             <button type="button" class="zx-btn zx-btn--secondary" id="utmSettingsBtn"><i class="sliders horizontal icon" aria-hidden="true"></i> Check settings</button>
@@ -187,12 +196,10 @@
             <li><a href="#stats" data-nav-open="stats">Statistics</a> <span>Requests and errors over time</span></li>
         </ul>
     </aside>
-    <div class="zx-viewbar zx-segmented" role="tablist" aria-label="Uptime monitor">
+    <div class="zx-viewbar zx-segmented utmViewbar" role="tablist" aria-label="Uptime monitor">
         <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="monitors"><i class="heartbeat icon" aria-hidden="true"></i> Monitors</button>
         <button type="button" role="tab" class="zx-segmented__item" data-zx-view-btn="settings"><i class="sliders horizontal icon" aria-hidden="true"></i> Settings</button>
     </div>
-
-    <div class="zx-statrow" id="utmStats" aria-live="polite" hidden></div>
 
     <div class="utmBar" id="utmTools" hidden>
         <div class="utmSearch">
@@ -205,12 +212,6 @@
             <button type="button" class="zx-segmented__item" data-value="up">Up <span class="utmCount" data-count="up"></span></button>
         </div>
         <select class="zx-select" id="utmFilterTag" aria-label="Tag" hidden><option value="">All tags</option></select>
-        <span class="utmBar__gap"></span>
-        <div class="zx-segmented" id="utmRange" aria-label="Time range">
-            <button type="button" class="zx-segmented__item" data-value="1">1 hour</button>
-            <button type="button" class="zx-segmented__item" data-value="6">6 hours</button>
-            <button type="button" class="zx-segmented__item" data-value="24" aria-checked="true">24 hours</button>
-        </div>
     </div>
 
     <div id="utmrender">
@@ -226,6 +227,8 @@
         <p class="zx-card__desc" id="utmIncidentDesc">Every time a site stopped answering, newest first. Open one to see the checks that failed.</p>
         <div class="zx-card__body" id="utmIncidentBody"></div>
     </section>
+
+    <p class="utmBackRow" data-zx-view="settings"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-zx-view-goto="monitors">Back to monitors</button></p>
 
     <section class="zx-card" id="utmStatusSetting" data-zx-view="settings">
         <div class="zx-card__head"><h3 class="zx-card__title">What counts as up</h3></div>
@@ -487,16 +490,32 @@
             '<h4>' + esc(tr("Incidents")) + '</h4>' + mini +
             '<div class="utmDetail__actions"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-utm-open="httprp"><i class="exchange icon" aria-hidden="true"></i> ' + esc(tr("Open HTTP Proxy")) + '</button></div></div></div>';
     }
+    /* the compact 30 day strip of the list: one bar per UTC day, from /api/utm/daily */
+    function dayStats(s){
+        var d = S.daily && S.daily[s.id], checks = 0, up = 0;
+        (d || []).forEach(function(x){ checks += x.checks; up += x.up; });
+        return { has: !!d, checks: checks, pct: checks ? 100 * up / checks : null };
+    }
+    function strip30(s){
+        var d = S.daily && S.daily[s.id], today = Math.floor(nowSec() / 86400) * 86400, by = {}, bars = "";
+        (d || []).forEach(function(x){ by[x.day] = x; });
+        for (var i = 29; i >= 0; i--){
+            var day = today - i * 86400, x = by[day], cls = "", ok = x ? x.up : 0, bad = x ? x.checks - x.up : 0;
+            if (x && x.checks) cls = bad === 0 ? "ok" : ok === 0 ? "bad" : "part";
+            bars += '<i class="' + cls + '" data-tip="' + esc(JSON.stringify([day, day + 86400, ok, bad, x && x.latency ? x.latency : -1, ""])) + '"></i>';
+        }
+        var ds = dayStats(s);
+        return '<div class="utmStripCell"><div class="utmStrip utmStrip30" role="img" aria-label="' + esc(ds.pct == null ? tr("No history yet") : trf("{0} answered {1} of its checks in the last 30 days", s.name, fmtPct(ds.pct))) + '">' + bars + '</div></div>';
+    }
     function rowHtml(s){
-        var open = !!S.open[s.id], did = "utmD" + btoa(unescape(encodeURIComponent(s.id))).replace(/[^a-z0-9]/gi, "");
+        var open = !!S.open[s.id], did = "utmD" + btoa(unescape(encodeURIComponent(s.id))).replace(/[^a-z0-9]/gi, ""), ds = dayStats(s), pct = ds.pct == null ? s.pct : ds.pct;
         return '<div class="utmRow' + (open ? " is-open" : "") + '" data-id="' + esc(s.id) + '" role="listitem">' +
             '<div class="utmRow__main">' +
+                '<div class="utmName"><b title="' + esc(s.name + " - " + s.url) + '">' + esc(s.name) + '</b></div>' +
+                strip30(s) +
+                '<div class="utmPct" title="' + esc(ds.pct == null ? trf("{0} of {1} checks answered in {2}", s.okCount, s.inRange.length, rangeWords()) : trf("{0} of the checks of the last 30 days answered", fmtPct(pct))) + '">' + esc(fmtPct(pct)) + '</div>' +
+                '<div class="utmResp"><span class="utmResp__v utmMuted" title="' + esc(trf("Median response time in {0}", rangeWords())) + '">' + (s.state === "up" && s.median != null ? '<span style="color:var(--zx-text)">' + esc(fmtMs(s.median)) + '</span>' : "\u2014") + '</span></div>' +
                 '<div class="utmStatus">' + stateBadge(s) + '</div>' +
-                '<div class="utmName"><b title="' + esc(s.name) + '">' + esc(s.name) + '</b><span title="' + esc(s.url) + '">' + esc(s.url.replace(/^https?:\/\//i, "")) + '</span></div>' +
-                strip(s) +
-                '<div class="utmPct" title="' + esc(trf("{0} of {1} checks answered in {2}", s.okCount, s.inRange.length, rangeWords())) + '">' + esc(fmtPct(s.pct)) + '</div>' +
-                '<div class="utmResp">' + spark(s) + '</div>' +
-                '<div class="utmInc">' + incidentCell(s) + '</div>' +
                 '<button type="button" class="utmToggle" aria-expanded="' + open + '" aria-controls="' + did + '" aria-label="' + esc(trf("Details of {0}", s.name)) + '"><i class="angle right icon" aria-hidden="true"></i></button>' +
             '</div><div id="' + did + '" class="utmRow__detail"' + (open ? "" : " hidden") + '>' + (open ? detail(s) : "") + '</div></div>';
     }
@@ -511,19 +530,6 @@
             if (s.median != null && (!slowest || s.median > slowest.median)) slowest = s;
         });
         var down = sites.filter(function(s){ return s.state !== "up"; }), up = sites.length - down.length;
-        var pct = checks ? 100 * ok / checks : null, med = median(lat), now = nowSec();
-        var longest = incidents.reduce(function(m, i){ return Math.max(m, (i.end == null ? now : i.end) - i.start); }, 0);
-        var pctCls = pct == null ? "" : pct >= 99 ? "zx-stat--ok" : pct >= 95 ? "zx-stat--warn" : "zx-stat--danger";
-        function tile(cls, label, value, hint, title){ return '<div class="zx-stat ' + cls + '"><div class="zx-stat__label">' + esc(label) + '</div><div class="zx-stat__value">' + value + '</div><div class="zx-stat__hint"' + (title ? ' title="' + esc(title) + '"' : "") + '>' + esc(hint) + '</div></div>'; }
-        var downNames = down.map(function(s){ return s.name; });
-        var medHtml = med == null ? "–" : esc(String(fmtMs(med)).replace(/\s.*$/, "")) + '<span class="zx-stat__unit">' + esc(String(fmtMs(med)).replace(/^\S+\s/, "")) + '</span>';
-        $("#utmStats").html(
-            tile(pctCls, tr("Availability"), esc(fmtPct(pct)), trf("of {0} checks answered", checks.toLocaleString())) +
-            tile("", tr("Sites up"), esc(String(up)) + '<span class="zx-stat__unit">' + esc(trf("of {0}", sites.length)) + '</span>', tr("answering right now")) +
-            tile(down.length ? "zx-stat--danger" : "", tr("Down now"), esc(String(down.length)), down.length ? downNames[0] + (down.length > 1 ? " " + trf("and {0} more", down.length - 1) : "") : tr("every site answers"), downNames.join(", ")) +
-            tile("", tr("Incidents"), esc(String(incidents.length)), incidents.length ? trf("longest {0}", fmtDur(longest)) : trf("none in {0}", rangeWords())) +
-            tile("", tr("Median response"), medHtml, slowest ? trf("slowest: {0}", slowest.name) : tr("no successful check"), slowest ? slowest.name : "")
-        ).prop("hidden", false);
         $('#utmFilterStatus [data-count="all"]').text(sites.length);
         $('#utmFilterStatus [data-count="problem"]').text(down.length);
         $('#utmFilterStatus [data-count="up"]').text(up);
@@ -543,10 +549,15 @@
                 '<p class="zx-empty__text">' + esc(S.status === "problem" && !S.q && !S.tag ? tr("Sites that stop answering are listed here, and first in the full list.") : tr("Change the search, the status or the tag to see more sites.")) + '</p>' +
                 '<button type="button" class="zx-btn zx-btn--secondary" id="utmClearFilters">' + esc(tr("Show all sites")) + '</button></div></section>';
         } else {
-            html = '<section class="zx-card utmList"><div class="utmCols" aria-hidden="true"><span>' + esc(tr("Status")) + '</span><span>' + esc(tr("Site")) + '</span><span>' + esc(S.range === 1 ? tr("Last hour") : trf("Last {0} hours", S.range)) + '</span><span class="utmPct">' + esc(tr("Uptime")) + '</span><span>' + esc(tr("Response time")) + '</span><span>' + esc(tr("Last incident")) + '</span><span></span></div>' +
+            var last = null;
+            S.sites.forEach(function(x){ x.incidents.forEach(function(i){ if (!last || i.start > last.i.start) last = { i: i, site: x.name }; }); });
+            var latest = !last ? tr("No incident has been recorded yet.") :
+                last.i.end == null ? trf("{0} has not answered for {1}, since {2}.", last.site, fmtDur(nowSec() - last.i.start), fmtWhen(last.i.start)) :
+                trf("{0} did not answer for {1}, {2} to {3}.", last.site, fmtDur(last.i.end - last.i.start), fmtWhen(last.i.start), fmtClock(last.i.end));
+            html = '<section class="zx-card utmList"><div class="utmListHead"><h3 class="zx-card__title">' + esc(tr("Uptime monitor")) + '</h3><span class="utmListHead__hint">' + esc(tr("Green is up, amber is partly down, red is down. One bar per day.")) + '</span></div>' +
+                '<div class="utmCols" aria-hidden="true"><span>' + esc(tr("Site")) + '</span><span>' + esc(tr("Last 30 days")) + '</span><span class="utmPct">' + esc(tr("Uptime")) + '</span><span>' + esc(tr("Answers in")) + '</span><span>' + esc(tr("State")) + '</span><span></span></div>' +
                 '<div role="list" aria-label="' + esc(tr("Monitored sites")) + '">' + list.map(rowHtml).join("") + '</div>' +
-                '<div class="utmFoot"><span class="utmLegend"><span class="ok">' + esc(tr("All checks answered")) + '</span><span class="part">' + esc(tr("Some failed")) + '</span><span class="bad">' + esc(tr("All failed")) + '</span><span>' + esc(tr("No check")) + '</span></span>' +
-                '<span class="utmFoot__note">' + esc(trf("One bar is {0}. The graph shows the last day. Older days are saved as well (see History below) but are not charted yet. Updated {1}.", fmtDur(SLOTS[S.range][1]), new Date(S.loadedAt || Date.now()).toLocaleTimeString())) + '</span></div></section>';
+                '<div class="utmFoot"><span><b>' + esc(tr("Latest incident")) + '</b> ' + esc(latest) + '</span></div></section>';
         }
         $("#utmrender").html(html);
     }
@@ -705,9 +716,7 @@
     var qTimer = null;
     $("#utmSearch").on("input", function(){ var v = this.value.trim(); clearTimeout(qTimer); qTimer = setTimeout(function(){ S.q = v; renderList(); renderIncidents(); }, 150); });
     $("#utmFilterTag").on("change", function(){ S.tag = this.value; renderList(); renderIncidents(); });
-    try { var saved = parseInt(zxStore.get("dunree.utm.range"), 10); if (SLOTS[saved]){ S.range = saved; $("#utmRange .zx-segmented__item").each(function(){ this.setAttribute("aria-checked", this.getAttribute("data-value") === String(saved) ? "true" : "false"); }); } } catch (e) {}
     ZxUI.segmented("#utmFilterStatus", { onChange: function(v){ S.status = v; S.incShown = INCIDENT_PAGE; if (S.records){ renderList(); renderIncidents(); } } });
-    ZxUI.segmented("#utmRange", { onChange: function(v){ S.range = parseInt(v, 10); S.incShown = INCIDENT_PAGE; try { zxStore.set("dunree.utm.range", String(S.range)); } catch (e) {} renderAll(); } });
     $("#utmSettingsBtn").on("click", function(){
         var el = document.getElementById("utmStatusSetting");
         $("#utm .zx-viewbar [data-zx-view-btn='settings']").click();

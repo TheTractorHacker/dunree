@@ -11,7 +11,7 @@
     #visitorsPage .vOff { margin-bottom: var(--zx-space-4); }
     /* filters left, actions right, one row */
     #visitorsPage .vToolbar { display: flex; flex-wrap: wrap; gap: var(--zx-space-2) var(--zx-space-3); align-items: center; margin: 0 0 var(--zx-space-3); }
-    #visitorsPage .vSearch { position: relative; flex: 1 1 14rem; min-width: 11rem; max-width: 26rem; }
+    #visitorsPage .vSearch { position: relative; flex: 1 1 12rem; min-width: 11rem; max-width: 15rem; }
     #visitorsPage .vFilters .zx-select { max-width: 13rem; }
     #visitorsPage .vSearch > i.icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); margin: 0; color: var(--zx-text-muted); pointer-events: none; }
     #visitorsPage .vSearch > .zx-input { width: 100%; max-width: none; padding-left: 32px; }
@@ -128,7 +128,28 @@
     #visitorDrawerShade { position: fixed; inset: 0; background: var(--zx-overlay); z-index: calc(var(--zx-z-drawer, 1100) - 1); display: none; }
     #visitorDrawerShade.open { display: block; }
 
-    /* the hourly chart card and the one-line facts under it (concept: pages batch 3) */
+    /* board layout: underlined tabs, pill filters, chart card, then table + detail pane */
+    #visitorsPage .vTabs { margin-bottom: var(--zx-space-4); }
+    #visitorsPage .vSplit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--zx-space-4); align-items: start; }
+    #visitorsPage .vSplit__side:empty { display: none; }
+    #visitorsPage .vAggNote { margin: 0 0 var(--zx-space-3); color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #visitorsPage .vAggName { font-weight: 600; overflow-wrap: anywhere; }
+    #visitorsPage .vAggBarCol { width: 30%; }
+    #visitorsPage .vAggBar { display: block; height: 8px; border-radius: 4px; background: var(--zx-surface-3); overflow: hidden; }
+    #visitorsPage .vAggBar i { display: block; height: 100%; background: var(--zx-primary); border-radius: 4px; }
+    #visitorsPage .vBack { margin: 0 0 var(--zx-space-3); }
+    #visitorsPage tr.is-selected td { background: var(--zx-primary-soft); }
+    @media (min-width: 1100px) {
+        #visitorsPage .vSplit { grid-template-columns: minmax(0, 1fr) 21rem; }
+        /* with the detail pane beside it, the table keeps address, place, last seen, hits and blocked; the rest is in the pane */
+        #visitorsPage .vSplit .vcFirst, #visitorsPage .vSplit .vcVia, #visitorsPage .vSplit .vcUa, #visitorsPage .vSplit .vcHosts { display: none; }
+        #visitorDrawer.is-inline { position: static; transform: none; visibility: visible; width: auto; height: auto; z-index: auto; box-shadow: none; overflow: visible;
+            border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); padding: var(--zx-space-5); transition: none; }
+        #visitorDrawer.is-inline #vdClose { display: none; }
+        #visitorDrawer.is-inline .vdHead:has(#vdTitle:empty) { display: none; }
+        #visitorDrawer.is-inline .vdMore, #visitorDrawer.is-inline .vdVisits, #visitorDrawer.is-inline h4 { font-size: var(--zx-fs-sm); }
+    }
+    /* the hourly chart card (concept: pages batch 3) */
     #visitorsPage .vHours { padding: var(--zx-space-4) var(--zx-space-5); margin: 0 0 var(--zx-space-4); }
     #visitorsPage .vHours__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--zx-space-2) var(--zx-space-4); }
     #visitorsPage .vHours__head .zx-card__title { margin: 0; flex: 1 1 auto; }
@@ -171,7 +192,10 @@
             <div class="zx-page-header__main">
                 <div class="zx-page-header__crumbs" data-zx-crumbs></div>
                 <h2 class="zx-page-header__title">Visitors</h2>
-                <p class="zx-page-header__sub">Every client address that reached your sites: when it came, from where, and how often it was refused.</p>
+                <p class="zx-page-header__sub">Every address that reached your sites: when, from where and how often it was refused.</p>
+            </div>
+            <div class="zx-page-header__actions">
+                <button type="button" class="zx-btn zx-btn--secondary" id="vSettingsBtn" aria-pressed="false">Settings and privacy</button>
             </div>
         </header>
         <aside class="zx-related" aria-label="Related pages">
@@ -183,60 +207,53 @@
             </ul>
         </aside>
 
-        <div class="zx-tabs vTabs" id="vTabs">
-            <button type="button" class="zx-tab item active" data-vtab="list" aria-selected="true"><i class="users icon" aria-hidden="true"></i> Visitors</button>
-            <button type="button" class="zx-tab item" data-vtab="recent" aria-selected="false"><i class="list icon" aria-hidden="true"></i> Recent visits</button>
-            <button type="button" class="zx-tab item" data-vtab="settings" aria-selected="false"><i class="cog icon" aria-hidden="true"></i> Settings &amp; privacy</button>
+        <div class="zx-tabs vTabs" id="vTabs" role="tablist">
+            <button type="button" class="zx-tab item active" role="tab" data-vtab="list" aria-selected="true">Visitors</button>
+            <button type="button" class="zx-tab item" role="tab" data-vtab="sites" aria-selected="false">Sites</button>
+            <button type="button" class="zx-tab item" role="tab" data-vtab="devices" aria-selected="false">Devices and software</button>
+            <button type="button" class="zx-tab item" role="tab" data-vtab="recent" aria-selected="false">Requests</button>
         </div>
 
         <div class="zx-callout zx-callout--warn vOff" id="vOff" role="note" hidden><span class="zx-callout__icon" aria-hidden="true"><i class="pause circle icon"></i></span>
             <div class="zx-callout__body"><span class="zx-callout__title">Recording is switched off</span> New visitors are not added; the lists show what was kept before. <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="vOffOpen">Open settings</button></div></div>
 
-        <section class="zx-card vHours" id="vHours" aria-label="Visitors per hour">
-            <div class="vHours__head"><h3 class="zx-card__title">Visitors per hour</h3>
-                <span class="vHours__legend"><i class="vDot vDot--hits" aria-hidden="true"></i> Requests <i class="vDot vDot--blocked" aria-hidden="true"></i> Refused</span>
-                <span class="vHours__sum" id="vHoursSum" aria-live="polite"></span></div>
-            <div class="vHours__chart" id="vHoursChart" role="img" aria-label="Requests per hour, last 24 hours"></div>
-            <div class="vHours__axis" aria-hidden="true"><span>24 h ago</span><span>12 h ago</span><span>Now</span></div>
-            <ul class="vFacts" id="vKpis">
-                <li><span id="vkIps">-</span> known addresses <small id="vkIpsSub"></small></li>
-                <li><span id="vkActive">-</span> active today <small id="vkActiveSub"></small></li>
-                <li><span id="vkNew">-</span> new in the last hour <small id="vkNewSub"></small></li>
-                <li><span id="vkBlocked">-</span> refused at least once</li>
-                <li><span id="vkVia">-</span> behind a proxy <small id="vkViaSub"></small></li>
-            </ul>
-        </section>
-
         <!-- Visitors -->
         <div class="vPane" data-vpane="list">
-            <div class="vToolbar">
-                <div class="vSearch"><i class="search icon" aria-hidden="true"></i><input type="search" class="zx-input" id="vSearch" placeholder="Search IP, host, country, user agent" aria-label="Search visitors" autocomplete="off" spellcheck="false"></div>
-                <div class="zx-btn-row">
-                    <button type="button" class="zx-btn zx-btn--secondary zx-btn--icon" id="vRefresh" title="Refresh" aria-label="Refresh"><i class="sync icon" aria-hidden="true"></i></button>
-                    <button type="button" class="zx-btn zx-btn--secondary" id="vExportCsv" title="Download the listed visitors as CSV"><i class="download icon" aria-hidden="true"></i> CSV</button>
-                    <button type="button" class="zx-btn zx-btn--secondary" id="vExportJson" title="Download the listed visitors as JSON"><i class="download icon" aria-hidden="true"></i> JSON</button>
-                </div>
-            </div>
-            <div class="vToolbar vFilters">
+            <div class="vToolbar vFilters" id="vToolbar">
+                <div class="vSearch"><i class="search icon" aria-hidden="true"></i><input type="search" class="zx-input" id="vSearch" placeholder="Search address, site or country" aria-label="Search visitors" autocomplete="off" spellcheck="false"></div>
                 <select id="vSince" class="zx-select" aria-label="Time range">
                     <option value="0">All time</option><option value="1">Last hour</option><option value="24" selected>Last 24 hours</option>
                     <option value="168">Last 7 days</option><option value="720">Last 30 days</option>
                 </select>
-                <select id="vHost" class="zx-select" aria-label="Host"><option value="">All hosts</option></select>
+                <select id="vHost" class="zx-select" aria-label="Site"><option value="">All sites</option></select>
                 <select id="vCountry" class="zx-select" aria-label="Country"><option value="">All countries</option></select>
                 <select id="vVia" class="zx-select" aria-label="Via"><option value="">Any route</option><option value="direct">Direct</option><option value="cloudflare">Cloudflare</option><option value="proxy">Other proxy</option></select>
                 <label class="zx-check" id="vBlockedBox"><input type="checkbox" id="vBlocked"> <span>Blocked only</span></label>
+                <div class="zx-btn-row">
+                    <button type="button" class="zx-btn zx-btn--secondary zx-btn--icon" id="vRefresh" title="Refresh" aria-label="Refresh"><i class="sync icon" aria-hidden="true"></i></button>
+                    <button type="button" class="zx-btn zx-btn--secondary" id="vExportCsv" title="Download the listed visitors as CSV">Export CSV</button>
+                    <button type="button" class="zx-btn zx-btn--secondary" id="vExportJson" title="Download the listed visitors as JSON">JSON</button>
+                </div>
             </div>
+        <section class="zx-card vHours" id="vHours" aria-label="Visitors per hour">
+            <div class="vHours__head"><h3 class="zx-card__title">Visitors per hour</h3>
+                <span class="vHours__sum" id="vHoursSum" aria-live="polite"></span></div>
+            <div class="vHours__chart" id="vHoursChart" role="img" aria-label="Requests per hour, last 24 hours"></div>
+            <div class="vHours__axis" aria-hidden="true"><span>24 h ago</span><span id="vAxisMid">12 h ago</span><span>Now</span></div>
+        </section>
+
+            <div class="vSplit" id="vSplit">
+            <div class="vSplit__main">
             <div class="zx-table-wrap vTableWrap">
                 <table class="zx-table zx-table--compact vTable" id="vTable">
                     <thead><tr>
-                        <th class="sortable" data-sort="ip">IP address</th>
-                        <th class="sortable" data-sort="country">Country</th>
+                        <th class="sortable" data-sort="ip">Address</th>
+                        <th class="sortable" data-sort="country">Where from</th>
                         <th class="sortable vcFirst" data-sort="first">First seen</th>
                         <th class="sortable" data-sort="last">Last seen</th>
                         <th class="sortable zx-num" data-sort="hits">Hits</th>
                         <th class="sortable zx-num" data-sort="blocked">Blocked</th>
-                        <th class="sortable vcHosts" data-sort="hosts">Hosts</th>
+                        <th class="sortable vcHosts" data-sort="hosts">Sites</th>
                         <th class="sortable vcVia" data-sort="via">Via</th>
                         <th class="vcUa">User agent</th>
                     </tr></thead>
@@ -246,12 +263,31 @@
             <div class="vPager">
                 <span id="vPageInfo" role="status"></span>
                 <label>Rows per page <select id="vSize" class="zx-select" aria-label="Rows per page"><option selected>25</option><option>50</option><option>100</option><option>200</option></select></label>
-                <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="vPrev"><i class="left chevron icon" aria-hidden="true"></i> Previous</button>
-                <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="vNext">Next <i class="right chevron icon" aria-hidden="true"></i></button>
+                <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="vPrev">Previous</button>
+                <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="vNext">Next</button>
+            </div>
+            </div>
+            <div class="vSplit__side" id="vSide"></div>
             </div>
         </div>
 
-        <!-- Recent visits (live tail) -->
+        <!-- Sites -->
+        <div class="vPane" data-vpane="sites" style="display:none;">
+            <p class="vAggNote" id="vSitesNote"></p>
+            <div class="zx-table-wrap vTableWrap"><table class="zx-table zx-table--compact vTable vAgg" id="vSitesTable">
+                <thead><tr><th>Site</th><th class="zx-num">Addresses</th><th class="zx-num">Requests</th><th class="vAggBarCol"><span class="zx-sr-only">Share of requests</span></th></tr></thead>
+                <tbody id="vSitesBody"></tbody></table></div>
+        </div>
+
+        <!-- Devices and software -->
+        <div class="vPane" data-vpane="devices" style="display:none;">
+            <p class="vAggNote" id="vDevNote"></p>
+            <div class="zx-table-wrap vTableWrap"><table class="zx-table zx-table--compact vTable vAgg" id="vDevTable">
+                <thead><tr><th>Device and software</th><th class="zx-num">Addresses</th><th class="zx-num">Requests</th><th class="vAggBarCol"><span class="zx-sr-only">Share of requests</span></th></tr></thead>
+                <tbody id="vDevBody"></tbody></table></div>
+        </div>
+
+        <!-- Requests (the live tail of recent visits) -->
         <div class="vPane" data-vpane="recent" style="display:none;">
             <div class="vToolbar">
                 <div class="vSearch"><i class="search icon" aria-hidden="true"></i><input type="search" class="zx-input" id="vrSearch" placeholder="Filter by IP, host, path or user agent" aria-label="Filter recent visits" autocomplete="off" spellcheck="false"></div>
@@ -276,6 +312,7 @@
 
         <!-- Settings and privacy -->
         <div class="vPane" data-vpane="settings" style="display:none;">
+            <p class="vBack"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="vSetBack">Back to visitors</button></p>
             <div class="zx-callout zx-callout--info vPrivacy" role="note">
                 <span class="zx-callout__icon" aria-hidden="true"><i class="shield alternate icon"></i></span>
                 <div class="zx-callout__body"><span class="zx-callout__title">Privacy</span>
@@ -413,6 +450,10 @@
     }
 
     /* ---------- hourly chart ---------- */
+    function sumLine(){
+        if (V.ips == null || V.hits24 == null) return;
+        $("#vHoursSum").text(tf("{0} addresses, {1} requests, {2} blocked", V.ips.toLocaleString(), V.hits24.toLocaleString(), V.blk24.toLocaleString()));
+    }
     function loadHourly(){
         api("./api/visitors/hourly?hours=24", function(d){
             var hs = d.Hours || [], max = 1, hits = 0, blk = 0;
@@ -426,7 +467,8 @@
                     (hBl ? '<rect x="' + x + '" y="' + (H - hOk - hBl) + '" width="' + w + '" height="' + hBl + '" rx="2" fill="var(--zx-danger-solid)"/>' : "") + '</g>';
             });
             $("#vHoursChart").html('<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" focusable="false">' + svg + "</svg>");
-            $("#vHoursSum").text(tf("{0} requests, {1} refused in 24 hours", hits.toLocaleString(), blk.toLocaleString()));
+            V.hits24 = hits; V.blk24 = blk; sumLine();
+            if (hs.length){ $("#vAxisMid").text(new Date(hs[Math.floor(hs.length / 2)].h * 3600000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})); }
         });
     }
 
@@ -435,24 +477,15 @@
         loadHourly();
         api("./api/visitors/summary", function(d){
             var s = d.Summary, st = d.Stats;
-            $("#vkIps").text(s.ips.toLocaleString());
-            $("#vkIpsSub").text(st.enabled ? t("recording") : t("recording is switched off"));
+            V.ips = s.ips; sumLine();
             V.enabled = !!st.enabled;
             $("#vOff").prop("hidden", V.enabled || V.tab === "settings");
-            $("#vkActive").text(s.active24h.toLocaleString());
-            $("#vkActiveSub").text(s.ips ? tf("{0}% of all known", Math.round(100 * s.active24h / s.ips)) : "");
-            $("#vkNew").text(s.new1h.toLocaleString());
-            $("#vkNewSub").text(s.new24h + " in the last 24 hours");
-            $("#vkBlocked").text(s.blockedIPs.toLocaleString());
-            var cf = (s.via.cloudflare || 0), px = (s.via.proxy || 0);
-            $("#vkVia").text(s.ips ? Math.round(100 * (cf + px) / s.ips) + "%" : "-");
-            $("#vkViaSub").text(cf + " Cloudflare, " + px + " other");
             // filter choices
             var hk = (s.hosts || []).join("|"), ck = (s.countries || []).join("|");
             if (hk !== V.hostsKey){
                 V.hostsKey = hk;
                 var cur = $("#vHost").val();
-                $("#vHost").html('<option value="">All hosts</option>' + (s.hosts || []).map(function(h){ return '<option value="' + esc(h) + '">' + esc(h) + "</option>"; }).join("")).val(cur);
+                $("#vHost").html('<option value="">All sites</option>' + (s.hosts || []).map(function(h){ return '<option value="' + esc(h) + '">' + esc(h) + "</option>"; }).join("")).val(cur);
             }
             if (ck !== V.countriesKey){
                 V.countriesKey = ck;
@@ -503,6 +536,8 @@
                         '<td class="vcUa" data-label="User agent"><div class="vUA" title="' + esc(v.ua) + '">' + esc(v.ua) + "</div></td></tr>";
                 });
                 $("#vBody").html(html);
+                if ($("#visitorDrawer").hasClass("is-inline") && !V.drawerIP){ var first = $("#vBody tr[data-ip]").first(); if (first.length) openDrawer(first.attr("data-ip"), null); }
+                else if (V.drawerIP){ $("#vBody tr[data-ip]").filter(function(){ return this.getAttribute("data-ip") === V.drawerIP; }).addClass("is-selected"); }
             }
             var pages = Math.max(1, Math.ceil(d.total / V.size));
             var firstRow = d.total ? V.page * V.size + 1 : 0, lastRow = Math.min(d.total, (V.page + 1) * V.size);
@@ -562,9 +597,13 @@
         V.drawerIP = ip;
         $("#vdTitle").text(ip);
         $("#vdBody").html('<div class="vdEmpty" role="status"><i class="notched circle loading icon" aria-hidden="true"></i> ' + esc(t("Loading")) + '</div>');
-        $("#visitorDrawerShade").addClass("open");
-        $("#visitorDrawer").addClass("open").attr("aria-hidden", "false");
-        document.getElementById("vdClose").focus();   /* the dialog takes the focus; Tab stays inside it until it closes */
+        var inl = $("#visitorDrawer").hasClass("is-inline");
+        $("#vBody tr, #vrBody tr").removeClass("is-selected").filter(function(){ return this.getAttribute("data-ip") === ip; }).addClass("is-selected");
+        if (!inl){
+            $("#visitorDrawerShade").addClass("open");
+            $("#visitorDrawer").addClass("open").attr("aria-hidden", "false");
+            document.getElementById("vdClose").focus();   /* the dialog takes the focus; Tab stays inside it until it closes */
+        }
         api("./api/visitors/detail?ip=" + encodeURIComponent(ip), function(d){
             var v = d.Visitor, hosts = Object.keys(v.hosts || {}), paths = Object.keys(v.paths || {});
             hosts.sort(function(a, b){ return v.hosts[b] - v.hosts[a]; });
@@ -609,6 +648,8 @@
     }
     function closeDrawer(){
         V.drawerIP = "";
+        $("#vBody tr.is-selected, #vrBody tr.is-selected").removeClass("is-selected");
+        if ($("#visitorDrawer").hasClass("is-inline")){ placeDrawer(); return; }
         $("#visitorDrawer").removeClass("open").attr("aria-hidden", "true");
         $("#visitorDrawerShade").removeClass("open");
         /* hand the focus back to where the drawer was opened from (the list may have been redrawn meanwhile) */
@@ -617,7 +658,7 @@
         if (back && back.focus && $(back).is(":visible")) back.focus();
     }
     document.getElementById("visitorDrawer").addEventListener("keydown", function(e){
-        if (e.key !== "Tab") return;
+        if (e.key !== "Tab" || $(this).hasClass("is-inline")) return;
         var f = $(this).find("a[href], a[tabindex], button, input, select, textarea, [tabindex]").filter(function(){ return !this.disabled && this.tabIndex >= 0 && $(this).is(":visible"); });
         if (!f.length){ e.preventDefault(); return; }
         var first = f[0], last = f[f.length - 1], at = document.activeElement;
@@ -727,18 +768,68 @@
     function setTab(t){
         V.tab = t;
         $("#vTabs .item").removeClass("active").attr("aria-selected", "false").filter('[data-vtab="' + t + '"]').addClass("active").attr("aria-selected", "true");
+        $("#vSettingsBtn").attr("aria-pressed", t === "settings" ? "true" : "false");
         try { var at = $("#vTabs .item.active")[0]; if (at && at.scrollIntoView) at.scrollIntoView({block: "nearest", inline: "nearest"}); } catch (e) {}
-        $("#vKpis").prop("hidden", t === "settings");
         $("#vOff").prop("hidden", V.enabled !== false || t === "settings");
         $(P + ".vPane").hide().filter('[data-vpane="' + t + '"]').show();
+        if (V.drawerIP && !(t === "list" && wide())) closeDrawer();
+        placeDrawer();
         if (t === "list") loadList(true);
+        if (t === "sites" || t === "devices") loadAgg();
         if (t === "recent") loadRecent(true);
         if (t === "settings") loadSummary();
     }
+    /* Sites and Devices: counted from the addresses Dunree keeps (the most active 500 in the chosen time range and filters) */
+    function uaFamily(ua){
+        ua = String(ua || "");
+        if (!ua) return t("Unknown");
+        var os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad|iOS/.test(ua) ? "iOS" : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "";
+        var br = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
+        if (/bot|crawler|spider|curl|wget|python|go-http|java\/|libwww|monitor|uptime|health/i.test(ua)) return t("Bots and tools") + (br ? "" : "");
+        if (br && os) return br + " on " + os;
+        return br || os || t("Other");
+    }
+    function loadAgg(){
+        var tab = V.tab;
+        api("./api/visitors/list?" + filterQuery("sort=hits&dir=desc&page=0&size=500"), function(d){
+            var items = d.items || [], sites = {}, devs = {};
+            items.forEach(function(v){
+                Object.keys(v.hosts || {}).forEach(function(h){ var x = sites[h] || (sites[h] = {n: 0, hits: 0}); x.n++; x.hits += v.hosts[h]; });
+                var f = uaFamily(v.ua), y = devs[f] || (devs[f] = {n: 0, hits: 0}); y.n++; y.hits += v.hits;
+            });
+            function fill(body, map, empty){
+                var keys = Object.keys(map).sort(function(a, b){ return map[b].hits - map[a].hits; }), total = keys.reduce(function(a, k){ return a + map[k].hits; }, 0) || 1;
+                $(body).html(keys.length ? keys.map(function(k){
+                    var m = map[k], pc = Math.round(100 * m.hits / total);
+                    return "<tr><td class='vAggName'>" + esc(k) + "</td><td class='zx-num'>" + m.n.toLocaleString() + "</td><td class='zx-num'>" + m.hits.toLocaleString() + "</td><td class='vAggBarCol'><span class='vAggBar' title='" + pc + "%'><i style='width:" + Math.max(pc, 2) + "%'></i></span></td></tr>";
+                }).join("") : '<tr><td colspan="4" class="zx-empty-cell">' + esc(empty) + "</td></tr>");
+            }
+            fill("#vSitesBody", sites, t("No visitor in this time range."));
+            fill("#vDevBody", devs, t("No visitor in this time range."));
+            var note = d.total > items.length ? tf("Counted from the {0} most active of {1} addresses.", items.length, d.total.toLocaleString()) : tf("Counted from {0} addresses.", (d.total || 0).toLocaleString());
+            $("#vSitesNote").text(note + " " + t("Uses the time range and filters of the Visitors tab."));
+            $("#vDevNote").text(note + " " + t("Each address is counted once, by the last browser it used."));
+        });
+    }
+
+    /* the detail pane sits beside the table on a wide screen, and is a drawer on a narrow one (and on the Requests tab) */
+    function wide(){ return window.innerWidth >= 1100; }
+    function placeDrawer(){
+        var el = document.getElementById("visitorDrawer"), inl = V.tab === "list" && wide(), host = inl ? document.getElementById("vSide") : document.body;
+        if (el.parentNode !== host) host.appendChild(el);
+        el.classList.toggle("is-inline", inl);
+        el.setAttribute("role", inl ? "complementary" : "dialog"); if (inl) el.removeAttribute("aria-modal"); else el.setAttribute("aria-modal", "true");
+        if (inl){
+            el.setAttribute("aria-hidden", "false");
+            if (!V.drawerIP){ $("#vdTitle").text(""); $("#vdBody").html('<div class="vdEmpty">' + esc(t("Click an address to see its details here.")) + "</div>"); }
+        } else if (!V.drawerIP){ el.setAttribute("aria-hidden", "true"); }
+    }
+    $(window).on("resize", function(){ if (document.getElementById("visitorsPage")) placeDrawer(); });
     function refreshAll(force){
         loadSummary();
         if (V.tab === "list") loadList(force === true);
         if (V.tab === "recent") loadRecent(false);
+        if (V.tab === "sites" || V.tab === "devices") loadAgg();
     }
     var searchTimer = null;
     function debounced(fn){ clearTimeout(searchTimer); searchTimer = setTimeout(fn, 250); }
@@ -769,11 +860,12 @@
         if (!V.paused) loadRecent(false);
     });
     $("#vrMore").on("click", function(){ V.recentShown += 25; trimRecent(); });
-    $("#vOffOpen").on("click", function(){ setTab("settings"); });
+    $("#vOffOpen, #vSettingsBtn").on("click", function(){ setTab("settings"); });
+    $("#vSetBack").on("click", function(){ setTab("list"); });
     $("#vBody, #vrBody").on("click", "tr[data-ip]", function(){ openDrawer($(this).attr("data-ip"), this); })
         .on("keydown", "tr[data-ip]", function(e){ if (e.target === this && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); openDrawer($(this).attr("data-ip"), this); } });
     $("#vdClose, #visitorDrawerShade").on("click", closeDrawer);
-    $(document).on("keydown", function(e){ if (e.key === "Escape" && V.drawerIP) closeDrawer(); });
+    $(document).on("keydown", function(e){ if (e.key === "Escape" && V.drawerIP && !$("#visitorDrawer").hasClass("is-inline")) closeDrawer(); });
     $("#vdBody").on("click", "[data-act]", function(){ drawerAction($(this).attr("data-act")); });
     $("#vsSave").on("click", saveSettings);
     $("#vsPurge").on("click", function(){ $("#vsPurgeConfirm").show(); $(this).hide(); });
@@ -797,7 +889,8 @@
         setTab("list");
         loadList(true);
     };
-    tabSwitchEventBind["visitors"] = function(){ V.settingsLoaded = false; refreshAll(true); };
+    tabSwitchEventBind["visitors"] = function(){ V.settingsLoaded = false; placeDrawer(); refreshAll(true); };
+    placeDrawer();
     loadSummary();
     loadList(true);
 })();

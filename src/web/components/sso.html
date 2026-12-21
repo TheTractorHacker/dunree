@@ -15,27 +15,42 @@
 
     /* the three methods: tabs drawn as cards that carry the state of the method */
     #ssoPage .ssoMethods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--zx-space-3); margin: 0 0 var(--zx-space-5); }
-    #ssoPage .ssoMethod { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--zx-space-1) var(--zx-space-3); align-items: start; text-align: left; font: inherit; color: var(--zx-text); cursor: pointer;
+    #ssoPage .ssoMethod { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name badge" "desc desc" "sites sites"; gap: var(--zx-space-2) var(--zx-space-3); align-items: center; text-align: left; font: inherit; color: var(--zx-text); cursor: pointer;
         padding: var(--zx-space-4); background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-1); min-width: 0;
         transition: border-color var(--zx-dur) var(--zx-ease), background-color var(--zx-dur) var(--zx-ease); }
     #ssoPage .ssoMethod:hover { border-color: var(--zx-border-strong); }
     #ssoPage .ssoMethod:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
     #ssoPage .ssoMethod.active { border-color: var(--zx-primary); box-shadow: inset 0 0 0 1px var(--zx-primary); background: var(--zx-primary-soft); }
-    #ssoPage .ssoMethod__icon { grid-row: 1 / span 2; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--zx-radius-md); background: var(--zx-surface-2); color: var(--zx-text-muted); border: 1px solid var(--zx-border); }
-    #ssoPage .ssoMethod.active .ssoMethod__icon { background: var(--zx-surface); color: var(--zx-primary); border-color: var(--zx-primary); }
-    #ssoPage .ssoMethod__icon i.icon { margin: 0; font-size: 1.1rem; height: auto; }
-    #ssoPage .ssoMethod__name { display: block; font-size: 1.071rem; font-weight: 700; line-height: 1.3; }
-    #ssoPage .ssoMethod.active .ssoMethod__name { color: var(--zx-primary-soft-text); }
-    #ssoPage .ssoMethod__desc { display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); line-height: 1.4; }
-    #ssoPage .ssoMethod__state { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-1) var(--zx-space-2); margin-top: var(--zx-space-2); color: var(--zx-text-muted); font-size: var(--zx-fs-xs); }
+    #ssoPage .ssoMethod__icon { display: none; }
+    #ssoPage .ssoMethod__name { grid-area: name; display: block; font-size: 1.071rem; font-weight: 700; line-height: 1.3; }
+    #ssoPage .ssoMethod__desc { grid-area: desc; display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-md); line-height: 1.45; }
+    #ssoPage .ssoMethod__state { display: contents; }
+    #ssoPage .ssoMethod__state > .zx-badge { grid-area: badge; justify-self: end; }
+    #ssoPage .ssoMethod__sites { grid-area: sites; color: var(--zx-text-muted); font-size: var(--zx-fs-md); margin-top: var(--zx-space-1); }
+    #ssoPage .ssoMethod__sites b { color: var(--zx-text); font-weight: 700; }
     @media (max-width: 900px) {
         #ssoPage .ssoMethods { grid-template-columns: minmax(0, 1fr); gap: var(--zx-space-2); margin-bottom: var(--zx-space-4); }
-        #ssoPage .ssoMethod { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: var(--zx-space-3); min-height: var(--zx-touch); }
-        #ssoPage .ssoMethod__icon { grid-row: auto; }
+        #ssoPage .ssoMethod { padding: var(--zx-space-3); min-height: var(--zx-touch); grid-template-areas: "name badge"; }
         #ssoPage .ssoMethod__desc, #ssoPage .ssoMethod__sites { display: none; }
-        #ssoPage .ssoMethod__state { grid-column: 3; margin: 0; }
     }
 
+    #ssoPage header.ssoHead { grid-template-columns: auto auto minmax(0, 1fr); }
+    #ssoPage .ssoHead .ssoProg { margin: 0; width: 100%; justify-self: stretch; }
+    #ssoPage .ssoHead .ssoProg svg { margin-left: auto; }
+    #ssoPage #forwardAuthPresets .zx-field { max-width: none; width: 100%; }
+    #ssoPage #forwardAuthPresets .zx-help { max-width: none; }
+    #ssoPage .ssoPresetRow { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); align-items: center; }
+    #ssoPage .ssoPresetRow .zx-input { flex: 1 1 10em; min-width: 0; }
+    #ssoPage .ssoStartOver__row { display: flex; flex-wrap: wrap; gap: var(--zx-space-3) var(--zx-space-4); align-items: center; justify-content: space-between; }
+    #ssoPage .ssoStartOver__row .ssoActions__text { flex: 1 1 18em; display: flex; flex-direction: column; }
+    #ssoPage .ssoCaptcha { margin-top: var(--zx-space-5); }
+    #ssoPage .ssoCaptcha > .zx-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-1) var(--zx-space-3); }
+    #ssoPage .ssoCaptcha > .zx-card__head .zx-card__desc { flex: 1 0 100%; }
+    #ssoPage .ssoCaptcha__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--zx-space-3); margin-bottom: var(--zx-space-3); }
+    #ssoPage .ssoCaptcha__tile { display: grid; gap: 2px; padding: var(--zx-space-3); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); }
+    #ssoPage .ssoCaptcha__tile span { color: var(--zx-text-muted); font-size: var(--zx-fs-md); }
+    #ssoPage .ssoCaptcha__tile.is-current { border-color: var(--zx-primary); background: var(--zx-primary-soft); }
+    @media (max-width: 640px) { #ssoPage .ssoCaptcha__tiles { grid-template-columns: minmax(0, 1fr); } }
     /* head of a panel: name of the method, its state, one sentence; then the stat row */
     #ssoPage .ssoHead { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: var(--zx-space-1) var(--zx-space-3); margin: 0 0 var(--zx-space-4); }
     #ssoPage .ssoHead .zx-sectionhead__desc { grid-column: 1 / -1; margin: 0; max-width: 62rem; }
@@ -152,8 +167,8 @@
     <header class="zx-page-header">
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
-            <h2 class="zx-page-header__title">SSO / OAuth2</h2>
-            <p class="zx-page-header__sub">Put a login in front of your sites. Set a method up here once, then switch it on for each site that needs it.</p>
+            <h2 class="zx-page-header__title">Sign-in for your sites</h2>
+            <p class="zx-page-header__sub">Put a login in front of a site. Set a method up once here, then switch it on per site.</p>
         </div>
         <div class="zx-page-header__actions">
             <button type="button" class="zx-btn zx-btn--secondary" data-zx-history="Single sign-on"><i class="history icon" aria-hidden="true"></i> History</button>
@@ -195,10 +210,8 @@
         <header class="zx-sectionhead ssoHead">
             <h3 class="zx-sectionhead__title">Forward auth</h3>
             <span class="zx-badge zx-badge--dot" data-sso-headbadge="fwd">Loading...</span>
-            <p class="zx-sectionhead__desc">For every request to a protected site Dunree first asks your authorization server. An answer of 200 to 299 lets the request through; any other answer, usually a redirect to the login page, is sent to the visitor.</p>
+            <div class="ssoProg" id="ssoFwdProg" aria-live="polite"><span class="zx-badge zx-badge--dot zx-badge--warn" id="ssoFwdProgText"></span><svg viewBox="0 0 120 6" width="120" height="6" aria-hidden="true"><rect width="120" height="6" rx="3" class="ssoProg__bg"/><rect width="0" height="6" rx="3" class="ssoProg__fg" id="ssoFwdProgBar"/></svg></div>
         </header>
-        <div class="zx-statrow" id="ssoStatsFwd" aria-live="polite"></div>
-        <div class="ssoProg" id="ssoFwdProg" aria-live="polite"><span class="zx-badge zx-badge--dot zx-badge--warn" id="ssoFwdProgText"></span><svg viewBox="0 0 120 6" width="120" height="6" aria-hidden="true"><rect width="120" height="6" rx="3" class="ssoProg__bg"/><rect width="0" height="6" rx="3" class="ssoProg__fg" id="ssoFwdProgBar"/></svg></div>
         <div class="zx-callout zx-callout--warn" role="note" id="ssoWarnFwd" hidden>
             <span class="zx-callout__icon" aria-hidden="true"><i class="exclamation triangle icon"></i></span>
             <div class="zx-callout__body"><span class="zx-callout__title">Sites use Forward auth, but no server is saved</span>Those sites cannot check their visitors until you save the address of an authorization server in step 1.</div>
@@ -208,28 +221,32 @@
             <section class="zx-card ssoStep" id="ssoFwdStep1">
                 <div class="zx-card__head">
                     <span class="ssoStep__num" aria-hidden="true">1</span>
-                    <h3 class="zx-card__title">Point Dunree at your authorization server</h3>
+                    <h3 class="zx-card__title">Point Dunree at your login server</h3>
                     <span class="zx-badge" data-sso-stepbadge></span>
-                    <p class="zx-card__desc">Works with <a href="https://www.authelia.com" rel="noopener noreferrer" target="_blank">Authelia</a>, <a href="https://goauthentik.io/" rel="noopener noreferrer" target="_blank">Authentik</a>, <a href="https://oauth2-proxy.github.io/oauth2-proxy/" rel="noopener noreferrer" target="_blank">OAuth2 Proxy</a> and other servers with a forward auth endpoint. Nothing is checked until an address is saved.</p>
+                    <p class="zx-card__desc">For every request, Dunree asks this server first. 200 means come in, anything else sends the visitor to log in. Works with <a href="https://www.authelia.com" rel="noopener noreferrer" target="_blank">Authelia</a>, <a href="https://goauthentik.io/" rel="noopener noreferrer" target="_blank">Authentik</a>, <a href="https://oauth2-proxy.github.io/oauth2-proxy/" rel="noopener noreferrer" target="_blank">OAuth2 Proxy</a> and others.</p>
                 </div>
                 <div class="zx-card__body">
                     <div class="ssoPreset" id="forwardAuthPresets">
                         <div class="zx-field ssoNoTrack">
-                            <div class="zx-field__label-row"><label class="zx-field__label" for="forwardAuthPresetBase">Fill in the form for me</label><span class="zx-field__optional">optional</span></div>
-                            <input class="zx-input" type="text" id="forwardAuthPresetBase" placeholder="https://auth.example.com" autocomplete="off" spellcheck="false" data-zx-ignore>
+                            <div class="zx-field__label-row"><label class="zx-field__label" for="forwardAuthPresetBase">Address of your login server</label></div>
+                            <div class="ssoPresetRow">
+                                <input class="zx-input" type="text" id="forwardAuthPresetBase" placeholder="https://auth.lan" autocomplete="off" spellcheck="false" data-zx-ignore>
+                                <button class="zx-btn zx-btn--secondary" type="button" id="presetAuthelia">Authelia</button>
+                                <button class="zx-btn zx-btn--secondary" type="button" id="presetAuthentikSingle">Authentik</button>
+                                <button class="zx-btn zx-btn--secondary" type="button" id="presetOther">Other</button>
+                            </div>
+                            <p class="zx-help">Type the address, then press the name of your login server and we fill in the rest for you. Nothing is saved until you press Save changes.</p>
                         </div>
-                        <div class="zx-btn-row">
-                            <button class="zx-btn zx-btn--secondary" type="button" id="presetAuthelia">Authelia</button>
-                            <button class="zx-btn zx-btn--secondary" type="button" id="presetAuthentikSingle">Authentik, one application</button>
-                            <button class="zx-btn zx-btn--secondary" type="button" id="presetAuthentikDomain">Authentik, whole domain</button>
-                        </div>
-                        <p class="zx-help" style="flex: 1 0 100%; margin: 0;">Enter the base URL of your server (for Authentik: of its proxy outpost; no path, no trailing slash) and press its name. This only fills in the fields below; nothing is saved until you press Save changes.</p>
                     </div>
+                    <details class="zx-disclosure" id="forwardAuthFullBox">
+                        <summary>The full address Dunree asks, and Authentik options</summary>
+                        <div class="zx-disclosure__body">
                     <div class="zx-field" data-sso-group="fwd">
                         <div class="zx-field__label-row"><label class="zx-field__label" for="forwardAuthAddress">Forward auth address</label></div>
-                        <input class="zx-input" type="text" id="forwardAuthAddress" name="forwardAuthAddress" placeholder="http://127.0.0.1:9091/api/authz/forward-auth" autocomplete="off" spellcheck="false">
+                        <input class="zx-input" type="text" id="forwardAuthAddress" name="forwardAuthAddress" placeholder="http://auth.lan:9091/api/authz/forward-auth" autocomplete="off" spellcheck="false">
                         <p class="zx-help">The full address of the endpoint that answers "may this request pass?". Authelia: <code>/api/authz/forward-auth</code>. Authentik: <code>/outpost.goauthentik.io/auth/nginx</code> (or <code>/auth/traefik</code>, <code>/auth/caddy</code>, <code>/auth/envoy</code>).</p>
                     </div>
+                    <div class="zx-btn-row"><button class="zx-btn zx-btn--secondary zx-btn--sm" type="button" id="presetAuthentikDomain">Authentik, whole domain</button></div>
                     <details class="zx-disclosure" id="forwardAuthOutpostBox" data-sso-count>
                         <summary>Authentik outpost options<span class="zx-badge ssoCount" hidden></span></summary>
                         <div class="zx-disclosure__body" data-sso-group="fwd">
@@ -253,6 +270,8 @@
                             </div>
                         </div>
                     </details>
+                        </div>
+                    </details>
                 </div>
             </section>
 
@@ -261,7 +280,7 @@
                     <span class="ssoStep__num" aria-hidden="true">2</span>
                     <h3 class="zx-card__title">Switch it on for your sites</h3>
                     <span class="zx-badge" data-sso-stepbadge></span>
-                    <p class="zx-card__desc">A site only asks for a login when its own authentication method says so: open the site, go to Security and choose <b>Forward auth</b>. Sites are never changed from this page.</p>
+                    <p class="zx-card__desc">Sites are never changed from this page. A site asks for a login when its own Security settings say <b>Forward auth</b>.</p>
                 </div>
                 <div class="zx-card__body">
                     <ul class="ssoSites" data-sso-sitelist hidden></ul>
@@ -282,22 +301,22 @@
                     <span class="ssoStep__num" aria-hidden="true">3</span>
                     <h3 class="zx-card__title">Test it</h3>
                     <span class="zx-badge" id="ssoFwdTestBadge">Not tested</span>
-                    <p class="zx-card__desc">Check before real visitors meet it. Sends one harmless request to the address in step 1 and tells you whether the login server answers. Nothing is saved or changed.</p>
+                    <p class="zx-card__desc">Check before real visitors meet it.</p>
                 </div>
                 <div class="zx-card__body">
                     <div class="zx-btn-row"><button type="button" class="zx-btn zx-btn--secondary" id="ssoFwdTestBtn"><i class="stethoscope icon" aria-hidden="true"></i> Test the login server</button>
-                        <span class="zx-help" id="ssoFwdTestMsg" role="status" aria-live="polite" style="margin:0"></span></div>
+                        <span class="zx-help" id="ssoFwdTestMsg" role="status" aria-live="polite" style="margin:0">Sends a harmless check and tells you whether the login server answers.</span></div>
                 </div>
             </section>
 
             <section class="zx-card" id="ssoFwdAdvanced">
                 <div class="zx-card__head">
                     <h3 class="zx-card__title">Advanced</h3>
-                    <p class="zx-card__desc">What is copied between the visitor, the authorization server and your application. The defaults suit most servers, and the presets in step 1 set what Authelia and Authentik need.</p>
+                    <p class="zx-card__desc">The defaults suit most servers.</p>
                 </div>
                 <div class="zx-card__body" data-sso-group="fwd">
                     <details class="zx-disclosure" data-sso-count style="margin-top: 0; border-top: 0;">
-                        <summary>Headers<span class="zx-badge ssoCount" hidden></span></summary>
+                        <summary>Headers passed on<span class="zx-badge ssoCount" hidden></span></summary>
                         <div class="zx-disclosure__body">
                             <div class="zx-field zx-field--wide">
                                 <div class="zx-field__label-row"><label class="zx-field__label" for="forwardAuthResponseHeaders">Copy to your application</label></div>
@@ -343,7 +362,7 @@
                         </div>
                     </details>
                     <details class="zx-disclosure" data-sso-count>
-                        <summary>Paths without a login<span class="zx-badge ssoCount" hidden></span></summary>
+                        <summary>Paths that need no login<span class="zx-badge ssoCount" hidden></span></summary>
                         <div class="zx-disclosure__body">
                             <div class="zx-callout zx-callout--warn" role="note" style="margin: 0 0 var(--zx-space-3);">
                                 <span class="zx-callout__icon" aria-hidden="true"><i class="exclamation triangle icon"></i></span>
@@ -357,7 +376,7 @@
                         </div>
                     </details>
                     <details class="zx-disclosure ssoNoTrack" data-zx-ignore>
-                        <summary>Callback path route for many sites (older Authentik setups)</summary>
+                        <summary>Older Authentik setups</summary>
                         <div class="zx-disclosure__body">
                             <p class="zx-help" style="margin: 0 0 var(--zx-space-3);">Before the outpost URL existed, the Authentik callback path needed a path route on every protected site. This tool adds that path route to every site that uses Forward auth, or removes it from every site that does not. A path route with different settings is never touched. It acts at once and is not part of Save changes.</p>
                             <div class="zx-form-grid">
@@ -383,15 +402,12 @@
                 </div>
             </section>
 
-            <section class="zx-card">
-                <div class="zx-card__head"><h3 class="zx-card__title">Start over</h3></div>
+            <section class="zx-card zx-card--danger ssoStartOver" id="ssoFwdStartOver">
                 <div class="zx-card__body">
-                    <ul class="ssoActions">
-                        <li>
-                            <div class="ssoActions__text"><b>Clear the Forward auth settings</b><span>Removes the address and every option on this tab. Sites that use Forward auth can no longer check their visitors until you save an address again.</span></div>
-                            <button class="zx-btn zx-btn--danger-outline" type="button" id="forwardAuthClear">Clear settings</button>
-                        </li>
-                    </ul>
+                    <div class="ssoStartOver__row">
+                        <div class="ssoActions__text"><b>Start over</b><span>Removes the address and every option here. Sites that use Forward auth stop checking visitors.</span></div>
+                        <button class="zx-btn zx-btn--danger-outline" type="button" id="forwardAuthClear">Clear Forward auth settings</button>
+                    </div>
                 </div>
             </section>
         </div>
@@ -404,7 +420,6 @@
             <span class="zx-badge zx-badge--dot" data-sso-headbadge="oauth">Loading...</span>
             <p class="zx-sectionhead__desc">Dunree sends visitors to an identity provider to sign in, checks the answer itself and keeps the session. Your application needs no login of its own; it can read who signed in from request headers.</p>
         </header>
-        <div class="zx-statrow" id="ssoStatsOauth" aria-live="polite"></div>
 
         <section class="zx-card ssoStep" id="oauth2ListCard">
             <div class="zx-card__head">
@@ -652,7 +667,6 @@
             <span class="zx-badge zx-badge--dot zorxAuthGatewayState" id="zorxAuthGatewayRunningState" role="status" data-sso-headbadge="zorx"><span class="zorxAuthGateway_status">Loading...</span></span>
             <p class="zx-sectionhead__desc">A login page that Dunree serves itself, with users you manage here. No other software is needed. The gateway is off by default.</p>
         </header>
-        <div class="zx-statrow" id="ssoStatsZorx" aria-live="polite"></div>
         <div class="zx-callout zx-callout--warn" role="note" id="ssoWarnZorx" hidden>
             <span class="zx-callout__icon" aria-hidden="true"><i class="exclamation triangle icon"></i></span>
             <div class="zx-callout__body"><span class="zx-callout__title" id="ssoWarnZorxTitle"></span><span id="ssoWarnZorxText"></span></div>
@@ -819,6 +833,25 @@
             </section>
         </div>
     </div>
+
+    <section class="zx-card ssoCaptcha" id="ssoCaptchaCard" aria-label="CAPTCHA">
+        <div class="zx-card__head">
+            <h3 class="zx-card__title">CAPTCHA uses the same layout</h3>
+            <span class="zx-badge zx-badge--info" id="ssoCaptchaProv">Provider: ...</span>
+            <p class="zx-card__desc">Pick how visitors prove they are human, then choose which sites ask.</p>
+        </div>
+        <div class="zx-card__body">
+            <div class="ssoCaptcha__tiles">
+                <span class="ssoCaptcha__tile" data-prov="2"><b>Built-in</b><span>No account needed.</span></span>
+                <span class="ssoCaptcha__tile" data-prov="0"><b>Turnstile</b><span>Needs a free account.</span></span>
+                <span class="ssoCaptcha__tile" data-prov="1"><b>reCAPTCHA</b><span>Needs a free account.</span></span>
+            </div>
+            <div class="zx-btn-row">
+                <button type="button" class="zx-btn zx-btn--secondary" data-nav-open="captcha">Set up CAPTCHA</button>
+                <span class="zx-help" style="margin:0">Preview the challenge on that page before you turn it on anywhere.</span>
+            </div>
+        </div>
+    </section>
 </div>
 
 <script>
@@ -885,16 +918,35 @@
         setBadge($("#ssoPage .ssoMethod[data-sso-method='" + method + "'] [data-sso-badge]"), kind, word);
         setBadge($("#ssoPage [data-sso-headbadge='" + method + "']"), kind, word);
         var n = sitesOf(method).length;
-        $("#ssoPage .ssoMethod[data-sso-method='" + method + "'] [data-sso-sites]").text(st.sites === null ? "" : (n ? plural(n, "{0} site uses it", "{0} sites use it") : t("No site uses it")));
+        $("#ssoPage .ssoMethod[data-sso-method='" + method + "'] [data-sso-sites]").html(st.sites === null ? "" : esc(n === 1 ? t("Used by {0} site") : t("Used by {0} sites")).replace("{0}", "<b>" + n + "</b>"));
     }
     /* waiting: the step itself was done, but an earlier step it depends on is not (text says which) */
+    $.getJSON("/api/proxy/captcha/central", function (d) {
+        var names = { 0: "Cloudflare Turnstile", 1: "Google reCAPTCHA", 2: "Dunree built-in (Altcha)", 3: "Friendly Captcha" }, ok = d && d.Configured;
+        $("#ssoCaptchaProv").text(ok ? tf("Provider: {0}", t(names[d.Provider || 0])) : t("No provider saved yet")).toggleClass("zx-badge--ok", !!ok);
+        if (ok) { $("#ssoCaptchaCard .ssoCaptcha__tile[data-prov='" + (d.Provider || 0) + "']").addClass("is-current"); }
+    }).fail(function () { $("#ssoCaptchaProv").text(t("No provider saved yet")); });
+    var stepDone = {};
     function stepState(id, done, waiting) {
         var $s = $("#" + id).toggleClass("is-done", !!done && !waiting);
-        var $b = $s.find("[data-sso-stepbadge]").removeClass("zx-badge--ok zx-badge--warn zx-badge--dot");
+        var $b = $s.find("[data-sso-stepbadge]").removeClass("zx-badge--ok zx-badge--warn zx-badge--dot zx-badge--info");
+        stepDone[id] = !!done && !waiting;
         if (waiting) { $b.addClass("zx-badge--dot zx-badge--warn").text(waiting); }
         else if (done) { $b.addClass("zx-badge--ok").text(t("Done")); } else { $b.text(t("To do")); }
     }
+    /* of the steps still to do, the first one is "Do this now" and the ones after it are "Later" */
+    function stepOrder(ids) {
+        var seen = false;
+        ids.forEach(function (id) {
+            if (stepDone[id] === undefined || stepDone[id]) { return; }
+            var $b = $("#" + id).find("[data-sso-stepbadge]");
+            if ($b.hasClass("zx-badge--warn")) { seen = true; return; }
+            $b.text(seen ? t("Later") : t("Do this now")).toggleClass("zx-badge--info", !seen);
+            seen = true;
+        });
+    }
     function stats(id, tiles) {
+        if (!document.getElementById(id)) { return; }
         var h = "";
         tiles.forEach(function (x) {
             h += '<div class="zx-stat' + (x.tone ? " zx-stat--" + x.tone : "") + '"><span class="zx-stat__label">' + esc(x.label) + '</span><span class="zx-stat__value" title="' + esc(x.value) + '">' + esc(x.value) + '</span>' +
@@ -936,6 +988,7 @@
             $("#ssoWarnFwd").prop("hidden", !!addr || fs === 0);
             stepState("ssoFwdStep1", !!addr);
             stepState("ssoFwdStep2", fs > 0, fs > 0 && !addr ? t("Waiting on step 1") : "");
+            stepOrder(["ssoFwdStep1", "ssoFwdStep2"]);
         }
         /* OAuth 2.0 */
         if (st.providers) {
@@ -1105,6 +1158,7 @@
         $("#forwardAuthRequestIncludeBody").prop("checked", false);
         $("#forwardAuthPreserveHost").prop("checked", !!p.preserveHost);
         $("#forwardAuthOutpostBox").prop("open", !!p.outpostUrl);
+        $("#forwardAuthFullBox").prop("open", true);
         countSet();
         // tell the save bar: the click on the preset button was the user's action
         document.getElementById("forwardAuthAddress").dispatchEvent(new Event("input", { bubbles: true }));
@@ -1117,6 +1171,10 @@
         fillForwardAuthPreset({ address: base + "/outpost.goauthentik.io/auth/nginx", outpostUrl: base, startRedirect: startRedirect, useXOriginal: true, preserveHost: true,
             responseHeaders: authentikHeaders, responseClientHeaders: "Set-Cookie" });
     }
+    $("#presetOther").on("click", function () {
+        $("#forwardAuthFullBox").prop("open", true);
+        $("#forwardAuthAddress").trigger("focus");
+    });
     $("#presetAuthentikSingle").on("click", function () { authentikPreset("local"); });
     $("#presetAuthentikDomain").on("click", function () { authentikPreset("outpost"); });
     $("#presetAuthelia").on("click", function () {

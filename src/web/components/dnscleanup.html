@@ -29,6 +29,21 @@
     #dnsPage .dcGuide code { font-family: var(--zx-font-mono); }
 
     #dnsPage .dcTabs { margin: 0; }
+    #dnsPage .dcStrip { display: flex; align-items: center; gap: var(--zx-space-4); padding: var(--zx-space-4) var(--zx-space-5); background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-1); }
+    #dnsPage .dcStrip .dcSteps { flex: 1 1 auto; margin: 0; display: flex; flex-wrap: wrap; gap: var(--zx-space-3) var(--zx-space-7); }
+    #dnsPage .dcStrip .dcSteps li { align-items: center; }
+    #dnsPage .dcStrip .dcSteps b { font-weight: 600; }
+    #dnsPage .dcStrip__prov { flex: none; }
+    #dnsPage .zx-card__head:has(.dcHeadTabs) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-1) var(--zx-space-3); }
+    #dnsPage .zx-card__head .zx-card__desc { flex: 1 0 100%; order: 3; }
+    #dnsPage .dcHeadTabs { margin-left: auto; order: 2; }
+    #dnsPage .zx-card__head:has(.dcHeadTabs) .zx-card__title { order: 1; }
+    #dnsPage .dcHeadTabs:empty { display: none; }
+    #dnsPage .dcAct { margin: var(--zx-space-4) 0 0; padding: var(--zx-space-3) var(--zx-space-4); background: var(--zx-surface-2); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); }
+    #dnsPage #dcAccess:has(#dcAccessSum:not([hidden])) > .zx-card__head { display: none; }
+    #dnsPage #dcAccess:has(#dcAccessSum:not([hidden])) > .zx-card__body { padding-top: var(--zx-space-3); padding-bottom: var(--zx-space-3); }
+    #dnsPage #dcAccess:has(#dcAccessSum:not([hidden])) .zx-card__desc { display: none; }
+    #dnsPage .dcType { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--zx-surface-3); font-size: var(--zx-fs-xs); font-weight: 600; }
     #dnsPage .dcBar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--zx-space-3) var(--zx-space-4); }
     #dnsPage .dcBar .zx-field { margin: 0; min-width: 0; }
     #dnsPage .dcBar .dcZone { flex: 1 1 14rem; }
@@ -90,7 +105,7 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">DNS Cleanup</h2>
-            <p class="zx-page-header__sub">Find the DNS records you no longer need and remove them. A removed record goes to a trash on this server first, so you can bring it back.</p>
+            <p class="zx-page-header__sub">Find DNS records nothing uses any more and tidy them up safely. A removed record goes to a trash on this server first.</p>
         </div>
         <div class="zx-page-header__actions">
             <a class="zx-btn zx-btn--secondary" href="#help/dns-cleanup" data-help-guide="dns-cleanup" data-help-topic=""><i class="book icon" aria-hidden="true"></i> Read the guide</a>
@@ -107,11 +122,14 @@
 
     <div class="dcStack">
         <!-- 1. where the DNS access comes from -->
+        <div class="dcStrip">
         <ol class="dcSteps" id="dcSteps" aria-label="The three steps">
-            <li data-step="1"><span class="dcSteps__n">1</span><div><b>Connect</b><small>Give Dunree read and delete access at your DNS provider.</small></div></li>
-            <li data-step="2"><span class="dcSteps__n">2</span><div><b>Mark records</b><small>Each one says why it looks unused.</small></div></li>
-            <li data-step="3"><span class="dcSteps__n">3</span><div><b>Move to trash</b><small>Nothing is lost: restore it for 30 days.</small></div></li>
+            <li data-step="1" title="Give Dunree read and delete access at your DNS provider."><span class="dcSteps__n">1</span><div><b>Connect</b></div></li>
+            <li data-step="2" title="Each record says why it looks unused."><span class="dcSteps__n">2</span><div><b>Review records</b></div></li>
+            <li data-step="3" title="Nothing is lost: restore it for 30 days."><span class="dcSteps__n">3</span><div><b>Clean up</b></div></li>
         </ol>
+        <span class="zx-badge zx-badge--info dcStrip__prov" id="dcProvPill" hidden>Cloudflare</span>
+        </div>
 
         <section class="zx-card" id="dcAccess" aria-labelledby="dcAccessTitle">
             <div class="zx-card__head">
@@ -156,16 +174,18 @@
             </div>
         </section>
 
-        <div class="zx-segmented dcTabs" id="dcTabs" aria-label="DNS cleanup sections" hidden>
-            <button type="button" class="zx-segmented__item" data-value="records" aria-checked="true">Records</button>
-            <button type="button" class="zx-segmented__item" data-value="trash">Trash <span id="dcTrashCount"></span></button>
-        </div>
 
         <!-- 2. records of a zone -->
         <section class="zx-card" id="dcRecords" aria-labelledby="dcRecordsTitle" hidden>
             <div class="zx-card__head">
                 <h3 class="zx-card__title" id="dcRecordsTitle">Records</h3>
-                <p class="zx-card__desc">Pick a domain, tick the records you want gone, then choose what to do with them. The notes in the last column are hints, not orders: read them before you tick.</p>
+                <div class="dcHeadTabs" id="dcTabsSlot">
+                    <div class="zx-segmented dcTabs" id="dcTabs" aria-label="DNS cleanup sections" hidden>
+            <button type="button" class="zx-segmented__item" data-value="records" aria-checked="true">Records</button>
+            <button type="button" class="zx-segmented__item" data-value="trash">Trash <span id="dcTrashCount"></span></button>
+        </div>
+                </div>
+                <p class="zx-card__desc">Pick a domain, tick the records you want gone, then choose what to do with them. The last column says why a record is listed: a hint, not an order.</p>
             </div>
             <div class="zx-card__body">
                 <div class="dcBar">
@@ -189,6 +209,16 @@
                     <button type="button" class="zx-btn zx-btn--subtle" id="dcLookup" title="Looks up the target of the alias (CNAME) records shown, from this server"><i class="search icon" aria-hidden="true"></i> Check alias targets now</button>
                 </div>
                 <div id="dcMissing" class="zx-callout dcMissing" hidden></div>
+                <div id="dcBusy" class="dcBusy" hidden><span class="ui active inline loader small"></span><span id="dcBusyText">Loading...</span></div>
+                <div id="dcTableBox" hidden>
+                    <div class="zx-table-wrap zx-table-wrap--flush">
+                        <table class="zx-table dcTable">
+                            <thead><tr><th class="dcCheck"><span class="zx-sr-only">Mark</span></th><th>Name</th><th>Type</th><th>Points to</th><th>Why it is listed</th></tr></thead>
+                            <tbody id="dcBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="dcMore"><button type="button" class="zx-btn zx-btn--secondary" id="dcShowMore" hidden>Show more</button></div>
+                </div>
                 <div class="dcAct">
                     <span class="dcAct__count is-none" id="dcMarkedCount" role="status">Nothing marked</span>
                     <button type="button" class="zx-btn zx-btn--subtle" id="dcMarkShown">Mark all shown</button>
@@ -196,16 +226,7 @@
                     <button type="button" class="zx-btn zx-btn--primary" id="dcToTrash" disabled><i class="trash alternate outline icon" aria-hidden="true"></i> Move to trash<span class="dcCnt"></span>...</button>
                     <button type="button" class="zx-btn zx-btn--danger" id="dcForever" disabled>Delete for good<span class="dcCnt"></span>...</button>
                 </div>
-                <div id="dcBusy" class="dcBusy" hidden><span class="ui active inline loader small"></span><span id="dcBusyText">Loading...</span></div>
-                <div id="dcTableBox" hidden>
-                    <div class="zx-table-wrap zx-table-wrap--flush">
-                        <table class="zx-table dcTable">
-                            <thead><tr><th class="dcCheck"><span class="zx-sr-only">Mark</span></th><th>Type</th><th>Name</th><th>Content</th><th>Notes</th></tr></thead>
-                            <tbody id="dcBody"></tbody>
-                        </table>
-                    </div>
-                    <div class="dcMore"><button type="button" class="zx-btn zx-btn--secondary" id="dcShowMore" hidden>Show more</button></div>
-                </div>
+
                 <p class="zx-help" id="dcEmpty" hidden></p>
             </div>
         </section>
@@ -256,6 +277,7 @@
         <section class="zx-card" id="dcTrash" aria-labelledby="dcTrashTitle" hidden>
             <div class="zx-card__head">
                 <h3 class="zx-card__title" id="dcTrashTitle">Trash</h3>
+                <div class="dcHeadTabs" id="dcTabsSlot2"></div>
                 <p class="zx-card__desc">Every record you moved to the trash, with everything needed to create it again. It lives on this server only.</p>
             </div>
             <div class="zx-card__body">
@@ -353,6 +375,7 @@
         ok = !!st.source && ((st.sources || []).some(function(s){ return s.id === st.source && s.supported && s.ready; }));
         $id("dcAccessBadge").removeClass("zx-badge--ok zx-badge--warn").addClass(ok ? "zx-badge--ok" : "zx-badge--warn").text(ok ? t("Connected") : t("Not set up"));
         $id("dcAccessSum").prop("hidden", !ok);
+        $id("dcProvPill").prop("hidden", !ok);
         $id("dcAccessForm").prop("hidden", ok && !S.changing);
         if (ok){ $id("dcAccessSumText").html(tf("Using <b>{0}</b> (Cloudflare).", esc(srcName(st.source)))); }
         var list = $id("dcSources").empty();
@@ -421,6 +444,7 @@
         $id("dcTrash").prop("hidden", !ok || v !== "trash");
         if (!ok){ $id("dcReview").prop("hidden", true); $id("dcResult").prop("hidden", true); }
         $id("dcTabs").find(".zx-segmented__item").each(function(){ $(this).attr("aria-checked", $(this).data("value") === v ? "true" : "false"); });
+        $id(v === "trash" ? "dcTabsSlot2" : "dcTabsSlot").append($id("dcTabs"));
         if (ok && v === "trash" && !S.loadedTrash){ loadTrash(); }
     }
     ZxUI.segmented("#dcTabs", { onChange: function(v){ showTab(v); } });
@@ -510,19 +534,21 @@
             var tr = $("<tr>").toggleClass("is-marked", !!S.marked[r.id]).attr("data-id", r.id);
             var cb = $("<input type=\"checkbox\">").prop("checked", !!S.marked[r.id]).attr("aria-label", tf("Mark {0} {1}", r.type, r.name));
             tr.append($("<td class=\"dcCheck\">").append(cb));
-            tr.append(cell("Type", document.createTextNode(r.type)));
             tr.append(cell("Name", $("<span class=\"dcName\">").html(esc(r.name).replace(/([.\-_])/g, "$1<wbr>"))));
+            tr.append(cell("Type", $("<span class=\"dcType\">").text(r.type)));
             var meta = [];
             if (r.type === "MX" && r.priority != null){ meta.push(tf("priority {0}", r.priority)); }
             if (r.proxied){ meta.push(t("proxied by Cloudflare")); }
             if (r.comment){ meta.push(r.comment); }
-            tr.append(cell("Content", [$("<div class=\"dcContent\">").toggleClass("dcLong", contentOf(r).length > 70).attr("title", contentOf(r).length > 70 ? t("Click to show the whole value") : null).text(contentOf(r)), meta.length ? $("<div class=\"dcMeta\">").text(meta.join(" · ")) : null]));
+            tr.append(cell("Points to", [$("<div class=\"dcContent\">").toggleClass("dcLong", contentOf(r).length > 70).attr("title", contentOf(r).length > 70 ? t("Click to show the whole value") : null).text(contentOf(r)), meta.length ? $("<div class=\"dcMeta\">").text(meta.join(" · ")) : null]));
             var fl = $("<div class=\"dcFlags\">"); recFlags(r).forEach(function(f){ fl.append(flagBadge(f)); });
             //the reason in plain words: the most serious flag first, so nobody has to hover a badge to learn why a record is flagged
             var all = recFlags(r), rank = {danger: 0, warn: 1}, top = all.slice().sort(function(a, b){ return (rank[a.level] != null ? rank[a.level] : 2) - (rank[b.level] != null ? rank[b.level] : 2); })[0];
-            tr.append(cell("Notes", [fl, top ? $("<div class=\"dcWhy\">").text(flagLong(top)) : null]));
+            tr.append(cell("Why it is listed", [fl, top ? $("<div class=\"dcWhy\">").text(flagLong(top)) : null]));
             body.append(tr);
         });
+        var look = S.records.filter(function(r){ return recFlags(r).length; }).length;
+        $id("dcRecordsTitle").text(look ? tf("{0} records to look at", look) : t("Records"));
         $id("dcShowMore").prop("hidden", list.length <= S.shown).text(tf("Show more ({0} more)", Math.max(0, list.length - S.shown)));
         paintMarked();
     }

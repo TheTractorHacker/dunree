@@ -23,6 +23,20 @@
     #captchaPage #ccSites { overflow-wrap: anywhere; }
     /* on a tablet the table must fit its card, not scroll sideways inside it: tighter cells, headings and values may wrap */
     @media (max-width: 1100px) { #captchaPage #cpTable th, #captchaPage #cpTable td { padding-left: var(--zx-space-2); padding-right: var(--zx-space-2); white-space: normal; } #captchaPage #cpTable td:first-child { min-width: 7rem; } #captchaPage .cpEdit { min-width: 0; } }
+    #captchaPage .cpPickHead { display: flex; align-items: center; gap: var(--zx-space-3); margin: 0 0 var(--zx-space-3); }
+    #captchaPage .cpPickHead__title { margin: 0; font-size: var(--zx-fs-lg); font-weight: 700; }
+    #captchaPage .cpProviders { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--zx-space-3); margin: 0 0 var(--zx-space-4); }
+    #captchaPage .cpProv { display: grid; gap: var(--zx-space-2); text-align: left; font: inherit; color: var(--zx-text); cursor: pointer; padding: var(--zx-space-4); background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-1); min-width: 0; }
+    #captchaPage .cpProv:hover { border-color: var(--zx-border-strong); }
+    #captchaPage .cpProv:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+    #captchaPage .cpProv[aria-checked="true"] { border-color: var(--zx-primary); box-shadow: inset 0 0 0 1px var(--zx-primary); background: var(--zx-primary-soft); }
+    #captchaPage .cpProv__name { font-weight: 700; font-size: 1.071rem; }
+    #captchaPage .cpProv__desc { color: var(--zx-text-muted); font-size: var(--zx-fs-md); line-height: 1.4; }
+    #captchaPage .cpProv__used { color: var(--zx-text-muted); font-size: var(--zx-fs-md); }
+    #captchaPage .cpProv__used b { color: var(--zx-text); }
+    #captchaPage .cpPreviewRow { display: flex; flex-wrap: wrap; gap: var(--zx-space-3) var(--zx-space-4); align-items: center; justify-content: space-between; }
+    @media (max-width: 1000px) { #captchaPage .cpProviders { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { #captchaPage .cpProviders { grid-template-columns: minmax(0, 1fr); gap: var(--zx-space-2); } #captchaPage .cpProv { padding: var(--zx-space-3); } #captchaPage .cpProv__desc, #captchaPage .cpProv__used { display: none; } }
     #captchaPage .zx-stat { min-width: 0; }
     #captchaPage .cpFieldGroup { margin-bottom: 1em; }
     #captchaPage code.cpvar { cursor: pointer; }
@@ -62,13 +76,14 @@
         </ul>
     </aside>
 
-    <!-- ===== at a glance (filled by renderOverview) ===== -->
-    <div class="zx-statrow" id="cpStats" aria-live="polite"></div>
+    <!-- ===== step 1: how visitors prove they are human (cards filled by renderOverview; a click picks the provider in the form below) ===== -->
+    <div class="cpPickHead"><h3 class="cpPickHead__title">How visitors prove they are human</h3><span class="zx-badge zx-badge--info" id="cpProvPill"></span></div>
+    <div class="cpProviders" id="cpProviders" role="radiogroup" aria-label="CAPTCHA provider" aria-live="polite"></div>
 
     <!-- ===== Central provider ===== -->
     <section class="zx-card" id="cpCentral" aria-labelledby="cpCentralTitle">
         <div class="zx-card__head">
-            <h3 class="zx-card__title" id="cpCentralTitle">Central provider</h3>
+            <h3 class="zx-card__title" id="cpCentralTitle">Keys for the provider</h3>
             <p class="zx-card__desc">Set the provider, keys and session length once for the whole node. Proxy rules that pick <b>Use central provider</b> follow these values. The same provider backs the Challenge action of the Security Center bot rules and the country challenge; previews use the provider's public test keys and verify nothing.</p>
         </div>
         <div class="zx-card__body">
@@ -171,7 +186,7 @@
     <div id="cpOverview">
         <section class="zx-card" aria-labelledby="cpSitesCardTitle">
             <div class="zx-card__head">
-                <h3 class="zx-card__title" id="cpSitesCardTitle">Sites</h3>
+                <h3 class="zx-card__title" id="cpSitesCardTitle">Which sites ask</h3>
                 <p class="zx-card__desc">Turn the CAPTCHA on for a proxy rule and customize the pages its visitors see.</p>
                 <div class="cpToolbar">
                     <div class="ui small icon input cpFilterBox"><input type="text" id="cpFilter" placeholder="Filter rules by name or provider" aria-label="Filter proxy rules"><i class="search icon"></i></div>
@@ -188,6 +203,14 @@
             <div class="zx-card__foot cpHelp" id="cpGlobalNote"></div>
         </section>
     </div>
+
+    <!-- ===== preview of the challenge ===== -->
+    <section class="zx-card" id="cpPreviewCard" aria-label="Preview the challenge">
+        <div class="zx-card__body cpPreviewRow">
+            <div><b>Preview the challenge</b><span class="cpHelp" style="display:block">See what a visitor sees before you turn it on anywhere. The preview uses the provider's public test keys and verifies nothing.</span></div>
+            <button type="button" class="zx-btn zx-btn--secondary" id="cpPreviewBtn"><i class="eye icon" aria-hidden="true"></i> Preview the challenge</button>
+        </div>
+    </section>
 
     <!-- ===== Editor ===== -->
     <div id="cpEditor" style="display:none">
@@ -569,6 +592,28 @@
             });
         });
     }
+    var PROV_BLURB = { 0: "Free Cloudflare account. Usually invisible to visitors.", 1: "Free Google account. Checkbox or invisible.", 2: "No account needed. Runs on this server.", 3: "Needs a Friendly Captcha account." };
+    function renderProviders(list, on, nKeyless) {
+        var ci = centralInfo || {}, sel = parseInt($("#ccProvider").val(), 10) || 0, used = { 0: 0, 1: 0, 2: 0, 3: 0 };
+        list.forEach(function (r) {
+            if (!r.RequireCaptcha || !r.CaptchaConfig) { return; }
+            var pv = r.CaptchaConfig.UseCentral ? (ci.Provider || 0) : (r.CaptchaConfig.Provider || 0);
+            used[pv] = (used[pv] || 0) + 1;
+        });
+        $("#cpProviders").html([0, 1, 2, 3].map(function (i) {
+            var n = used[i] || 0;
+            return '<button type="button" role="radio" class="cpProv" data-prov="' + i + '" aria-checked="' + (i === sel) + '"><span class="cpProv__name">' + esc(t(PROVIDERS[i])) + '</span><span class="cpProv__desc">' + esc(t(PROV_BLURB[i])) +
+                '</span><span class="cpProv__used">' + esc(n === 1 ? tf("Used by {0} site", "\u0001") : tf("Used by {0} sites", "\u0001")).replace("\u0001", "<b>" + n + "</b>") + '</span></button>';
+        }).join(""));
+        $("#cpProvPill").text(ci.Configured ? tf("Provider: {0}", t(PROVIDERS[ci.Provider || 0])) : t("No keys saved yet")).toggleClass("zx-badge--warn", !ci.Configured && on > 0).toggleClass("zx-badge--info", !!ci.Configured || on === 0);
+    }
+    $("#cpProviders").on("click", ".cpProv", function () {
+        $("#ccProvider").val(String($(this).data("prov"))).trigger("change");
+        $("#cpProviders .cpProv").attr("aria-checked", "false"); $(this).attr("aria-checked", "true");
+        document.getElementById("cpCentral").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    $("#ccProvider").on("change", function () { var v = String($(this).val()); $("#cpProviders .cpProv").each(function () { $(this).attr("aria-checked", String($(this).data("prov")) === v ? "true" : "false"); }); });
+    $("#cpPreviewBtn").on("click", function () { $("#cpGlobalBtn").trigger("click"); });
     function renderOverview() {
         var q = ($("#cpFilter").val() || "").toLowerCase();
         var list = rules.slice().sort(function (a, b) {
@@ -617,17 +662,7 @@
         $("#cpRows").html(html);
         // at a glance: how many sites ask for a CAPTCHA, whether the shared provider is usable, what needs attention
         var ci2 = centralInfo || {};
-        var tiles = [
-            { label: t("Sites protected"), value: tf("{0} of {1}", on, rules.length), hint: on ? t("Visitors solve a challenge first") : t("No site asks for a CAPTCHA yet") },
-            { label: t("Central provider"), value: ci2.Configured ? (PROVIDERS[ci2.Provider || 0] || "") : t("Not set"), hint: ci2.Configured ? (nCentral === 1 ? tf("{0} site uses it", nCentral) : tf("{0} sites use it", nCentral)) : t("Save keys below to share them") },
-            // with nothing protected, "0 missing" would read as "all good": say that there is nothing to check yet
-            { label: t("Keys missing"), value: on ? nKeyless : t("None"), tone: nKeyless ? "warn" : "", hint: !on ? t("No protected site yet") : (nKeyless ? t("These sites block every challenged request") : t("Every protected site has its keys")) },
-            // this tile is the default; sites with pages of their own are counted next to it
-            { label: t("Default branding"), value: globalBranding ? t("Your own") : t("Stock"), hint: (globalBranding ? t("Sites inherit what they leave empty") : t("The built-in challenge page")) + (nBrand ? ". " + (nBrand === 1 ? t("1 site has its own") : tf("{0} sites have their own", nBrand)) : "") }
-        ];
-        $("#cpStats").html(tiles.map(function (x) {
-            return '<div class="zx-stat' + (x.tone ? " zx-stat--" + x.tone : "") + '"><span class="zx-stat__label">' + esc(x.label) + '</span><span class="zx-stat__value">' + esc(x.value) + '</span><span class="zx-stat__hint">' + esc(x.hint) + "</span></div>";
-        }).join(""));
+        renderProviders(list, on, nKeyless);
         $("#cpGlobalNote").html(on + " of " + rules.length + " proxy rules require a CAPTCHA. " +
             (globalBranding ? "A global default branding is set: rules inherit every text and look field they leave empty." : "No global default branding is set."));
     }

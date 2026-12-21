@@ -4482,7 +4482,7 @@ def main():
             pg.wait_for_timeout(500)
         if pg.evaluate("document.getElementById('vrBody').innerText.trim().length") < 10:
             fail("visitors", "recent visits tab shows neither rows nor the empty state")
-        pg.click("#vTabs .item[data-vtab=settings]")
+        pg.click("#vSettingsBtn")
         settle(pg, 500)
         pg.fill("#vsAge", "45")
         pg.click("#vsSave")

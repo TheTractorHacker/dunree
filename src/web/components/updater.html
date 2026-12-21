@@ -140,19 +140,40 @@
     }
     @media (prefers-reduced-motion: reduce) { .up-notes-sum i.icon { transition: none; } }
 
+    /* board layout: title row with the two buttons on the right, details under one hairline */
+    .up-hero__top { align-items: center; }
+    .up-hero[data-tone="info"] .up-hero__icon { display: none; }
+    .up-hero__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2); }
+    .up-hero__pill { font-weight: 600; font-size: var(--zx-fs-xs); }
+    .up-hero__actions { margin-top: 0; flex: 0 0 auto; justify-content: flex-end; }
+    .up-hero__more { padding: 0 var(--zx-space-5) var(--zx-space-4); }
+    .up-hero__more:not(:has(#upNews:not([style*="none"]), #upPlan:not([style*="none"]))) { padding-top: 0; }
+    .up-hero__more > * + * { margin-top: var(--zx-space-3); }
+    .up-hero .up-news { margin-top: 0; max-width: none; padding-top: var(--zx-space-4); border-top: 1px solid var(--zx-border); }
+    .up-hero .up-label { text-transform: uppercase; letter-spacing: .04em; font-size: var(--zx-fs-xs); }
+    .up-news__more { display: inline-block; margin-top: var(--zx-space-1); font-size: var(--zx-fs-sm); color: var(--zx-text); text-decoration: underline; text-underline-offset: 2px; }
+    .up-hero .up-facts { display: flex; flex-wrap: wrap; gap: var(--zx-space-1) var(--zx-space-6); border: 0; background: none; padding-top: var(--zx-space-3); border-top: 1px solid var(--zx-border); }
+    .up-hero .up-fact { padding: 0; }
+    .up-hero .up-fact + .up-fact { border-left: 0; }
+    .up-hero .up-fact dt { display: inline; font-weight: 600; margin-right: var(--zx-space-1); }
+    .up-hero .up-fact dd { display: inline; }
+    .up-hero .up-fact__value { font-size: var(--zx-fs-md); }
+    .up-hero .up-trust { padding: 0; border: 0; margin-bottom: 0; }
+    @media (max-width: 720px) { .up-hero__top { flex-wrap: wrap; } .up-hero__actions { width: 100%; } .up-hero__more { padding: 0 var(--zx-space-4) var(--zx-space-4); } }
     /* what is new + what happens (concept: pages batch 3) */
     #upPage .up-label { font-size: var(--zx-fs-sm); font-weight: 600; color: var(--zx-text-muted); margin: 0 0 var(--zx-space-1); }
     #upPage .up-news { margin-top: var(--zx-space-4); max-width: var(--up-measure); }
     #upPage .up-news ul { margin: 0; padding-left: 1.2em; }
     #upPage .up-news li { margin: .15em 0; }
-    #upPage .up-plan { list-style: none; margin: var(--zx-space-4) 0 0; padding: var(--zx-space-4) 0 0; border-top: 1px solid var(--zx-border); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--zx-space-4); }
+    #upPage .up-plan { list-style: none; margin: var(--zx-space-4) 0 0; padding: var(--zx-space-4) 0 var(--zx-space-4); border-top: 1px solid var(--zx-border); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--zx-space-4); }
     #upPage .up-plan li { display: flex; gap: var(--zx-space-2); align-items: flex-start; min-width: 0; }
     #upPage .up-plan b { display: block; }
     #upPage .up-plan small { display: block; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
     #upPage .up-plan__n { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--zx-border-strong); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: var(--zx-fs-sm); }
     @media (max-width: 720px) { #upPage .up-plan { grid-template-columns: 1fr 1fr; } }
     @media (max-width: 420px) { #upPage .up-plan { grid-template-columns: 1fr; } }
-    #upPage .up-ch-act { width: 1%; text-align: right; }
+    #upPage .up-ch-act { width: 1%; text-align: right; white-space: nowrap; }
+    #upPage .up-ch-act .zx-btn + .zx-btn { margin-left: var(--zx-space-1); }
     #upPage .up-ch-act .zx-btn { white-space: nowrap; margin: 2px 0; }
     #upPage .up-ch-when { min-width: 7em; }
     #upPage .up-ch-all { margin: var(--zx-space-3) 0 0; font-size: var(--zx-fs-sm); }
@@ -185,39 +206,40 @@
         <div class="up-hero__top">
             <span class="up-hero__icon" id="upHeroIcon" aria-hidden="true"><i class="circle notch loading icon"></i></span>
             <div class="up-hero__main">
-                <h3 class="up-hero__title" id="upHeadline" aria-live="polite">Checking for updates...</h3>
+                <h3 class="up-hero__title"><span id="upHeadline" aria-live="polite">Checking for updates...</span> <span class="zx-badge zx-badge--warn up-hero__pill" id="upPre" hidden>Pre-release</span></h3>
                 <p class="up-hero__sub" id="upSub"></p>
                 <div id="upReason" class="up-hero__note" style="display:none;"></div>
                 <details class="zx-disclosure up-tech" id="upErrDetail" style="display:none;">
                     <summary>Technical details</summary>
                     <div class="zx-disclosure__body"><div class="up-tech__text" id="upRateLimit"></div></div>
                 </details>
-                <div class="up-hero__actions" id="upActions">
-                    <button type="button" class="zx-btn zx-btn--primary" id="upAppBtn" onclick="window.upConfirm('app');" style="display:none;"><i class="download icon" aria-hidden="true"></i> <span id="upAppBtnLabel">Update App</span></button>
-                    <button type="button" class="zx-btn zx-btn--secondary" id="upCheckBtn" onclick="window.upCheck(true);"><i class="refresh icon" aria-hidden="true"></i> <span id="upCheckLabel">Check for updates</span></button>
-                </div>
                 <div class="up-hero__why" id="upBtnReasons"></div>
-                <div class="up-news" id="upNews" style="display:none;"><div class="up-label">What is new</div><ul id="upNewsList"></ul></div>
-                <ol class="up-plan" id="upPlan" aria-label="What happens when you install" style="display:none;">
-                    <li><span class="up-plan__n">1</span><div><b>Back up</b><small>Config and database are copied first.</small></div></li>
-                    <li><span class="up-plan__n">2</span><div><b>Download and check</b><small>Signature and checksum are verified.</small></div></li>
-                    <li><span class="up-plan__n">3</span><div><b>Restart</b><small>A few seconds of downtime.</small></div></li>
-                    <li><span class="up-plan__n">4</span><div><b>Watch</b><small>Rolls back by itself if the new version is unhealthy.</small></div></li>
-                </ol>
-
+            </div>
+            <div class="up-hero__actions" id="upActions">
+                <button type="button" class="zx-btn zx-btn--secondary" id="upCheckBtn" onclick="window.upCheck(true);"><i class="refresh icon" aria-hidden="true"></i> <span id="upCheckLabel">Check for updates</span></button>
+                <button type="button" class="zx-btn zx-btn--primary" id="upAppBtn" onclick="window.upConfirm('app');" style="display:none;"><i class="download icon" aria-hidden="true"></i> <span id="upAppBtnLabel">Update App</span></button>
             </div>
         </div>
-        <dl class="up-facts">
-            <div class="up-fact">
-                <dt>Running</dt>
-                <dd><div class="up-fact__value" id="upCurrent">-</div><div class="up-fact__detail" id="upCurrentDetail"></div></dd>
-            </div>
-            <div class="up-fact">
-                <dt id="upLatestLabel">Latest stable release</dt>
-                <dd><div class="up-fact__value" id="upLatest">Not checked yet</div><div class="up-fact__detail" id="upLatestDetail"></div></dd>
-            </div>
-        </dl>
-        <div class="up-trust"><i class="shield alternate icon" aria-hidden="true"></i><span>Every download is verified against an ed25519 signature and a SHA-256 checksum before it is installed. If the new version is not healthy within 90 seconds, Dunree rolls back by itself.</span></div>
+        <div class="up-hero__more">
+            <div class="up-news" id="upNews" style="display:none;"><div class="up-label">What is new</div><ul id="upNewsList"></ul><a href="#upNotesWrap" class="up-news__more" id="upNewsFull">Read the full notes</a></div>
+            <ol class="up-plan" id="upPlan" aria-label="What happens when you install" style="display:none;">
+                <li><span class="up-plan__n">1</span><div><b>Back up</b><small>Config and database are copied first.</small></div></li>
+                <li><span class="up-plan__n">2</span><div><b>Download and check</b><small>Signature and checksum are verified.</small></div></li>
+                <li><span class="up-plan__n">3</span><div><b>Restart</b><small>A few seconds of downtime.</small></div></li>
+                <li><span class="up-plan__n">4</span><div><b>Watch</b><small>Rolls back by itself if the new version is unhealthy for 90 s.</small></div></li>
+            </ol>
+            <dl class="up-facts">
+                <div class="up-fact">
+                    <dt>Running</dt>
+                    <dd><span class="up-fact__value" id="upCurrent">-</span> <span class="up-fact__detail" id="upCurrentDetail"></span></dd>
+                </div>
+                <div class="up-fact">
+                    <dt id="upLatestLabel">Latest stable release</dt>
+                    <dd><span class="up-fact__value" id="upLatest">Not checked yet</span> <span class="up-fact__detail" id="upLatestDetail"></span></dd>
+                </div>
+            </dl>
+            <p class="up-trust"><i class="shield alternate icon" aria-hidden="true"></i><span>Every download is verified against an ed25519 signature and a SHA-256 checksum before it is installed.</span></p>
+        </div>
     </section>
 
     <!-- Progress of a running operation -->
@@ -245,8 +267,9 @@
 
     <!-- Settings -->
     <details class="zx-card up-card up-collapse" id="upOptions">
-        <summary class="up-collapse__sum"><span class="zx-card__title">Update settings</span><span class="zx-card__desc up-collapse__desc">Releases are only fetched when you open this page, press Check for updates, or once a day if you turn on the daily check. Updates are never installed automatically.</span></summary>
+        <summary class="up-collapse__sum"><span class="zx-card__title">Update settings</span><span class="zx-card__desc up-collapse__desc">Which releases to offer and whether to back up first.</span></summary>
         <div class="zx-card__body up-card__body--tight">
+            <p class="up-setting__desc" style="margin:0 0 var(--zx-space-2);">Releases are only fetched when you open this page, press Check for updates, or once a day if you turn on the daily check. Updates are never installed automatically.</p>
             <div class="up-setting">
                 <div class="up-setting__text">
                     <label class="up-setting__title" for="upChannel">Release channel</label>
@@ -429,7 +452,8 @@
         let canUpdate = !!(chk && chk.update_available);
         let tag = chk && chk.latest ? chk.latest.tag : "";
         setNote(state.unavail && !state.checkErr ? state.unavail.msg : ""); setTech(state.unavail ? state.unavail.tech : "");
-        $("#upAppBtnLabel").text(tag && canUpdate ? TF("Update to {0}", tag) : T("Update App"));
+        $("#upAppBtnLabel").text(tag && canUpdate ? TF("Install {0}", String(tag).replace(/^v?\d+\.\d+\.\d+-/, "")) : T("Update App"));
+        $("#upPre").prop("hidden", !(canUpdate && chk.latest && (chk.latest.prerelease || chk.latest.early_access) && !running));
         if (running){
             let op = st && st.op || "app";
             let title = st && st.state == "restarting" ? T("Restarting Dunree...") : op == "db" ? T("Running migrations") : op == "rollback" ? T("Rolling back") : (tag ? TF("Updating to {0}", tag) : T("Updating Dunree"));
@@ -452,8 +476,8 @@
             let ago = fmtAgo(chk.checked_at) || (state.checkedLocal ? fmtAgo(new Date(state.checkedLocal).toISOString()) : "");
             let seen = ago ? " " + TF("Last checked {0}.", ago) : "";
             if (canUpdate){
-                setHero("info", "download", TF("Update available: {0}", tag),
-                    TF("You are running {0}.", curLabel() || "this version") + seen);
+                setHero("info", "download", TF("Dunree {0} is ready", String(tag).replace(/^v/, "")),
+                    TF("You are running {0}.", String(curLabel() || "this version").replace(/^v/, "")) + seen);
             }else if (/^You are running the latest/.test(chk.reason || "") || !chk.reason){
                 setHero("ok", "check circle", T("You are up to date"), TF("You are running {0}.", curLabel() || "the latest release") + seen);
             }else if (/older than the running build/.test(chk.reason)){
@@ -465,7 +489,7 @@
             }
         }
         $("#upAppBtn").toggle(canUpdate && !running);
-        $("#upCheckLabel").text(state.checkErr ? T("Try again") : T("Check for updates"));
+        $("#upCheckLabel").text(state.checkErr ? T("Try again") : canUpdate ? T("Check again") : T("Check for updates"));
         $("#upCheckBtn").toggle(!running);
         $("#upActions").toggle(!running);
     }
@@ -548,6 +572,7 @@
     document.getElementById("upNotesWrap").addEventListener("toggle", function(){ if (this.open && !document.getElementById("upNotes").dataset.folded){ document.getElementById("upNotes").dataset.folded = "1"; foldNotes(); } });
     if (window.MutationObserver){ new MutationObserver(function(){ delete document.getElementById("upNotes").dataset.folded; if (document.getElementById("upNotesWrap").open){ document.getElementById("upNotes").dataset.folded = "1"; foldNotes(); } }).observe(document.getElementById("upNotes"), {childList: true}); }
 
+    $("#upNewsFull").on("click", function(e){ e.preventDefault(); let w = document.getElementById("upNotesWrap"); w.open = true; w.scrollIntoView({behavior: "smooth", block: "start"}); });
     function renderCheck(res){
         state.check = res; state.checkErr = null; state.checkedLocal = Date.now();
         if (window.parent && window.parent.ZxTopbar) { window.parent.ZxTopbar.setUpdate(res); } else if (window.ZxTopbar) { window.ZxTopbar.setUpdate(res); }
@@ -558,8 +583,7 @@
         if (l && l.notes){
             $("#upNotes").html(renderMarkdown(l.notes));
             $("#upNotesTitle").text(res.update_available ? TF("What is new in {0}", l.tag) : TF("Release notes for {0}", l.tag));
-            // open for an available update (that is what you decide on), collapsed when there is nothing to decide
-            if (res.update_available) $("#upNotesWrap").attr("open", ""); else $("#upNotesWrap").removeAttr("open");
+            // the hero shows the first points; the full notes open from "Read the full notes" (or from this heading)
             $("#upNotesWrap").show();
         }else{
             $("#upNotesWrap").hide();
