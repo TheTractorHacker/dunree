@@ -136,8 +136,7 @@ def sites_ui(pg, ctx):
     if js("document.querySelectorAll('#redirectionRuleList tr').length") != 1:
         fail("redirect", "the redirection list does not show exactly the one valid rule")
     # duplicate through the form: an error message, no success banner, the typed values stay
-    pg.click("#redirAddBtn")   # the form opens from the header button
-    pg.wait_for_selector("#rurl", state="visible", timeout=5000)
+    pg.wait_for_selector("#rurl", state="visible", timeout=5000)   # the add form is always on the page
     pg.fill("#rurl", "old.sitesfix.test")
     pg.fill("input[name=destination-url]", "other.sitesfix.test")
     pg.click("#addRedirectBtn")
@@ -156,7 +155,7 @@ def sites_ui(pg, ctx):
     if n != 1:
         fail("redirect", f"a double click created {n} rules")
     # labels
-    if "keeps the path" not in js("document.querySelector('#redirectionRuleList').innerText").lower() or "keep the path" not in js("document.querySelector('#addRedirectCard').innerText").lower():
+    if "keeps the path" not in js("document.querySelector('#redirectionRuleList').innerText").lower() or "keep the path" not in js("document.querySelector('#addRedirectCard').textContent").lower():
         fail("text", "the Redirection rows and form should say Keep(s) the path")
     if js("[...document.querySelectorAll('#redirectionRuleList button')].filter(b => !b.getAttribute('aria-label')).length"):
         fail("a11y", "a Redirection row button has no aria-label")
@@ -169,7 +168,6 @@ def sites_ui(pg, ctx):
         fail("redirect", "the edit form must show Save changes and hide Add redirection")
     js("closeRedirectForm()")
     # an empty submit marks the field and moves the focus there (no corner toast with a raw server text)
-    pg.click("#redirAddBtn")
     pg.wait_for_selector("#rurl", state="visible", timeout=5000)
     pg.fill("#rurl", "")
     pg.fill("input[name=destination-url]", "")
@@ -179,6 +177,7 @@ def sites_ui(pg, ctx):
         fail("redirect", "an empty Redirect from field is not marked invalid and focused")
     js("closeRedirectForm()")
     # deleting asks first (a ZxUI dialog, not window.confirm)
+    pg.click("#redirectionRuleList tr:has-text('dbl.sitesfix.test') .redirMenuBtn")   # the row's ... menu holds Switch off and Remove
     pg.click("#redirectionRuleList tr:has-text('dbl.sitesfix.test') button[title='Delete redirection rule']")
     pg.wait_for_timeout(300)
     if not js("!!document.querySelector('.zx-dialog, .zx-modal, [role=alertdialog], [role=dialog].zx-confirm')"):

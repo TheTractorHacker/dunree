@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/TheTractorHacker/dunree/mod/dynamicproxy/redirection"
 	"github.com/TheTractorHacker/dunree/mod/utils"
 )
 
@@ -63,7 +64,16 @@ func checkRedirectInput(source, dest string) error {
 // Handle request for listing all stored redirection rules
 func handleListRedirectionRules(w http.ResponseWriter, r *http.Request) {
 	rules := redirectTable.GetAllRedirectRules()
-	js, _ := json.Marshal(rules)
+	// each rule with the number of times it was used in the last 7 days (counted since the counters exist, kept across restarts)
+	type ruleView struct {
+		*redirection.RedirectRule
+		Hits7 int
+	}
+	views := make([]ruleView, 0, len(rules))
+	for _, rr := range rules {
+		views = append(views, ruleView{rr, redirectTable.Hits7(rr.RedirectURL)})
+	}
+	js, _ := json.Marshal(views)
 	utils.SendJSONResponse(w, string(js))
 }
 

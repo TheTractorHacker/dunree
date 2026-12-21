@@ -17,54 +17,111 @@
         #redirectPage .zxp-try__out.is-hit { color: var(--zx-ok-text); }
         #redirectPage .zxp-try__out.is-miss { color: var(--zx-text-muted); }
         #redirectPage .zxp-try__out .mono { font-family: var(--zx-font-mono); }
+
+        /* add row, table, row menu (beta.19) */
+        #redirectPage [hidden] { display: none !important; }
+        #redirectPage .zxp-hint { white-space: normal; overflow: visible; text-overflow: clip; }
+        #redirectPage .zx-empty-cell { padding: 20px 10px; }
+        #redirectPage .redirAdd__head .zxp-hint { margin-left: 0; }
+        #redirectPage .zxp-try__out:empty { display: none; }
+        #redirectPage .redirAdvanced > summary { padding: 16px 20px; }
+        #redirectPage .redirAdvanced[open] > summary { padding-bottom: 8px; }
+        #redirectPage .redirAdd { padding: 16px 20px; margin: var(--zx-space-4) 0 0; }
+        #redirectPage .redirAdd__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+        #redirectPage .redirAdd__head .zx-card__title { margin: 0; flex: 0 0 auto; }
+        #redirectPage .redirAdd__head .zx-btn { margin-left: auto; }
+        #redirectPage .redirAdd__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 190px auto; gap: 12px; margin-top: 12px; align-items: end; }
+        #redirectPage .redirAdd__row .field { margin: 0; }
+        #redirectPage .redirAdd__go { display: flex; gap: 8px; }
+        #redirectPage .redirAdd__help { margin: 8px 0 0; }
+        #redirectPage .redirMore { margin-top: var(--zx-space-3); }
+        #redirectPage .redirMore > summary { cursor: pointer; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); padding: 4px 0; }
+        #redirectPage .redirMore[open] > summary { margin-bottom: var(--zx-space-3); }
+        #redirectPage .redirChecks { display: flex; flex-direction: column; gap: var(--zx-space-3); }
+        #redirectPage .redirListCard { margin-top: var(--zx-space-4); overflow: visible; }
+        #redirectPage .redirListCard .zx-table-wrap { overflow: visible; }
+        #redirectPage .redirTable { table-layout: fixed; }
+        #redirectPage .redirTable th:nth-child(3) { width: 150px; } #redirectPage .redirTable th:nth-child(4) { width: 90px; } #redirectPage .redirTable th:nth-child(5) { width: 190px; }
+        #redirectPage .redirTable td { vertical-align: middle; }
+        #redirectPage .redirAddr { display: block; overflow-wrap: anywhere; font-size: 13px; color: var(--zx-text); text-decoration: none; }
+        #redirectPage a.redirAddr:hover { text-decoration: underline; }
+        #redirectPage .redirTo .cx-cell__sub { display: block; margin-top: 2px; font-size: 12px; color: var(--zx-text-muted); }
+        #redirectPage .zxp-pill { display: inline-block; padding: 3px 10px; border: 1px solid var(--zx-border); border-radius: 999px; background: var(--zx-surface-2, transparent); font-size: 12.5px; white-space: nowrap; }
+        #redirectPage .zxp-pill--off { color: var(--zx-warn-text, var(--zx-text-muted)); background: var(--zx-warn-bg); border-color: var(--zx-warn-line); }
+        #redirectPage .redirNum { text-align: left; font-variant-numeric: tabular-nums; }
+        #redirectPage td.redirNum b { font-weight: 500; }
+        #redirectPage tr.isOff .redirAddr { opacity: .6; }
+        #redirectPage td.redirAct .zxs-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+        #redirectPage .redirMenu { position: relative; }
+        #redirectPage .redirMenu__list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 160px; padding: 4px; border: 1px solid var(--zx-border); border-radius: 10px; background: var(--zx-surface); box-shadow: var(--zx-shadow-md, 0 8px 24px rgba(0,0,0,.14)); display: flex; flex-direction: column; text-align: left; }
+        #redirectPage .redirMenu__list[hidden] { display: none; }
+        #redirectPage .redirMenu__item { padding: 8px 12px; border: 0; background: none; font: inherit; text-align: left; color: var(--zx-text); border-radius: 6px; cursor: pointer; }
+        #redirectPage .redirMenu__item:hover, #redirectPage .redirMenu__item:focus-visible { background: var(--zx-surface-2, rgba(0,0,0,.05)); outline: none; }
+        #redirectPage .redirMenu__item--danger { color: var(--zx-danger-text, #b42318); }
+        #redirectPage .redirAdvanced { margin-top: var(--zx-space-4); }
+        #redirectPage .redirAdvanced > summary { display: flex; align-items: baseline; gap: 12px; cursor: pointer; list-style: none; }
+        #redirectPage .redirAdvanced > summary::-webkit-details-marker { display: none; }
+        #redirectPage .zxp-try { margin: var(--zx-space-4) 0 0; }
+        @media (max-width: 900px) { #redirectPage .redirAdd__row { grid-template-columns: minmax(0, 1fr); } #redirectPage .redirAdd__go .zx-btn { width: 100%; min-height: 44px; } }
+        @media (max-width: 748px) {
+            #redirectPage .redirListCard { background: transparent; border: 0; box-shadow: none; }
+            #redirectPage .redirTable thead { display: none; }
+            #redirectPage .redirTable tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 14px; margin: 0 0 12px; border: 1px solid var(--zx-border); border-radius: 12px; background: var(--zx-surface); }
+            #redirectPage .redirTable td { padding: 0; border: 0; }
+            #redirectPage .redirTable td::before { display: none !important; }
+            #redirectPage .redirTable td.redirFrom { grid-column: 1 / -1; font-weight: 600; }
+            #redirectPage .redirTable td.redirTo { grid-column: 1 / -1; }
+            #redirectPage .redirTable td.redirNum { text-align: right; padding: 0; } #redirectPage td.redirNum b { font-weight: 600; }
+            #redirectPage .redirTable td.redirNum::after { content: " " attr(data-label); font-weight: 400; color: var(--zx-text-muted); font-size: 12px; }
+            #redirectPage .redirTable td.redirAct { grid-column: 1 / -1; margin-top: 6px; }
+            #redirectPage td.redirAct .zxs-actions { justify-content: stretch; } #redirectPage td.redirAct .zx-btn { min-height: 44px; }
+            #redirectPage td.redirAct .zxs-actions > .zx-btn { flex: 1; }
+        }
     </style>
     <header class="zx-page-header">
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Redirection</h2>
-            <p class="zx-page-header__sub">Send everyone who asks for one address to another, before the request reaches a host.</p>
+            <p class="zx-page-header__sub">Send visitors from an old address to a new one.</p>
         </div>
         <div class="zx-page-header__actions">
-            <button type="button" class="zx-btn zx-btn--primary" id="redirAddBtn" onclick="openRedirectForm();"><i class="plus icon" aria-hidden="true"></i> Add redirection</button>
+            <button type="button" class="zx-btn zx-btn--secondary" id="redirImportBtn">Import</button>
+            <button type="button" class="zx-btn zx-btn--secondary" id="redirExportBtn">Export</button>
+            <input type="file" id="redirImportFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" hidden aria-label="Redirections file to import">
         </div>
     </header>
-    <aside class="zx-related" aria-label="Related pages">
-        <span class="zx-related__title">Related</span>
-        <ul>
-            <li><a href="#httprp" data-nav-open="httprp">HTTP Proxy</a> <span>The hosts that answer when no redirection matches</span></li>
-            <li><a href="#vdir" data-nav-open="vdir">Path routes</a> <span>Send part of a host to another server without a redirect</span></li>
-            <li><a href="#setroot" data-nav-open="setroot">Default Site</a> <span>Redirect every unknown address at once</span></li>
-        </ul>
-    </aside>
 
-    <div class="zx-statrow zxs-statrow" id="redirStats" hidden>
-        <div class="zx-stat"><span class="zx-stat__label">Redirections</span><span class="zx-stat__value" id="redirStatAll">0</span><span class="zx-stat__hint">rules on this page</span></div>
-        <div class="zx-stat"><span class="zx-stat__label">Active</span><span class="zx-stat__value" id="redirStatOn">0</span><span class="zx-stat__hint" id="redirStatOnHint">all switched on</span></div>
-        <div class="zx-stat"><span class="zx-stat__label">Pattern matching</span><span class="zx-stat__value zxs-stat__text"><span class="zx-badge zx-badge--dot" id="redirStatRegex">Off</span></span><span class="zx-stat__hint">regular expressions in the "from" address</span></div>
-    </div>
-
-    <!-- Add / edit form: opened by the header button or by Edit in a row -->
-    <section class="zx-card zxs-form" id="addRedirectCard" hidden>
-        <div class="zx-card__head">
-            <h3 class="zx-card__title" id="redirFormTitle">Add a redirection</h3>
-            <button type="button" class="zxs-iconbtn" onclick="closeRedirectForm();" aria-label="Close the form" title="Close"><i class="times icon" aria-hidden="true"></i></button>
-            <p class="zx-card__desc">A request whose address starts with the "from" address is answered with a redirect to the "to" address.</p>
+    <!-- Add a redirect: always open, one row. Edit fills the same row. -->
+    <section class="zx-card redirAdd" id="addRedirectCard" aria-labelledby="redirFormTitle">
+        <div class="redirAdd__head">
+            <h3 class="zx-card__title" id="redirFormTitle">Add a redirect</h3>
+            <span class="zxp-hint" id="redirFormHint">Visitors who ask for the first address are sent to the second.</span>
+            <button type="button" class="zx-btn zx-btn--ghost zx-btn--sm" id="redirCancelEdit" onclick="closeRedirectForm();" hidden>Cancel</button>
         </div>
-        <div class="zx-card__body">
-            <div class="zxs-form__row">
-                <div class="zx-field field" tourstep="url-from">
-                    <label class="zx-field__label" for="rurl">Redirect from</label>
-                    <input type="text" class="zx-input" id="rurl" name="redirection-url" placeholder="old.example.com" spellcheck="false" autocomplete="off">
-                    <p class="zx-help">The address to catch, without http:// or https://</p>
-                </div>
-                <span class="zxs-form__arrow" aria-hidden="true">&rarr;</span>
-                <div class="zx-field field" tourstep="url-to">
-                    <label class="zx-field__label" for="rdest">Redirect to</label>
-                    <input type="text" class="zx-input" id="rdest" name="destination-url" placeholder="www.example.com/shop/" spellcheck="false" autocomplete="off">
-                    <p class="zx-help">Where visitors are sent. Depending on your use, you may need a slash (/) at the end.</p>
-                </div>
+        <div class="redirAdd__row">
+            <div class="zx-field field" tourstep="url-from">
+                <label class="zx-field__label" for="rurl">From</label>
+                <input type="text" class="zx-input mono" id="rurl" name="redirection-url" placeholder="old.lan/guide" spellcheck="false" autocomplete="off">
             </div>
-            <p class="zxs-example" id="redirExample" aria-live="polite"></p>
+            <div class="zx-field field" tourstep="url-to">
+                <label class="zx-field__label" for="rdest">Send visitors to</label>
+                <input type="text" class="zx-input mono" id="rdest" name="destination-url" placeholder="wiki.lan/guide" spellcheck="false" autocomplete="off">
+            </div>
+            <div class="zx-field field">
+                <label class="zx-field__label" for="rType">Type</label>
+                <select class="zx-select" id="rType" name="redirect-type">
+                    <option value="307">Temporary (307)</option>
+                    <option value="301">Permanent (301)</option>
+                </select>
+            </div>
+            <div class="redirAdd__go" tourstep="save_redirect_btn">
+                <button type="button" class="zx-btn zx-btn--primary" id="addRedirectBtn" onclick="addRules();">Add redirect</button>
+                <button type="button" class="zx-btn zx-btn--primary" id="saveRedirectBtn" onclick="saveEditRule(this);" hidden>Save changes</button>
+            </div>
+        </div>
+        <p class="zx-help redirAdd__help">Not sure which type? Pick Permanent when the old address will never come back. Browsers remember a permanent redirect for a long time, so start with Temporary until you are sure.</p>
+        <details class="redirMore" id="redirMore">
+            <summary>More options: devices, keep the path, exact match</summary>
             <div class="zxs-form__pair">
                 <fieldset class="zxs-fieldgroup">
                     <legend>Devices</legend>
@@ -75,69 +132,40 @@
                     </div>
                     <p class="zx-help">Phones and tablets count as mobile, unknown devices as desktop.</p>
                 </fieldset>
-                <fieldset class="zxs-fieldgroup">
-                    <legend>Kind of redirect</legend>
-                    <div class="zxs-seg zxs-seg--form zx-legacy-off">
-                        <input type="radio" name="redirect-type" value="307" id="rType307" checked><label for="rType307">Temporary (307)</label>
-                        <input type="radio" name="redirect-type" value="301" id="rType301"><label for="rType301">Permanent (301)</label>
-                    </div>
-                    <p class="zx-help">Browsers remember a permanent redirect for a long time. Start with temporary until you are sure.</p>
-                </fieldset>
+                <div class="redirChecks">
+                    <label class="zxs-check" for="rForward">
+                        <input type="checkbox" id="rForward" name="forward-childpath" checked>
+                        <span><b>Keep the path</b><small>Add the rest of the address after the destination</small></span>
+                    </label>
+                    <label class="zxs-check" for="rExact">
+                        <input type="checkbox" id="rExact" name="require-exact-match">
+                        <span><b>Match the exact address only</b><small>Only an identical address is redirected, not addresses that merely start with it</small></span>
+                    </label>
+                </div>
             </div>
-            <div class="zxs-form__pair">
-                <label class="zxs-check" for="rForward">
-                    <input type="checkbox" id="rForward" name="forward-childpath" checked>
-                    <span><b>Keep the path</b><small>Add the rest of the address after the destination</small></span>
-                </label>
-                <label class="zxs-check" for="rExact">
-                    <input type="checkbox" id="rExact" name="require-exact-match">
-                    <span><b>Match the exact address only</b><small>Only an identical address is redirected, not addresses that merely start with it</small></span>
-                </label>
-            </div>
-            <div class="zx-callout zx-callout--success zxs-msg" id="ruleAddSucc" style="display:none;" role="status">
-                <div class="zx-callout__body"><i class="green checkmark icon"></i> Redirection rule added</div>
-            </div>
-        </div>
-        <div class="zx-card__foot">
-            <div tourstep="save_redirect_btn">
-                <button type="button" class="zx-btn zx-btn--primary" id="addRedirectBtn" onclick="addRules();"><i class="plus icon" aria-hidden="true"></i> Add redirection</button>
-            </div>
-            <button type="button" class="zx-btn zx-btn--primary" id="saveRedirectBtn" onclick="saveEditRule(this);" hidden><i class="check icon" aria-hidden="true"></i> Save changes</button>
-            <button type="button" class="zx-btn zx-btn--secondary" onclick="closeRedirectForm();">Cancel</button>
+            <p class="zxs-example" id="redirExample" aria-live="polite"></p>
+        </details>
+        <div class="zx-callout zx-callout--success zxs-msg" id="ruleAddSucc" style="display:none;" role="status">
+            <div class="zx-callout__body"><i class="green checkmark icon"></i> Redirection rule added</div>
         </div>
     </section>
 
-    <!-- Try an address: asks the server which rule a visitor would meet, sends nothing -->
-    <section class="zx-card zxp-try" id="redirTry" aria-labelledby="redirTryTitle" hidden>
-        <div class="zxp-try__head"><h3 class="zx-card__title" id="redirTryTitle">Try an address</h3><span class="zxp-hint">See where a visitor would be sent. Nothing is sent and nothing changes.</span></div>
-        <div class="zxp-try__row">
-            <input type="text" class="zx-input" id="redirTryInput" placeholder="old.example.com/shop/item" spellcheck="false" autocomplete="off" aria-label="Address to try">
-            <button type="button" class="zx-btn zx-btn--secondary" id="redirTryBtn">Try it</button>
-        </div>
-        <p class="zxp-try__out" id="redirTryOut" role="status" aria-live="polite"></p>
-    </section>
-
-    <!-- Current list of redirection rules-->
-    <section class="zxs-list" aria-labelledby="redirListTitle">
-        <div class="zxs-list__bar">
-            <div class="zxs-list__heading">
-                <h3 class="zx-card__title zxs-list__title" id="redirListTitle">Redirection rules</h3>
-                <p class="zxs-list__desc">Checked before the hosts. A rule that is switched off stays in the list and does nothing.</p>
-            </div>
-            <button type="button" class="zxs-iconbtn" onclick="initRedirectionRuleList();" title="Reload the list" aria-label="Reload the list"><i class="refresh icon" aria-hidden="true"></i></button>
-        </div>
-        <div class="zx-table-wrap">
-            <table class="zx-table">
+    <!-- The redirects, with how often each was used -->
+    <section class="zx-card redirListCard" aria-labelledby="redirListTitle">
+        <h3 class="zx-sr-only" id="redirListTitle">Redirection rules</h3>
+        <div class="zx-table-wrap zx-table-wrap--flush" role="region" aria-label="Redirection rules">
+            <table class="zx-table zx-table--comfortable redirTable" id="redirTable">
                 <thead>
                     <tr>
-                        <th class="no-sort">On</th>
-                        <th class="no-sort">From and to</th>
-                        <th class="no-sort">Behaviour</th>
+                        <th class="no-sort">From</th>
+                        <th class="no-sort">Sends visitors to</th>
+                        <th class="no-sort">Type</th>
+                        <th class="no-sort redirNum" title="Times the redirect was used in the last 7 days">Hits 7 d</th>
                         <th class="no-sort zx-actions"><span class="zx-sr-only">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody id="redirectionRuleList">
-                    <tr><td colspan="4" class="zx-empty-cell">Loading the redirections...</td></tr>
+                    <tr><td colspan="5" class="zx-empty-cell">Loading the redirections...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -146,12 +174,19 @@
         <div class="zx-callout__body"><i class="green checkmark icon"></i> Redirection rule deleted</div>
     </div>
 
-    <!-- Options: every switch saves at once -->
-    <section class="zx-card">
-        <div class="zx-card__head">
-            <h3 class="zx-card__title">Advanced matching</h3>
-            <p class="zx-card__desc">These switches change how the "from" address of every rule is compared. All are off by default and each one saves at once.</p>
+    <!-- Try an address: asks the server which rule a visitor would meet, sends nothing -->
+    <section class="zx-card zxp-try" id="redirTry" aria-labelledby="redirTryTitle" hidden>
+        <div class="zxp-try__head"><h3 class="zx-card__title" id="redirTryTitle">Try an address</h3><span class="zxp-hint">See where a visitor would be sent. Nothing is sent and nothing changes.</span></div>
+        <div class="zxp-try__row">
+            <input type="text" class="zx-input mono" id="redirTryInput" placeholder="old.lan/shop/item" spellcheck="false" autocomplete="off" aria-label="Address to try">
+            <button type="button" class="zx-btn zx-btn--secondary" id="redirTryBtn">Try it</button>
         </div>
+        <p class="zxp-try__out" id="redirTryOut" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Options: every switch saves at once -->
+    <details class="zx-card redirAdvanced" id="redirAdvanced">
+        <summary class="zx-card__head"><h3 class="zx-card__title">Advanced matching</h3><span class="zxp-hint">Patterns and upper or lower case. Each switch saves at once.</span></summary>
         <div class="zx-card__body" id="redirectionAdvanceSettings">
             <label class="zx-toggle-row" for="redirectRegex">
                 <span class="zx-toggle-row__text">
@@ -175,7 +210,7 @@
                 <input id="redirectCaseSensitive" type="checkbox" class="zx-switch" role="switch">
             </label>
         </div>
-    </section>
+    </details>
 </div>
 <script>
     /*
@@ -192,7 +227,7 @@
       document.getElementsByName("forward-childpath")[0].checked = true;
       document.getElementsByName("require-exact-match")[0].checked = false;
       document.getElementById("rDevAll").checked = true;
-      document.getElementById("rType307").checked = true;
+      document.getElementById("rType").value = "307";
       updateRedirectExample();
     }
 
@@ -212,42 +247,38 @@
     $("#rurl, #rdest").on("input", updateRedirectExample);
     $("#rForward, #rExact").on("change", updateRedirectExample);
 
+    //The form is always on the page. With a rule it becomes the edit form (Save changes, Cancel); without, the add form.
     function openRedirectForm(entry){
       editingRedirectUrl = entry ? entry.RedirectURL : null;
-      $("#redirFormTitle").text(entry ? t("Edit redirection") : t("Add a redirection"));
-      $("#addRedirectBtn").parent().prop("hidden", !!entry);
+      $("#redirFormTitle").text(entry ? t("Edit a redirect") : t("Add a redirect"));
+      $("#redirFormHint").text(entry ? t("Change the rule, then save it.") : t("Visitors who ask for the first address are sent to the second."));
+      $("#addRedirectBtn").prop("hidden", !!entry);
       $("#saveRedirectBtn").prop("hidden", !entry);
+      $("#redirCancelEdit").prop("hidden", !entry);
       if (entry){
         $("#rurl").val(entry.RedirectURL);
         $("#rdest").val(entry.TargetURL);
         $("#rForward").prop("checked", !!entry.ForwardChildpath);
         $("#rExact").prop("checked", !!entry.RequireExactMatch);
-        $("input[name='redirect-device'][value='" + (entry.DeviceType === "desktop" || entry.DeviceType === "mobile" ? entry.DeviceType : "all") + "']").prop("checked", true);
-        $("input[name='redirect-type'][value='" + (entry.StatusCode == 301 ? "301" : "307") + "']").prop("checked", true);
-      }else if ($("#addRedirectCard").prop("hidden")){
-        resetForm();
+        let dev = entry.DeviceType === "desktop" || entry.DeviceType === "mobile" ? entry.DeviceType : "all";
+        $("input[name='redirect-device'][value='" + dev + "']").prop("checked", true);
+        $("#rType").val(entry.StatusCode == 301 ? "301" : "307");
+        // a rule that uses the extra options shows them
+        if (dev !== "all" || !entry.ForwardChildpath || entry.RequireExactMatch){ document.getElementById("redirMore").open = true; }
       }
       redirClearErrors();
       updateRedirectExample();
       let card = document.getElementById("addRedirectCard");
-      card.hidden = false;
-      syncRedirectHeaderBtn();
-      if (card.scrollIntoView){ card.scrollIntoView({behavior: "smooth", block: "nearest"}); }
+      if (entry && card.scrollIntoView){ card.scrollIntoView({behavior: "smooth", block: "nearest"}); }
       $("#rurl").trigger("focus");
     }
 
+    //Back to the add form with empty fields (used after saving, after Cancel and when the rule being edited is removed)
     function closeRedirectForm(){
       editingRedirectUrl = null;
-      document.getElementById("addRedirectCard").hidden = true;
-      syncRedirectHeaderBtn();
-      $("#redirAddBtn").trigger("focus");
-    }
-
-    //One primary button per view: while the form is open (its own Add / Save) or the list is empty (the button in the
-    //empty state), the header button steps back to a secondary one
-    function syncRedirectHeaderBtn(){
-      let quiet = !document.getElementById("addRedirectCard").hidden || redirectRules.length == 0;
-      $("#redirAddBtn").toggleClass("zx-btn--primary", !quiet).toggleClass("zx-btn--secondary", quiet);
+      resetForm();
+      openRedirectForm(null);
+      document.getElementById("redirMore").open = false;
     }
 
     //Check the two addresses before anything is sent: the message sits under the field, the first wrong field gets the focus
@@ -270,7 +301,7 @@
         let destUrl = document.querySelector('input[name="destination-url"]').value;
         let forwardChildpath = document.querySelector('input[name="forward-childpath"]').checked;
         let requireExactMatch = document.querySelector('input[name="require-exact-match"]').checked;
-        let redirectType = document.querySelector('input[name="redirect-type"]:checked').value;
+        let redirectType = document.getElementById("rType").value;
         let deviceType = document.querySelector('input[name="redirect-device"]:checked').value;
 
         redirectUrl = redirectUrl.trim();
@@ -346,59 +377,135 @@
     }
 
     function renderRedirectStats(){
-      let on = redirectRules.filter(function(r){ return r.Enabled; }).length, all = redirectRules.length;
-      $("#redirStats").prop("hidden", all == 0); $("#redirTry").prop("hidden", all == 0);
-      $("#redirStatAll").text(all);
-      $("#redirStatOn").text(on);
-      $("#redirStatOnHint").text(on == all ? t("all switched on") : t("{0} switched off").replace("{0}", all - on));
-      let regex = $("#redirectRegex").is(":checked");
-      syncRedirectHeaderBtn();
-      $("#redirStatRegex").text(regex ? t("On") : t("Off")).toggleClass("zx-badge--ok", regex);
+      let all = redirectRules.length;
+      $("#redirTry").prop("hidden", all == 0);
+    }
+
+    function redirFacts(entry){
+      let f = [entry.ForwardChildpath ? t("Keeps the path") : t("Drops the path")];
+      if (entry.RequireExactMatch){ f.push(t("Exact match")); }
+      if (entry.DeviceType === "desktop"){ f.push(t("Desktop only")); } else if (entry.DeviceType === "mobile"){ f.push(t("Mobile only")); }
+      return f.join(" \u00b7 ");
     }
 
     function initRedirectionRuleList(){
         $.get("/api/redirect/list", function(data){
-            data = data || [];
+            data = (data || []).slice().sort(function(a, b){ return String(a.RedirectURL).localeCompare(String(b.RedirectURL)); });
             redirectRules = data;
-            $("#redirectionRuleList").html("");
+            let body = $("#redirectionRuleList").html("");
             data.forEach(function(entry){
               let encodedEntry = encodeURIComponent(JSON.stringify(entry));
-              let hrefURL = entry.RedirectURL;
-              if (!hrefURL.startsWith("http")){
-                hrefURL = "https://" + hrefURL;
-              }
-              let facts = [];
-              let fact = function(icon, text, on){ facts.push(`<span class="zxs-fact ${on ? "zxs-fact--on" : ""}"><i class="${icon} icon" aria-hidden="true"></i>${ZxUI.esc(text)}</span>`); };
-              fact(entry.StatusCode == 307 ? "clock outline" : "thumbtack", entry.StatusCode == 307 ? t("Temporary (307)") : t("Permanent (301)"), true);
-              fact("code branch", entry.ForwardChildpath ? t("Keeps the path") : t("Drops the path"), entry.ForwardChildpath);
-              if (entry.RequireExactMatch){ fact("bullseye", t("Exact match"), true); }
-              if (entry.DeviceType === "desktop"){ fact("desktop", t("Desktop only"), true); }
-              else if (entry.DeviceType === "mobile"){ fact("mobile alternate", t("Mobile only"), true); }
-              $("#redirectionRuleList").append(`<tr class="${entry.Enabled ? "" : "isOff"}">
-                  <td class="zxs-on" data-label="${ZxUI.esc(t("On"))}">
-                    <input type="checkbox" class="zx-switch enableToggle" role="switch" name="active" title="${ZxUI.esc(t("Switch this redirection on or off"))}" aria-label="${ZxUI.esc(t("Redirection for {0} is on").replace("{0}", entry.RedirectURL))}" onchange="handleRedirectionRuleEnableToggle(this);" payload="${encodedEntry}" ${entry.Enabled ? "checked" : ""}>
-                  </td>
-                  <td class="zxs-url zxs-lead" data-label="${ZxUI.esc(t("From and to"))}">
-                    <a class="zxs-cell__main zxs-clamp2" href="${ZxUI.esc(/^(https?:)?\/\//i.test(hrefURL) ? hrefURL : "#")}" target="_blank" rel="noopener" title="${ZxUI.esc(entry.RedirectURL)}">${ZxUI.esc(entry.RedirectURL)}</a>
-                    <span class="zxs-cell__sub"><span class="zxs-wrap zxs-clamp2" title="${ZxUI.esc(entry.TargetURL)}"><span class="zxs-arrow" aria-hidden="true">&rarr;</span><span class="zxs-addr">${ZxUI.esc(entry.TargetURL)}</span></span></span>
-                  </td>
-                  <td data-label="${ZxUI.esc(t("Behaviour"))}"><span class="zxs-facts">${facts.join("")}</span></td>
-                  <td class="zx-actions">
+              let enc = encodeURIComponent(JSON.stringify(entry.RedirectURL));
+              let hrefURL = /^https?:/.test(entry.RedirectURL) ? entry.RedirectURL : "https://" + entry.RedirectURL;
+              let safeHref = /^(https?:)?\/\//i.test(hrefURL) ? hrefURL : "#";
+              let hits = Number(entry.Hits7 || 0);
+              body.append(`<tr class="${entry.Enabled ? "" : "isOff"}">
+                  <td class="redirFrom" data-label="${ZxUI.esc(t("From"))}"><a class="mono redirAddr" href="${ZxUI.esc(safeHref)}" target="_blank" rel="noopener" title="${ZxUI.esc(entry.RedirectURL)}">${ZxUI.esc(entry.RedirectURL)}</a></td>
+                  <td class="redirTo" data-label="${ZxUI.esc(t("Sends visitors to"))}"><span class="mono redirAddr" title="${ZxUI.esc(entry.TargetURL)}">${ZxUI.esc(entry.TargetURL)}</span><span class="cx-cell__sub">${ZxUI.esc(redirFacts(entry))}</span></td>
+                  <td class="redirType" data-label="${ZxUI.esc(t("Type"))}"><span class="zxp-pill">${ZxUI.esc(entry.StatusCode == 301 ? t("Permanent (301)") : t("Temporary (307)"))}</span>${entry.Enabled ? "" : ` <span class="zxp-pill zxp-pill--off">${ZxUI.esc(t("Switched off"))}</span>`}</td>
+                  <td class="redirNum" data-label="${ZxUI.esc(t("Hits 7 d"))}"><b>${ZxUI.esc(hits.toLocaleString())}</b></td>
+                  <td class="zx-actions redirAct">
                     <span class="zxs-actions">
-                    <button type="button" onclick="redirTryRule(this);" rurl="${encodeURIComponent(JSON.stringify(entry.RedirectURL))}" title="${ZxUI.esc(t("Test this rule with an address"))}" aria-label="${ZxUI.esc(t("Try the redirection for {0}").replace("{0}", entry.RedirectURL))}" class="zx-btn zx-btn--secondary zx-btn--sm redirTryBtn">${ZxUI.esc(t("Try it"))}</button>
+                    <button type="button" onclick="redirTryRule(this);" rurl="${enc}" title="${ZxUI.esc(t("Test this rule with an address"))}" aria-label="${ZxUI.esc(t("Try the redirection for {0}").replace("{0}", entry.RedirectURL))}" class="zx-btn zx-btn--secondary zx-btn--sm">${ZxUI.esc(t("Try it"))}</button>
                     <button type="button" onclick="editRule(this);" payload="${encodedEntry}" title="${ZxUI.esc(t("Edit redirection rule"))}" aria-label="${ZxUI.esc(t("Edit the redirection for {0}").replace("{0}", entry.RedirectURL))}" class="zx-btn zx-btn--secondary zx-btn--sm redirectEditBtn">${ZxUI.esc(t("Edit"))}</button>
-                    <button type="button" onclick="deleteRule(this);" rurl="${encodeURIComponent(JSON.stringify(entry.RedirectURL))}" title="${ZxUI.esc(t("Delete redirection rule"))}" aria-label="${ZxUI.esc(t("Remove the redirection for {0}").replace("{0}", entry.RedirectURL))}" class="zxs-iconbtn zxs-iconbtn--danger"><i class="trash alternate outline icon" aria-hidden="true"></i></button>
+                    <span class="redirMenu">
+                      <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm redirMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-label="${ZxUI.esc(t("More actions for {0}").replace("{0}", entry.RedirectURL))}" title="${ZxUI.esc(t("More actions"))}">&middot;&middot;&middot;</button>
+                      <span class="redirMenu__list" role="menu" hidden>
+                        <button type="button" role="menuitem" class="redirMenu__item" payload="${encodedEntry}" data-redir="toggle">${ZxUI.esc(entry.Enabled ? t("Switch off") : t("Switch on"))}</button>
+                        <button type="button" role="menuitem" class="redirMenu__item redirMenu__item--danger" rurl="${enc}" data-redir="delete" title="${ZxUI.esc(t("Delete redirection rule"))}">${ZxUI.esc(t("Remove"))}</button>
+                      </span>
+                    </span>
                     </span>
                   </td>
               </tr>`);
             });
-            
             if (data.length == 0){
-              $("#redirectionRuleList").append(`<tr><td colspan="4" class="zx-empty-cell"><div class="zx-empty"><div class="zx-empty__icon"><i class="share icon" aria-hidden="true"></i></div><p class="zx-empty__title">${ZxUI.esc(t("No redirections yet"))}</p><p class="zx-empty__text">${ZxUI.esc(t("A redirection answers a request with \"go there instead\": old.example.com to www.example.com, or a short link to a long one. The rules are checked before your hosts."))}</p><button type="button" class="zx-btn zx-btn--primary" onclick="openRedirectForm();"><i class="plus icon" aria-hidden="true"></i> ${ZxUI.esc(t("Add a redirection"))}</button></div></td></tr>`);
+              body.append(`<tr><td colspan="5" class="zx-empty-cell"><div class="zx-empty"><p class="zx-empty__title">${ZxUI.esc(t("No redirects yet"))}</p><p class="zx-empty__text">${ZxUI.esc(t("Add one above, or import a list from a file."))}</p><div class="zx-empty__actions"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="redirEmptyImport">${ZxUI.esc(t("Import a list"))}</button></div></div></td></tr>`);
             }
+            $("#redirExportBtn").prop("disabled", data.length == 0);
             renderRedirectStats();
         });
     }
+
+    /* the ... menu of a row: switch the rule off or on, remove it */
+    function redirCloseMenus(except){
+      $("#redirectPage .redirMenu__list").not(except || []).prop("hidden", true).closest(".redirMenu").find(".redirMenuBtn").attr("aria-expanded", "false");
+    }
+    $(document).on("click", "#redirectPage .redirMenuBtn", function(e){
+      e.stopPropagation();
+      let list = $(this).closest(".redirMenu").find(".redirMenu__list"), open = list.prop("hidden");
+      redirCloseMenus(list);
+      list.prop("hidden", !open);
+      $(this).attr("aria-expanded", open ? "true" : "false");
+      if (open){ list.find("button").first().trigger("focus"); }
+    });
+    $(document).on("click", "#redirectPage .redirMenu__item", function(){
+      let act = $(this).attr("data-redir");
+      redirCloseMenus();
+      if (act === "delete"){ deleteRule(this); }
+      else if (act === "toggle"){
+        let payload = JSON.parse(decodeURIComponent($(this).attr("payload")));
+        handleRedirectionRuleEnableToggle(this, !payload.Enabled);
+      }
+    });
+    $(document).on("click", function(e){ if (!$(e.target).closest(".redirMenu").length){ redirCloseMenus(); } });
+    $(document).on("keydown", "#redirectPage .redirMenu", function(e){
+      if (e.key === "Escape"){ let b = $(this).find(".redirMenuBtn"); redirCloseMenus(); b.trigger("focus"); }
+    });
+
+    /* Export and Import: a plain file the owner can keep. JSON as exported here, or one rule per line: from, to, 301 or 307 (optional) */
+    $(document).on("click", "#redirExportBtn", function(){
+      let rows = redirectRules.map(function(r){ return {RedirectURL: r.RedirectURL, TargetURL: r.TargetURL, StatusCode: r.StatusCode, ForwardChildpath: !!r.ForwardChildpath, RequireExactMatch: !!r.RequireExactMatch, DeviceType: r.DeviceType || "all", Enabled: r.Enabled !== false}; });
+      let a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(rows, null, 2)], {type: "application/json"}));
+      a.download = "dunree-redirections.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+    });
+    $(document).on("click", "#redirImportBtn, #redirEmptyImport", function(){ $("#redirImportFile").val("").trigger("click"); });
+    $(document).on("change", "#redirImportFile", function(){
+      let file = this.files && this.files[0];
+      if (!file){ return; }
+      let reader = new FileReader();
+      reader.onload = function(){ redirImportText(String(reader.result || "")); };
+      reader.readAsText(file);
+    });
+    function redirParseImport(text){
+      text = text.trim();
+      let out = [];
+      if (text.charAt(0) === "[" || text.charAt(0) === "{"){
+        let list = JSON.parse(text);
+        if (!Array.isArray(list)){ list = [list]; }
+        list.forEach(function(r){ if (r && r.RedirectURL && r.TargetURL){ out.push({from: String(r.RedirectURL), to: String(r.TargetURL), code: r.StatusCode == 301 ? 301 : 307, keep: r.ForwardChildpath !== false, exact: !!r.RequireExactMatch, device: r.DeviceType || "all"}); } });
+        return out;
+      }
+      text.split(/\r?\n/).forEach(function(line){
+        line = line.trim();
+        if (!line || line.charAt(0) === "#"){ return; }
+        let p = line.split(/[,;\t]/).map(function(x){ return x.trim(); });
+        if (p.length < 2 || !p[0] || !p[1] || /^from$/i.test(p[0])){ return; }
+        out.push({from: p[0], to: p[1], code: p[2] == "301" ? 301 : 307, keep: true, exact: false, device: "all"});
+      });
+      return out;
+    }
+    function redirImportText(text){
+      let rules;
+      try { rules = redirParseImport(text); } catch(e){ msgbox(t("This file could not be read. Use a list exported from here, or one redirect per line: from, to"), false, 7000); return; }
+      if (!rules.length){ msgbox(t("No redirects found in this file."), false, 6000); return; }
+      let ok = 0, skipped = 0, i = 0;
+      (function next(){
+        if (i >= rules.length){
+          initRedirectionRuleList();
+          msgbox(skipped ? t("{0} redirects added, {1} skipped (already there or not valid).").replace("{0}", ok).replace("{1}", skipped) : t("{0} redirects added.").replace("{0}", ok), ok > 0, 7000);
+          return;
+        }
+        let r = rules[i++];
+        $.cjax({url: "/api/redirect/add", method: "POST", data: {redirectUrl: r.from.replace(/^https?:\/\//, ""), destUrl: r.to, forwardChildpath: r.keep, requireExactMatch: r.exact, redirectType: r.code, deviceType: r.device},
+          success: function(d){ if (d && d.error !== undefined){ skipped++; } else { ok++; } next(); },
+          error: function(){ skipped++; next(); }});
+      })();
+    }
+
     initRedirectionRuleList();
 
     //Edit opens the same form as Add, filled with the rule
@@ -414,7 +521,7 @@
       let destUrl = $("#rdest").val().trim();
       let forwardChildpath = $("#rForward").is(":checked");
       let requireExactMatch = $("#rExact").is(":checked");
-      let statusCode = parseInt($("input[name='redirect-type']:checked").val());
+      let statusCode = parseInt($("#rType").val());
       let deviceType = $("input[name='redirect-device']:checked").val();
 
       $.cjax({
@@ -522,9 +629,8 @@
 
     initCaseSensitivityToggle();
 
-    function handleRedirectionRuleEnableToggle(toggleElement){
+    function handleRedirectionRuleEnableToggle(toggleElement, enabled){
       let payload = JSON.parse(decodeURIComponent($(toggleElement).attr("payload")));
-      let enabled = $(toggleElement).is(":checked");
 
       $.cjax({
         url: "/api/redirect/toggle",
@@ -536,8 +642,6 @@
         success: function(data){
           if (data.error != undefined){
             msgbox(data.error, false);
-            //Revert the toggle
-            $(toggleElement).prop("checked", !enabled);
           } else {
             msgbox(enabled ? t("Redirection rule enabled") : t("Redirection rule disabled"), true);
             initRedirectionRuleList();

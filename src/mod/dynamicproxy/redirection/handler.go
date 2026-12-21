@@ -64,6 +64,9 @@ func (t *RuleTable) HandleRedirect(w http.ResponseWriter, r *http.Request) int {
 
 		redirectTarget = rewrite.ExpandTemplateVars(r, redirectTarget) //{{host}} {{client_ip}} {{request_id}} {{external_ip}}
 
+		if t.hits != nil {
+			t.hits.record(rr.RedirectURL)
+		}
 		http.Redirect(w, r, redirectTarget, rr.StatusCode)
 		return rr.StatusCode
 	} else {

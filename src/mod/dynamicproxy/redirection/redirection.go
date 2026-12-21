@@ -22,6 +22,7 @@ type RuleTable struct {
 	configPath    string   //The location where the redirection rules is stored
 	rules         sync.Map //Store map[string]*RedirectRule for this reverse proxy instance
 	Logger        *logger.Logger
+	hits          *hitTracker
 }
 
 type RedirectRule struct {
@@ -43,6 +44,7 @@ func NewRuleTable(configPath string, allowRegex bool, caseSensitive bool, logger
 		AllowRegex:    allowRegex,
 		CaseSensitive: caseSensitive,
 		Logger:        logger,
+		hits:          newHitTracker(configPath),
 	}
 	//Load all the rules from the config path
 	if !utils.FileExists(configPath) {
@@ -129,8 +131,15 @@ func (t *RuleTable) EditRedirectRule(oldRedirectURL string, newRedirectURL strin
 		parent:            t,
 	}
 
-	//Remove the old rule
+	//Remove the old rule (the counts of its uses stay with the rule)
+	var kept map[int]int
+	if t.hits != nil {
+		kept = t.hits.snapshot(oldRedirectURL)
+	}
 	t.DeleteRedirectRule(oldRedirectURL)
+	if t.hits != nil {
+		t.hits.restore(newRedirectURL, kept)
+	}
 
 	// Save changes to file
 	err := newRule.SaveChangeToFile()
@@ -164,6 +173,9 @@ func (t *RuleTable) DeleteRedirectRule(redirectURL string) error {
 
 	// Delete the key-value pair from the sync.Map
 	t.rules.Delete(redirectURL)
+	if t.hits != nil {
+		t.hits.forget(redirectURL)
+	}
 	return nil
 }
 

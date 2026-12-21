@@ -163,6 +163,28 @@ def seed_certs():
 
 seed_certs() if DOM.endswith(".lan") else None
 
+
+def seed_redirects():
+    """Redirections as the Lists board shows them, with hit counts: the counters are filled by real requests through the proxy port."""
+    for src, dst, code in (("old.lan/docs", "wiki.lan/docs", 301), ("shop.lan/sale", "shop.lan/offers", 307), ("mail.lan", "webmail.lan", 301)):
+        print("redirect", src, api("/api/redirect/add", {"redirectUrl": src, "destUrl": dst, "forwardChildpath": "true", "requireExactMatch": "false", "redirectType": code, "deviceType": "all"}))
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    for host, path, n in (("old.lan", "/docs", 12), ("shop.lan", "/sale", 5), ("mail.lan", "/", 31)):
+        for _ in range(n):
+            try:
+                c = http.client.HTTPSConnection("127.0.0.1", args.proxy_port, context=ctx, timeout=5)
+                c.request("GET", path, headers={"Host": host})
+                c.getresponse().read()
+                c.close()
+            except Exception as e:
+                print("redirect request failed:", e)
+                return
+
+
+seed_redirects() if DOM.endswith(".lan") else None
+
 if args.keep_upstream:
     print("upstream serving on %d, Ctrl-C to stop" % args.upstream_port)
     try:

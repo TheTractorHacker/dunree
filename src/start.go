@@ -696,6 +696,11 @@ func runShutdownSeq(drain, budget time.Duration) {
 	})
 	steps.run("tmp files", func() { os.RemoveAll(TMP_FOLDER) })
 	steps.run("system database", func() { sysdb.Close() })
+	steps.run("redirect counters", func() {
+		if redirectTable != nil {
+			redirectTable.FlushHits()
+		}
+	})
 	steps.run("logger", func() { SystemWideLogger.Close() })
 	loggerClosed.Store(true)
 	//mDNS last: its ticker can block for up to one scan, and it must not eat the budget of the steps that save state
