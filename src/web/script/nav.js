@@ -132,7 +132,8 @@
 
     /* ---------------------------------------------------------------- rendering */
     function itemHtml(g, it) {
-        var attrs = it.tag && !it.href ? " tag=\"" + esc(it.tag) + "\" tab_group=\"" + esc(g.id) + "\" href=\"#" + esc(it.tag) + "\"" : "";
+        var tg = g.id ? " tab_group=\"" + esc(g.id) + "\"" : "";
+        var attrs = it.tag && !it.href ? " tag=\"" + esc(it.tag) + "\"" + tg + " href=\"#" + esc(it.tag) + "\"" : "";
         if (it.href) { attrs = " data-nav-tag=\"" + esc(it.tag) + "\" tab_group=\"" + esc(g.id) + "\" href=\"" + esc(it.href) + "\" target=\"_blank\" rel=\"noopener\""; }
         if (it.id) { attrs += " id=\"" + esc(it.id) + "\""; }
         if (it.hidden || (it.dev && !devMode)) { attrs += " style=\"display:none;\""; }
@@ -152,7 +153,7 @@
     function render() {
         var host = document.getElementById("navTree");
         if (!host) { return; }
-        var html = TOP.map(function (it) { return itemHtml(NAV[0], it); }).join("");
+        var html = TOP.map(function (it) { return itemHtml({ id: "" }, it); }).join("");
         NAV.forEach(function (g) { html += groupHtml(g); });
         host.innerHTML = html;
     }

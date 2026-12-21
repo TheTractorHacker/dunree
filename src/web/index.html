@@ -843,7 +843,10 @@
             // Opening a page makes sure its group is expanded. Other groups keep the state the user chose.
             function expandGroupContaining(tabID) {
                 var groupId = TAB_TO_GROUP[tabID];
-                if (!groupId) return;
+                if (!groupId) {   // a top level page (Home): the board draws every group collapsed, so only an active group is ever open
+                    if (tabID === 'home') { var st0 = getMenuGroupStates(); collapseOtherMenuGroups('', st0); saveMenuGroupStates(st0); if (window.ZxNav) { ZxNav.syncAria(); setTimeout(ZxNav.syncAria, 220); } }
+                    return;
+                }
                 var states = getMenuGroupStates();
                 var $items   = $('#group-' + groupId);
                 var $chevron = $('#chevron-' + groupId);
