@@ -305,6 +305,9 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
         p.wait_for_selector(".zx-drawer, .hrp-nav", timeout=8000)
         p.keyboard.press("Escape")
         p.wait_for_timeout(300)
+        # the editor opens on the Sites page; Home is where the next steps live
+        p.evaluate("openTabById('home')")
+        p.wait_for_selector("#phPage .ph-site", state="visible", timeout=8000)
         # --- switching a site on: one request with the right body and the CSRF header
         seen.clear()
         sw = p.locator('.ph-site[data-host="%s"] input.zx-switch' % host_off)
@@ -1103,15 +1106,15 @@ def phone_home_responsive(br, new_phone, shot, glance_route, pg, post, glance_fi
         if calls["cluster"] - calls0["cluster"] > 2 or calls["summary"] - calls0["summary"] > 2:
             fail("home-poll", "the resizes asked the cluster / summary endpoints too often: %s -> %s" % (calls0, calls))
         shot(p, "phone-home-resize-back.png")
-        # a phone-sized window never asks for the desktop-only data
+        # beta.19: the phone board shows the 24 h chart and the servers too, so a phone window asks for them, but once
         c2, p2 = new_phone(390, 844, 3, PH_IPHONE, "light", routes=routes, name="home-phone-calls")
         try:
             seen2 = []
-            p2.on("request", lambda rq: "/api/stats/summary?fast=true" in rq.url and seen2.append(rq.url))
+            p2.on("request", lambda rq: ("/api/cluster/dashboard" in rq.url or "/api/stats/day24" in rq.url) and seen2.append(rq.url))
             p2.goto(base_url(p2) + "/#home", wait_until="networkidle")
             p2.wait_for_timeout(800)
-            if p2.evaluate("ZxPhoneHome.state.cluster !== null || ZxPhoneHome.state.day24 !== null"):
-                fail("home-poll", "a phone window asked for the cluster or 24-hour data")
+            if len(seen2) > 2:
+                fail("home-poll", "a phone window asked for the cluster or 24-hour data more than once: %s" % seen2)
         finally:
             c2.close()
         # 3. beta.19: the on/off switch and the rate-limit popover moved off the desktop Home (the board has a read-only sites table;

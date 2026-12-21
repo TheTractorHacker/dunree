@@ -283,7 +283,7 @@
         var cc = S.todayFull && S.todayFull.RequestOrigin ? Object.keys(S.todayFull.RequestOrigin).filter(function (k) { return k && k !== "-" && k.toLowerCase() !== "unknown"; }).length : 0;
         box.appendChild(cell("phTileVisitors", t("Visitors"), vis === null ? "-" : num(vis), vis === null ? t("not available") : (cc ? (cc === 1 ? t("from 1 country") : tf("from {0} countries", cc)) : t("unique addresses today")), function () { openTabById("visitors"); }));
         var ans = typicalAnswer();
-        box.appendChild(cell("phTileAnswer", t("Answer time"), ans ? ans.ms + " ms" : "-", ans ? tf("typical across {0} sites", ans.n) : t("Not measured yet"), function () { openTabById("utm"); }));
+        box.appendChild(cell("phTileAnswer", t("Answer time"), ans ? ans.ms + " ms" : "-", ans ? (ans.n === 1 ? t("typical across 1 site") : tf("typical across {0} sites", ans.n)) : t("Not measured yet"), function () { openTabById("utm"); }));
     }
     // The middle answer time of the sites Dunree checks (the uptime monitor), right now. No history is kept.
     function typicalAnswer() {
@@ -410,7 +410,7 @@
         var bad = items.filter(function (n) { return n.tone === "bad"; }).length;
         var on = S.sites.filter(function (x) { return !x.Disabled; });
         var down = on.filter(function (x) { var st = siteState(x); return st === "down" || st === "partial"; });
-        var sitesLine = on.length ? tf("{0} of {1} sites answer.", on.length - down.length, on.length) : t("No site is turned on yet.");
+        var sitesLine = on.length ? (on.length === 1 ? tf("{0} of 1 site answers.", on.length - down.length) : tf("{0} of {1} sites answer.", on.length - down.length, on.length)) : t("No site is turned on yet.");
         var extra = [];
         if (S.cluster && S.cluster.level === "ok" && S.cluster.paired) { extra.push(t("your servers are in sync")); }
         if (S.updChecked && !S.update) { extra.push(t("Dunree is up to date")); }

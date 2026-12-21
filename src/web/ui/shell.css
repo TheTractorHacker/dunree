@@ -34,7 +34,7 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 .zx-pill { height: 22px; padding: 0 9px; gap: 6px; font-size: 12px; font-weight: 600; }
 .zx-pill__dot { width: 8px; height: 8px; }
 
-@media (min-width: 749px) {
+@media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
     .menubar.zx-topbar { padding: 0 18px; gap: 10px; }
     .zx-top-status { flex: 0 1 auto; height: 30px; padding: 0; overflow: visible; flex-wrap: nowrap; gap: 8px; }
     .zx-top-actions { margin-left: auto; gap: 10px; }
@@ -112,7 +112,7 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 .zx-stat__label { font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 .zx-stat__value { font-size: 30px; line-height: 1.15; letter-spacing: 0; margin: 2px 0; }
 .zx-stat__hint { font-size: 13px; }
-@media (min-width: 749px) {
+@media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
     #mainmenu a.item, #mainmenu .menugroup-header { text-align: left; justify-content: flex-start; float: none; width: auto; align-self: stretch; }
     #mainmenu .menugroup-items { align-items: stretch; }
     .toolbar .navFilter, #mainmenu .navFilter, #navFilterEmpty { display: none !important; }
@@ -151,7 +151,7 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 #httprpEditModal[data-mode="easy"] .hrp-sec__head { display: block; }
 #httprpEditModal .hrp-main { padding: 20px; background: var(--zx-surface); }
 #httprpEditModal .hrp-sec__title { font-size: 16px; font-weight: 600; }
-@media (max-width: 748px) { #httprpEditModal { border-radius: 0; } }
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) { #httprpEditModal { border-radius: 0; left: 0; right: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; } }
 /* Security tab: protections at a glance */
 #httprpEditModal .hrp-glance { border: 0; padding: 0; background: transparent; box-shadow: none; }
 .hrp-glance__count { font-size: 14px; color: var(--zx-text-muted); } .hrp-glance__count b { font-size: 20px; color: var(--zx-text); }
@@ -226,7 +226,7 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 .zx-btn--danger { --_bd: var(--zx-danger-solid); }
 .zx-btn--danger-outline { --_bd: var(--zx-danger-line); }
 .zx-btn--ghost { --_bd: transparent; }
-@media (min-width: 749px) {
+@media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
     .zx-btn { min-height: 32px; padding: 0 13px; font-size: 13px; line-height: 1.2; border-radius: 8px; }
     .zx-btn--primary { min-height: 36px; padding: 0 16px; font-size: 14px; }
     .zx-btn--sm { min-height: 28px; padding: 0 10px; font-size: 12.5px; }
