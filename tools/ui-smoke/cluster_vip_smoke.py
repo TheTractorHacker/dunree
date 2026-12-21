@@ -261,8 +261,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", f"off state: badge / the two sentences are wrong: {text('#vipBadge')!r} / {text('#vipDesc')!r}")
     if pg.locator("#vipTopo .vipTopo__box").count() != 4 or "Main server" not in text("#vipTopo") or "Backup server" not in text("#vipTopo"):
         fail("cluster-vip", "off state: the picture (router, floating IP, main and backup server) must show")
-    if "Not set up" not in text("#clFacts"):
-        fail("cluster-vip", "the status card of the page must carry the floating IP fact")
+    # beta.19: the Cluster page no longer repeats the floating IP; it has its own page and a button on Cluster / HA
     if visible("#vipOnBtn") or visible("#vipOffBtn") or visible("#vipKept"):
         fail("cluster-vip", "off state: no on / off buttons and no 'settings kept' note before the first save")
     shots("off")

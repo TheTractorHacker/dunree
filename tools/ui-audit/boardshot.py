@@ -151,8 +151,9 @@ def cluster_mocks(pg, floatip=False, setup=False):
             else:
                 done = not setup
                 ok = {"installed": True, "settingsMatch": True, "reachable": True, "keepalived": "yes", "iface": "eth0", "version": "1.0.0-beta.18"}
-                a = dict(d["nodes"][0], label="proxy-a.lan", address="192.0.2.10", self=True, state="holding", held=True, **ok)
-                b = dict(d["nodes"][1], label="proxy-b.lan", address="192.0.2.11", state="standby" if done else "waiting", held=False, **(ok if done else {"installed": False, "settingsMatch": False, "reachable": True, "keepalived": "", "version": "1.0.0-beta.18"}))
+                nodes0 = d.get("nodes") or [{}, {}]
+                a = dict(nodes0[0], label="proxy-a.lan", address="192.0.2.10", self=True, state="holding", held=True, **ok)
+                b = dict(nodes0[1] if len(nodes0) > 1 else {}, label="proxy-b.lan", address="192.0.2.11", state="standby" if done else "waiting", held=False, **(ok if done else {"installed": False, "settingsMatch": False, "reachable": True, "keepalived": "", "version": "1.0.0-beta.18"}))
                 d["nodes"] = [a, b]
                 d["splitBrain"] = False
                 d["flow"] = {"state": "both_done" if done else "this_done_other_pending", "headline": "", "secondary": [], "canCancel": not done, "canStartOver": done, "canTurnOffHere": done,
