@@ -10,62 +10,26 @@
     #certPage .certBanner__txt { flex: 1 1 320px; min-width: 0; }
     #certPage .certBanner__title { margin: 0; font-size: 16px; font-weight: 600; color: var(--zx-text); }
     #certPage .certBanner__text { margin: 4px 0 0; color: var(--zx-text); overflow-wrap: anywhere; }
-    #certPage .certBanner__why { margin-top: var(--zx-space-3); padding: 10px 12px; border: 1px solid var(--zx-danger-line); border-radius: 10px; background: var(--zx-surface); }
-    #certPage .certBanner__why b { display: block; }
     #certPage .certBanner__act { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); }
     #certPage .certTimeline__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--zx-space-3); }
-    #certPage .certTimeline__plot { position: relative; height: 112px; margin: 0 8px; }
-    #certPage .certTimeline__axis { position: absolute; left: 0; right: 0; top: 64px; height: 2px; background: var(--zx-border); }
-    #certPage .certTimeline__pt { position: absolute; transform: translateX(-50%); text-align: center; font-size: 12.5px; line-height: 1.25; white-space: nowrap; }
-    #certPage .certTimeline__pt b { display: block; font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
-    #certPage .certTimeline__dot { position: absolute; top: 58px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--zx-ok-solid, #17803d); }
+    #certPage .certTimeline__plot { position: relative; height: 112px; margin: 8px 8px 0; }
+    #certPage .certTimeline__axis { position: absolute; left: 0; right: 0; height: 2px; background: var(--zx-border); }
+    #certPage .certTimeline__pt { position: absolute; transform: translateX(-50%); text-align: center; font-size: 12.5px; line-height: 1.3; white-space: nowrap; color: var(--zx-text-muted); }
+    #certPage .certTimeline__pt b { display: block; font-weight: 600; color: var(--zx-text); max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+    #certPage .certTimeline__dot { position: absolute; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--zx-ok-solid, #17803d); }
     #certPage .certTimeline__dot.is-warn { background: var(--zx-warn-solid); }
     #certPage .certTimeline__dot.is-bad { background: var(--zx-danger-solid); }
-    #certPage .certTimeline__tick { position: absolute; top: 84px; transform: translateX(-50%); font-size: 12px; color: var(--zx-text-muted); }
+    #certPage .certTimeline__tick { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--zx-text-muted); white-space: nowrap; }
+    #certPage .certTimeline__lead { position: absolute; width: 1px; margin-left: -.5px; background: var(--zx-border-strong, var(--zx-border)); }
     #certPage .certBar { display: block; width: 120px; max-width: 100%; height: 6px; margin-top: 6px; }
     #certPage .certBar rect:first-child { fill: var(--zx-surface-sunk, rgba(0,0,0,.08)); }
     #certPage .certBar .ok { fill: var(--zx-ok-solid, #17803d); } #certPage .certBar .warn { fill: var(--zx-warn-solid); } #certPage .certBar .bad { fill: var(--zx-danger-solid); }
-    /* the four numbers are a quiet one-line strip now: the banner above says what to do */
-    #certPage #certStats { display: flex; flex-wrap: wrap; gap: var(--zx-space-2) var(--zx-space-5); margin: 0 0 var(--zx-space-4); }
-    #certPage #certStats .zx-stat { flex-direction: row; align-items: baseline; gap: var(--zx-space-2); padding: 0; border: 0; background: transparent; box-shadow: none; min-height: 0; }
-    #certPage #certStats .zx-stat__value { font-size: 18px; order: -1; }
-    #certPage #certStats .zx-stat__hint { display: none; }
-    #certPage .zx-statrow { margin-top: 0; }
     /* an element with the hidden attribute stays hidden, whatever display its kit class sets (.zx-field, .zx-btn-row) */
     #certPage [hidden] { display: none; }
     #certPage .certName { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--zx-space-2); max-width: 100%; font-weight: 700; color: var(--zx-text); }
     #certPage .certName > .certNameText { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-    #certPage .certList { table-layout: fixed; }
-    #certPage .certList td { vertical-align: top; }
-    #certPage .certList td .cx-cell { max-width: 100%; }
-    #certPage .certList td .zx-longvalue { max-width: 100%; overflow-wrap: anywhere; }
     /* the name column takes the slack; the others are as wide as their content needs */
-    #certPage .certList th:nth-child(2) { width: 10.5rem; }
-    #certPage .certList th:nth-child(3) { width: 12.6rem; }
-    #certPage .certList th:nth-child(4) { width: 9.5rem; }
-    #certPage .certList th:nth-child(5) { width: 17.5rem; }
-    #certPage .certList .zx-longvalue { -webkit-line-clamp: 2; }
-    /* a narrower page drops the least important column (Issuer) and the word on Renew, instead of squeezing the names */
-    @media (max-width: 1240px) and (min-width: 481px) {
-        #certPage .certList th:nth-child(3), #certPage .certList td:nth-child(3) { display: none; }
-        #certPage .certList th:nth-child(5) { width: 13.6rem; }
-        #certPage .certList .certRenewLabel { display: none; }
-        #certPage .certList .renewButton { min-width: var(--zx-control-h); padding-left: 0; padding-right: 0; justify-content: center; }
-        #certPage .certList .renewButton i.icon { margin: 0; }
-    }
-    @media (max-width: 1000px) and (min-width: 481px) {
-        #certPage .certList th:nth-child(4), #certPage .certList td:nth-child(4) { display: none; }
-        #certPage .certList th:nth-child(2) { width: 9.5rem; }
-        #certPage .certList th:nth-child(5) { width: 7.8rem; }
-        #certPage table.certList td.zx-actions { white-space: normal; }
-        #certPage table.certList td .zx-row-actions { flex-wrap: wrap; justify-content: flex-end; }
-    }
-    @media (max-width: 480px) { #certPage .certList { table-layout: auto; } }
     #certPage #certAddCard { scroll-margin-top: calc(var(--zx-topbar-h, 56px) + var(--zx-space-4)); }
-    #certPage .certList td.zx-actions { white-space: nowrap; }
-    #certPage .certList .zx-row-actions { flex-wrap: nowrap; }
-    #certPage #certExpiringBox { margin-bottom: var(--zx-space-4); }
-    #certPage .certMissingExtra[hidden] { display: none !important; }
     #certPage input.certFile { padding: 4px; height: auto; min-height: var(--zx-control-h); }
     #certPage input.certFile::file-selector-button { margin-right: var(--zx-space-2); padding: 4px var(--zx-space-3); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-sm); background: var(--zx-surface-2); color: var(--zx-text); font: inherit; cursor: pointer; }
     #certPage #certPasteArea textarea { font-family: var(--zx-font-mono); font-size: var(--zx-fs-xs); line-height: 1.5; min-height: 9rem; }
@@ -79,23 +43,74 @@
     #certPage #certAddFor { color: var(--zx-text); font-weight: 700; }
     #certPage .certSummary { margin: 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); line-height: var(--zx-lh); }
     #certPage .certSummary b { color: var(--zx-text); }
-    #certPage .certListHead { justify-content: space-between; }
-    #certPage .zx-card__desc #certFallbackLine { color: var(--zx-text-muted); }
     #certPage #renewLogBox { margin-top: var(--zx-space-4); }
     @media (max-width: 700px) { #certPage .certPasteGrid { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
         /* rows of a list inside a card: dividers, not a box in a box */
         #certPage .zx-card .zx-table tbody tr { border: 0; border-bottom: 1px solid var(--zx-border); border-radius: 0; box-shadow: none; background: transparent; margin: 0; }
         #certPage .zx-card .zx-table tbody tr:last-child { border-bottom: 0; }
-        #certPage .certList .zx-row-actions { flex-wrap: wrap; }
+    }
+
+    /* ---- one row per site (beta.19) ---- */
+    #certPage .certSitesCard .zx-card__body { padding: 0; }
+    #certPage .certSites { table-layout: fixed; }
+    #certPage .certSites th:nth-child(2) { width: 22%; } #certPage .certSites th:nth-child(3) { width: 26%; } #certPage .certSites th:nth-child(4) { width: 150px; } #certPage .certSites th:nth-child(5) { width: 130px; }
+    #certPage .certState .zx-badge { font-weight: 600; }
+    #certPage .certState .zx-badge--ok { background: var(--zx-ok-bg); border-color: var(--zx-ok-line); color: var(--zx-ok-text, var(--zx-text)); }
+    #certPage .certState .zx-badge--warn { background: var(--zx-warn-bg); border-color: var(--zx-warn-line); color: var(--zx-warn-text, var(--zx-text)); }
+    #certPage .certState .zx-badge--danger { background: var(--zx-danger-bg); border-color: var(--zx-danger-line); color: var(--zx-danger-text, var(--zx-text)); }
+    #certPage .certSites td { vertical-align: middle; }
+    #certPage .certSites td > span:not(.zx-badge) { display: block; }
+    #certPage .certSites .cx-cell__sub { display: block; font-size: 12px; color: var(--zx-text-muted); overflow-wrap: anywhere; }
+    #certPage .certNameBtn { display: block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--zx-text); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+    #certPage .certNameBtn--plain { cursor: default; }
+    #certPage button.certNameBtn:hover { text-decoration: underline; text-underline-offset: 3px; }
+    #certPage .certNameBtn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--zx-focus); border-radius: 4px; }
+    #certPage .certExp { display: flex !important; align-items: center; gap: 10px; }
+    #certPage .certExp .certBar { width: 110px; flex: none; margin: 0; }
+    #certPage .certExp b { font-weight: 600; white-space: nowrap; }
+    #certPage .certSites td.certAct { text-align: left; white-space: nowrap; }
+    #certPage .certSites .renewButton i.icon { display: none; }
+    #certPage .certPhoneSub { display: none !important; }
+    #certPage .certErrRow td { padding-top: 0; }
+    #certPage .certErr { border: 1px solid var(--zx-danger-line); background: var(--zx-danger-bg); color: var(--zx-danger-text, var(--zx-text)); border-radius: 10px; padding: 12px 14px; }
+    #certPage .certErr div { color: var(--zx-text); margin-top: 2px; font-size: var(--zx-fs-sm); }
+    #certPage .certErr a { color: var(--zx-link, var(--zx-primary)); text-decoration: underline; }
+    #certPage tr.has-fail > td { border-bottom-color: transparent; }
+    #certPage .certDetailRow[hidden] { display: none; }
+    #certPage .certDetailRow td { background: var(--zx-surface-2, transparent); }
+    #certPage .certDetail__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--zx-space-4); }
+    #certPage .certDetail__act { margin-top: var(--zx-space-3); flex-wrap: wrap; }
+    #certPage .certFoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2); }
+    #certPage .certFoot__fallback { flex: 1 1 100%; margin: 0 0 var(--zx-space-2); color: var(--zx-text-muted); }
+    @media (max-width: 1000px) and (min-width: 749px) { #certPage .certSites th:nth-child(2), #certPage .certSites td:nth-child(2) { display: none; } #certPage .certDetail__facts { grid-template-columns: 1fr; } }
+    @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
+        /* a phone: one card per site (name and state, one line of facts, one full-width button) */
+        #certPage .certSites thead { display: none; }
+        #certPage .certSites tbody tr.certRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "site state" "sub sub" "act act"; gap: 4px 8px; padding: 14px; border: 1px solid var(--zx-border) !important; border-radius: 12px !important; margin: 0 0 12px !important; background: var(--zx-surface) !important; }
+        #certPage .certSites td::before { display: none !important; }
+        #certPage .certSites td { padding: 0 !important; border: 0 !important; }
+        #certPage .certSites td.certSite { display: contents; } #certPage .certSites td.certSite .certNameBtn { grid-area: site; } #certPage .certSites td.certState { grid-area: state; align-self: start; }
+        #certPage .certSites td.certWho, #certPage .certSites td.certdate { display: none; }
+        #certPage .certSites td.certSite .cx-cell__sub { display: none; }
+        #certPage .certSites .certPhoneSub { display: block !important; grid-area: sub; text-align: left; color: var(--zx-text-muted); }
+        #certPage .certSites td.certAct { grid-area: act; margin-top: 6px; }
+        #certPage .certSites td.certAct .zx-btn { width: 100%; min-height: 44px; justify-content: center; }
+        #certPage .certSites tbody tr.certErrRow, #certPage .certSites tbody tr.certDetailRow { display: block; border: 0 !important; margin: -6px 0 12px; }
+        #certPage .certSites tbody tr.certDetailRow[hidden] { display: none; }
+        #certPage .certDetail__facts { grid-template-columns: 1fr; }
+        #certPage .certSitesCard { background: transparent; border: 0; box-shadow: none; }
+        #certPage .certTimeline { display: none; }   /* the cards below carry the days; the line needs width */
+        #certPage .certBanner__act { flex: 1 1 100%; flex-direction: column-reverse; }
+        #certPage .certBanner__act .zx-btn { width: 100%; min-height: 44px; justify-content: center; }
     }
 </style>
 <div class="standardContainer" id="certPage">
     <header class="zx-page-header">
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
-            <h2 class="zx-page-header__title">TLS / SSL Certificates</h2>
-            <p class="zx-page-header__sub">The certificates Dunree serves over HTTPS: when each one expires, which names it covers and whether it renews by itself.</p>
+            <h2 class="zx-page-header__title">Certificates</h2>
+            <p class="zx-page-header__sub">The certificates Dunree shows visitors: when each expires, what it covers and whether it renews by itself.</p>
         </div>
         <div class="zx-page-header__actions">
             <button type="button" class="zx-btn zx-btn--secondary" data-zx-history="Certificate"><i class="history icon" aria-hidden="true"></i> History</button>
@@ -105,14 +120,13 @@
 
     <nav class="zx-pagetabs" aria-label="Certificate pages">
         <a href="#cert" data-nav-open="cert" aria-current="page">Certificates</a>
-        <a href="#acme" data-nav-open="acme">ACME Client</a>
+        <a href="#acme" data-nav-open="acme">Automatic renewal (ACME)</a>
     </nav>
 
     <section class="certBanner" id="certBanner" hidden aria-live="polite">
         <div class="certBanner__txt">
             <h3 class="certBanner__title" id="certBannerTitle"></h3>
             <p class="certBanner__text" id="certBannerText"></p>
-            <div class="certBanner__why" id="certBannerWhy" hidden></div>
         </div>
         <div class="certBanner__act">
             <button type="button" class="zx-btn zx-btn--secondary" id="certBannerUpload">Upload my own</button>
@@ -125,7 +139,6 @@
         <div class="zx-card__body"><div class="certTimeline__plot" id="certTimelinePlot" role="img" aria-label="Certificates and the day they run out"></div><p class="zx-help" id="certTimelineNote" style="margin:var(--zx-space-3) 0 0"></p></div>
     </section>
 
-    <div class="zx-statrow" id="certStats" aria-live="polite"></div>
 
     <!-- Add a certificate: a guided choice. Each path shows only its own fields and ends in a result. -->
     <section class="zx-card" id="certAddCard" aria-labelledby="certAddTitle" hidden>
@@ -316,32 +329,16 @@
         </div>
     </section>
 
-    <!-- one line: how many need attention. The rows themselves (soonest expiry first) carry the state and the Renew button. -->
-    <div id="certExpiringBox" class="zx-callout zx-callout--warn" role="note" hidden>
-        <span class="zx-callout__icon" aria-hidden="true"><i class="clock outline icon"></i></span>
-        <div class="zx-callout__body"><span class="zx-callout__title" id="certExpiringTitle">Expiring soon</span>
-            <span id="certExpiringText">They are the first rows of the list below. Certificates issued here renew by themselves when auto-renew is on. For the others, upload a new certificate, or use Renew to replace them with a free ACME certificate.</span>
-        </div>
-    </div>
-
-    <div class="zx-card" tourstep="certTable">
-        <div class="zx-card__head certListHead">
-            <h3 class="zx-card__title">Certificates</h3>
-            <button type="button" class="zx-btn zx-btn--ghost zx-btn--sm" onclick="initManagedDomainCertificateList();"><i class="refresh icon" aria-hidden="true"></i> Refresh</button>
-        </div>
-        <div class="zx-card__desc">Soonest expiry first. <span id="certFallbackLine"></span>
-            <button type="button" class="zx-whatis" aria-expanded="false" aria-controls="certFallbackWhat" aria-label="What is a fallback certificate?">?</button>
-            <div class="zx-popover" id="certFallbackWhat" role="note" hidden>A fallback certificate is used when the reverse proxy cannot find a matching certificate for the requested server name. If you are using Cloudflare full (strict) mode, you can also upload the Cloudflare origin certificate here and set it as the fallback.</div>
-        </div>
+    <div class="zx-card certSitesCard" tourstep="certTable">
         <div class="zx-card__body">
-            <div class="zx-table-wrap zx-table-wrap--flush" role="region" aria-label="Certificates">
-                <table class="zx-table zx-table--comfortable certList">
+            <div class="zx-table-wrap zx-table-wrap--flush" role="region" aria-label="Certificates of your sites">
+                <table class="zx-table zx-table--comfortable certSites">
                     <thead>
                     <tr>
-                        <th scope="col">Certificate and the names it covers</th>
+                        <th scope="col">Site</th>
+                        <th scope="col">Certificate</th>
                         <th scope="col">Expires</th>
-                        <th scope="col">Issuer</th>
-                        <th scope="col">Auto-renew</th>
+                        <th scope="col">State</th>
                         <th scope="col" class="no-sort zx-actions" tourstep="defaultCertificate"><span class="zx-sr-only">Actions</span></th>
                     </tr></thead>
                     <tbody id="certifiedDomainList"></tbody>
@@ -356,36 +353,16 @@
                 </div>
             </div>
         </div>
-        <div class="zx-card__foot">
+        <div class="zx-card__foot certFoot">
+            <p class="zx-help certFoot__fallback"><span id="certFallbackLine"></span>
+                <button type="button" class="zx-whatis" aria-expanded="false" aria-controls="certFallbackWhat" aria-label="What is a fallback certificate?">?</button></p>
+            <div class="zx-popover" id="certFallbackWhat" role="note" hidden>A fallback certificate is used when the reverse proxy cannot find a matching certificate for the requested server name. If you are using Cloudflare full (strict) mode, you can also upload the Cloudflare origin certificate here and set it as the fallback.</div>
             <button type="button" class="zx-btn zx-btn--secondary" onclick="showSideWrapper('snippet/certtools.html?t=' + Date.now());"><i class="wrench icon" aria-hidden="true"></i> CSR, certificate folder &amp; hooks</button>
             <button type="button" class="zx-btn zx-btn--secondary" onclick="showSideWrapper('snippet/acmeprofiles.html?t=' + Date.now());"><i class="cog icon" aria-hidden="true"></i> ACME profiles &amp; defaults</button>
+            <button type="button" class="zx-btn zx-btn--ghost" onclick="initManagedDomainCertificateList();"><i class="refresh icon" aria-hidden="true"></i> Refresh</button>
         </div>
     </div>
 
-    <div id="certMissingBox" class="zx-card" hidden>
-        <div class="zx-card__head"><h3 class="zx-card__title">Sites without a certificate</h3></div>
-        <p class="zx-card__desc">Visitors to these hosts get the fallback certificate and a browser warning. Add a certificate that covers the name.</p>
-        <div class="zx-card__body">
-            <div class="zx-table-wrap zx-table-wrap--flush" role="region" aria-label="Sites without a certificate">
-                <table class="zx-table zx-table--compact">
-                    <thead><tr><th scope="col">Host</th><th scope="col">Status</th><th scope="col" class="zx-actions"><span class="zx-sr-only">Action</span></th></tr></thead>
-                    <tbody id="certMissingList"></tbody>
-                </table>
-            </div>
-            <div class="zx-btn-row" id="certMissingMoreRow" style="margin-top: var(--zx-space-3);" hidden>
-                <button type="button" class="zx-btn zx-btn--ghost zx-btn--sm" id="certMissingMore" aria-expanded="false">Show all</button>
-            </div>
-        </div>
-    </div>
-
-    <aside class="zx-related" aria-label="Related pages">
-        <span class="zx-related__title">Related</span>
-        <ul>
-            <li><a href="#httprp" data-nav-open="httprp">HTTP Proxy</a> <span>The sites that need a certificate</span></li>
-            <li><a href="#secoverview" data-nav-open="secoverview">Security Overview</a> <span>Certificate and TLS checks</span></li>
-            <li><a href="#ech" data-nav-open="ech">Encrypted Client Hello</a> <span>ECH needs a certificate for its public name</span></li>
-        </ul>
-    </aside>
 </div>
 <script>
     var uploadPendingPublicKey = undefined;
@@ -659,18 +636,6 @@
     }
     $("#renewLogClose").on("click", function(){ $("#renewLogBox").hide(); });
 
-    //List the stored certificates, sorted by expiry (soonest first), with the names each one covers, the sites that use it
-    //and whether the auto-renewer looks after it. Four read-only requests; the list renders when all have answered.
-    function initManagedDomainCertificateList(){
-        var ctx = {usage: {}, names: {}, renewOn: false, renewList: ["*"]}, pending = 4;
-        function done(){ if (--pending == 0){ renderManagedDomainCertificateList(ctx.usage, ctx); } }
-        function plain(d){ return d && typeof d === "object" && d.error === undefined; }
-        $.get("/api/cert/usage", function(d){ if (plain(d)){ ctx.usage = d; } }).always(done);
-        $.get("/api/cert/listdomains?compact=true", function(d){ if (plain(d)){ ctx.names = d; } }).always(done);
-        $.get("/api/acme/autoRenew/enable", function(d){ ctx.renewOn = (d === true); }).always(done);
-        $.get("/api/acme/autoRenew/listDomains", function(d){ if (Array.isArray(d)){ ctx.renewList = d; } }).always(done);
-    }
-
     function daysLeftText(entry){
         if (entry.RemainingDays <= 0){ return t("Expired"); }
         return entry.RemainingDays == 1 ? t("1 day left") : tf("{0} days left", entry.RemainingDays);
@@ -767,94 +732,176 @@
 
     var certUsage = {};
     var certList = [];
+    var certMissingNow = [];
 
-    function renderManagedDomainCertificateList(usage, ctx){
-        ctx = ctx || {usage: usage || {}, names: {}, renewOn: false, renewList: ["*"]};
-        $.get("/api/cert/list?date=true", function(data){
-            if (data.error != undefined){
-                msgbox(data.error, false, 5000);
-                return;
-            }
-            data = (data || []).slice().sort(function(a, b){ return a.RemainingDays - b.RemainingDays; });
-            certList = data;
-            certUsage = usage || {};
-            certTimeline(data, ctx);
-            var tbody = $("#certifiedDomainList").empty();
-            data.forEach(function(entry){
-                let isExpired = entry.RemainingDays <= 0;
-                let usedBy = (usage[entry.Filename] || []);
-                let usedLine = usedBy.length == 0 ? t("Not used by a site") : (usedBy.length == 1 ? t("Serves 1 site") : tf("Serves {0} sites", usedBy.length));
-                let badge = `<span class="zx-badge zx-badge--dot ${expiryBadgeClass(entry.RemainingDays)}">${certEsc(daysLeftText(entry))}</span>`;
-                let dateLine = isExpired ? tf("since {0}", certDateText(entry.ExpireDate)) : certDateText(entry.ExpireDate);
-                let facts = [managedByText(entry), entry.KeyType, entry.UseDNS ? t("DNS challenge") : ""].filter(Boolean).join(" · ");
-                let renew = certAutoRenewState(entry, ctx);
-                let stored = entry.Filename && entry.Domain && entry.Filename != entry.Domain ? certStoredHtml(entry.Filename) : "";
-                tbody.append(`<tr>
-                    <td data-label="${certEsc(t("Certificate"))}"><div class="cx-cell"><span class="certName"><span class="certNameText">${certEsc(entry.Domain || entry.Filename)}</span>${entry.IsFallback ? ` <span class="zx-badge zx-badge--info" title="${certEsc(t("Answers when no certificate matches the requested name"))}">${certEsc(t("Fallback"))}</span>` : ""}</span>
-                        ${stored}${certCoveredHtml(entry, ctx.names)}<span class="cx-cell__sub" title="${certEsc(usedBy.join(", "))}">${certEsc(usedLine)}</span></div></td>
-                    <td data-label="${certEsc(t("Expires"))}" class="certdate ${isExpired?"expired":"valid"}"><div class="cx-cell">${badge}<span class="zx-sub">${certEsc(dateLine)}</span>${certBarHtml(entry.RemainingDays)}</div></td>
-                    <td data-label="${certEsc(t("Issuer"))}"><div class="cx-cell"><span>${certEsc(entry.Issuer || t("Unknown"))}</span><span class="cx-cell__sub"${entry.ManagedBy == "mapdir" && entry.Source ? ` title="${certEsc(entry.Source)}"` : ""}>${certEsc(facts)}</span></div></td>
-                    <td data-label="${certEsc(t("Auto-renew"))}"><div class="cx-cell">${renew.yes ? `<span class="cx-yes"><i class="check icon" aria-hidden="true"></i>${certEsc(t("Yes"))}</span>` : `<span class="cx-no">${certEsc(t("No"))}</span>`}<span class="cx-cell__sub">${certEsc(renew.why)}</span></div></td>
-                    <td data-label="${certEsc(t("Actions"))}" class="zx-actions"><div class="zx-row-actions">
-                        ${renewButtonHtml(entry, t("Renew"))}
-                        <button type="button" title="${certEsc(t("Download the certificate"))}" aria-label="${certEsc(tf("Download {0}", entry.Filename))}" class="zx-btn zx-btn--ghost zx-btn--sm cx-iconbtn" data-act="download" data-cert="${certEsc(entry.Filename)}"><i class="download icon" aria-hidden="true"></i></button>
-                        <button type="button" title="${certEsc(entry.IsFallback ? t("This is the fallback certificate") : t("Use as the fallback certificate"))}" aria-label="${certEsc(tf("Use {0} as the fallback certificate", entry.Filename))}" class="zx-btn zx-btn--ghost zx-btn--sm cx-iconbtn" data-act="fallback" data-cert="${certEsc(entry.Filename)}" ${entry.IsFallback ? "disabled" : ""}><i class="home icon" aria-hidden="true"></i></button>
-                        <button type="button" title="${certEsc(t("Delete the certificate and its key"))}" aria-label="${certEsc(tf("Delete {0}", entry.Filename))}" class="zx-btn zx-btn--ghost zx-btn--sm cx-iconbtn cx-iconbtn--danger" data-act="delete" data-cert="${certEsc(entry.Filename)}" data-domain="${certEsc(entry.Domain)}"><i class="trash icon" aria-hidden="true"></i></button>
-                    </div></td>
-                </tr>`);
-            });
-            if (data.length == 0){
-                tbody.append(`<tr><td colspan="5" class="zx-empty-cell"><strong>${certEsc(t("No certificates yet"))}</strong><br>${certEsc(t("A site served over HTTPS needs a certificate. Get a free one automatically, upload your own or create a self-signed one."))}<br>
-                    <button type="button" class="zx-btn zx-btn--primary" data-act="addcert"><i class="plus icon" aria-hidden="true"></i> ${certEsc(t("Add a certificate"))}</button></td></tr>`);
-            }
-            renderCertSummary(data, usage, ctx);
-        });
-    }
-
-    /* ---- banner, timeline, expiry bar (beta.16) ---------------------------------------------------------------------------
-       One banner says what needs doing and offers one action; the reason of the last failed order comes from /api/cert/overview
-       (plain words, kept in memory by the server). The timeline shows where each certificate runs out in the next 90 days. */
+    /* ---- the page: one banner, the 90-day line, one row per site (beta.19) --------------------------------------------------
+       A row is a site and the certificate that answers for it, or a site without one. Certificates no site uses follow, so every
+       certificate stays reachable. The name opens the details (names covered, where it is stored, download, fallback, delete). */
     function certBarHtml(days){
-        var pct = Math.max(0, Math.min(100, Math.round(days / 90 * 100))), kind = days <= 0 ? "bad" : (days <= 14 ? "bad" : (days <= 30 ? "warn" : "ok"));
+        var pct = Math.max(0, Math.min(100, Math.round(days / 90 * 100))), kind = days <= 7 ? "bad" : (days <= 30 ? "warn" : "ok");
         return '<svg class="certBar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3"/><rect class="' + kind + '" width="' + pct + '" height="6" rx="3"/></svg>';
     }
-    var certMissingNow = [];
-    function certBanner(missing, expired, expiringCount){
-        certMissingNow = missing.slice();
-        var box = $("#certBanner"), why = $("#certBannerWhy");
-        $.getJSON("/api/cert/overview", function(ov){
-            var fails = (ov && ov.Failures) || [], hit = null;
-            missing.some(function(h){ return fails.some(function(f){ if ((f.Domains || []).indexOf(h) >= 0 || f.Cert == h){ hit = {host: h, f: f}; return true; } }); });
-            paint(hit);
-        }).fail(function(){ paint(null); });
-        function paint(hit){
-            box.removeClass("certBanner--bad certBanner--ok");
-            if (missing.length){
-                var names = missing.slice(0, 3).join(", ") + (missing.length > 3 ? " " + tf("and {0} more", missing.length - 3) : "");
-                $("#certBannerTitle").text(missing.length == 1 ? t("1 site shows a browser warning") : tf("{0} sites show a browser warning", missing.length));
-                $("#certBannerText").text(tf("{0}: no certificate matches. Dunree can get free ones and renew them for you.", names));
-                $("#certBannerGet").text(missing.length == 1 ? t("Get a certificate") : tf("Get certificates for {0} sites", missing.length)).prop("hidden", false).prop("disabled", false);
-                $("#certBannerUpload").prop("hidden", false);
-                if (hit){
-                    box.addClass("certBanner--bad");
-                    why.html('<b>' + certEsc(tf("The last try for {0} did not work.", hit.host)) + '</b><span class="zx-help" style="margin:2px 0 0;display:block">' + certEsc(hit.f.Reason || hit.f.Detail || t("The authority refused the order.")) +
-                        ' <a href="#acme" data-nav-open="acme">' + certEsc(t("How to fix this")) + '</a></span>').prop("hidden", false);
-                } else { why.prop("hidden", true).empty(); }
-                box.prop("hidden", false);
-            } else if (expired){
-                box.addClass("certBanner--bad");
-                $("#certBannerTitle").text(expired == 1 ? t("1 certificate has expired") : tf("{0} certificates have expired", expired));
-                $("#certBannerText").text(t("Visitors see a browser warning until you renew it."));
-                $("#certBannerGet").prop("hidden", true); $("#certBannerUpload").prop("hidden", true); why.prop("hidden", true);
-                box.prop("hidden", false);
-            } else if (expiringCount){
-                $("#certBannerTitle").text(expiringCount == 1 ? t("1 certificate runs out within 30 days") : tf("{0} certificates run out within 30 days", expiringCount));
-                $("#certBannerText").text(t("Certificates Dunree gets itself renew by themselves. Your own files need you to replace them."));
-                $("#certBannerGet").prop("hidden", true); $("#certBannerUpload").prop("hidden", true); why.prop("hidden", true);
-                box.prop("hidden", false);
-            } else {
-                box.prop("hidden", true);
+
+    function certDaysText(entry){
+        if (entry.RemainingDays <= 0){ return t("Expired"); }
+        return entry.RemainingDays == 1 ? t("1 day") : tf("{0} days", entry.RemainingDays);
+    }
+
+    //Where a certificate comes from and who renews it, in plain words: {line1, line2, yes}
+    function certWhoRenews(entry, ctx){
+        var renew = certAutoRenewState(entry, ctx);
+        var issued = entry.ManagedBy == "acme" || renew.yes;
+        var line2 = renew.yes ? t("renews by itself") : (!ctx.renewOn && entry.ManagedBy == "acme" ? t("auto-renew is off") : t("you renew it"));
+        return {line1: issued ? (entry.Issuer || t("Unknown")) : t("Your own file"), line2: line2, yes: renew.yes, why: renew.why};
+    }
+
+    //State of one row: {kind: ok|warn|bad, label, sev}
+    function certRowState(entry, fail, ctx){
+        if (!entry){ return fail ? {kind: "danger", label: t("Could not issue"), sev: 0} : {kind: "warn", label: t("No certificate"), sev: 1}; }
+        if (entry.RemainingDays <= 0){ return {kind: "danger", label: t("Expired"), sev: 0}; }
+        if (entry.RemainingDays <= 30){ return {kind: "warn", label: certAutoRenewState(entry, ctx).yes ? t("Renews soon") : t("Expires soon"), sev: 1}; }
+        return {kind: "ok", label: t("Valid"), sev: 2};
+    }
+
+    function certCoversText(entry, names){
+        var list = (names[entry.Filename] || []).filter(function(n, i, a){ return a.indexOf(n) == i; });
+        if (!list.length){ list = [entry.Domain || entry.Filename]; }
+        var wild = list.filter(function(n){ return String(n).charAt(0) == "*"; });
+        var shown = (wild.length ? wild : list).slice(0, 2).join(", ");
+        if (!wild.length && list.length > 2){ shown += " " + tf("and {0} more", list.length - 2); }
+        return tf("covers {0}", shown) + (entry.ManagedBy == "acme" ? "" : " " + t("(uploaded)"));
+    }
+
+    function certDetailHtml(entry, ctx, usedBy){
+        var rn = certWhoRenews(entry, ctx);
+        var facts = [managedByText(entry), entry.KeyType, entry.UseDNS ? t("DNS challenge") : ""].filter(Boolean).join(" · ");
+        var stored = entry.Filename && entry.Domain && entry.Filename != entry.Domain ? certStoredHtml(entry.Filename) : "";
+        var expired = entry.RemainingDays <= 0;
+        var dateLine = expired ? tf("Expired on {0}", certDateText(entry.ExpireDate)) : tf("Runs out on {0}", certDateText(entry.ExpireDate));
+        return `<div class="certDetail">
+            <div class="certDetail__facts">
+                <div class="cx-cell"><span class="certName"><span class="certNameText">${certEsc(entry.Domain || entry.Filename)}</span>${entry.IsFallback ? ` <span class="zx-badge zx-badge--info" title="${certEsc(t("Answers when no certificate matches the requested name"))}">${certEsc(t("Fallback"))}</span>` : ""}</span>
+                    ${stored}${certCoveredHtml(entry, ctx.names)}</div>
+                <div class="cx-cell"><span>${certEsc(dateLine)}</span><span class="cx-cell__sub">${certEsc(facts)}</span><span class="cx-cell__sub">${certEsc(entry.Issuer || t("Unknown"))}</span></div>
+                <div class="cx-cell"><span>${certEsc(rn.yes ? t("Renews by itself") : t("Does not renew by itself"))}</span><span class="cx-cell__sub">${certEsc(rn.why)}</span>
+                    <span class="cx-cell__sub" title="${certEsc(usedBy.join(", "))}">${certEsc(usedBy.length == 0 ? t("Not used by a site") : (usedBy.length == 1 ? t("Serves 1 site") : tf("Serves {0} sites", usedBy.length)))}</span></div>
+            </div>
+            <div class="zx-row-actions certDetail__act">
+                ${renewButtonHtml(entry, t("Renew now"))}
+                <button type="button" aria-label="${certEsc(tf("Download {0}", entry.Filename))}" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="download" data-cert="${certEsc(entry.Filename)}"><i class="download icon" aria-hidden="true"></i> ${certEsc(t("Download"))}</button>
+                <button type="button" title="${certEsc(entry.IsFallback ? t("This is the fallback certificate") : t("Use as the fallback certificate"))}" aria-label="${certEsc(tf("Use {0} as the fallback certificate", entry.Filename))}" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="fallback" data-cert="${certEsc(entry.Filename)}" ${entry.IsFallback ? "disabled" : ""}><i class="home icon" aria-hidden="true"></i> ${certEsc(t("Use as fallback"))}</button>
+                <button type="button" title="${certEsc(t("Delete the certificate and its key"))}" aria-label="${certEsc(tf("Delete {0}", entry.Filename))}" class="zx-btn zx-btn--ghost zx-btn--sm cx-iconbtn--danger" data-act="delete" data-cert="${certEsc(entry.Filename)}" data-domain="${certEsc(entry.Domain)}"><i class="trash icon" aria-hidden="true"></i> ${certEsc(t("Delete"))}</button>
+            </div></div>`;
+    }
+
+    //Everything is fetched first, then painted once: the table, the banner and the timeline always agree.
+    function initManagedDomainCertificateList(){
+        var ctx = {usage: {}, names: {}, renewOn: false, renewList: ["*"], list: [], rules: null, fails: []}, pending = 7;
+        function done(){ if (--pending == 0){ renderManagedDomainCertificateList(ctx.usage, ctx); } }
+        function plain(d){ return d && typeof d === "object" && d.error === undefined; }
+        $.get("/api/cert/usage", function(d){ if (plain(d)){ ctx.usage = d; } }).always(done);
+        $.get("/api/cert/listdomains?compact=true", function(d){ if (plain(d)){ ctx.names = d; } }).always(done);
+        $.get("/api/acme/autoRenew/enable", function(d){ ctx.renewOn = (d === true); }).always(done);
+        $.get("/api/acme/autoRenew/listDomains", function(d){ if (Array.isArray(d)){ ctx.renewList = d; } }).always(done);
+        $.get("/api/cert/list?date=true", function(d){
+            if (d && d.error != undefined){ msgbox(d.error, false, 5000); } else if (Array.isArray(d)){ ctx.list = d; }
+        }).always(done);
+        $.get("/api/proxy/list?type=host", function(d){ if (d && d.forEach){ ctx.rules = d; } }).always(done);
+        $.getJSON("/api/cert/overview", function(ov){ ctx.fails = (ov && ov.Failures) || []; }).always(done);
+    }
+
+    function renderManagedDomainCertificateList(usage, ctx){
+        var data = (ctx.list || []).slice().sort(function(a, b){ return a.RemainingDays - b.RemainingDays; });
+        certList = data;
+        certUsage = usage || {};
+        // the sites: every enabled host name (and alias) of the proxy rules, plus any host a certificate is known to serve
+        var hosts = [];
+        function addHost(h){ if (h && hosts.indexOf(h) < 0){ hosts.push(h); } }
+        (ctx.rules || []).forEach(function(r){
+            if (r.Disabled){ return; }
+            [r.RootOrMatchingDomain].concat(r.MatchingDomainAlias || []).forEach(function(h){
+                if (!h || h == "*" || h == "localhost" || /^[0-9.]+$/.test(h) || h.indexOf(":") >= 0 && h.indexOf(".") < 0){ return; }
+                addHost(h);
+            });
+        });
+        var byHost = {};
+        data.slice().reverse().forEach(function(e){ (usage[e.Filename] || []).forEach(function(h){ byHost[h] = e; addHost(h); }); });
+        var rows = [];
+        hosts.forEach(function(h){
+            var fail = null;
+            if (!byHost[h]){ (ctx.fails || []).some(function(f){ if ((f.Domains || []).indexOf(h) >= 0 || f.Cert == h){ fail = f; return true; } }); }
+            rows.push({host: h, entry: byHost[h] || null, fail: fail});
+        });
+        data.forEach(function(e){ if ((usage[e.Filename] || []).length == 0){ rows.push({host: null, entry: e, fail: null}); } });
+        rows.forEach(function(r){ r.st = certRowState(r.entry, r.fail, ctx); r.days = r.entry ? r.entry.RemainingDays : -1e9; });
+        rows.sort(function(a, b){ return a.st.sev - b.st.sev || a.days - b.days || String(a.host || a.entry.Domain).localeCompare(String(b.host || b.entry.Domain)); });
+
+        var tbody = $("#certifiedDomainList").empty();
+        rows.forEach(function(r, i){
+            var e = r.entry, rn = e ? certWhoRenews(e, ctx) : null, usedBy = e ? (usage[e.Filename] || []) : [], id = "certDet" + i;
+            var name = r.host || e.Domain || e.Filename;
+            var sub = e ? (r.host ? certCoversText(e, ctx.names) : t("Not used by a site")) : t("no certificate yet");
+            var phone = e ? [rn.line1, e.RemainingDays <= 0 ? t("Expired") : tf("{0} left", certDaysText(e))].join(" · ") : (r.fail ? t("None") + " · " + (r.fail.Reason || t("the last try did not work")) : t("Visitors see a browser warning"));
+            var action;
+            if (!e){ action = r.fail ? `<button type="button" class="zx-btn zx-btn--primary zx-btn--sm" data-act="usehost" data-host="${certEsc(r.host)}" aria-label="${certEsc(tf("Fix the certificate for {0}", r.host))}">${certEsc(t("Fix it"))}</button>`
+                : `<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="usehost" data-host="${certEsc(r.host)}" aria-label="${certEsc(tf("Add a certificate for {0}", r.host))}">${certEsc(t("Get one"))}</button>`; }
+            else if (e.RemainingDays <= 30 && e.Renewable){ action = renewButtonHtml(e, t("Renew now")); }
+            else if (!rn.yes && e.ManagedBy != "acme" && r.host){ action = `<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="replace" data-host="${certEsc(r.host)}" aria-label="${certEsc(tf("Replace the certificate of {0}", r.host))}">${certEsc(t("Replace"))}</button>`; }
+            else { action = `<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="details" aria-controls="${id}" aria-expanded="false">${certEsc(t("Details"))}</button>`; }
+            var nameCell = e ? `<button type="button" class="certNameBtn" data-act="details" aria-controls="${id}" aria-expanded="false">${certEsc(name)}</button>` : `<b class="certNameBtn certNameBtn--plain">${certEsc(name)}</b>`;
+            tbody.append(`<tr class="certRow certRow--${r.st.kind}${r.fail ? " has-fail" : ""}">
+                <td data-label="${certEsc(t("Site"))}" class="certSite">${nameCell}<span class="cx-cell__sub">${certEsc(sub)}</span><span class="certPhoneSub">${certEsc(phone)}</span></td>
+                <td data-label="${certEsc(t("Certificate"))}" class="certWho">${e ? `<span>${certEsc(rn.line1)}</span><span class="cx-cell__sub">${certEsc(rn.line2)}</span>` : `<span class="zx-sub">${certEsc(t("None"))}</span>`}</td>
+                <td data-label="${certEsc(t("Expires"))}" class="certdate ${e && e.RemainingDays <= 0 ? "expired" : "valid"}">${e ? `<span class="certExp" title="${certEsc(certDateText(e.ExpireDate))}">${certBarHtml(e.RemainingDays)}<b>${certEsc(certDaysText(e))}</b></span>` : `<span class="zx-sub">${certEsc(t("Visitors see a browser warning"))}</span>`}</td>
+                <td data-label="${certEsc(t("State"))}" class="certState"><span class="zx-badge zx-badge--dot zx-badge--${r.st.kind}">${certEsc(r.st.label)}</span></td>
+                <td data-label="${certEsc(t("Actions"))}" class="zx-actions certAct">${action}</td>
+            </tr>`);
+            if (r.fail){
+                var f = r.fail, ca = f.CA || t("The authority");
+                tbody.append(`<tr class="certErrRow"><td colspan="5"><div class="certErr" role="note"><b>${certEsc(tf("{0} could not issue a certificate for {1}.", ca, r.host))}</b><div>${certEsc(f.Reason || f.Detail || t("The authority refused the order."))} <a href="#acme" data-nav-open="acme">${certEsc(t("How to fix this"))}</a></div></div></td></tr>`);
             }
+            if (e){
+                tbody.append(`<tr class="certDetailRow" id="${id}" hidden><td colspan="5">${certDetailHtml(e, ctx, usedBy)}</td></tr>`);
+            }
+        });
+        if (!rows.length){
+            tbody.append(`<tr><td colspan="5" class="zx-empty-cell"><strong>${certEsc(t("No certificates yet"))}</strong><br>${certEsc(t("A site served over HTTPS needs a certificate. Get a free one automatically, upload your own or create a self-signed one."))}<br>
+                <button type="button" class="zx-btn zx-btn--primary" data-act="addcert"><i class="plus icon" aria-hidden="true"></i> ${certEsc(t("Add a certificate"))}</button></td></tr>`);
+        }
+        var fallback = data.filter(function(e){ return e.IsFallback; })[0];
+        $("#certFallbackLine").text(fallback ? tf("{0} is the fallback: it answers when no certificate matches the requested name.", fallback.Domain || fallback.Filename) : t("No fallback is set: a built-in self-signed placeholder answers when no certificate matches the requested name."));
+        var missing = rows.filter(function(r){ return !r.entry && r.host; });
+        certMissingNow = missing.map(function(r){ return r.host; });
+        var fail = missing.filter(function(r){ return r.fail; })[0];
+        certBanner(certMissingNow, data.filter(function(e){ return e.RemainingDays <= 0; }).length, data.filter(function(e){ return e.RemainingDays <= 30; }).length);
+        certTimeline(data, ctx);
+    }
+
+    function certBanner(missing, expired, expiringCount){
+        var box = $("#certBanner");
+        box.removeClass("certBanner--bad certBanner--ok");
+        if (missing.length){
+            var names = missing.length == 1 ? missing[0] : (missing.slice(0, 2).join(", ") + (missing.length > 3 ? ", " + tf("and {0} more", missing.length - 2) : (missing.length == 3 ? ", " + missing[2] : "")));
+            if (missing.length == 2){ names = missing[0] + " " + t("and") + " " + missing[1]; }
+            $("#certBannerTitle").text(missing.length == 1 ? t("1 site shows a browser warning") : tf("{0} sites show a browser warning", missing.length));
+            $("#certBannerText").text(missing.length == 1 ? tf("{0} has no working certificate. Dunree can get a free one in about a minute and renew it for you.", names)
+                : (missing.length == 2 ? tf("{0} have no working certificate. Dunree can get free ones for both in about a minute, and renew them for you.", names) : tf("{0} have no working certificate. Dunree can get free ones for all of them in about a minute, and renew them for you.", names)));
+            $("#certBannerGet").text(missing.length == 1 ? t("Get a certificate") : tf("Get certificates for {0} sites", missing.length)).prop("hidden", false).prop("disabled", false);
+            $("#certBannerUpload").prop("hidden", false);
+            box.prop("hidden", false);
+        } else if (expired){
+            box.addClass("certBanner--bad");
+            $("#certBannerTitle").text(expired == 1 ? t("1 certificate has expired") : tf("{0} certificates have expired", expired));
+            $("#certBannerText").text(t("Visitors see a browser warning until you renew it."));
+            $("#certBannerGet").prop("hidden", true); $("#certBannerUpload").prop("hidden", true);
+            box.prop("hidden", false);
+        } else if (expiringCount){
+            $("#certBannerTitle").text(expiringCount == 1 ? t("1 certificate runs out within 30 days") : tf("{0} certificates run out within 30 days", expiringCount));
+            $("#certBannerText").text(t("Certificates Dunree gets itself renew by themselves. Your own files need you to replace them."));
+            $("#certBannerGet").prop("hidden", true); $("#certBannerUpload").prop("hidden", true);
+            box.prop("hidden", false);
+        } else {
+            box.prop("hidden", true);
         }
     }
     $(document).on("click", "#certBannerUpload", function(){ openCertAddCard("upload"); });
@@ -866,7 +913,7 @@
         (function next(){
             if (i >= hosts.length){
                 btn.prop("disabled", false);
-                msgbox(bad ? tf("{0} certificates installed, {1} did not work. The banner says why.", ok, bad) : (ok == 1 ? t("Certificate installed successfully") : tf("{0} certificates installed", ok)), bad == 0, 8000);
+                msgbox(bad ? tf("{0} certificates installed, {1} did not work. The row of each site says why.", ok, bad) : (ok == 1 ? t("Certificate installed successfully") : tf("{0} certificates installed", ok)), bad == 0, 8000);
                 initManagedDomainCertificateList();
                 return;
             }
@@ -881,79 +928,40 @@
             });
         })();
     });
+
+    //The next 90 days: a dot per certificate on one line, labels above (a label that would touch the one before it goes one row higher)
     function certTimeline(data, ctx){
         var inRange = (data || []).filter(function(e){ return e.RemainingDays > 0 && e.RemainingDays <= 90; });
-        var later = (data || []).length - inRange.length, plot = $("#certTimelinePlot").empty();
+        var later = (data || []).filter(function(e){ return e.RemainingDays > 90; }), plot = $("#certTimelinePlot").empty();
         if (!inRange.length){ $("#certTimeline").prop("hidden", true); return; }
-        plot.append('<div class="certTimeline__axis"></div>');
-        [[0, t("Today")], [30, tf("+{0} days", 30)], [60, tf("+{0} days", 60)], [90, tf("+{0} days", 90)]].forEach(function(tk, k){
-            plot.append('<span class="certTimeline__tick" style="left:' + (tk[0] / 90 * 100) + '%' + (k == 0 ? ';transform:none' : (k == 3 ? ';transform:translateX(-100%)' : '')) + '">' + certEsc(tk[1]) + '</span>');
-        });
-        inRange.forEach(function(e, i){
-            var left = Math.max(2, Math.min(98, e.RemainingDays / 90 * 100)), kind = e.RemainingDays <= 14 ? "is-bad" : (e.RemainingDays <= 30 ? "is-warn" : ""), up = (i % 2 == 0);
-            plot.append('<span class="certTimeline__dot ' + kind + '" style="left:' + left + '%"></span>' +
-                '<div class="certTimeline__pt" style="left:' + left + '%;top:' + (up ? 0 : 82) + 'px"><b>' + certEsc(e.Domain || e.Filename) + '</b>' + certEsc(tf("{0} days", e.RemainingDays)) + '</div>');
-        });
-        var renew = inRange.filter(function(e){ return certAutoRenewState(e, ctx || {renewOn: false, renewList: ["*"], names: {}}).yes; }).length;
-        $("#certTimelineNote").text((renew == inRange.length ? t("All of these renew by themselves.") : (renew ? tf("{0} of these renew by themselves.", renew) : t("None of these renew by themselves."))) + (later > 0 ? " " + tf("{0} more run out later than 90 days and are not shown.", later) : ""));
         $("#certTimeline").prop("hidden", false);
-    }
-
-    //Stat tiles, "Expiring soon" callout and "Sites without a certificate" panel
-    function renderCertSummary(data, usage, ctx){
-        ctx = ctx || {renewOn: false, renewList: ["*"], names: {}};
-        var expiring = data.filter(function(e){ return e.RemainingDays <= 30; });
-        var expired = data.filter(function(e){ return e.RemainingDays <= 0; }).length;
-        var fallback = data.filter(function(e){ return e.IsFallback; })[0];
-        var inUse = data.filter(function(e){ return (usage[e.Filename] || []).length > 0; }).length;
-        var renewing = data.filter(function(e){ return certAutoRenewState(e, ctx).yes; }).length;
-        function tile(cls, label, value, hint){
-            return `<div class="zx-stat ${cls}"><span class="zx-stat__label">${certEsc(label)}</span><span class="zx-stat__value">${certEsc(value)}</span><span class="zx-stat__hint">${certEsc(hint)}</span></div>`;
-        }
-        function tiles(missing, siteCount){
-            var soon = expiring.length - expired;
-            $("#certStats").html(
-                tile("", t("Certificates"), data.length, data.length ? tf("{0} used by a site", inUse) : t("none loaded yet")) +
-                tile(expiring.length ? (expired ? "zx-stat--danger" : "zx-stat--warn") : (data.length ? "zx-stat--ok" : ""), t("Expiring in 30 days"), expiring.length, expired ? (soon ? tf("{0} already expired, {1} soon", expired, soon) : tf("{0} already expired", expired)) : (expiring.length ? t("renew or replace them") : t("nothing to do"))) +
-                tile("", t("Auto-renew"), ctx.renewOn ? t("On") : t("Off"), ctx.renewOn ? tf("looks after {0} of {1}", renewing, data.length) : t("nothing renews by itself")) +
-                tile(missing ? "zx-stat--warn" : "", t("Sites without a certificate"), missing === null ? "-" : missing, missing ? t("visitors see a warning") : (siteCount === 0 ? t("no sites yet") : t("every site is covered"))));
-        }
-        $("#certFallbackLine").text(fallback ? tf("{0} is the fallback: it answers when no certificate matches the requested name.", fallback.Domain || fallback.Filename) : t("No fallback is set: a built-in self-signed placeholder answers when no certificate matches the requested name."));
-        var soonCount = expiring.length - expired, parts = [];
-        if (expired){ parts.push(expired == 1 ? t("1 expired") : tf("{0} expired", expired)); }
-        if (soonCount){ parts.push(soonCount == 1 ? t("1 expires within 30 days") : tf("{0} expire within 30 days", soonCount)); }
-        $("#certExpiringTitle").text((expiring.length == 1 ? t("1 certificate needs attention") : tf("{0} certificates need attention", expiring.length)) + ": " + parts.join(", "));
-        $("#certExpiringBox").toggleClass("zx-callout--danger", expired > 0).toggleClass("zx-callout--warn", expired == 0).prop("hidden", expiring.length == 0);
-
-        $.get("/api/proxy/list?type=host", function(rules){
-            if (!rules || !rules.forEach){ tiles(null); return; }
-            var siteCount = 0;
-            rules.forEach(function(r){ if (!r.Disabled){ siteCount++; } });
-            var covered = {};
-            Object.keys(usage).forEach(function(k){ usage[k].forEach(function(h){ covered[h] = true; }); });
-            var missing = [];
-            rules.forEach(function(r){
-                if (r.Disabled){ return; }
-                [r.RootOrMatchingDomain].concat(r.MatchingDomainAlias || []).forEach(function(h){
-                    if (!h || h == "*" || h == "localhost" || /^[0-9.]+$/.test(h) || h.indexOf(":") >= 0 && h.indexOf(".") < 0){ return; }
-                    if (!covered[h] && missing.indexOf(h) < 0){ missing.push(h); }
-                });
-            });
-            var ul = $("#certMissingList").empty();
-            var cap = 5;
-            missing.forEach(function(h, i){
-                ul.append(`<tr class="certMissingHost${i >= cap ? " certMissingExtra" : ""}"${i >= cap ? " hidden" : ""}>
-                    <td data-label="${certEsc(t("Host"))}">${certEsc(h)}</td>
-                    <td data-label="${certEsc(t("Status"))}"><span class="zx-badge zx-badge--dot zx-badge--warn">${certEsc(t("No certificate"))}</span></td>
-                    <td data-label="${certEsc(t("Action"))}" class="zx-actions"><div class="zx-row-actions"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="usehost" data-host="${certEsc(h)}" aria-label="${certEsc(tf("Add a certificate for {0}", h))}">${certEsc(t("Get one"))}</button></div></td>
-                </tr>`);
-            });
-            $("#certMissingMoreRow").prop("hidden", missing.length <= cap);
-            $("#certMissingMore").attr("aria-expanded", "false").text(tf("Show all {0}", missing.length));
-            $("#certMissingBox").prop("hidden", missing.length == 0);
-            tiles(missing.length, siteCount);
-            certBanner(missing, expired, expiring.length);
-        }).fail(function(){ tiles(null); });
+        var W = Math.max(plot.width(), 280), ROW = 36, rowsEnd = [], placed = [];
+        inRange.forEach(function(e){
+            var pct = Math.max(2, Math.min(98, e.RemainingDays / 90 * 100)), x = pct / 100 * W, label = String(e.Domain || e.Filename), w = Math.min(150, label.length * 7.4 + 12), row = 0;
+            while (rowsEnd[row] !== undefined && x - w / 2 < rowsEnd[row] + 8){ row++; }
+            rowsEnd[row] = x + w / 2;
+            placed.push({e: e, pct: pct, row: row});
+        });
+        var rows = rowsEnd.length, axisTop = rows * ROW + 8;
+        plot.css("height", (axisTop + 36) + "px");
+        plot.append('<div class="certTimeline__axis" style="top:' + axisTop + 'px"></div>');
+        [[0, t("Today")], [30, tf("+{0} days", 30)], [60, tf("+{0} days", 60)], [90, tf("+{0} days", 90)]].forEach(function(tk, k){
+            plot.append('<span class="certTimeline__tick" style="top:' + (axisTop + 16) + 'px;left:' + (tk[0] / 90 * 100) + '%' + (k == 0 ? ';transform:none' : (k == 3 ? ';transform:translateX(-100%)' : '')) + '">' + certEsc(tk[1]) + '</span>');
+        });
+        placed.forEach(function(p){
+            var e = p.e, kind = e.RemainingDays <= 7 ? "is-bad" : (e.RemainingDays <= 30 ? "is-warn" : ""), top = axisTop - 8 - ROW - p.row * ROW;
+            if (p.row > 0){ plot.append('<span class="certTimeline__lead" style="left:' + p.pct + '%;top:' + (top + 32) + 'px;height:' + (axisTop - top - 32) + 'px"></span>'); }
+            plot.append('<span class="certTimeline__dot ' + kind + '" style="left:' + p.pct + '%;top:' + (axisTop - 5) + 'px"></span>' +
+                '<div class="certTimeline__pt" style="left:' + p.pct + '%;top:' + top + 'px"><b>' + certEsc(e.Domain || e.Filename) + '</b>' + certEsc(certDaysText(e)) + '</div>');
+        });
+        var rctx = ctx || {renewOn: false, renewList: ["*"], names: {}};
+        var renew = inRange.filter(function(e){ return certAutoRenewState(e, rctx).yes; }).length;
+        var lead = renew == inRange.length ? (inRange.length == 2 ? t("Both renew by themselves.") : (inRange.length == 1 ? t("It renews by itself.") : t("All of these renew by themselves."))) : (renew ? tf("{0} of these renew by themselves.", renew) : t("None of these renew by themselves."));
+        var tail = "";
+        if (later.length && later.length <= 2){
+            tail = " " + later.map(function(e){ return (e.Domain || e.Filename) + (certAutoRenewState(e, rctx).yes ? "" : " " + t("(your own file)")) + " " + tf("runs out in {0} days", e.RemainingDays); }).join(" " + t("and") + " ") + " " + t("and is not shown.");
+        } else if (later.length){ tail = " " + tf("{0} more run out later than 90 days and are not shown.", later.length); }
+        $("#certTimelineNote").text(lead + tail);
     }
 
     $(document).on("click", "#certPage [data-act]", function(e){
@@ -964,13 +972,14 @@
         else if (act == "delete"){ deleteCertificate(cert); }
         else if (act == "addcert"){ openCertAddCard(); }
         else if (act == "usehost"){ openCertAddCard("", b.attr("data-host")); }
+        else if (act == "replace"){ openCertAddCard("upload", b.attr("data-host")); }
+        else if (act == "details"){
+            var row = $("#" + b.attr("aria-controls")), open = row.prop("hidden");
+            row.prop("hidden", !open);
+            $("#certPage [data-act=details][aria-controls=" + b.attr("aria-controls") + "]").attr("aria-expanded", open ? "true" : "false");
+        }
     });
 
-    $(document).on("click", "#certMissingMore", function(){
-        var open = $(this).attr("aria-expanded") === "true";
-        $(".certMissingExtra").prop("hidden", open);
-        $(this).attr("aria-expanded", open ? "false" : "true").text(open ? tf("Show all {0}", $(".certMissingHost").length) : t("Show fewer"));
-    });
 
     /*
         Add a certificate: a guided choice of three paths (acme, upload, self). A path shows only its own fields,

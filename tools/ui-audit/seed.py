@@ -125,6 +125,44 @@ print("sent %d attack requests" % sent)
 time.sleep(0.5)
 ev = api("/api/waf/events?limit=5")
 print("events visible:", len(ev) if isinstance(ev, list) else ev)
+
+def seed_certs():
+    """Certificates with known expiry so the 90-day timeline can be checked: app.lan 62 days, files.lan 9 days and seven more from a fake
+    'Let's Encrypt' issuer (test data only), wiki.lan 210 days from its own self-signed file (it covers wiki.lan only, so git.lan and grafana.lan stay without). git.lan and grafana.lan get none."""
+    import os
+    import subprocess
+    import tempfile
+    d = tempfile.mkdtemp(prefix="seedcerts")
+    def run(*a):
+        subprocess.run(a, cwd=d, check=True, capture_output=True)
+    run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", "ca.key", "-out", "ca.pem", "-days", "3650", "-subj", "/O=Let's Encrypt/CN=R11")
+    def upload(domain, kind, path):
+        boundary = "----seed%d" % int(time.time() * 1000)
+        data = open(os.path.join(d, path), "rb").read()
+        body = ("--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\nContent-Type: application/x-pem-file\r\n\r\n" % (boundary, path)).encode() + data + ("\r\n--%s--\r\n" % boundary).encode()
+        req = urllib.request.Request(args.url + "/api/cert/upload?ktype=%s&domain=%s" % (kind, domain), data=body, method="POST")
+        req.add_header("X-CSRF-Token", token)
+        req.add_header("Content-Type", "multipart/form-data; boundary=" + boundary)
+        opener.open(req).read()
+    for name, days, signed in (("app", 63, True), ("files", 10, True), ("wiki", 211, False), ("nas", 75, True), ("shop", 44, True), ("blog", 88, True), ("api", 33, True), ("docs", 120, True), ("media", 52, True), ("admin", 71, True)):
+        host = name + DOM
+        if signed:
+            run("openssl", "req", "-newkey", "rsa:2048", "-nodes", "-keyout", name + ".key", "-out", name + ".csr", "-subj", "/CN=" + host, "-addext", "subjectAltName=DNS:" + host)
+            open(os.path.join(d, name + ".ext"), "w").write("subjectAltName=DNS:%s\n" % host)
+            run("openssl", "x509", "-req", "-in", name + ".csr", "-CA", "ca.pem", "-CAkey", "ca.key", "-CAcreateserial", "-out", name + ".pem", "-days", str(days), "-extfile", name + ".ext")
+        else:
+            run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", name + ".key", "-out", name + ".pem", "-days", str(days), "-subj", "/CN=" + host, "-addext", "subjectAltName=DNS:" + host)
+        upload(host, "pub", name + ".pem")
+        upload(host, "pri", name + ".key")
+    # auto-renew on for the two certificates "issued here"; the wildcard file stays the owner's to replace
+    print("acme email", api("/api/acme/autoRenew/email", {"set": "admin@example.lan"}))
+    print("acme domains", api("/api/acme/autoRenew/setDomains", {"opr": "setSelected", "domains": json.dumps(["app.lan", "files.lan", "nas.lan", "shop.lan", "blog.lan", "api.lan", "docs.lan", "media.lan", "admin.lan"])}))
+    print("acme enable", api("/api/acme/autoRenew/enable", {"enable": "true"}))
+    print("certs seeded: app.lan 62 d, files.lan 9 d, wiki.lan 210 d (own)")
+
+
+seed_certs() if DOM.endswith(".lan") else None
+
 if args.keep_upstream:
     print("upstream serving on %d, Ctrl-C to stop" % args.upstream_port)
     try:

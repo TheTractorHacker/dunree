@@ -42,15 +42,14 @@ def consistency_ui(pg, ctx):
         # ---- Certificates page: stats, expiring / missing panels, collapsible add card, ACME tab ----
         current["page"] = "cert-sections"
         js("openTabById('cert')")
-        pg.wait_for_selector("#certStats .zx-stat", timeout=8000)
-        for sel in ("#certStats", "#certifiedDomainList", "#certAddCard", "#certMissingBox", "#certExpiringBox"):
+        pg.wait_for_selector("#certifiedDomainList tr.certRow", timeout=8000)
+        for sel in ("#certifiedDomainList", "#certAddCard", "#certBanner", "#certTimeline", ".certSites"):
             if not js("sel => !!document.querySelector('#certPage ' + sel)", sel):
                 fail("cert", f"missing section {sel}")
-        pg.wait_for_function("!document.getElementById('certMissingBox').hidden", timeout=8000)
-        missing = js("document.getElementById('certMissingList').innerText")
+        missing = js("[...document.querySelectorAll('#certifiedDomainList tr.certRow--warn, #certifiedDomainList tr.certRow--danger')].map(r => r.innerText).join('\\n')")
         if PLAIN not in missing:
-            fail("cert", f"'Hosts without a certificate' does not list {PLAIN}: {missing!r}")
-        if js("document.getElementById('certMissingList').querySelectorAll('img').length"):
+            fail("cert", f"the site table does not list {PLAIN} as a site without a certificate: {missing!r}")
+        if js("document.getElementById('certifiedDomainList').querySelectorAll('img').length"):
             fail("cert", "hostile host name became markup in the missing-certificate list")
         if not js("document.getElementById('certAddCard').hidden"):
             fail("cert", "the Add a certificate card should start closed")

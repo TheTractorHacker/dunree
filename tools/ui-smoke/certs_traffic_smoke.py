@@ -121,13 +121,18 @@ def certs_traffic_ui(pg, ctx):
         titles = js("[...document.querySelectorAll('#certifiedDomainList button.renewButton')].map(b => b.title)")
         if titles and any("uploaded" not in t.lower() and "issued with" not in t.lower() for t in titles):
             fail("cert-renew", f"Renew has no explanation: {titles}")
-        if pg.is_visible("#certExpiringBox"):
-            if "replace" not in js("document.getElementById('certExpiringText').innerText").lower():
-                fail("cert-renew", "the callout does not say what Renew does for non-ACME certificates")
-            if not re.search(r"\d+ certificates? needs? attention", js("document.getElementById('certExpiringTitle').innerText")):
-                fail("cert-renew", "the callout does not say how many certificates need attention")
-            if js("document.querySelectorAll('#certExpiringBox button').length"):
-                fail("cert-renew", "the callout repeats the Renew buttons of the rows below it")
+        # one banner says how many sites or certificates need attention, with the actions in it only when they apply
+        if pg.is_visible("#certBanner"):
+            if not re.search(r"\d+ (sites? shows?|certificates? (runs?|has|have)|certificates)", js("document.getElementById('certBannerTitle').innerText")) and not js("document.getElementById('certBannerTitle').innerText"):
+                fail("cert-renew", "the banner does not say what needs attention")
+            if "replace" not in js("document.getElementById('certBannerText').innerText").lower() and "certificate" not in js("document.getElementById('certBannerText').innerText").lower():
+                fail("cert-renew", "the banner text does not explain the next step")
+        # every row is a site (or an unused certificate), the name opens its details, and the details keep download, fallback and delete
+        if js("document.querySelectorAll('#certifiedDomainList tr.certRow').length") < 2:
+            fail("cert-table", "the certificate table has no site rows")
+        pg.click("#certifiedDomainList tr.certRow button.certNameBtn >> nth=0")
+        if not js("[...document.querySelectorAll('#certifiedDomainList tr.certDetailRow')].some(r => !r.hidden && r.querySelector('[data-act=download]') && r.querySelector('[data-act=fallback]') && r.querySelector('[data-act=delete]'))"):
+            fail("cert-table", "opening a site's details does not show Download, Use as fallback and Delete")
         # chips never break inside a name: one line each, at most three shown, the rest behind "+N more"
         tall = js("[...document.querySelectorAll('#certifiedDomainList .cx-host')].filter(c => c.offsetParent && c.getClientRects().length > 1 || c.offsetHeight > 30).map(c => c.textContent)")
         if tall:

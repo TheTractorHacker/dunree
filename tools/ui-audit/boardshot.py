@@ -41,9 +41,9 @@ PAGES = {
     "waf": ("Waf", "waf", "light", 1366, None),
     "waf-dark": ("WafDark", "waf", "dark", 1366, None),
     "waf-phone": ("WafPhone", "waf", "dark", 390, None),
-    "certs": ("Certs", "cert", "light", 1366, None),
-    "certs-dark": ("CertsDark", "cert", "dark", 1366, None),
-    "certs-phone": ("CertsPhone", "cert", "dark", 390, None),
+    "certs": ("Certs", "cert", "light", 1366, "mock-certs"),
+    "certs-dark": ("CertsDark", "cert", "dark", 1366, "mock-certs"),
+    "certs-phone": ("CertsPhone", "cert", "dark", 390, "mock-certs"),
     "visitors": ("Visitors", "visitors", "light", 1366, None),
     "visitors-dark": ("VisitorsDark", "visitors", "dark", 1366, None),
     "visitors-phone": ("VisitorsPhone", "visitors", "dark", 390, None),
@@ -264,6 +264,9 @@ def main():
                 dns_mocks(pg)
             if action in ("mock-cluster", "mock-floatip", "mock-floatip-setup"):
                 cluster_mocks(pg, floatip=action != "mock-cluster", setup=action == "mock-floatip-setup")
+            if action == "mock-certs":   # one failed order, with the real shape of /api/cert/overview, as the board shows
+                import json as _j
+                pg.route("**/api/cert/overview", lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps({"Needing": ["git.lan", "grafana.lan"], "Failures": [{"Cert": "git.lan", "Domains": ["git.lan"], "CA": "Let's Encrypt", "When": 1766300000, "Reason": "It needs to open a page on your site to prove you own it. Open port 80 to this machine, or switch to DNS validation.", "Detail": "connection timed out"}]})))
             if action == "mock-update":
                 import json as _j
                 pg.route("**/api/updater/check*", lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps({"result": {
