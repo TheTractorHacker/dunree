@@ -607,6 +607,7 @@
         $("#vdBody").html('<div class="vdEmpty" role="status"><i class="notched circle loading icon" aria-hidden="true"></i> ' + esc(t("Loading")) + '</div>');
         var inl = $("#visitorDrawer").hasClass("is-inline");
         $("#vBody tr, #vrBody tr").removeClass("is-selected").filter(function(){ return this.getAttribute("data-ip") === ip; }).addClass("is-selected");
+        if (inl){ $("#visitorDrawer").addClass("open").attr("aria-hidden", "false"); }
         if (!inl){
             $("#visitorDrawerShade").addClass("open");
             $("#visitorDrawer").addClass("open").attr("aria-hidden", "false");
@@ -825,6 +826,7 @@
     function placeDrawer(){
         var el = document.getElementById("visitorDrawer"), inl = V.tab === "list" && wide(), host = inl ? document.getElementById("vSide") : document.body;
         if (el.parentNode !== host) host.appendChild(el);
+        if (!inl && el.classList.contains("is-inline")){ el.classList.remove("open"); V.drawerIP = ""; }
         el.classList.toggle("is-inline", inl);
         el.setAttribute("role", inl ? "complementary" : "dialog"); if (inl) el.removeAttribute("aria-modal"); else el.setAttribute("aria-modal", "true");
         if (inl){
