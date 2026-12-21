@@ -2,7 +2,7 @@
 settle, check_horizontal, allow); run alone with --errorpages-only on a THROW-AWAY instance: it saves error page settings and
 resets them at the end (and at the start, so a run that was interrupted does not poison the next one).
 
-Checks: default off (API, switch, the test link answers with the built-in page), the header (Related, the master switch
+Checks: default off (API, switch, the test link answers with the built-in page), the header (the master switch
 "Use my error pages": ONE state indicator, no badge, as high as the buttons, its plain-words line as description and tooltip; History;
 a "More actions" menu that holds the reset; the title stays on one line and the actions on one row at 1366, 1024 and 800), the page opens
 on the list of six pages and "Your look", each with what visitors get, Preview (drawer with the real answer) and Edit, ONE save bar and one primary button, the live preview follows the theme and the text, hostile
@@ -148,7 +148,7 @@ def errorpages_ui(pg, ctx):
     crumbs = pg.inner_text("#errorPagesPage .zx-page-header__crumbs")
     if "Sites" not in crumbs or "Error pages" not in crumbs:
         fail("errorpages", f"breadcrumb: {crumbs!r}")
-    # header: Related, the master switch (label, the switch is the only state indicator), History, More actions; the reset is not a header button
+    # header: no Related menu (plain links in the page), the master switch (label, the switch is the only state indicator), History, More actions; the reset is not a header button
     if pg.query_selector_all("#errorPagesPage .zx-page-header .zx-badge"):
         fail("errorpages", "the header must not carry a state badge next to the switch (two indicators that can disagree)")
     def header(label):
@@ -173,7 +173,7 @@ def errorpages_ui(pg, ctx):
     pg.wait_for_timeout(250)
     order = pg.evaluate("""[...document.querySelectorAll('#errorPagesPage .zx-page-header__actions > *')].map(e =>
         e.classList.contains('zx-related') ? 'related' : e.id === 'epMaster' ? 'master' : e.hasAttribute('data-zx-history') ? 'history' : e.id === 'epMore' ? 'more' : e.tagName)""")
-    if order != ["related", "master", "history", "more"]:
+    if order != ["master", "history", "more"]:
         fail("errorpages", f"header actions: {order}")
     if not pg.is_visible("#epMaster #epEnabled") or pg.is_checked("#epEnabled") or "Use my error pages" not in pg.inner_text("#epMaster"):
         fail("errorpages", "the master switch must be in the page header, labelled and off")
@@ -185,6 +185,9 @@ def errorpages_ui(pg, ctx):
     items = pg.eval_on_selector_all("#epRows .ep-row", "els => els.map(e => e.getAttribute('data-ep'))")
     if items != ["404", "5xx", "maintenance", "403", "429", "nohost", "theme"]:
         fail("errorpages", f"rows: {items}")
+    links = pg.eval_on_selector_all("#epList .ep-links a[data-nav-open]", "els => els.map(e => e.getAttribute('data-nav-open'))")
+    if links != ["access", "stats", "setroot", "settings"] or pg.query_selector("#errorPagesPage .zx-related"):
+        fail("errorpages", f"no Related menu, the destinations are plain links in the page: {links}")
     states = [row(c) for c in items[:-1]]
     if states != [["", "Dunree default"]] * 6:
         fail("errorpages", f"row states: {states}")

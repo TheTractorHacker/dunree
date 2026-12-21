@@ -1033,6 +1033,7 @@ html body .contentWindow label.zxs-choice > input[type="radio"]:not(.hidden), ht
     #errorPagesPage .ep-row__act { flex: 1 1 100%; }
     #errorPagesPage .ep-row__act .zx-btn { flex: 1; min-height: var(--zx-touch, 44px); justify-content: center; }
 }
+#errorPagesPage .ep-links { margin: 0; padding: 12px 0 8px; border-top: 1px solid var(--zx-border); color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
 #errorPagesPage .ep-back { margin: 0 0 var(--zx-space-2); }
 #errorPagesPage .ep-when__site { font-weight: 600; color: var(--zx-text); }
 /* the drawer of "Preview" (outside the page): the frame is as high as its page, the drawer scrolls */

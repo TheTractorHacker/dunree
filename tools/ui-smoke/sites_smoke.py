@@ -537,7 +537,8 @@ def sites_ui(pg, ctx):
     shot("sites-vdir-h2c-form-dark.png")
     theme(False)
     js("addVdirToHost()")
-    pg.wait_for_timeout(1200)
+    # the form is emptied and the list reloaded when the answer arrives (the server answers after the uptime targets are updated)
+    pg.wait_for_function("p => !document.getElementById('virtualDirectoryPath').value && [...document.querySelectorAll('#vdirList .zxs-path')].some(e => e.textContent == p)", arg=grpc_path, timeout=30000)
     v = vdir_of(grpc_path)
     if not v or v.get("H2C") is not True or v.get("RequireTLS"):
         fail("vdir-h2c", f"the path route was not stored with h2c: {v!r}")

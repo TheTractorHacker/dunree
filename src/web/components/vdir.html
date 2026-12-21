@@ -72,20 +72,12 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Folders (paths)</h2>
-            <p class="zx-page-header__sub">Send part of a site to a different server. Everything else on the site stays as it is.</p>
+            <p class="zx-page-header__sub">Send part of a site to a different server. Everything else on the site stays as it is. Sites are set up on <a href="#httprp" data-nav-open="httprp">HTTP Proxy</a>. To send visitors to another address instead, use <a href="#redirectset" data-nav-open="redirectset">Redirection</a>.</p>
         </div>
         <div class="zx-page-header__actions">
             <button type="button" class="zx-btn zx-btn--secondary" data-zx-history="Virtual directory"><i class="history icon" aria-hidden="true"></i> History</button>
         </div>
     </header>
-    <aside class="zx-related" aria-label="Related pages">
-        <span class="zx-related__title">Related</span>
-        <ul>
-            <li><a href="#httprp" data-nav-open="httprp">HTTP Proxy</a> <span>The sites that own the folder paths</span></li>
-            <li><a href="#redirectset" data-nav-open="redirectset">Redirection</a> <span>Send visitors to another address instead</span></li>
-            <li><a href="#setroot" data-nav-open="setroot">Default Site</a> <span>What answers when no site matches</span></li>
-        </ul>
-    </aside>
 
     <!-- kept for the scripts and deep links that choose a site: the picker in the list and the form drive these two -->
     <input type="checkbox" id="useRootProxyRouterForVdir" onchange="handleVdirAttachTargetChange(this);" hidden>
