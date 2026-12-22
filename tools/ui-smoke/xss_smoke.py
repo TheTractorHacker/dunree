@@ -184,4 +184,17 @@ def run(browser, url, fail):
     pg.evaluate("document.querySelectorAll('#blacklistIpTable .accessRm, #whitelistIpTable .accessRm').forEach(b => b.click())")
     pg.wait_for_timeout(600)
     check("Access Rules remove buttons")
+
+    # a rule id from a restored or hand-edited config is pasted next to the buttons of its row: it must stay one argument there too
+    state["fixtures"]["/api/streamprox/config/list"] = [{"UUID": QUOTE, "Name": "quoted id", "ListeningAddress": ":1", "ProxyTargetAddr": "192.0.2.1:1",
+                                                         "UseTCP": True, "UseUDP": False, "Running": False, "Timeout": 10}]
+    pg.goto(url + "/")
+    pg.wait_for_function("typeof openTabById === 'function'")
+    pg.evaluate("openTabById('streamproxy')")
+    row = "#proxyTable .streamproxConfig .zx-actions button"
+    pg.wait_for_selector(row, state="attached")
+    if pg.evaluate("s => { const b = document.querySelectorAll(s); b.forEach(x => x.click()); return b.length; }", row) < 4:
+        fail("xss", "the stream rule row drew too few buttons, its check did not run")
+    pg.wait_for_timeout(600)
+    check("stream rule buttons")
     ctx.close()

@@ -171,7 +171,7 @@
             $("#csrList").append(`<tr><td>${esc(p.name)}</td><td>${esc(p.request.commonName)}</td><td>${esc(p.request.keyType)}</td><td>${esc(new Date(p.created).toLocaleString())}</td>
               <td><a class="ui mini basic button" href="/api/cert/csr?download=true&id=${esc(p.id)}"><i class="download icon"></i> CSR</a>
               <button class="ui mini basic green button" onclick="openComplete(${i});">Install certificate</button>
-              <button class="ui mini basic red icon button" onclick="deleteCSR('${esc(p.id)}');"><i class="trash icon"></i></button></td></tr>`);
+              <button class="ui mini basic red icon button" data-v="${esc(p.id)}" onclick="deleteCSR(this.dataset.v);"><i class="trash icon"></i></button></td></tr>`);
           });
           if (csrPending.length == 0){ $("#csrList").append(`<tr><td colspan="5">No pending requests</td></tr>`); }
         });
@@ -245,8 +245,8 @@
           hooks.forEach(function(h, i){
             $("#hookList").append(`<tr><td>${esc(h.name)}</td><td>${esc(h.url)}</td><td>${esc((h.events||[]).join(", ") || "all")}</td><td>${h.enabled ? "<i class='green check icon'></i>" : ""}</td>
               <td><button class="ui mini basic button" onclick="editHook(${i});">Edit</button>
-              <button class="ui mini basic button" onclick="testHook('${esc(h.id)}');">Test</button>
-              <button class="ui mini basic red icon button" onclick="deleteHook('${esc(h.id)}');"><i class="trash icon"></i></button></td></tr>`);
+              <button class="ui mini basic button" data-v="${esc(h.id)}" onclick="testHook(this.dataset.v);">Test</button>
+              <button class="ui mini basic red icon button" data-v="${esc(h.id)}" onclick="deleteHook(this.dataset.v);"><i class="trash icon"></i></button></td></tr>`);
           });
           if (hooks.length == 0){ $("#hookList").append(`<tr><td colspan="5">No webhooks</td></tr>`); }
           $("#optPrivate").prop("checked", d.allowPrivateTargets); $("#optWarn").val(d.expiryWarnDays); $("#optLead").val(d.renewLeadSeconds || 0);

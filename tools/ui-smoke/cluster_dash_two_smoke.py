@@ -214,7 +214,7 @@ with sync_playwright() as p:
     fp.wait_for_selector("#fpScripts", state="visible", timeout=8000)   # the set-up view: its buttons are in the header and beside Next
     check(fp.locator("#vipMoreList [data-vip-act=startover]:visible, #floatingipPage [data-fp-act=startover]").count() == 0, "the follower page has no Start over button")
     said = fp.inner_text("#floatingipPage")
-    check("Start over on the primary server." in said or not fp.locator("#floatingipPage [data-fp-act=startover]").count(), "the follower page says where to start over", said[:400])
+    check("Start over on the primary server." in said, "the follower page says where to start over", said[:400])
     shots(fp, "follower-floating-ip")
 
     # ---- the primary: Cancel setup (nothing runs on any server) ----

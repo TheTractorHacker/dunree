@@ -150,9 +150,9 @@
             // real buttons: reachable and usable with the keyboard (Enter / Space); the name of the CA is part of the accessible name
             let forCA = `<span class="caOffscreen"> ${esc(p.name)}</span>`;
             $("#caProfileList").append(`<tr data-ca="${esc(p.id)}"><td><span class="caName">${esc(p.name)}</span><span class="caUrl">${esc(p.directoryURL)}</span><span class="caMeta">${meta}</span></td>
-              <td class="caDefaultCell">${p.id == caDefault ? `<i class='green check icon' aria-hidden='true'></i><span class="caIsDefault">${esc(t("default"))}</span>` : `<button type="button" class="ui mini basic button caMakeDefault" onclick="setDefaultCA('${esc(p.id)}');">${esc(t("make default"))}${forCA}</button>`}</td>
+              <td class="caDefaultCell">${p.id == caDefault ? `<i class='green check icon' aria-hidden='true'></i><span class="caIsDefault">${esc(t("default"))}</span>` : `<button type="button" class="ui mini basic button caMakeDefault" data-v="${esc(p.id)}" onclick="setDefaultCA(this.dataset.v);">${esc(t("make default"))}${forCA}</button>`}</td>
               <td class="caActionCell"><button type="button" class="ui mini basic button caEdit" onclick="editCA(${i});">${esc(t("Edit"))}${forCA}</button>
-              <button type="button" class="ui mini basic red button caDelete" onclick="deleteCA('${esc(p.id)}');">${esc(t("Delete"))}${forCA}</button></td></tr>`);
+              <button type="button" class="ui mini basic red button caDelete" data-v="${esc(p.id)}" onclick="deleteCA(this.dataset.v);">${esc(t("Delete"))}${forCA}</button></td></tr>`);
           });
           if (caProfiles.length == 0){ $("#caProfileList").append(`<tr><td colspan="3">No saved CAs. Built in: ${esc((d.builtin||[]).join(", "))}</td></tr>`); }
           $("#caNoDefaultBtn").toggleClass("disabled", caDefault == "");
@@ -227,9 +227,9 @@
           $("#dnsProfileList").html("");
           dnsProfiles.forEach(function(p, i){
             $("#dnsProfileList").append(`<tr><td>${esc(p.name)}</td><td>${esc(p.provider)}</td>
-              <td>${p.id == dnsDefault ? "<i class='green check icon'></i>" : `<a style="cursor:pointer;" onclick="setDefaultDNS('${esc(p.id)}');">make default</a>`}</td>
+              <td>${p.id == dnsDefault ? "<i class='green check icon'></i>" : `<a style="cursor:pointer;" data-v="${esc(p.id)}" onclick="setDefaultDNS(this.dataset.v);">make default</a>`}</td>
               <td><button class="ui mini basic button" onclick="editDNS(${i});">Edit</button>
-              <button class="ui mini basic red button" onclick="deleteDNS('${esc(p.id)}');">Delete</button></td></tr>`);
+              <button class="ui mini basic red button" data-v="${esc(p.id)}" onclick="deleteDNS(this.dataset.v);">Delete</button></td></tr>`);
           });
           if (dnsProfiles.length == 0){ $("#dnsProfileList").append(`<tr><td colspan="4">No saved DNS credentials</td></tr>`); }
         });
