@@ -241,7 +241,11 @@ def sites_ui(pg, ctx):
     # a double click on a valid config creates one
     pg.fill("#streamProxyForm input[name=listenAddr]", ":29219")
     pg.dblclick("#addStreamProxyButton")
-    pg.wait_for_timeout(900)
+    try:   # wait for the new row, then a moment longer for a second one that must not come
+        pg.wait_for_function("document.querySelectorAll('#proxyTable tbody tr.streamproxConfig').length >= 2", timeout=20000)
+    except Exception:
+        pass
+    settle(pg, 900)
     if js("document.querySelectorAll('#proxyTable tbody tr.streamproxConfig').length") != 2:
         fail("stream", "a double click on Create did not create exactly one config")
     # delete asks first

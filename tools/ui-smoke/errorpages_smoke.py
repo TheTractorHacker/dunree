@@ -67,7 +67,7 @@ def errorpages_ui(pg, ctx):
         pg.click("#errorpages .zx-savebar [data-zx-save]")
         if expect_ok:
             try:
-                pg.wait_for_function("!document.querySelector('#errorpages .zx-savebar.is-error') && [...document.querySelectorAll('#errorpages .zx-savebar [data-zx-save]')].every(b => b.hidden || b.closest('.zx-savebar').hidden)", timeout=6000)
+                pg.wait_for_function("!document.querySelector('#errorpages .zx-savebar.is-error') && [...document.querySelectorAll('#errorpages .zx-savebar [data-zx-save]')].every(b => b.hidden || b.closest('.zx-savebar').hidden)", timeout=25000)
             except Exception:
                 fail("errorpages", "Save did not finish: " + pg.inner_text("#errorpages .zx-savebar"))
         else:

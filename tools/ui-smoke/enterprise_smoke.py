@@ -387,10 +387,17 @@ def enterprise_ui(pg, ctx):
         # invalid PEM: the check says why, the save is refused and nothing is stored
         fr.fill(".upstreamEntry .upstreamCABundle", "-----BEGIN CERTIFICATE-----\nnot a certificate\n-----END CERTIFICATE-----")
         fr.click(".upstreamEntry .upstreamTrustBox button:has-text('Check and show fingerprints')")
-        pg.wait_for_timeout(900)
+        try:   # the answer of the server, however long a busy machine takes
+            fr.wait_for_function("document.querySelector('.upstreamEntry .upstreamTrustResult').innerHTML.includes('red times')", timeout=20000)
+        except Exception:
+            pass   # reported just below
         if "red times" not in fr.inner_html(".upstreamEntry .upstreamTrustResult"):
             fail("upstream-trust", "an invalid CA bundle is not reported by the check button")
         fr.click(".upstreamEntry .savebtn")
+        try:
+            pg.wait_for_function("/certificate|PEM|CA/.test((document.querySelector('.zx-toast-region') || document.body).innerText)", timeout=20000)
+        except Exception:
+            pass   # reported just below
         pg.wait_for_timeout(900)
         if rule()["ActiveOrigins"][0].get("TLSCABundlePEM"):
             fail("upstream-trust", "an invalid CA bundle was stored")

@@ -222,7 +222,7 @@ def crowdsec_ui(pg, ctx):
         pg.wait_for_timeout(400)
 
     def bar_done(what):
-        return wait_for(lambda: js("!window.zxSecBar || !window.zxSecBar.isDirty()"), 10, "the save bar to finish: " + what)
+        return wait_for(lambda: js("!window.zxSecBar || !window.zxSecBar.isDirty()"), 30, "the save bar to finish: " + what)
 
     def pane_text(sel):
         return js("s => (document.querySelector(s) || {innerText: ''}).innerText", sel)
