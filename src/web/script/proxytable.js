@@ -165,7 +165,8 @@
         items[items.length - 1].detect = !wafOn && wafMiss === tr("WAF detects only");
         add("auth", !!al, al ? fmt("Login required: {0}", al) : "", tr("No login"), tr("No login: everyone who reaches the host gets in"));
         add("rate", !!r.RequireRateLimit, r.RequireRateLimit ? fmt("Rate limit: {0} requests per second per address", r.RateLimit) : "", tr("No rate limit"), tr("No rate limit"));
-        add("hdr", !!r.HardenedHeaders, tr("Hardened security headers: on"), tr("No hardened headers"), tr("Hardened security headers are off"));
+        var hh = (r.HeaderRewriteRules && r.HeaderRewriteRules.HardenedHeaders) || r.HardenedHeaders;   // the settings live inside the header rules
+        add("hdr", !!(hh && hh.Enabled !== false), tr("Hardened security headers: on"), tr("No hardened headers"), tr("Hardened security headers are off"));
         var n = items.filter(function (i) { return i.on; }).length;
         var extra = [];
         if (r.RequireCaptcha) { extra.push(tr("CAPTCHA challenge")); }

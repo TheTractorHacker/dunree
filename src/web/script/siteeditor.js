@@ -151,7 +151,7 @@
         ["pointerdown", "keydown"].forEach(function (n) {
             main.addEventListener(n, function (e) {
                 if (e.key === "Tab") { return; }
-                if ($(e.target).closest("input, select, textarea, .ui.dropdown, .ui.checkbox, label").length) { st.touched = true; }
+                if ($(e.target).closest("input, select, textarea, .ui.dropdown, .ui.checkbox, label, #hrpGlance [data-glance], #hrpGlance [data-glance-waf]").length) { st.touched = true; }
             }, true);
         });
         $(document).on("ajaxStop.hrpeditor", function () {
@@ -614,7 +614,10 @@
         var bp = $m_.find(".BypassGlobalTLS")[0]; if (bp) { r.BypassGlobalTLS = bp.checked; }
         var ap = $m_.find(".authProviderPicker input[type='radio']:checked").val();
         if (ap !== undefined) { r.AuthenticationProvider = Object.assign({}, r.AuthenticationProvider || {}, { AuthMethod: parseInt(ap, 10) || 0 }); }
-        if (st.glanceHdr !== undefined) { r.HardenedHeaders = st.glanceHdr ? (r.HardenedHeaders || { Enabled: true }) : null; }
+        if (st.glanceHdr !== undefined) {
+            r.HeaderRewriteRules = Object.assign({}, r.HeaderRewriteRules || {});
+            r.HeaderRewriteRules.HardenedHeaders = st.glanceHdr ? (r.HeaderRewriteRules.HardenedHeaders || { Enabled: true }) : null;
+        }
         var w = $("#hrpProt").val(); if (w && w !== "profile" && w !== "custom") { r.WAFSource = w; }
         return r;
     }
@@ -649,25 +652,34 @@
             "<div class=\"hrp-glance__danger\"><b>" + ZxUI.esc(t("Danger zone")) + "</b><p>" + ZxUI.esc(t("Remove this site. Visitors get your default site instead.")) + "</p>" +
             "<button type=\"button\" class=\"zx-btn zx-btn--danger-outline zx-btn--sm\" data-glance-remove=\"1\">" + ZxUI.esc(t("Remove")) + " " + ZxUI.esc(host) + "</button></div>");
     }
+    // The save bar listens for the browser's own events: jQuery's .trigger("change") never reaches it, so the switches here
+    // fire a real change (and input) event, which the bar and the page's own handlers both see.
+    function fireChange(el) {
+        if (!el) { return; }
+        el.dispatchEvent(new Event("pointerdown", { bubbles: true }));   // the save bar only counts a script's change right after a user action
+        st.touched = true;   // a person did this: late loaded fields must not take it as the saved value (see rebase on ajaxStop)
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     $(document).on("click", "#hrpGlance [data-glance]", function () {
         var k = $(this).attr("data-glance"), $m_ = $m(), on = $(this).attr("aria-checked") === "true";
-        if (k === "waf") { $("#hrpProt").val(on ? "off" : "detection_only").trigger("change"); }
-        else if (k === "rate") { var rl = $m_.find(".RequireRateLimit")[0]; if (rl) { rl.checked = !on; $(rl).trigger("change"); } }
+        if (k === "waf") { $("#hrpProt").val(on ? "off" : "detection_only"); fireChange($("#hrpProt")[0]); }
+        else if (k === "rate") { var rl = $m_.find(".RequireRateLimit")[0]; if (rl) { rl.checked = !on; fireChange(rl); } }
         else if (k === "auth") {
             var v = on ? "0" : "2", rd = $m_.find(".authProviderPicker input[type='radio'][value='" + v + "']")[0];
-            if (rd) { rd.checked = true; $(rd).trigger("change").trigger("click"); rd.checked = true; }
+            if (rd) { rd.checked = true; fireChange(rd); $(rd).trigger("click"); rd.checked = true; }
         }
         else if (k === "hdr") { setHdr(!on); return; }
-        else if (k === "tls") { var bp = $m_.find(".BypassGlobalTLS")[0]; if (bp) { bp.checked = on; $(bp).trigger("change"); } }
+        else if (k === "tls") { var bp = $m_.find(".BypassGlobalTLS")[0]; if (bp) { bp.checked = on; fireChange(bp); } }
         renderGlance();
     });
     document.addEventListener("zx:protstate", function () { if ($("#hrpGlance").length && $("#hrpSec-security").is(":visible")) { renderGlance(); } });
     $(document).on("change", "#hrpGlance [data-glance-auth]", function () {
         var rd = $m().find(".authProviderPicker input[type='radio'][value='" + $(this).val() + "']")[0];
-        if (rd) { rd.checked = true; $(rd).trigger("change"); }
+        if (rd) { rd.checked = true; fireChange(rd); }
         renderGlance();
     });
-    $(document).on("click", "#hrpGlance [data-glance-waf]", function () { $("#hrpProt").val("detection_only").trigger("change"); renderGlance(); });
+    $(document).on("click", "#hrpGlance [data-glance-waf]", function () { $("#hrpProt").val("detection_only"); fireChange($("#hrpProt")[0]); renderGlance(); });
     /* the hardened-headers card lives in a frame that saves by itself: the switch drives that frame, so it is saved the same way */
     function setHdr(on) {
         var fr = $m().find("[data-hrp-card='hardenedheaders'] iframe.wrapper_frame")[0], d = null;

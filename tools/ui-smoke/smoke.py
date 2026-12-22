@@ -2267,6 +2267,87 @@ def site_editor_ui(pg, ctx):
 
     try:
         # ---------------------------------------------------------------- 1. control inventory
+        # The five switches of the Security tab drive hidden controls. They must raise the Save bar, Discard must put them back, and
+        # Save must persist them (checked through the API and again after a full reload). Before the fix the bar never showed and nothing saved.
+        current["page"] = "site-editor/glance-switches"
+        ghost = "se-glance.smoke.invalid"   # its own rule: the switches leave it with non-default settings
+        api("/api/proxy/del", {"ep": ghost})
+        api("/api/proxy/add", {"type": "host", "rootname": ghost, "ep": "127.0.0.1:9", "tls": "false", "tlsval": "false", "bypassGlobalTLS": "false"})
+
+        def gstate(d):
+            ap = d.get("AuthenticationProvider") or {}
+            hh = (d.get("HeaderRewriteRules") or {}).get("HardenedHeaders") or {}
+            return {"tls": not d.get("BypassGlobalTLS"), "waf": d.get("WAFSource") or "", "auth": ap.get("AuthMethod") or 0,
+                    "rate": bool(d.get("RequireRateLimit")), "hdr": bool(hh.get("Enabled"))}
+
+        def glance_open():
+            pg.reload(wait_until="networkidle")
+            pg.wait_for_timeout(500)
+            editor_open(ghost)
+            pg.click("#hrpTab-security")
+            pg.wait_for_selector("#hrpGlance [data-glance]", timeout=6000)
+            pg.wait_for_timeout(1200)
+
+        def gsw(k):
+            return pg.evaluate("k => document.querySelector('#hrpGlance [data-glance=\"' + k + '\"]').getAttribute('aria-checked') === 'true'", k)
+
+        def gbar():
+            return pg.evaluate("() => { const b = document.querySelector('#httprpEditModal .zx-savebar'); return !!b && !b.hidden; }")
+
+        for k in ("tls", "waf", "auth", "rate"):
+            for rnd in (1, 2):
+                glance_open()
+                before, st0 = gsw(k), gstate(detail(ghost))
+                pg.click(f'#hrpGlance [data-glance="{k}"]')
+                pg.wait_for_timeout(1500)   # longer than the settle timer that used to swallow the change
+                if gsw(k) == before:
+                    fail("site-editor", f"Security switch {k}: the switch did not move")
+                if not gbar():
+                    fail("site-editor", f"Security switch {k} (round {rnd}): no Save bar after the click, so the change cannot be saved")
+                    continue
+                if rnd == 1:   # Discard puts the switch back and hides the bar
+                    pg.click("#httprpEditModal .zx-savebar [data-zx-discard]")
+                    pg.wait_for_timeout(700)
+                    if gsw(k) != before or gbar():
+                        fail("site-editor", f"Security switch {k}: Discard did not restore the switch / hide the bar")
+                    pg.click(f'#hrpGlance [data-glance="{k}"]')
+                    pg.wait_for_timeout(900)
+                pg.click("#httprpEditModal .zx-savebar [data-zx-save]")
+                wait_saved(f"security switch {k}")
+                st1 = gstate(detail(ghost))
+                if st1 == st0:
+                    fail("site-editor", f"Security switch {k} (round {rnd}): saved, but the rule did not change ({st1})")
+                glance_open()
+                if gsw(k) != (not before):
+                    fail("site-editor", f"Security switch {k} (round {rnd}): after a reload the switch shows {gsw(k)}, expected {not before}")
+        # login method: the select under the switch
+        glance_open()
+        if not gsw("auth"):
+            pg.click('#hrpGlance [data-glance="auth"]'); pg.wait_for_timeout(1200)
+            pg.click("#httprpEditModal .zx-savebar [data-zx-save]"); wait_saved("login on")
+            glance_open()
+        pg.select_option("#hrpGlance [data-glance-auth]", "4")
+        pg.wait_for_timeout(1200)
+        if not gbar():
+            fail("site-editor", "Security: changing the login method gives no Save bar")
+        else:
+            pg.click("#httprpEditModal .zx-savebar [data-zx-save]"); wait_saved("login method")
+            if gstate(detail(ghost))["auth"] != 4:
+                fail("site-editor", "Security: the login method was not saved")
+        # security headers: the frame saves by itself, so the API must change without a bar, and persist
+        glance_open()
+        h0 = gsw("hdr")
+        pg.click('#hrpGlance [data-glance="hdr"]')
+        try:
+            pg.wait_for_function("(a) => fetch('/api/proxy/detail?type=host&epname=' + a[0]).then(r => r.json()).then(d => !!(((d.HeaderRewriteRules || {}).HardenedHeaders || {}).Enabled) !== a[1])", arg=[ghost, h0], timeout=8000)
+        except Exception:
+            fail("site-editor", "Security switch hdr: the security headers setting did not change after the click")
+        glance_open()
+        if gsw("hdr") == h0:
+            fail("site-editor", "Security switch hdr: after a reload the switch shows the old value (the page reads the setting from the wrong place)")
+        editor_close()
+        api("/api/proxy/del", {"ep": ghost})
+
         current["page"] = "site-editor/inventory"
         inv = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "siteeditor_inventory.json"), encoding="utf-8"))
         editor_open(host)

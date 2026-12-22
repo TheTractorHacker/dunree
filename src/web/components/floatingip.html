@@ -1754,6 +1754,7 @@
         let mode = !on || vipEditing || !vc.exists ? "none" : (fold && !fpForce) ? "overview" : "setup";
         fpMode = mode;
         if (mode == "overview") $("#vipMore").prop("hidden", true);
+        if (mode == "overview" && !$("#vipFlowBtns").children().length && $("#vipFlowBar .vipFlowBar__text").prop("hidden")) $("#vipFlowBar").prop("hidden", true);
         let f = vipFlow();
         let scriptsDone = nodes.length > 0 && nodes.every(function(n){ return vipGood(n); });
         let checksOk = fpRows.length > 0 && !fpRows.some(function(r){ return r.level == "block" || r.level == "warn"; });
@@ -2097,7 +2098,7 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         setHtml("#vipFlowBtns", btns);
         setHtml("#vipMoreList", more);
         $("#vipMore").prop("hidden", !more || fpMode == "overview").prop("open", true);   //on the overview these buttons are in its Set-up card
-        if (compact && !btns && !more) bar.prop("hidden", true);
+        if (compact && !btns && (!more || fpMode == "overview")) bar.prop("hidden", true);
         vipOffRender();
     }
     //what the live progress line of a server card says: waiting, installed, running, answering
