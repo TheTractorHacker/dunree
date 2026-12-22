@@ -7,7 +7,7 @@ Over the years a domain collects DNS records nobody needs any more: a test site,
 
 DNS Cleanup works with the DNS provider that holds your domain. Today that is **Cloudflare**. Other providers are shown as "not supported yet", and nothing pretends to work for them.
 
-You pick a domain, tick the records you want gone, and choose **Move to trash** or **Delete for good**. Dunree asks you to read what will happen, type a short sentence and enter your password before it changes anything.
+You pick a domain, tick the records you want gone, and choose **Move to trash** or **Delete for good**. Dunree asks you to read what will happen, type a short sentence and enter your password before it changes anything. The list starts with the records worth a look (**Needs review**); **All records** shows every one. The arrow on a record opens the full reason, and the button with your domain name opens the domain choice, search and filters.
 
 It only talks to your DNS provider, and only when you press a button on the page. It never changes a record by itself.
 

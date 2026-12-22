@@ -84,6 +84,8 @@ PAGES = {
     "dns-cleanup-tablet": (None, "dnscleanup", "light", 820, "mock-dns"),
     "dns-cleanup-phone": (None, "dnscleanup", "light", 390, "mock-dns"),
     "dns-cleanup-dark": (None, "dnscleanup", "dark", 1366, "mock-dns"),
+    "dns-cleanup-phone-dark": (None, "dnscleanup", "dark", 390, "mock-dns"),
+    "dns-cleanup-tablet-dark": (None, "dnscleanup", "dark", 820, "mock-dns"),
     # second round of boards (approved later): Home, Cluster/HA, Floating IP, Settings
     "home": ("Home", "home", "light", 1366, None),
     "home-dark": ("HomeDark", "home", "dark", 1366, None),
@@ -196,6 +198,7 @@ def cluster_mocks(pg, floatip=False, setup=False):
 
 
 ACTIONS = {
+    "mock-dns": """() => [...document.querySelectorAll('#dcBody tr.dcRow input[type=checkbox]')].slice(0, 2).forEach(c => c.click())""",   # the board shows the selection bar with two picks
     "open-join": """() => document.getElementById('flOpenJoin').click()""",
     "vtab-sites": """() => document.querySelector('#vTabs [data-vtab=sites]').click()""",
     "vtab-devices": """() => document.querySelector('#vTabs [data-vtab=devices]').click()""",

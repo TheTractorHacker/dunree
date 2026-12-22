@@ -2,10 +2,13 @@
 """UI smoke for DNS Cleanup (Network > DNS Cleanup).
 
 Runs against a throw-away -noauth Dunree and a fake Cloudflare API started here on 127.0.0.1 (--fake-port). The ACME DNS profile that
-gives the page its access is created through the real API. Checks, at 1366 and 390 wide, light and dark:
+gives the page its access is created through the real API. Checks, at 1366, 820 and 390 wide, light and dark:
   - no access yet: the access card asks for it, no records card; an unsupported provider is listed as "not supported yet" and cannot be chosen
   - after choosing the Cloudflare profile: the zone list, the records, the hints (used by a site, duplicate, alias target missing, certificate leftover)
-  - paging inside the page ("Show more"), search, filters, marking (cap of 50), no sideways scrolling, no nested scrollers
+  - the default view lists only records that need review, "All records" lists everything; search and filters behind the domain button
+  - email records and records used by a site are marked in the short line; the long reasons open per row by keyboard and touch
+  - paging inside the page ("Show more"), search, filters, selecting (cap of 50), picks hidden by the view are named, no sideways scrolling,
+    no nested scrollers
   - Move to trash: the review lists exactly the marked records, the typed sentence and the password gate the button, the site-in-use tick is
     required, the request carries the ids / mode / sentence / password (the answer of the apply call is a stub: -noauth has no session)
   - the trash tab: states, restore, remove for good gate, retention (shorter asks first), export links
@@ -53,6 +56,8 @@ RECORDS = [
 ]
 for i in range(7, 7 + 130):
     RECORDS.append({"id": rid(i), "type": "A", "name": "host%03d.example.com" % i, "content": "10.9.%d.%d" % (i // 250, i % 250), "ttl": 1})
+# a record nothing is wrong with: it is only in "All records"
+RECORDS.append({"id": rid(200), "type": "TXT", "name": "note.example.com", "content": "hello", "ttl": 1})
 SEEN = []
 
 
@@ -102,7 +107,7 @@ TRASH = {"entries": [
 def scenario(b, width, scheme):
     tag = f"{width}-{scheme}"
     print("scenario", tag)
-    ctx = b.new_context(viewport={"width": width, "height": 900}, color_scheme=scheme, is_mobile=width < 600, has_touch=width < 600)
+    ctx = b.new_context(viewport={"width": width, "height": 900}, color_scheme=scheme, is_mobile=width < 600, has_touch=width < 900)
     pg = ctx.new_page()
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -159,17 +164,28 @@ def scenario(b, width, scheme):
             check(pg.is_visible("#dcAccessSum") and "Main Cloudflare" in pg.inner_text("#dcAccessSumText"), f"{tag}: the chosen access is remembered and shown as one line")
             check(not pg.is_visible("#dcSources"), f"{tag}: the choice list is folded away once connected")
         pg.wait_for_selector("#dcZone option[value='%s']" % ZONE, state="attached", timeout=15000)
-        pg.evaluate("document.getElementById('dcRefine').open = true")   # zone, search and filters sit behind "Domain, search and filters"
         check(pg.is_visible("#dcRecords"), f"{tag}: records card shown after access is chosen")
+        check(not pg.is_visible("#dcTools"), f"{tag}: domain, search and filters are folded away by default")
+        pg.wait_for_selector("#dcBody tr.dcRow", timeout=15000)
+        check(pg.inner_text("#dcRecordsTitle").strip() == "136 records to look at", f"{tag}: the title counts the records to look at: {pg.inner_text('#dcRecordsTitle')}")
+        check("example.com" in pg.inner_text("#dcZoneName"), f"{tag}: the chosen domain is named on the card")
+        pg.click("#dcToolsBtn")
+        check(pg.get_attribute("#dcToolsBtn", "aria-expanded") == "true" and pg.is_visible("#dcTools"), f"{tag}: the domain button opens search and filters")
         check(pg.inner_text("#dcAccessBadge").strip() == "Connected", f"{tag}: badge says Connected")
         # one domain only: the page must choose it by itself (a missing zone id broke this once)
         pg.wait_for_function("document.querySelector('#dcZone').value === '%s'" % ZONE, timeout=15000)
-        pg.wait_for_selector("#dcBody tr", timeout=15000)
-        rows = pg.locator("#dcBody tr").count()
-        check(rows == 100, f"{tag}: first page shows 100 rows (of 136): {rows}")
+        rows = pg.locator("#dcBody tr.dcRow").count()
+        check(rows == 100, f"{tag}: first page shows 100 rows (of 136 that need review): {rows}")
+        pg.fill("#dcSearch", "note.example")
+        check(pg.locator("#dcBody tr.dcRow").count() == 0 and pg.is_visible("#dcEmptyAll"), f"{tag}: a record with nothing to review is not in the default view, and the full list is offered")
+        pg.click("#dcEmptyAll")
+        check(pg.locator("#dcBody tr.dcRow").count() == 1 and pg.get_attribute("#dcTabs [data-value=all]", "aria-checked") == "true", f"{tag}: 'Show all records' lists it")
+        check("Nothing stands out" in pg.inner_text("#dcBody tr.dcRow"), f"{tag}: it says nothing stands out")
+        pg.fill("#dcSearch", "")
+        check(pg.inner_text("#dcRecordsTitle").strip() == "All 137 records", f"{tag}: the full list says how many there are")
         check(pg.is_visible("#dcShowMore"), f"{tag}: Show more is offered")
         pg.click("#dcShowMore")
-        check(pg.locator("#dcBody tr").count() == 136, f"{tag}: Show more reveals the rest")
+        check(pg.locator("#dcBody tr.dcRow").count() == 137, f"{tag}: Show more reveals the rest")
         check(any(h.startswith("GET /v4/zones/%s/dns_records" % ZONE) for h in SEEN), f"{tag}: records were read from the (fake) provider")
 
         def mark(name, typ=None, nth=0):
@@ -178,38 +194,63 @@ def scenario(b, width, scheme):
             pg.fill("#dcSearch", "")
 
         def row(name, typ=None):
-            return pg.locator("#dcBody tr", has_text=name).filter(has_text=typ or "")
+            return pg.locator("#dcBody tr.dcRow", has_text=name).filter(has_text=typ or "")
 
-        check("Used by a site" in row("www.example.com").inner_text(), f"{tag}: www.example.com is flagged as used by a site")
+        check("Used by www.example.com" in row("www.example.com").locator(".dcMark").inner_text(), f"{tag}: www.example.com is visibly marked as used by a site")
         check("Duplicate" in row("old.example.com").nth(1).inner_text() and "Duplicate" not in row("old.example.com").nth(0).inner_text(), f"{tag}: only the second identical record is a duplicate")
         check("Target missing" in row("gone.example.com").inner_text(), f"{tag}: alias to a missing name is flagged")
         check("Certificate leftover" in row("_acme-challenge").inner_text(), f"{tag}: challenge leftover is flagged")
-        check("Email" in row("example.com", "MX").inner_text(), f"{tag}: MX is flagged as email")
+        check("Email record" in row("example.com", "MX").locator(".dcMark").inner_text(), f"{tag}: MX is visibly marked as email")
         check(pg.is_visible("#dcMissing") is False, f"{tag}: no 'sites without a record' note (the only site has a record)")
+
+        # the long reason: closed by default, opened by keyboard (and by touch on a phone or tablet)
+        pg.fill("#dcSearch", "www.example.com")
+        why = row("www.example.com").locator(".dcWhyBtn")
+        check(why.get_attribute("aria-expanded") == "false" and pg.locator("#dcBody .dcDetail").count() == 0, f"{tag}: the long reason is folded away")
+        why.focus()
+        pg.keyboard.press("Enter")
+        check(why.get_attribute("aria-expanded") == "true" and "Removing the record can make the site unreachable" in pg.inner_text("#dcBody .dcDetail"), f"{tag}: Enter opens the long reason")
+        check(why.locator("i.angle.up.icon").count() == 1, f"{tag}: the open row shows the arrow that closes it")
+        pg.keyboard.press("Space")
+        check(why.get_attribute("aria-expanded") == "false" and pg.locator("#dcBody .dcDetail").count() == 0, f"{tag}: Space closes it")
+        if width < 900:
+            why.tap()
+            check(pg.locator("#dcBody .dcDetail").is_visible(), f"{tag}: a tap opens the long reason")
+            pg.screenshot(path=os.path.join(args.out, f"dnscleanup-{tag}-reason.png"), full_page=True)
+            why.tap()
+        pg.fill("#dcSearch", "")
 
         # filters and search
         pg.click("#dcFilter [data-value=unused]")
-        n = pg.locator("#dcBody tr").count()
-        check(n == 100 and pg.is_visible("#dcShowMore") and all("Used by a site" not in t for t in pg.locator("#dcBody tr").all_inner_texts()), f"{tag}: 'Possibly unused' hides records of sites: {n} rows")
+        n = pg.locator("#dcBody tr.dcRow").count()
+        check(n == 100 and pg.is_visible("#dcShowMore") and all("Used by a site" not in t for t in pg.locator("#dcBody tr.dcRow").all_inner_texts()), f"{tag}: 'Possibly unused' hides records of sites: {n} rows")
         pg.click("#dcFilter [data-value=all]")
         pg.fill("#dcSearch", "gone.example")
-        check(pg.locator("#dcBody tr").count() == 1, f"{tag}: search narrows to one row")
+        check(pg.locator("#dcBody tr.dcRow").count() == 1, f"{tag}: search narrows to one row")
         pg.fill("#dcSearch", "")
 
         # marking
-        check(pg.is_disabled("#dcToTrash") and pg.is_disabled("#dcForever"), f"{tag}: actions are off while nothing is marked")
+        check(pg.is_disabled("#dcToTrash") and pg.is_disabled("#dcForever"), f"{tag}: actions are off while nothing is selected")
         mark("www.example.com")
         mark("gone.example.com")
-        check("2 marked" in pg.inner_text("#dcMarkedCount"), f"{tag}: counter says 2 marked")
+        check("2 selected" in pg.inner_text("#dcMarkedCount"), f"{tag}: the bar says 2 selected")
         pg.click("#dcFilter [data-value=marked]")
-        check(pg.locator("#dcBody tr").count() == 2, f"{tag}: 'Marked' filter lists the two")
+        check(pg.locator("#dcBody tr.dcRow").count() == 2, f"{tag}: 'Selected' filter lists the two")
         pg.click("#dcFilter [data-value=all]")
         pg.click("#dcClearMarks")
         pg.click("#dcMarkShown")
-        check("50 marked" in pg.inner_text("#dcMarkedCount"), f"{tag}: Mark all shown stops at the cap of 50: {pg.inner_text('#dcMarkedCount')}")
+        check("50 selected" in pg.inner_text("#dcMarkedCount"), f"{tag}: Select all shown stops at the cap of 50: {pg.inner_text('#dcMarkedCount')}")
+        check("Moved to the trash first. You can restore them for" in pg.inner_text("#dcSelBar"), f"{tag}: the bar says that the trash comes first")
         pg.click("#dcClearMarks")
+        check(pg.is_disabled("#dcToTrash"), f"{tag}: Clear selection empties the picks")
         mark("www.example.com")
         mark("gone.example.com")
+        pg.fill("#dcSearch", "gone.example")
+        check("2 selected (1 not shown here)" in pg.inner_text("#dcSelBar"), f"{tag}: a pick that is out of sight is named: {pg.inner_text('#dcMarkedCount')}")
+        pg.click("#dcToolsBtn")
+        check(pg.locator("#dcBody tr.dcRow").count() == 100 and pg.input_value("#dcSearch") == "" and not pg.is_visible("#dcTools"), f"{tag}: closing search and filters clears them")
+        pg.click("#dcToolsBtn")
+        pg.screenshot(path=os.path.join(args.out, f"dnscleanup-{tag}-selected.png"), full_page=False)
 
         # review (plan is real: nothing changes)
         pg.click("#dcToTrash")
@@ -247,7 +288,7 @@ def scenario(b, width, scheme):
 
         # delete for good: a different sentence
         pg.click("#dcResultClose")
-        pg.wait_for_selector("#dcBody tr", timeout=15000)
+        pg.wait_for_selector("#dcBody tr.dcRow", timeout=15000)
         pg.click("#dcClearMarks")
         mark("old.example.com", None, 1)
         pg.click("#dcForever")
@@ -301,7 +342,7 @@ def scenario(b, width, scheme):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for width in (1366, 390):
+    for width in (1366, 820, 390):
         for scheme in ("light", "dark"):
             scenario(b, width, scheme)
     b.close()

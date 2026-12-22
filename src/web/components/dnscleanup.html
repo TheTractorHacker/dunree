@@ -28,47 +28,99 @@
     #dnsPage .dcGuide__note { margin: var(--zx-space-3) 0 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
     #dnsPage .dcGuide code { font-family: var(--zx-font-mono); }
 
-    #dnsPage .dcTabs { margin: 0; }
-    #dnsPage .dcStrip { display: flex; align-items: center; gap: var(--zx-space-4); padding: var(--zx-space-4) var(--zx-space-5); background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-1); }
+    #dnsPage .dcStrip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-3) var(--zx-space-4); padding: var(--zx-space-4) var(--zx-space-5); background: var(--zx-surface); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-lg); box-shadow: var(--zx-shadow-1); }
     #dnsPage .dcStrip .dcSteps { flex: 1 1 auto; margin: 0; display: flex; flex-wrap: wrap; gap: var(--zx-space-3) var(--zx-space-7); }
     #dnsPage .dcStrip .dcSteps li { align-items: center; }
     #dnsPage .dcStrip .dcSteps b { font-weight: 600; }
-    #dnsPage .dcStrip__prov { flex: none; }
-    #dnsPage .zx-card__head:has(.dcHeadTabs) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-1) var(--zx-space-3); }
-    #dnsPage .zx-card__head .zx-card__desc { flex: 1 0 100%; order: 3; }
-    #dnsPage .dcHeadTabs { margin-left: auto; order: 2; }
-    #dnsPage .zx-card__head:has(.dcHeadTabs) .zx-card__title { order: 1; }
-    #dnsPage .dcHeadTabs:empty { display: none; }
-    #dnsPage .dcAct { margin: var(--zx-space-4) 0 0; padding: var(--zx-space-3) var(--zx-space-4); background: var(--zx-surface-2); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); }
+    #dnsPage .dcStrip__prov { flex: none; min-height: 26px; }
+    #dnsPage .dcStrip__prov i.icon { font-size: 1em; }
+    #dnsPage .dcType { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--zx-surface-3); font-size: var(--zx-fs-xs); font-weight: 600; }
     #dnsPage #dcAccess:has(#dcAccessSum:not([hidden])) > .zx-card__head { display: none; }
     #dnsPage #dcAccess:has(#dcAccessSum:not([hidden])) > .zx-card__body { padding-top: var(--zx-space-3); padding-bottom: var(--zx-space-3); }
-    #dnsPage #dcAccess:has(#dcAccessSum:not([hidden])) .zx-card__desc { display: none; }
-    #dnsPage .dcType { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--zx-surface-3); font-size: var(--zx-fs-xs); font-weight: 600; }
+    /* the card head: title, the domain button that opens search and filters, then the view chips */
+    #dnsPage .dcHead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-3); padding-bottom: var(--zx-space-3); }
+    #dnsPage .dcHead .zx-card__title { margin: 0; }
+    #dnsPage .dcHead .zx-card__desc { flex: 1 0 100%; order: 3; }
+    #dnsPage .dcToolsBtn { max-width: 100%; }
+    #dnsPage .dcToolsBtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    #dnsPage .dcHeadTabs { margin-left: auto; }
+    #dnsPage .dcHeadTabs:empty { display: none; }
+    #dnsPage .dcTabs.zx-segmented { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; overflow: visible; }
+    #dnsPage .dcTabs .zx-segmented__item { flex: none; min-height: 30px; padding: 0 var(--zx-space-3); border: 1px solid var(--zx-border-strong); border-radius: 999px; background: var(--zx-surface); color: var(--zx-text); font-size: var(--zx-fs-sm); box-shadow: none; }
+    #dnsPage .dcTabs .zx-segmented__item[aria-checked="true"] { background: var(--zx-info-bg); border-color: var(--zx-primary); color: var(--zx-primary); }
+    #dnsPage .dcTools { padding: var(--zx-space-3) var(--zx-space-4); border-top: 1px solid var(--zx-border); }
     #dnsPage .dcBar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--zx-space-3) var(--zx-space-4); }
     #dnsPage .dcBar .zx-field { margin: 0; min-width: 0; }
     #dnsPage .dcBar .dcZone { flex: 1 1 14rem; }
     #dnsPage .dcBar .dcFind { flex: 2 1 16rem; }
     #dnsPage .dcBar .zx-input, #dnsPage .dcBar .zx-select { width: 100%; max-width: none; }
-    #dnsPage .dcBar__gap { flex: 1 1 0; }
-    #dnsPage .dcFilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-3); margin-top: var(--zx-space-3); }
-    #dnsPage .dcWhy { margin-top: 4px; font-size: var(--zx-fs-sm); color: var(--zx-text-muted); line-height: 1.4; max-width: 34rem; }
-    #dnsPage .dcAct.has-marks { position: sticky; bottom: var(--zx-space-3); z-index: 5; padding: var(--zx-space-3) var(--zx-space-4); background: var(--zx-surface); border: 1px solid var(--zx-primary); border-radius: var(--zx-radius-lg); }
+    #dnsPage .dcFilters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-3); margin-top: var(--zx-space-3); }
+    #dnsPage #dcRecords > .zx-card__body { padding: 0; }
+    #dnsPage #dcRecords .zx-table-wrap { border: 0; border-top: 1px solid var(--zx-border); border-radius: 0; overflow: visible; }
+    #dnsPage #dcRecords .dcBusy, #dnsPage #dcRecords .dcEmptyBox { padding: var(--zx-space-4); border-top: 1px solid var(--zx-border); }
+    #dnsPage .dcEmptyBox:has(> #dcEmpty[hidden]) { display: none; }
+    #dnsPage .dcEmptyBox .zx-help { margin: 0 0 var(--zx-space-2); }
+    #dnsPage .dcMissing { font-size: var(--zx-fs-sm); color: var(--zx-text-muted); }
+    #dnsPage .dcMissing summary { cursor: pointer; padding: var(--zx-space-2) 0; }
+    #dnsPage .dcChips { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); margin: var(--zx-space-2) 0; }
+    #dnsPage .dcChip { font-family: var(--zx-font-mono); padding: 1px 10px; border: 1px solid var(--zx-border); border-radius: 999px; overflow-wrap: anywhere; }
+    /* the selection bar: the foot of the records card, stuck to the bottom of the screen while something is selected */
     #dnsPage .dcAct { display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-3); margin: var(--zx-space-4) 0 var(--zx-space-3); }
-    @media (max-width: 748px) { #dnsPage .dcAct.has-marks { bottom: calc(var(--zx-bottomnav-h, 56px) + var(--zx-safe-bottom, 0px) + var(--zx-space-3)); } }
+    #dnsPage #dcSelBar { margin: 0; padding: var(--zx-space-3) var(--zx-space-4); background: var(--zx-surface-2); border: 0; border-top: 1px solid var(--zx-border); border-radius: 0 0 var(--zx-radius-lg) var(--zx-radius-lg); }
+    #dnsPage #dcSelBar .dcSelText { flex: 1 1 16rem; min-width: 0; margin: 0; }
+    #dnsPage #dcSelBar .dcSelText span { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
+    #dnsPage #dcSelBar.has-marks { position: sticky; bottom: 0; z-index: 5; box-shadow: var(--zx-shadow-1); }
+    @media (max-width: 748px) { #dnsPage #dcSelBar.has-marks { bottom: calc(var(--zx-bottomnav-h, 56px) + var(--zx-safe-bottom, 0px)); } }
     #dnsPage .dcAct__count { font-weight: 700; margin-right: auto; }
     #dnsPage .dcAct__count.is-none { font-weight: 400; color: var(--zx-text-muted); }
     #dnsPage .dcTable { width: 100%; }
-    #dnsPage .dcTable td, #dnsPage .dcTable th { vertical-align: top; }
-    #dnsPage .dcTable .dcCheck { width: 2.4rem; }
-    #dnsPage .dcTable input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin: 2px 0 0; cursor: pointer; }
+    #dnsPage .dcTable .dcCheck { width: 3rem; }
+    #dnsPage .dcTable input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin: 0; cursor: pointer; }
     #dnsPage .dcTable tr.is-marked td { background: var(--zx-row-hover); }
+    #dnsPage b.dcName { font-weight: 700; }
     #dnsPage .dcName, #dnsPage .dcContent { font-family: var(--zx-font-mono); font-size: var(--zx-fs-sm); overflow-wrap: anywhere; word-break: break-word; }
     #dnsPage .dcMeta { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
     #dnsPage .dcCell { min-width: 0; }
-    #dnsPage .dcFlags { display: flex; flex-wrap: wrap; gap: 4px; }
+    #dnsPage .dcRecTable { table-layout: fixed; }
+    #dnsPage .dcRecTable th:first-child, #dnsPage #dcTrashBox th:first-child { width: 48px; }
+    #dnsPage .dcRecTable .dcCType { width: 6rem; }
+    #dnsPage .dcRecTable th.dcCName, #dnsPage .dcRecTable th.dcCContent { width: 27%; }
+    #dnsPage .dcRecTable td .dcContent { color: var(--zx-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #dnsPage .dcHit { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: 0; cursor: pointer; }
+    #dnsPage .dcWhyBtn { display: flex; align-items: center; gap: var(--zx-space-2); width: 100%; min-height: 32px; margin: -4px 0; padding: 4px 0; border: 0; background: transparent; color: var(--zx-text-muted); font: inherit; font-size: var(--zx-fs-sm); text-align: left; cursor: pointer; }
+    #dnsPage .dcWhyBtn:focus-visible { outline: 2px solid var(--zx-focus); outline-offset: 2px; border-radius: var(--zx-radius-md); }
+    #dnsPage .dcWhyText { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--zx-space-2); flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    #dnsPage .dcMark { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-weight: 600; background: var(--zx-danger-bg); color: var(--zx-danger-text); border: 1px solid var(--zx-danger-line); max-width: 100%; }
+    #dnsPage .dcMark i.icon { margin: 0; height: auto; line-height: 1; }
+    #dnsPage .dcWhyBtn > i.icon { flex: none; margin: 0; }
+    #dnsPage .dcRecTable tr.dcDetail > td { background: var(--zx-surface-2); }
+    #dnsPage .dcDetail p { margin: 0 0 var(--zx-space-2); font-size: var(--zx-fs-sm); max-width: 48rem; overflow-wrap: anywhere; }
+    #dnsPage .dcDetail p:last-child { margin: 0; }
+    @media (max-width: 1100px) {
+        #dnsPage .dcTable, #dnsPage .dcTable tbody { display: block; width: 100%; }
+        #dnsPage .dcTable thead { display: none; }
+        #dnsPage .dcRecTable tbody tr.dcRow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; margin: 0; padding: var(--zx-space-2) var(--zx-space-3) var(--zx-space-2) var(--zx-space-1); border: 0; border-bottom: 1px solid var(--zx-border); border-radius: 0; box-shadow: none; }
+        #dnsPage .dcRecTable tr.dcRow > td { display: block; width: auto; padding: 2px 4px; border: 0; text-align: left; }
+        #dnsPage .dcRecTable td::before { content: none; }
+        #dnsPage .dcRecTable tr.dcRow > td.dcCheck { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+        #dnsPage .dcRecTable tr.dcRow > td.dcCName { grid-column: 2; }
+        #dnsPage .dcRecTable tr.dcRow > td.dcCType { grid-column: 3; }
+        #dnsPage .dcRecTable tr.dcRow > td.dcCContent, #dnsPage .dcRecTable tr.dcRow > td.dcCWhy { grid-column: 2 / span 2; min-width: 0; }
+        #dnsPage .dcRecTable tbody tr.dcDetail { display: block; margin: 0; border: 0; border-bottom: 1px solid var(--zx-border); border-radius: 0; }
+        #dnsPage .dcRecTable tr.dcDetail > td { display: block; text-align: left; padding: var(--zx-space-3) var(--zx-space-4); }
+        #dnsPage .dcRecTable tr.dcRow.is-marked { background: var(--zx-row-hover); }
+        #dnsPage .dcRecTable tr.dcRow.is-marked > td { background: transparent; }
+        #dnsPage .dcHit { min-width: 44px; min-height: 44px; }
+        #dnsPage .dcWhyBtn { min-height: 44px; margin: 0; }
+        #dnsPage .dcTabs .zx-segmented__item, #dnsPage .dcToolsBtn { min-height: 40px; }
+        #dnsPage .dcHeadTabs { margin-left: 0; flex: 1 0 100%; }
+        #dnsPage .dcTable tbody > tr > td::before { content: none; }
+        #dnsPage #dcTrashBox tbody > tr { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; column-gap: var(--zx-space-3); margin: 0; padding: 10px 14px 12px 6px; border: 0; border-bottom: 1px solid var(--zx-border); border-radius: 0; box-shadow: none; }
+        #dnsPage #dcTrashBox tbody > tr > td { display: block; width: auto; min-width: 0; padding: 2px 0; border: 0; text-align: left; }
+        #dnsPage #dcTrashBox tbody > tr > td.dcCheck { grid-column: 1; grid-row: 1 / span 4; padding: 4px 0 0 8px; }
+        #dnsPage #dcTrashBox tbody > tr > td:not(.dcCheck) { grid-column: 2 / -1; }
+    }
     #dnsPage .dcMore { display: flex; justify-content: center; margin-top: var(--zx-space-3); }
-    #dnsPage .dcMissing { margin: var(--zx-space-4) 0 0; }
-    #dnsPage .dcMissing code { font-family: var(--zx-font-mono); }
 
     #dnsPage .dcList { margin: 0 0 var(--zx-space-4); padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--zx-space-2); }
     #dnsPage .dcList li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--zx-space-3); padding: var(--zx-space-2) var(--zx-space-3); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); }
@@ -100,8 +152,6 @@
     #dnsPage .dcSteps li.is-done .dcSteps__n { font-size: 0; }
     #dnsPage .dcSteps li.is-done .dcSteps__n::before { font-size: var(--zx-fs-sm); }
     @media (max-width: 720px) { #dnsPage .dcSteps { grid-template-columns: 1fr; gap: var(--zx-space-2); } }
-    #dnsPage .dcRefine { margin: 0 0 var(--zx-space-3); }
-    #dnsPage .dcRefine > summary { cursor: pointer; font-size: var(--zx-fs-sm); font-weight: 600; color: var(--zx-text-muted); padding: 4px 0; }
     #dnsPage:has(#dcAccessSum:not([hidden])):not(.dcShowAccess) #dcAccess { display: none; }
     #dnsPage #dcProvPill { cursor: pointer; }
 </style>
@@ -110,21 +160,12 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">DNS Cleanup</h2>
-            <p class="zx-page-header__sub">Find DNS records nothing uses any more and tidy them up safely. A removed record goes to a trash on this server first. <a href="#help/dns-cleanup" data-help-guide="dns-cleanup" data-help-topic="">Read the guide</a></p>
+            <p class="zx-page-header__sub">Find DNS records nothing uses any more and tidy them up safely. <a href="#help/dns-cleanup" data-help-guide="dns-cleanup" data-help-topic="">Read the guide</a></p>
         </div>
         <div class="zx-page-header__actions">
-            <button type="button" class="zx-btn zx-btn--secondary" id="dcHistory" title="The audit log lists every record removed or restored"><i class="history icon" aria-hidden="true"></i> History</button>
+            <button type="button" class="zx-btn zx-btn--secondary" id="dcHistory" title="The audit log lists every record removed or restored">History</button>
         </div>
     </header>
-    <aside class="zx-related" aria-label="Related pages">
-        <span class="zx-related__title">Related</span>
-        <ul>
-            <li><a href="#httprp" data-nav-open="httprp">HTTP Proxy</a> <span>The sites that use your DNS names</span></li>
-            <li><a href="#acme" data-nav-open="acme">ACME Client</a> <span>The DNS access saved for certificates can be reused here</span></li>
-            <li><a href="#seccenter" data-nav-open="seccenter">Security Center</a> <span>The audit log lists every record removed or restored</span></li>
-        </ul>
-    </aside>
-
     <div class="dcStack">
         <!-- 1. where the DNS access comes from -->
         <div class="dcStrip">
@@ -133,7 +174,7 @@
             <li data-step="2" title="Each record says why it looks unused."><span class="dcSteps__n">2</span><div><b>Review records</b></div></li>
             <li data-step="3" title="Nothing is lost: restore it for 30 days."><span class="dcSteps__n">3</span><div><b>Clean up</b></div></li>
         </ol>
-        <span class="zx-badge zx-badge--info dcStrip__prov" id="dcProvPill" role="button" tabindex="0" title="Show or hide the DNS access settings" hidden>Cloudflare</span>
+        <span class="zx-badge zx-badge--info dcStrip__prov" id="dcProvPill" role="button" tabindex="0" aria-expanded="false" aria-controls="dcAccess" title="Show or hide the DNS access settings" hidden>Cloudflare <i class="angle down icon" aria-hidden="true"></i></span>
         </div>
 
         <section class="zx-card" id="dcAccess" aria-labelledby="dcAccessTitle">
@@ -181,61 +222,64 @@
 
         <!-- 2. records of a zone -->
         <section class="zx-card" id="dcRecords" aria-labelledby="dcRecordsTitle" hidden>
-            <div class="zx-card__head">
+            <div class="zx-card__head dcHead">
                 <h3 class="zx-card__title" id="dcRecordsTitle">Records</h3>
+                <button type="button" class="zx-btn zx-btn--ghost zx-btn--sm dcToolsBtn" id="dcToolsBtn" aria-expanded="false" aria-controls="dcTools" title="Domain, search and filters"><i class="search icon" aria-hidden="true"></i> <span id="dcZoneName">Search and filter</span> <i class="angle down icon" aria-hidden="true"></i></button>
                 <div class="dcHeadTabs" id="dcTabsSlot">
                     <div class="zx-segmented dcTabs" id="dcTabs" aria-label="DNS cleanup sections" hidden>
-            <button type="button" class="zx-segmented__item" data-value="records" aria-checked="true">Records</button>
-            <button type="button" class="zx-segmented__item" data-value="trash">Trash <span id="dcTrashCount"></span></button>
-        </div>
+                        <button type="button" class="zx-segmented__item" data-value="review" aria-checked="true">Needs review</button>
+                        <button type="button" class="zx-segmented__item" data-value="all" aria-checked="false">All records</button>
+                        <button type="button" class="zx-segmented__item" data-value="trash" aria-checked="false">Trash <span id="dcTrashCount"></span></button>
+                    </div>
                 </div>
-                <p class="zx-card__desc">Pick a domain, tick the records you want gone, then choose what to do with them. The note on each record says why it is listed: a hint, not an order.</p>
             </div>
             <div class="zx-card__body">
-                <details class="dcRefine" id="dcRefine"><summary>Domain, search and filters</summary>
-                <div class="dcBar">
-                    <div class="zx-field field dcZone">
-                        <label class="zx-field__label" for="dcZone">Domain (zone)</label>
-                        <select class="zx-select" id="dcZone"><option value="">Loading...</option></select>
+                <div class="dcTools" id="dcTools" hidden>
+                    <div class="dcBar">
+                        <div class="zx-field field dcZone">
+                            <label class="zx-field__label" for="dcZone">Domain (zone)</label>
+                            <select class="zx-select" id="dcZone"><option value="">Loading...</option></select>
+                        </div>
+                        <div class="zx-field field dcFind">
+                            <label class="zx-field__label" for="dcSearch">Search</label>
+                            <input type="search" class="zx-input" id="dcSearch" placeholder="Name, type or content" autocomplete="off" spellcheck="false">
+                        </div>
+                        <button type="button" class="zx-btn zx-btn--secondary" id="dcReload"><i class="refresh icon" aria-hidden="true"></i> Refresh</button>
                     </div>
-                    <div class="zx-field field dcFind">
-                        <label class="zx-field__label" for="dcSearch">Search</label>
-                        <input type="search" class="zx-input" id="dcSearch" placeholder="Name, type or content" autocomplete="off" spellcheck="false">
+                    <div class="dcFilters">
+                        <div class="zx-segmented" id="dcFilter" aria-label="Show">
+                            <button type="button" class="zx-segmented__item" data-value="all" aria-checked="true">All</button>
+                            <button type="button" class="zx-segmented__item" data-value="unused">Possibly unused</button>
+                            <button type="button" class="zx-segmented__item" data-value="inuse">Used by a site</button>
+                            <button type="button" class="zx-segmented__item" data-value="marked">Selected</button>
+                        </div>
+                        <button type="button" class="zx-btn zx-btn--ghost" id="dcMarkShown">Select all shown</button>
+                        <button type="button" class="zx-btn zx-btn--ghost" id="dcClearMarks" disabled>Clear selection</button>
+                        <button type="button" class="zx-btn zx-btn--ghost" id="dcLookup" title="Looks up the target of the alias (CNAME) records shown, from this server">Check alias targets now</button>
                     </div>
-                    <button type="button" class="zx-btn zx-btn--secondary" id="dcReload"><i class="refresh icon" aria-hidden="true"></i> Refresh</button>
                 </div>
-                <div class="dcFilters">
-                    <div class="zx-segmented" id="dcFilter" aria-label="Show">
-                        <button type="button" class="zx-segmented__item" data-value="all" aria-checked="true">All</button>
-                        <button type="button" class="zx-segmented__item" data-value="unused">Possibly unused</button>
-                        <button type="button" class="zx-segmented__item" data-value="inuse">Used by a site</button>
-                        <button type="button" class="zx-segmented__item" data-value="marked">Marked</button>
-                    </div>
-                    <button type="button" class="zx-btn zx-btn--subtle" id="dcLookup" title="Looks up the target of the alias (CNAME) records shown, from this server"><i class="search icon" aria-hidden="true"></i> Check alias targets now</button>
-                </div>
-                </details>
-                <div id="dcMissing" class="zx-callout dcMissing" hidden></div>
                 <div id="dcBusy" class="dcBusy" hidden><span class="ui active inline loader small"></span><span id="dcBusyText">Loading...</span></div>
                 <div id="dcTableBox" hidden>
                     <div class="zx-table-wrap zx-table-wrap--flush">
-                        <table class="zx-table dcTable">
-                            <thead><tr><th class="dcCheck"><span class="zx-sr-only">Mark</span></th><th>Name</th><th>Type</th><th>Points to</th><th>Why it is listed</th></tr></thead>
+                        <table class="zx-table dcTable dcRecTable">
+                            <thead><tr><th class="dcCheck"><span class="zx-sr-only">Select</span></th><th class="dcCName">Name</th><th class="dcCType">Type</th><th class="dcCContent">Points to</th><th class="dcCWhy">Why it is listed</th></tr></thead>
                             <tbody id="dcBody"></tbody>
                         </table>
                     </div>
                     <div class="dcMore"><button type="button" class="zx-btn zx-btn--secondary" id="dcShowMore" hidden>Show more</button></div>
                 </div>
-                <div class="dcAct">
-                    <span class="dcAct__count is-none" id="dcMarkedCount" role="status">Nothing marked</span>
-                    <button type="button" class="zx-btn zx-btn--subtle" id="dcMarkShown">Mark all shown</button>
-                    <button type="button" class="zx-btn zx-btn--subtle" id="dcClearMarks" disabled>Clear marks</button>
-                    <button type="button" class="zx-btn zx-btn--primary" id="dcToTrash" disabled><i class="trash alternate outline icon" aria-hidden="true"></i> Move to trash<span class="dcCnt"></span>...</button>
-                    <button type="button" class="zx-btn zx-btn--danger" id="dcForever" disabled>Delete for good<span class="dcCnt"></span>...</button>
+                <div class="dcEmptyBox">
+                    <p class="zx-help" id="dcEmpty" hidden></p>
+                    <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="dcEmptyAll" hidden>Show all records</button>
                 </div>
-
-                <p class="zx-help" id="dcEmpty" hidden></p>
+                <div class="dcAct" id="dcSelBar">
+                    <p class="dcSelText"><b class="dcAct__count" id="dcMarkedCount" role="status">0 selected.</b> <span id="dcBarNote"></span></p>
+                    <button type="button" class="zx-btn zx-btn--primary" id="dcToTrash" disabled>Move to trash</button>
+                    <button type="button" class="zx-btn zx-btn--danger-outline" id="dcForever" disabled>Delete for good</button>
+                </div>
             </div>
         </section>
+        <div id="dcExtra" hidden><div id="dcMissing" class="dcMissing" hidden></div></div>
 
         <!-- 3. review, confirm, result -->
         <section class="zx-card" id="dcReview" aria-labelledby="dcReviewTitle" hidden>
@@ -281,7 +325,7 @@
 
         <!-- 4. the trash -->
         <section class="zx-card" id="dcTrash" aria-labelledby="dcTrashTitle" hidden>
-            <div class="zx-card__head">
+            <div class="zx-card__head dcHead">
                 <h3 class="zx-card__title" id="dcTrashTitle">Trash</h3>
                 <div class="dcHeadTabs" id="dcTabsSlot2"></div>
                 <p class="zx-card__desc">Every record you moved to the trash, with everything needed to create it again. It lives on this server only.</p>
@@ -337,20 +381,18 @@
 (function(){
     "use strict";
     var PAGE = 100;                       // rows shown before "Show more"
-    var S = { state: null, zone: "", records: [], flags: {}, missing: [], marked: {}, filter: "all", shown: PAGE, look: {},
-
+    var S = { state: null, zone: "", records: [], flags: {}, missing: [], marked: {}, open: {}, view: "review", filter: "all", shown: PAGE, look: {},
               plan: null, trash: [], tsel: {}, busy: false, loadedTrash: false };
 
-    /* step strip: 1 done once the records card is on screen, 2 current until something is marked, 3 current while marks wait */
+    /* step strip: as on the board, "Review records" stays current while records are picked; "Clean up" once the review or the result is open */
     function dcUpdateSteps(){
-        var connected = !$("#dcRecords").prop("hidden"), marked = Object.keys(S.marked || {}).length > 0;
-        var st = connected ? (marked ? [2, 2, 1] : [2, 1, 0]) : [1, 0, 0];   // 2 = done, 1 = current, 0 = to do
+        var connected = !$("#dcTabs").prop("hidden"), cleaning = !$("#dcReview").prop("hidden") || !$("#dcResult").prop("hidden");
+        var st = connected ? (cleaning ? [2, 2, 1] : [2, 1, 0]) : [1, 0, 0];   // 2 = done, 1 = current, 0 = to do
         $("#dcSteps li").each(function(i){ $(this).toggleClass("is-done", st[i] === 2).toggleClass("is-current", st[i] === 1); });
     }
     if (window.MutationObserver){
         var dcMo = new MutationObserver(dcUpdateSteps);
-        dcMo.observe(document.getElementById("dcRecords"), {attributes: true, attributeFilter: ["hidden"]});
-        dcMo.observe(document.getElementById("dcMarkedCount"), {childList: true, characterData: true, subtree: true, attributes: true});
+        ["dcTabs", "dcReview", "dcResult"].forEach(function(i){ dcMo.observe(document.getElementById(i), {attributes: true, attributeFilter: ["hidden"]}); });
     }
     dcUpdateSteps();
 
@@ -444,17 +486,29 @@
 
     /* ------------------------------------------------------------ tabs */
     function showTab(v){
-        S.tab = v;
-        var ok = S.state && S.state.source && !$id("dcTabs").prop("hidden");
-        $id("dcRecords").prop("hidden", !ok || v !== "records");
-        $id("dcTrash").prop("hidden", !ok || v !== "trash");
+        S.tab = v === "trash" ? "trash" : "records";
+        if (v !== "trash"){ if (v === "review" || v === "all"){ S.view = v; } v = S.view; }
+        var ok = S.state && S.state.source && !$id("dcTabs").prop("hidden"), trash = v === "trash";
+        $id("dcRecords").prop("hidden", !ok || trash);
+        $id("dcExtra").prop("hidden", !ok || trash);
+        $id("dcTrash").prop("hidden", !ok || !trash);
         if (!ok){ $id("dcReview").prop("hidden", true); $id("dcResult").prop("hidden", true); }
-        $id("dcTabs").find(".zx-segmented__item").each(function(){ $(this).attr("aria-checked", $(this).data("value") === v ? "true" : "false"); });
-        $id(v === "trash" ? "dcTabsSlot2" : "dcTabsSlot").append($id("dcTabs"));
-        if (ok && v === "trash" && !S.loadedTrash){ loadTrash(); }
+        $id("dcTabs").find(".zx-segmented__item").each(function(){ var on = $(this).data("value") === v; $(this).attr({"aria-checked": on ? "true" : "false", "tabindex": on ? "0" : "-1"}); });
+        $id(trash ? "dcTabsSlot2" : "dcTabsSlot").append($id("dcTabs"));
+        if (ok && trash && !S.loadedTrash){ loadTrash(); }
     }
+    /* domain, search and filters; closing it clears the search and the filter, so nothing stays filtered out of sight */
+    function openTools(on){
+        $id("dcTools").prop("hidden", !on); $id("dcToolsBtn").attr("aria-expanded", on ? "true" : "false");
+        if (!on && (S.filter !== "all" || $id("dcSearch").val())){
+            S.filter = "all"; $id("dcSearch").val("");
+            $id("dcFilter").find(".zx-segmented__item").each(function(){ $(this).attr("aria-checked", $(this).data("value") === "all" ? "true" : "false"); });
+            renderRows();
+        }
+    }
+    $id("dcToolsBtn").on("click", function(){ openTools($id("dcTools").prop("hidden")); });
     $id("dcHistory").on("click", function(){ openTabById("seccenter"); setTimeout(function(){ if (window.ZxSec){ window.ZxSec.go("auditlog"); } }, 400); });
-    ZxUI.segmented("#dcTabs", { onChange: function(v){ showTab(v); } });
+    ZxUI.segmented("#dcTabs", { onChange: function(v){ showTab(v); if (v !== "trash"){ S.shown = PAGE; renderRows(); } } });
     ZxUI.segmented("#dcFilter", { onChange: function(v){ S.filter = v; S.shown = PAGE; renderRows(); } });
 
     /* ------------------------------------------------------------ zones and records */
@@ -462,23 +516,25 @@
         var sel = $id("dcZone").prop("disabled", true).html("<option value=\"\">" + esc(t("Loading...")) + "</option>");
         return api("GET", "/api/dnscleanup/zones").then(function(zs){
             sel.empty();
-            if (!zs.length){ sel.append($("<option value=\"\">").text(t("No domains found in this account"))); return; }
+            if (!zs.length){ sel.append($("<option value=\"\">").text(t("No domains found in this account"))); paintZone(); return; }
             sel.append($("<option value=\"\">").text(t("Choose a domain")));
             zs.forEach(function(z){ sel.append($("<option>").val(z.id).text(z.name)); });
             if (S.zone && zs.some(function(z){ return z.id === S.zone; })){ sel.val(S.zone); }
             else if (zs.length === 1){ S.zone = zs[0].id; sel.val(S.zone); loadRecords(); }
-            sel.prop("disabled", false);
+            sel.prop("disabled", false); paintZone();
+            if (!S.zone){ openTools(true); renderRows(); }   // several domains: the choice has to be on screen
         }).catch(function(e){
             sel.html("<option value=\"\">" + esc(t("Could not load the domains")) + "</option>").prop("disabled", false);
-            say(e.message, false); $id("dcEmpty").text(e.message).prop("hidden", false);
+            say(e.message, false); $id("dcEmpty").text(e.message).prop("hidden", false); openTools(true);
         });
     }
-    $id("dcZone").on("change", function(){ S.zone = $(this).val(); S.marked = {}; S.look = {}; S.shown = PAGE; closeReview(); if (S.zone){ loadRecords(); } else { S.records = []; renderRows(); } });
+    function paintZone(){ $id("dcZoneName").text(S.zone ? $id("dcZone").find("option:selected").text() : t("Choose a domain")); }
+    $id("dcZone").on("change", function(){ S.zone = $(this).val(); S.marked = {}; S.open = {}; S.look = {}; S.shown = PAGE; paintZone(); closeReview(); if (S.zone){ loadRecords(); } else { S.records = []; renderRows(); } });
     $id("dcReload").on("click", function(){ if (S.zone){ loadRecords(); } else { loadZones(); } });
     function busy(on, text){ $id("dcBusy").prop("hidden", !on); if (text){ $id("dcBusyText").text(text); } }
     function loadRecords(){
         busy(true, t("Reading the records from your DNS provider..."));
-        $id("dcTableBox").prop("hidden", true); $id("dcEmpty").prop("hidden", true);
+        $id("dcTableBox").prop("hidden", true); $id("dcEmpty").prop("hidden", true); $id("dcEmptyAll").prop("hidden", true);
         return api("GET", "/api/dnscleanup/records?zone=" + encodeURIComponent(S.zone)).then(function(v){
             S.records = v.records || []; S.flags = (v.analysis && v.analysis.flags) || {}; S.missing = (v.analysis && v.analysis.missing) || [];
             var keep = {}; S.records.forEach(function(r){ if (S.marked[r.id]){ keep[r.id] = true; } }); S.marked = keep;
@@ -490,7 +546,7 @@
         if (!S.missing.length){ box.prop("hidden", true); return; }
         var n = S.missing.length;
         var head = n === 1 ? t("1 site has no address record in this domain") : tf("{0} sites have no address record in this domain", n);
-        var det = $("<details class=\"dcMissDet\">").append($("<summary>").text(head));
+        var det = $("<details>").append($("<summary>").text(head));
         var chips = $("<div class=\"dcChips\">");
         S.missing.forEach(function(h){ chips.append($("<span class=\"dcChip\">").text(h)); });
         det.append(chips, $("<p class=\"dcMeta\">").text(t("They may be served by another DNS provider, or they are not reachable by name yet.")));
@@ -513,6 +569,34 @@
         }
         return f.code;
     }
+    /* the one short line of the table; the badges and the long sentences are behind it */
+    function flagShort(f){
+        switch (f.code){
+            case "in-use": return tf("Used by {0}", f.arg);
+            case "mail": return t("Email record");
+            case "duplicate": return t("Duplicate of another record");
+        }
+        return t(FLAG_SHORT[f.code] || f.code);
+    }
+    function guarded(f){ return f.code === "in-use" || f.code === "mail"; }   // always marked in the short line
+    function needsReview(r){ return recFlags(r).some(function(f){ return f.code !== "target-ok"; }); }
+    function whyLine(r){
+        var rank = {danger: 0, warn: 1}, all = recFlags(r).slice().sort(function(a, b){ return (rank[a.level] != null ? rank[a.level] : 2) - (rank[b.level] != null ? rank[b.level] : 2); });
+        var box = $("<span class=\"dcWhyText\">"), marks = all.filter(guarded), other = all.filter(function(f){ return !guarded(f); });
+        marks.forEach(function(f){ box.append($("<span class=\"dcMark\">").append($("<i class=\"exclamation triangle icon\" aria-hidden=\"true\">"), $("<span>").text(flagShort(f)))); });
+        if (!marks.length){ box.append($("<span>").text(other.length ? flagShort(other[0]) : t("Nothing stands out"))); }
+        return box;
+    }
+    function detailRow(r){
+        var box = $("<td colspan=\"5\">"), meta = [];
+        recFlags(r).forEach(function(f){ box.append($("<p>").append(flagBadge(f), document.createTextNode(" " + flagLong(f)))); });
+        box.append($("<p class=\"dcContent\">").text(contentOf(r)));
+        if (r.type === "MX" && r.priority != null){ meta.push(tf("priority {0}", r.priority)); }
+        if (r.proxied){ meta.push(t("proxied by Cloudflare")); }
+        if (r.comment){ meta.push(r.comment); }
+        if (meta.length){ box.append($("<p class=\"dcMeta\">").text(meta.join(" \u00b7 "))); }
+        return $("<tr class=\"dcDetail\">").attr("id", "dcDet_" + r.id).append(box);
+    }
     function flagBadge(f){
         var cls = f.level === "danger" ? "zx-badge--danger" : f.level === "warn" ? "zx-badge--warn" : (f.code === "target-ok" ? "zx-badge--ok" : "zx-badge--info");
         return $("<span class=\"zx-badge\">").addClass(cls).attr("title", flagLong(f)).text(t(FLAG_SHORT[f.code] || f.code));
@@ -520,6 +604,7 @@
     function matches(r){
         var q = $id("dcSearch").val().trim().toLowerCase();
         if (q && (r.type + " " + r.name + " " + r.content + " " + (r.comment || "")).toLowerCase().indexOf(q) < 0){ return false; }
+        if (S.filter !== "marked" && S.view === "review" && !needsReview(r)){ return false; }   // "Selected" shows every pick, in any view
         var fl = recFlags(r), codes = fl.map(function(f){ return f.code; });
         switch (S.filter){
             case "unused": return codes.some(function(c){ return ["no-site", "duplicate", "dangling-cname", "acme-challenge", "target-missing"].indexOf(c) >= 0; }) && codes.indexOf("in-use") < 0;
@@ -532,34 +617,43 @@
     function contentOf(r){ if (r.content && r.content !== "structured"){ return r.content; } return r.data ? JSON.stringify(r.data) : ""; }
     function renderRows(){
         var list = shownList(), body = $id("dcBody").empty();
+        var look = S.records.filter(needsReview).length, review = S.view === "review";
         $id("dcTableBox").prop("hidden", !list.length);
+        $id("dcEmptyAll").prop("hidden", true);
         if (!S.zone){ $id("dcEmpty").text(t("Choose a domain to see its records.")).prop("hidden", false); }
         else if (!S.records.length){ $id("dcEmpty").text(t("This domain has no records.")).prop("hidden", false); }
-        else if (!list.length){ $id("dcEmpty").text(t("No record matches this filter.")).prop("hidden", false); }
+        else if (!list.length){
+            var filtered = S.filter !== "all" || $id("dcSearch").val().trim();
+            $id("dcEmpty").text(!review ? t("No record matches this filter.") : filtered ? t("No record that needs review matches.") : t("Nothing needs review in this domain.")).prop("hidden", false);
+            $id("dcEmptyAll").prop("hidden", !review);
+        }
         else { $id("dcEmpty").prop("hidden", true); }
         list.slice(0, S.shown).forEach(function(r){
-            var tr = $("<tr>").toggleClass("is-marked", !!S.marked[r.id]).attr("data-id", r.id);
-            var cb = $("<input type=\"checkbox\">").prop("checked", !!S.marked[r.id]).attr("aria-label", tf("Mark {0} {1}", r.type, r.name));
-            tr.append($("<td class=\"dcCheck\">").append(cb));
-            tr.append(cell("Name", $("<span class=\"dcName\">").html(esc(r.name).replace(/([.\-_])/g, "$1<wbr>"))));
-            tr.append(cell("Type", $("<span class=\"dcType\">").text(r.type)));
-            var meta = [];
-            if (r.type === "MX" && r.priority != null){ meta.push(tf("priority {0}", r.priority)); }
-            if (r.proxied){ meta.push(t("proxied by Cloudflare")); }
-            if (r.comment){ meta.push(r.comment); }
-            tr.append(cell("Points to", [$("<div class=\"dcContent\">").toggleClass("dcLong", contentOf(r).length > 70).attr("title", contentOf(r).length > 70 ? t("Click to show the whole value") : null).text(contentOf(r)), meta.length ? $("<div class=\"dcMeta\">").text(meta.join(" · ")) : null]));
-            var fl = $("<div class=\"dcFlags\">"); recFlags(r).forEach(function(f){ fl.append(flagBadge(f)); });
-            //the reason in plain words: the most serious flag first, so nobody has to hover a badge to learn why a record is flagged
-            var all = recFlags(r), rank = {danger: 0, warn: 1}, top = all.slice().sort(function(a, b){ return (rank[a.level] != null ? rank[a.level] : 2) - (rank[b.level] != null ? rank[b.level] : 2); })[0];
-            tr.append(cell("Why it is listed", [fl, top ? $("<div class=\"dcWhy\">").text(flagLong(top)) : null]));
+            var open = !!S.open[r.id];
+            var tr = $("<tr class=\"dcRow\">").toggleClass("is-marked", !!S.marked[r.id]).attr("data-id", r.id);
+            var cb = $("<input type=\"checkbox\">").prop("checked", !!S.marked[r.id]).attr("aria-label", tf("Select {0} {1}", r.type, r.name));
+            tr.append($("<td class=\"dcCheck\">").append($("<label class=\"dcHit\">").append(cb)));
+            tr.append(cell("Name", $("<b class=\"dcName\">").html(esc(r.name).replace(/([.\-_])/g, "$1<wbr>"))).addClass("dcCName"));
+            tr.append(cell("Type", $("<span class=\"dcType\">").text(r.type)).addClass("dcCType"));
+            tr.append(cell("Points to", $("<div class=\"dcContent\">").attr("title", contentOf(r)).text(contentOf(r))).addClass("dcCContent"));
+            var btn = $("<button type=\"button\" class=\"dcWhyBtn\">").attr({"aria-expanded": open ? "true" : "false", "title": t("Show details")});
+            btn.append(whyLine(r), $("<i class=\"icon\" aria-hidden=\"true\">").addClass(open ? "angle up" : "angle down"));
+            tr.append(cell("Why it is listed", btn).addClass("dcCWhy"));
             body.append(tr);
+            if (open){ body.append(detailRow(r)); }
         });
-        var look = S.records.filter(function(r){ return recFlags(r).length; }).length;
-        $id("dcRecordsTitle").text(look ? tf("{0} records, {1} to look at", S.records.length, look) : t("Records"));
+        $id("dcRecordsTitle").text(!S.records.length ? t("Records") : !review ? tf("All {0} records", S.records.length) : !look ? t("Nothing to look at") : look === 1 ? t("1 record to look at") : tf("{0} records to look at", look));
         $id("dcShowMore").prop("hidden", list.length <= S.shown).text(tf("Show more ({0} more)", Math.max(0, list.length - S.shown)));
         paintMarked();
     }
-    $("#dnsPage").on("click", ".dcContent.dcLong", function(){ $(this).toggleClass("is-open"); });
+    $("#dnsPage").on("click", "#dcBody .dcWhyBtn", function(){
+        var tr = $(this).closest("tr"), id = tr.attr("data-id"), on = !S.open[id];
+        var r = S.records.filter(function(x){ return x.id === id; })[0];
+        if (on){ S.open[id] = true; tr.after(detailRow(r)); } else { delete S.open[id]; tr.next(".dcDetail").remove(); }
+        $(this).attr("aria-expanded", on ? "true" : "false").children("i.icon").removeClass("up down").addClass(on ? "up" : "down");
+    });
+    function showAll(){ showTab("all"); S.shown = PAGE; renderRows(); }
+    $id("dcEmptyAll").on("click", showAll);
     $id("dcShowMore").on("click", function(){ S.shown += PAGE; renderRows(); });
     $id("dcSearch").on("input", function(){ S.shown = PAGE; renderRows(); });
     $("#dnsPage").on("change", "#dcBody input[type=checkbox]", function(){
@@ -572,10 +666,13 @@
     });
     function markedIds(){ return Object.keys(S.marked); }
     function paintMarked(){
-        var n = markedIds().length, el = $id("dcMarkedCount");
-        el.toggleClass("is-none", !n).text(n ? tf("{0} marked", n) : t("Nothing marked"));
-        $(".dcAct").toggleClass("has-marks", n > 0);
-        $(".dcCnt").text(n ? " (" + n + ")" : "");
+        var ids = markedIds(), n = ids.length, seen = {};
+        shownList().slice(0, S.shown).forEach(function(r){ seen[r.id] = true; });
+        var off = ids.filter(function(id){ return !seen[id]; }).length, days = S.state ? S.state.retentionDays : 30;
+        // a pick that the current view hides is still named: it goes into the review like the others
+        $id("dcMarkedCount").toggleClass("is-none", !n).text(off ? tf("{0} selected ({1} not shown here).", n, off) : tf("{0} selected.", n));
+        $id("dcBarNote").text(days === 0 ? t("Moved to the trash first. You can restore them until you remove them from the trash.") : tf("Moved to the trash first. You can restore them for {0} days.", days));
+        $id("dcSelBar").toggleClass("has-marks", n > 0).prop("hidden", !S.records.length);
         $id("dcToTrash").prop("disabled", !n || S.busy);
         $id("dcForever").prop("disabled", !n || S.busy); $id("dcClearMarks").prop("disabled", !n);
     }
@@ -658,7 +755,7 @@
             li.append($("<span class=\"dcType\">").text(r.type || "?"), $("<span class=\"dcName\">").text(r.name || r.id), $("<span class=\"zx-badge " + (r.ok ? "zx-badge--ok" : "zx-badge--danger") + "\">").text(r.ok ? t("Removed") : t("Not removed")));
             if (r.error){ li.append($("<span class=\"dcWhy\">").text(r.error)); }
             ul.append(li);
-            if (r.ok){ delete S.marked[r.id]; }
+            if (r.ok){ delete S.marked[r.id]; delete S.open[r.id]; }
         });
         $id("dcResultTrash").prop("hidden", pl.mode !== "trash" || !res.ok);
         $id("dcResult").prop("hidden", false);
@@ -754,6 +851,7 @@
     });
     init();
 })();
-$(document).off("click.dcprov keydown.dcprov").on("click.dcprov", "#dcProvPill", function(){ $("#dnsPage").toggleClass("dcShowAccess"); })
-    .on("keydown.dcprov", "#dcProvPill", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("#dnsPage").toggleClass("dcShowAccess"); } });
+function dcToggleAccess(){ var on = $("#dnsPage").toggleClass("dcShowAccess").hasClass("dcShowAccess"); $("#dcProvPill").attr("aria-expanded", on ? "true" : "false"); }
+$(document).off("click.dcprov keydown.dcprov").on("click.dcprov", "#dcProvPill", dcToggleAccess)
+    .on("keydown.dcprov", "#dcProvPill", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); dcToggleAccess(); } });
 </script>
