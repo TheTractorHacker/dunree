@@ -27,9 +27,16 @@ def tpl_default_ui(pg, ctx):
             js("toggleTheme()")
             pg.wait_for_timeout(300)
 
+    def answered(method, path="/api/proxy/templates/default"):
+        """wait for the server's answer itself: a fixed pause read the page before a slow answer had arrived"""
+        return pg.expect_response(lambda r: r.request.method == method and r.url.split("?")[0].endswith(path), timeout=30000)
+
     def open_dialog():
-        js("openNewRuleDialog()")
+        # a fresh dialog asks for the default every time, and shows Basic until the answer is there
+        with answered("GET"):
+            js("openNewRuleDialog()")
         pg.wait_for_selector("#newRuleModal.visible", timeout=8000)
+        pg.wait_for_function("document.querySelectorAll('#newRuleModal input[name=nrTpl]').length > 1", timeout=30000)   # the template list too
         pg.wait_for_timeout(900)
 
     def close_dialog():
@@ -53,7 +60,8 @@ def tpl_default_ui(pg, ctx):
         return post("/api/proxy/detail", {"type": "host", "epname": host})
 
     def open_manager():
-        js("openRuleTemplateManager()")
+        with answered("GET"):
+            js("openRuleTemplateManager()")
         pg.wait_for_selector("#ruleTplModal.visible .rtTable", timeout=8000)
         pg.wait_for_timeout(600)
 
@@ -118,12 +126,13 @@ def tpl_default_ui(pg, ctx):
     count_saves = lambda rq: saves.append(rq.post_data or "") if rq.method == "POST" and rq.url.endswith("/api/proxy/templates/default") else None
     pg.on("request", count_saves)
     pg.focus("#rtDefault")
-    for _ in range(3):
-        pg.keyboard.press("ArrowDown")
-        pg.wait_for_timeout(120)
-    stepped = pg.input_value("#rtDefault")
-    if stepped != opts[3]:
-        fail("tpl-default", f"three arrow steps should stop on {opts[3]!r}, the select shows {stepped!r}")
+    with answered("POST"):
+        for _ in range(3):
+            pg.keyboard.press("ArrowDown")
+            pg.wait_for_timeout(120)
+        stepped = pg.input_value("#rtDefault")
+        if stepped != opts[3]:
+            fail("tpl-default", f"three arrow steps should stop on {opts[3]!r}, the select shows {stepped!r}")
     pg.wait_for_selector("#ruleTplModal .rtDefBadge", timeout=5000)
     pg.wait_for_timeout(600)
     if len(saves) != 1 or default_name() != stepped:
@@ -132,16 +141,18 @@ def tpl_default_ui(pg, ctx):
         fail("tpl-default", "saving the default must leave the keyboard focus on the select")
     # leaving the field saves at once (no waiting for the pause), again one request
     del saves[:]
-    for _ in range(3):
-        pg.keyboard.press("ArrowUp")
-        pg.wait_for_timeout(120)
-    pg.keyboard.press("Tab")
+    with answered("POST"):
+        for _ in range(3):
+            pg.keyboard.press("ArrowUp")
+            pg.wait_for_timeout(120)
+        pg.keyboard.press("Tab")
     pg.wait_for_function("() => !document.querySelector('#ruleTplModal .rtDefBadge')", timeout=3000)
     pg.wait_for_timeout(1200)
     if len(saves) != 1 or default_name() != "":
         fail("tpl-default", f"tabbing out of the select must save the value once; saved {len(saves)} times, default {default_name()!r}")
     pg.remove_listener("request", count_saves)
-    pg.select_option("#rtDefault", TD_TPL)
+    with answered("POST"):
+        pg.select_option("#rtDefault", TD_TPL)
     pg.wait_for_selector(f"#ruleTplModal tr:has-text('{TD_TPL}') .rtDefBadge", timeout=5000)
     if default_name() != TD_TPL or pg.input_value("#rtDefault") != TD_TPL or pg.locator("#ruleTplModal .rtDefBadge").count() != 1:
         fail("tpl-default", f"the chosen default was not saved / shown: {default_name()!r}")
@@ -209,7 +220,8 @@ def tpl_default_ui(pg, ctx):
     open_manager()
     row = f"#ruleTplModal tr:has-text('{TD_TPL}') .rtDelBtn"
     pg.click(row)
-    pg.click(row)
+    with answered("POST", "/api/proxy/templates/delete"):
+        pg.click(row)
     pg.wait_for_function("n => !document.getElementById('ruleTplModal').innerText.includes(n)", arg=TD_TPL, timeout=8000)
     if default_name() != "" or pg.input_value("#rtDefault") != "" or pg.locator("#ruleTplModal .rtDefBadge").count():
         fail("tpl-default", f"deleting the default template must clear the default, got {default_name()!r}")

@@ -125,6 +125,12 @@ def exempt_ui(pg, ctx):
         pg.wait_for_timeout(250)
         return q
 
+    def confirm_saved():
+        """Yes, and wait for the answer of the save: a fixed pause read the old state when the server or the machine was slow"""
+        with pg.expect_response(lambda r: "/api/proxy/ratelimit/exempt" in r.url and r.request.method == "POST", timeout=30000):
+            q = confirm(True)
+        return q
+
     def refused_row():
         pg.wait_for_selector("#httprpEditModal .zx-ex--refused .zx-ex__row", timeout=10000)
 
@@ -178,7 +184,7 @@ def exempt_ui(pg, ctx):
 
                 # 24 hours
                 click_in("#httprpEditModal .zx-ex--refused", "Exempt for 24 hours")
-                q = confirm(True)
+                q = confirm_saved()
                 if "24 hours" not in q:
                     fail("exempt", f"{tag}: the 24 hour question must say 24 hours: {q!r}")
                 pg.wait_for_timeout(900)
@@ -202,7 +208,7 @@ def exempt_ui(pg, ctx):
 
                 # remove it again from the editor list
                 click_in("#httprpEditModal .zx-ex--editor .zx-ex__row", "Remove")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_timeout(900)
                 if api()["exempt"]["entries"]:
                     fail("exempt", f"{tag}: Remove must take the entry off")
@@ -213,13 +219,13 @@ def exempt_ui(pg, ctx):
                 # permanent, from the refused list
                 pg.wait_for_selector("#httprpEditModal .zx-ex--refused .zx-ex__row", timeout=10000)
                 click_in("#httprpEditModal .zx-ex--refused", "Exempt this visitor")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_timeout(900)
                 ens = api()["exempt"]["entries"]
                 if len(ens) != 1 or ens[0].get("Expires"):
                     fail("exempt", f"{tag}: a permanent entry has no end: {ens}")
                 click_in("#httprpEditModal .zx-ex--editor .zx-ex__row", "Remove")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_timeout(900)
 
                 # the network needs two questions and is limited to 24 hours
@@ -237,33 +243,33 @@ def exempt_ui(pg, ctx):
                 if api()["exempt"]["entries"]:
                     fail("exempt", f"{tag}: No at the second question must add nothing")
                 click_in("#httprpEditModal .zx-ex--refused", "Exempt their network")
-                confirm(True); confirm(True)
+                confirm(True); confirm_saved()
                 pg.wait_for_timeout(900)
                 ens = api()["exempt"]["entries"]
                 if len(ens) != 1 or ens[0]["Network"] != "127.0.0.0/24" or not ens[0].get("Expires"):
                     fail("exempt", f"{tag}: the network entry (24 hours) expected: {ens}")
                 click_in("#httprpEditModal .zx-ex--editor .zx-ex__row", "Remove")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_timeout(900)
 
                 # adding by hand, with a bad value first
                 scroll_to("#httprpEditModal .zx-ex--editor .zx-ex__form")
                 pg.fill("#httprpEditModal .zx-ex__form input[type=text] >> nth=0", "0.0.0.0/0")
                 click_in("#httprpEditModal .zx-ex__form", "Add")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_timeout(700)
                 if api()["exempt"]["entries"]:
                     fail("exempt", f"{tag}: 0.0.0.0/0 must be refused")
                 pg.fill("#httprpEditModal .zx-ex__form input[type=text] >> nth=0", "203.0.113.0/24")
                 pg.fill("#httprpEditModal .zx-ex__form input[type=text] >> nth=1", "my phone")
                 click_in("#httprpEditModal .zx-ex__form", "Add")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_timeout(900)
                 ens = api()["exempt"]["entries"]
                 if len(ens) != 1 or ens[0]["Network"] != "203.0.113.0/24" or ens[0]["Note"] != "my phone":
                     fail("exempt", f"{tag}: hand added entry expected: {ens}")
                 click_in("#httprpEditModal .zx-ex--editor .zx-ex__row", "Remove")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_timeout(700)
 
                 # the NetBird fill-in saves nothing until Save, then gRPC and websocket calls pass
@@ -277,7 +283,7 @@ def exempt_ui(pg, ctx):
                 if api()["exempt"]["paths"]:
                     fail("exempt", f"{tag}: the fill-in must not save")
                 click_in("#httprpEditModal .zx-ex--editor", "Save these paths")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_timeout(900)
                 d = api()["exempt"]
                 if "/relay" not in d["paths"] or not d["skipStreams"]:
@@ -294,7 +300,7 @@ def exempt_ui(pg, ctx):
                 pg.fill("#httprpEditModal .zx-ex--editor textarea", "")
                 js("() => { const c = document.querySelector('#httprpEditModal .zx-ex__check input'); if (c.checked) c.click(); }")
                 click_in("#httprpEditModal .zx-ex--editor", "Save these paths")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_timeout(900)
                 d = api()["exempt"]
                 if d["paths"] or d["skipStreams"]:
@@ -304,7 +310,7 @@ def exempt_ui(pg, ctx):
                 scroll_to("#httprpEditModal .zx-ex--editor details")
                 js("document.querySelector('#httprpEditModal .zx-ex--editor details').open = true")
                 click_in("#httprpEditModal .zx-ex--editor details", "Make a secret")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_selector("#httprpEditModal .zx-ex__secret", timeout=5000)
                 sec = js("document.querySelector('#httprpEditModal .zx-ex__secret').value")
                 d = api()
@@ -317,7 +323,7 @@ def exempt_ui(pg, ctx):
                     fail("exempt", f"{tag}: the secret header: {withsec} {wrong}")
                 shot(f"exempt-secret-{tag}.png")
                 click_in("#httprpEditModal .zx-ex--editor details", "Remove the secret")
-                confirm(True)
+                confirm_saved()
                 pg.wait_for_timeout(900)
                 if api()["exempt"]["hasSecret"]:
                     fail("exempt", f"{tag}: the secret must go")

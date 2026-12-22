@@ -78,16 +78,20 @@ def storage_ui(pg, ctx):
             th.click()
             p.wait_for_timeout(300)
 
-        # theme menu: dark, a side panel opened afterwards follows, light, system
+        # theme menu (in the account menu of the top bar): dark, a side panel opened afterwards follows, light, system
         p.evaluate("openTabById('status')")
-        p.click("#zxThemeBtn")
+        p.click("#zxMoreBtn")
         p.click(".zx-menu [data-theme=dark]")
         p.wait_for_timeout(300)
         if not p.evaluate("document.body.classList.contains('darkTheme')"):
             fail("storage", "theme menu > Dark does not switch to the dark theme with storage blocked")
-        # the visible word is dropped on a narrow top bar (an icon only); the button's name always carries it
+        # the (hidden) theme button's name carries the mode, and the account menu shows it as the checked choice
         if "Dark" not in (p.get_attribute("#zxThemeBtn", "aria-label") or ""):
             fail("storage", f"the theme button must say Dark after choosing it: {p.get_attribute('#zxThemeBtn', 'aria-label')!r}")
+        p.click("#zxMoreBtn")
+        if p.get_attribute(".zx-menu [data-theme=dark]", "aria-checked") != "true":
+            fail("storage", "the account menu does not show Dark as the chosen theme")
+        p.keyboard.press("Escape")
         p.evaluate("showSideWrapper('snippet/acme.html')")
         try:
             p.wait_for_function("(() => { const f = document.querySelector('.sideWrapper iframe'); try { return /acme\\.html/.test(f.contentWindow.location.href) && f.contentDocument.readyState === 'complete' && !!f.contentWindow.setDarkTheme; } catch (e) { return false; } })()", timeout=8000)
@@ -101,7 +105,7 @@ def storage_ui(pg, ctx):
         settle(p, 300)
         if not p.evaluate("document.body.classList.contains('darkTheme')"):
             fail("storage", "the dark theme is lost when another page opens")
-        p.click("#zxThemeBtn")
+        p.click("#zxMoreBtn")
         p.click(".zx-menu [data-theme=light]")
         p.wait_for_timeout(300)
         if p.evaluate("document.body.classList.contains('darkTheme')") or "Light" not in (p.get_attribute("#zxThemeBtn", "aria-label") or ""):
@@ -109,7 +113,7 @@ def storage_ui(pg, ctx):
         p.evaluate("toggleTheme()")
         if not p.evaluate("document.body.classList.contains('darkTheme')"):
             fail("storage", "toggleTheme() does not switch with storage blocked")
-        p.click("#zxThemeBtn")
+        p.click("#zxMoreBtn")
         p.click(".zx-menu [data-theme=system]")
         p.wait_for_timeout(300)
         if p.evaluate("zxStore.get('theme')") is not None:

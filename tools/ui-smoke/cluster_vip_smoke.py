@@ -198,16 +198,28 @@ def cluster_vip_ui(pg, ctx):
 
     pg.route("**/api/cluster/vip/status*", real_status)
 
+    def reveal():
+        """once a floating IP is saved the page shows one card per server on top (#fpOverview) and, in the set-up view, keeps the
+        detailed steps behind "Show every detail of the scripts": open it with a click, as a user does"""
+        s = pg.locator("#fpLegacy3 > summary")
+        try:   # the page says which view it shows once the saved settings and the status have arrived
+            pg.wait_for_function("document.getElementById('fpLegacy3').getAttribute('data-fp') !== 'none'", timeout=4000)
+        except Exception:
+            pass   # nothing saved, switched off, or the settings are being changed: everything is shown as it is
+        if s.is_visible() and not pg.evaluate("document.getElementById('fpLegacy3').open"):
+            s.click()
+
     def reload():
         pg.evaluate("FloatIpPage.reload()")   # the page has sections now: this scenario is about the Floating IP one
         settle(pg, 700)
+        reveal()
 
     theme(False)
     pg.set_viewport_size({"width": 1366, "height": 900})
     want = []
     try:
         pg.evaluate("Object.keys(localStorage).filter(k => k.indexOf('dunree.vip.') === 0).forEach(k => localStorage.removeItem(k))")
-        _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible, text, reload, out, want)
+        _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible, text, reload, reveal, out, want)
         # every picture of the scenario has to exist: light, dark, wide and phone
         for n in want:
             if n not in produced or not os.path.exists(out(n)) or os.path.getsize(out(n)) < 2000:
@@ -230,7 +242,7 @@ def cluster_vip_ui(pg, ctx):
     settle(pg, 400)
 
 
-def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible, text, reload, out, want):
+def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible, text, reload, reveal, out, want):
     banner = lambda: text("#vipNextSay")
     before = lambda: pg.eval_on_selector_all("#vipBeforeList .vipCheck", "els => els.map(e => [e.dataset.id, e.dataset.level, e.querySelector('.vipCheck__say').innerText.replace(/\\s+/g, ' ').trim()])")
     picks = lambda: pg.eval_on_selector_all("#vipPick .vipPick__item", "els => els.map(e => [e.getAttribute('aria-checked'), e.innerText.replace(/\\s+/g, ' ').trim()])")
@@ -403,6 +415,10 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     current["page"] = "cluster-vip/saved"
     pg.click("#vipNextBtn")
     toast("saved")
+    pg.wait_for_selector("#fpScripts .fp-node", state="visible", timeout=20000)
+    if pg.locator("#fpScripts .fp-node").count() != 2 or "192.0.2.10" not in text("#fpOverview"):
+        fail("cluster-vip", f"after saving, the set-up view must show the address and one card per server: {text('#fpOverview')!r}")
+    reveal()
     pg.wait_for_selector("#vipNodes .vipNode [data-vip-act^=copy]", state="visible", timeout=20000)
     cfg = api("config", method="GET")
     sh = cfg.get("shared", {})
@@ -444,8 +460,6 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
         fail("cluster-vip", f"a host that is not one of the servers must be told so, first: {rows} / {banner()!r}")
     if text("#vipNextBtn") != "Change the servers" or not visible("#vipNextWhy"):
         fail("cluster-vip", "the problem must come with one fix and a 'Why?'")
-    if "192.0.2.10" not in text("#clFacts"):
-        fail("cluster-vip", "the saved address must show in the status card of the page")
     try:
         ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=args.url)
     except Exception:
@@ -461,7 +475,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
             fail("cluster-vip", "Copy script must put the whole installer of THAT server on the clipboard")
     except Exception as ex:
         print("  (clipboard not readable in this browser, the note was checked)", str(ex).split("\n")[0][:80])
-    pg.locator("#vipCard").scroll_into_view_if_needed()
+    pg.locator("#vipStep3Note").scroll_into_view_if_needed()
     shots("notmember", (("light", False, 1366), ("390", False, 390)))
     want += ["cluster-vip-notmember-light.png", "cluster-vip-notmember-390.png"]
 
@@ -494,7 +508,9 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
 
     # ---- switch off: asks, keeps the settings, says that the floating IP keeps working ----
     current["page"] = "cluster-vip/kept"
-    pg.locator("#vipCard").scroll_into_view_if_needed()
+    # once a floating IP is saved the status card with "Switch off" shows only while the settings are being changed
+    pg.click("#vipStep2 .vipEditBtn")
+    pg.wait_for_selector("#vipOffBtn", state="visible", timeout=4000)
     pg.click("#vipOffBtn")
     pg.wait_for_selector(".zx-dialog", timeout=3000)
     if "systemctl disable --now keepalived" not in pg.inner_text(".zx-dialog"):
@@ -616,6 +632,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     def poll():
         pg.evaluate("FloatIpPage.poll()")
         pg.wait_for_timeout(350)
+        reveal()
 
     def card(i):
         return text(f"#vipNodes .vipNode[data-i='{i}']")

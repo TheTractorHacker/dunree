@@ -212,7 +212,8 @@ def phase4_ui(pg, ctx):
         # the uptime monitor probes new rules right away; wait until it knows the unreachable one
         wait_for(lambda: (lambda b: b and b.get("down", 0) >= 1)(get("/api/security/overview").get("backends")), 40, "the uptime monitor to report the unreachable upstream as down", 2)
         # the answer of /api/security/overview is cached for 5 seconds: wait until it knows the rules and the certificate seeded above
-        wait_for(lambda: (lambda o: bool(o) and (o.get("routes") or {}).get("total", 0) >= 4 and P4_CERT in json.dumps(o) and P4_DOWN in json.dumps(o))(get("/api/security/overview")),
+        rules = len(get("/api/proxy/list?type=host"))   # the three above and whatever the instance already had
+        wait_for(lambda: (lambda o: bool(o) and (o.get("routes") or {}).get("total", 0) >= max(rules, len(P4_RULES)) and P4_CERT in json.dumps(o) and P4_DOWN in json.dumps(o))(get("/api/security/overview")),
                  40, "the overview to include the seeded rules, the unreachable upstream and the certificate", 1)
 
         # ---------------------------------------------------------------- Overview: cards with real data

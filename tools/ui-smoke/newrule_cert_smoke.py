@@ -16,6 +16,7 @@ import socket
 import ssl
 import subprocess
 import tempfile
+from urllib.parse import parse_qs, unquote_plus
 
 NRC_HOST = "nrc-pick.smoke.test"
 NRC_ALIAS = "nrc-alias.smoke.test"
@@ -222,7 +223,7 @@ def newrule_cert_ui(pg, ctx):
     acme_reqs = []
 
     def fake_acme(route):
-        acme_reqs.append(route.request.url)
+        acme_reqs.append(route.request.post_data or "")
         route.fulfill(status=200, content_type="application/json", body='{"error":"smoke: no CA in this test"}')
 
     pg.route("**/api/acme/obtainCert*", fake_acme)
@@ -242,7 +243,8 @@ def newrule_cert_ui(pg, ctx):
             return None
         u = acme_reqs.pop()
         del acme_reqs[:]
-        return re.search(r"[?&]dns=(true|false)", u).group(1), u
+        q = parse_qs(u)   # the request is a form POST
+        return q.get("dns", [None])[0], unquote_plus(u)
 
     def create_dialog(host):
         post("/api/proxy/del", {"ep": host})
