@@ -63,7 +63,7 @@
     /* ------------------------------------------------------------------ derived values */
     function authLabel(r) {
         var m = r.AuthenticationProvider ? r.AuthenticationProvider.AuthMethod : 0;
-        return { 1: "Basic Auth", 2: "Forward Auth", 3: "OAuth2", 4: "Dunree Auth" }[m] || "";
+        return { 1: "Basic Auth", 2: "Forward Auth", 3: "OAuth2", 4: "Dunree login" }[m] || "";
     }
 
     // "on" enabled and fine, "err" enabled but cannot serve, "off" disabled
@@ -288,7 +288,7 @@
         if (r.Disabled) { return '<span class="zxs-health zxs-health--off ptLiveOff" title="' + esc(tr("This host is disabled: Dunree does not answer for it")) + '">' + esc(tr("Off")) + '</span>'; }
         if (!r.ActiveOrigins || r.ActiveOrigins.length === 0) { return '<span class="zxs-health zxs-health--danger" title="' + esc(tr("Enabled, but no active upstream")) + '">' + esc(tr("No upstream")) + '</span>'; }
         var h = healthInfo(r);
-        if (h.state === "down") { return '<span class="zxs-health zxs-health--danger" title="' + esc(tr("The uptime monitor cannot reach the upstream")) + '">' + esc(tr("Down")) + '</span>'; }
+        if (h.state === "down") { return '<span class="zxs-health zxs-health--danger" title="' + esc(tr("The uptime monitor cannot reach the upstream")) + '">' + esc(tr("Not answering")) + '</span>'; }
         if (h.state === "up") {
             return '<span class="zxs-health zxs-health--ok" title="' + esc(tr("The upstream answered the last uptime check")) + '">' + esc(tr("Up")) +
                 (h.ms != null ? ' <span class="zxs-health__meta">' + (h.ms >= 1000 ? (h.ms / 1000).toFixed(1) + ' s' : Math.round(h.ms) + ' ms') + '</span>' : '') + '</span>';
@@ -433,7 +433,7 @@
         $("#ptStatAttHint").text(counts.attention ? parts.slice(0, 2).join(", ") : tr("Nothing to fix"));
         var tdy = state.today;
         cell("req", tdy ? Number(tdy.TotalRequest || 0).toLocaleString() : "-");
-        $("#ptStatReqHint").text(tdy ? fmt("{0} errors", Number(tdy.ErrorRequest || 0).toLocaleString()) : "");
+        $("#ptStatReqHint").text(state.blocked !== undefined ? fmt("{0} blocked", Number(state.blocked || 0).toLocaleString()) : "");
         $("#ptStatSitesHint, #ptStatAttHint").attr("title", "");
         $("#ptStats").prop("hidden", counts.all === 0);
         $("#ptExport").prop("disabled", counts.all === 0);
@@ -517,6 +517,7 @@
     /* ------------------------------------------------------------------ data */
     function loadToday() {
         $.ajax({ url: "/api/stats/summary?fast=true", dataType: "json", cache: false, timeout: 8000, global: false }).done(function (d) { state.today = d && !d.error ? d : null; if (state.loaded) { renderTools(); } }).fail(function () { state.today = null; });
+        $.ajax({ url: "/api/stats/glance", dataType: "json", cache: false, timeout: 8000, global: false }).done(function (d) { if (d && !d.error) { state.blocked = d.BlockedToday || 0; if (state.loaded) { renderTools(); } } });
     }
     function loadHealth() {
         $.get("/api/utm/list", function (data) {
@@ -931,7 +932,7 @@
         var r = byName(endpointName);
         if (r) { r.MatchingDomainAlias = aliases || []; prepare(r); render(); }
     };
-    window.ProxyTable = { protInfo: protInfo, deleteRule: deleteRule, reload: reload, highlight: highlight, clearSelection: clearSelection, selected: selNames, state: state };
+    window.ProxyTable = { protInfo: protInfo, ruleState: ruleState, deleteRule: deleteRule, reload: reload, highlight: highlight, clearSelection: clearSelection, selected: selNames, state: state };
 
     $(function () {
         if (!document.getElementById("httpProxyList")) { return; }

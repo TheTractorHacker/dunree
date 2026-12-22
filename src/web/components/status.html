@@ -1851,8 +1851,8 @@
         $("#glanceBlockedSub").text((R.BlockedPerMin || 0).toFixed(1) + "/min - traffic today " + bytes((d.BandwidthRx || 0) + (d.BandwidthTx || 0)));
         loadBlockedTop(d.BlockedToday || 0);
         setKpi("kpiBlocked", (R.BlockedPerMin || 0) > 0 ? "warn" : "ok");
-        var down = d.UpstreamsDown || [], uc = d.UpstreamsTotal === 0 ? "" : down.length ? "bad" : "ok";
-        $("#glanceUp").text(d.UpstreamsTotal === 0 ? "None" : down.length === 0 ? "All up" : down.length + " down").attr("class", "kpiValue " + uc);
+        var down = d.UpstreamsDown || [], downN = d.DownCount || down.length, uc = d.UpstreamsTotal === 0 ? "" : downN ? "bad" : "ok";
+        $("#glanceUp").text(d.UpstreamsTotal === 0 ? "None" : downN === 0 ? "All up" : downN + " down").attr("class", "kpiValue " + uc);
         $("#glanceUpSub").html(d.UpstreamsTotal === 0 ? "no monitored upstream" : d.UpstreamsTotal + " monitored" + (down.length ? ": " + down.slice(0, 3).map(function(x){ return esc(x.Name); }).join(", ") : ""));
         setKpi("kpiUp", uc);
         var ce = d.CertsExpiring || [], cc = ce.length === 0 ? "ok" : ce[0].DaysLeft < 7 ? "bad" : "warn";

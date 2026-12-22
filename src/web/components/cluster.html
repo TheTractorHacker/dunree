@@ -57,6 +57,7 @@
         #clusterPage .zx-card .zx-table tbody tr { border: 0; border-bottom: 1px solid var(--zx-border); border-radius: 0; box-shadow: none; background: transparent; margin: 0; }
         #clusterPage .zx-card .zx-table tbody tr:last-child { border-bottom: 0; }
     }
+    #clusterPage .cd-phone { display: none; }
     /* phone, as the ClusterPhone board: the verdict, one compact card per server, and Sync now pinned above the bottom bar */
     @media (max-width: 748px) {
         #clusterPage #clOpenVipBtn { display: none; }
@@ -65,8 +66,8 @@
         #clusterPage { padding-bottom: 72px; }
         #clusterPage .zb-strip { display: none; }
         #clusterPage .cd-verdict > div:last-child:not(:first-child) { display: none; }
-        #clusterPage .cd-server .zb-kv:nth-child(n+2) { display: none; }
-        #clusterPage .cd-server > div:nth-child(2) { padding-bottom: 4px !important; }
+        #clusterPage .cd-server .cd-rows { display: none; }
+        #clusterPage .cd-server .cd-phone { display: block; margin: 0; padding: 0 20px 4px; }
     }
 </style>
 <div class="standardContainer" id="clusterPage">

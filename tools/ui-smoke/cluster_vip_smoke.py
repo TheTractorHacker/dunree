@@ -638,7 +638,7 @@ def _cluster_vip_body(pg, ctx, api, shots, layout, toast, clear_toasts, visible,
     pg.wait_for_selector("#vipNodes .vipNode[data-i='0'] [data-vip-act^=copy]", state="visible", timeout=6000)
     wait_banner("^Copy the script for proxy1 and run it on proxy1\\.$")
     # first_server_pending: this server's script is the one thing to do; the other server's card waits, folded, under "Do this after"
-    if text("#vipStep3Title") != "Turn on floating IP on this server" or not visible("#vipFlowBar") or not visible("#vipFlowBtns [data-vip-act=cancelsetup]"):
+    if text("#vipStep3Title") != "Turn on floating IP on this server" or not visible("#floatingipPage [data-fp-act=cancelsetup]"):
         fail("cluster-vip", f"first_server_pending: the bar must say what to do and offer Cancel setup: {text('#vipFlowBar')!r}")
     if pg.get_attribute("#vipNodes .vipNode[data-i='1']", "data-later") != "1" or text("#vipN1Title") != "Do this after, on proxy2 (192.0.2.12)" or visible("#vipNodes .vipNode[data-i='1'] [data-vip-act^=copy]"):
         fail("cluster-vip", f"first_server_pending: the other server's card must be folded as 'Do this after, on proxy2': {text('#vipN1Title')!r}")

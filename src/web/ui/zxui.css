@@ -518,7 +518,7 @@ input.zx-check::before, .zx-check > input[type="checkbox"]::before { content: ""
 .zx-tab > i.icon, .zx-tab > .icon { margin: 0 0.45em 0 0; color: currentColor; opacity: 0.85; }
 .zx-tab .zx-badge { margin-left: 0.5em; }
 .zx-tab:hover { color: var(--zx-text); }
-.zx-tab[aria-selected="true"] { color: var(--zx-primary-soft-text); border-bottom-color: var(--zx-primary); }
+.zx-tab[aria-selected="true"] { color: var(--zx-primary); border-bottom-color: var(--zx-primary); }
 .zx-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--zx-focus); border-radius: var(--zx-radius-sm); }
 .zx-tabpanel[hidden] { display: none; }
 
@@ -528,7 +528,7 @@ input.zx-check::before, .zx-check > input[type="checkbox"]::before { content: ""
     background: transparent; border: 0; border-radius: calc(var(--zx-radius-md) - 2px); cursor: pointer; white-space: nowrap;
 }
 .zx-segmented__item:hover { color: var(--zx-text); }
-.zx-segmented__item[aria-checked="true"], .zx-segmented__item[aria-selected="true"] { background: var(--zx-surface); color: var(--zx-text); box-shadow: var(--zx-shadow-1); }
+.zx-segmented__item[aria-checked="true"], .zx-segmented__item[aria-selected="true"] { background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); }
 .zx-segmented__item:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
 
 /* ===================================================================================== stat tile */
@@ -892,7 +892,7 @@ body.darkTheme .zx-field select, body.darkTheme .zx-field .ui.selection.dropdown
 
 /* ---- status badges: a dot badge is a quiet outline, a filled badge is for counts and results ---- */
 .zx-badge { padding: 0 9px; letter-spacing: 0.005em; }
-.zx-badge--dot { background: var(--zx-surface); border-color: var(--zx-border); color: var(--zx-text); }
+.zx-badge--dot:not(.zx-badge--ok, .zx-badge--warn, .zx-badge--danger, .zx-badge--info) { background: var(--zx-surface); border-color: var(--zx-border); color: var(--zx-text); }
 .zx-badge--dot::before { background: var(--zx-text-faint); }
 .zx-badge--dot.zx-badge--ok::before { background: var(--zx-ok-solid); }
 .zx-badge--dot.zx-badge--warn::before { background: var(--zx-warn-solid); }
@@ -902,7 +902,7 @@ body.darkTheme .zx-field select, body.darkTheme .zx-field .ui.selection.dropdown
 /* ---- tabs (use for 2 to 6 flat choices; more, or grouped: .zx-sectionnav) ---- */
 .zx-tabs { gap: var(--zx-space-2); margin-bottom: var(--zx-space-5); }
 .zx-tab { padding: 9px 10px; border-bottom-width: 2px; border-radius: var(--zx-radius-sm) var(--zx-radius-sm) 0 0; transition: color var(--zx-dur) var(--zx-ease), border-color var(--zx-dur) var(--zx-ease); }
-.zx-tab[aria-selected="true"] { color: var(--zx-text); }
+.zx-tab[aria-selected="true"] { color: var(--zx-primary); }
 
 /* ---- empty state: icon tile, title, one sentence, the next action ---- */
 .zx-empty { padding: var(--zx-space-7) var(--zx-space-4); }

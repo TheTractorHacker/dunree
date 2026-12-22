@@ -470,7 +470,7 @@
   "Download and check": "Télécharger et vérifier",
   "Download the release for this machine from": "Téléchargez la version pour cette machine depuis",
   "Dunree add-on store": "Boutique de modules complémentaires Dunree",
-  "Dunree Auth (global provider)": "Dunree Auth (fournisseur global)",
+  "Dunree login (global provider)": "Dunree login (fournisseur global)",
   "Dunree could not reach the update server just now. Your version is fine; try again in a few minutes.": "Dunree n'a pas pu joindre le serveur de mises à jour à l'instant. Votre version est correcte ; réessayez dans quelques minutes.",
   "Dunree is listening on port {0}": "Dunree écoute sur le port {0}",
   "Dunree then opens the game's port on this server and passes everything players send to your game server, and everything the game server answers back to the players.": "Dunree ouvre alors le port du jeu sur ce serveur et transmet à votre serveur de jeu tout ce que les joueurs envoient, et aux joueurs tout ce que le serveur de jeu répond.",

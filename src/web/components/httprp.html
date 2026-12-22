@@ -175,6 +175,20 @@
             table.ptTable thead{ display:none; }
         }
 
+        #httprpPage .ptFootnote{ margin:10px 4px 0; }
+        @media screen and (max-width:748px){
+            #httprpPage .ptFootnote{ display:none; }
+            /* HttpPhone board: the cards are the only frame and carry no tag chips (the row checkbox stays: it starts the bulk actions) */
+            #httprpPage #httpProxyTableWrapper{ background:transparent; border:0; border-radius:0; padding:0; overflow:visible; }
+            #httprpPage table.ptTable .ptTagsInline{ display:none; }
+        }
+        @media screen and (max-width:640px){
+            #httprpPage table.ptTable tr.ptRow{ grid-template-columns:44px auto minmax(0,1fr) auto; grid-template-areas:"sel name name stat" "live live prot prot" "act act act act"; gap:8px 10px; padding:14px; margin-left:0; margin-right:0; }
+            #httprpPage table.ptTable .ptAct{ text-align:left; }
+            #httprpPage table.ptTable .ptAct .zxs-actions, #httprpPage table.ptTable .ptAct > div{ display:flex; gap:8px; width:100%; }
+            #httprpPage table.ptTable .ptAct [data-act="edit"], #httprpPage table.ptTable .ptAct .zx-btn:first-child{ flex:1 1 auto; justify-content:center; }
+        }
+
         /* site editor (kept from the earlier rounds; the editor itself is styled by ui/siteeditor.css) */
         #httprpEditModal .hrp-btnrow--equal .ui.button{ flex:1 1 15rem; justify-content:center; min-height:var(--zx-control-h); }
         /* WAF response protection (outbound leak detection) of a single rule */
@@ -287,6 +301,7 @@
             </table>
         </div>
 
+        <p class="zx-help ptFootnote">Protection counts five things: HTTPS, WAF, a login in front, a rate limit and security headers. Amber chips name what is missing.</p>
         <div class="zxs-list__foot ptFooter" id="ptFooter">
             <span id="ptCount" aria-live="polite"></span>
             <span class="ptPager" id="ptPager" style="display:none;">

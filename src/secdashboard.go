@@ -455,8 +455,8 @@ func ovBackends(g GlanceData, monitored bool) map[string]interface{} {
 			down++
 		}
 	}
-	if len(g.UpstreamsDown) > down {
-		down = len(g.UpstreamsDown)
+	if n := max(g.DownCount, len(g.UpstreamsDown)); n > down {
+		down = n
 	}
 	sort.SliceStable(list, func(i, j int) bool {
 		if list[i].Online != list[j].Online {

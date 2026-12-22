@@ -33,9 +33,7 @@
         </div>
         <div class="zx-sr-only" id="rbLive" role="status" aria-live="polite"></div>
         <div class="zx-card rb-tablecard"><div id="rbList" aria-live="off"></div></div>
-        <p class="rb-draghint" id="rbDragHint">Drag a row to change the order. Rules run from the top.</p>
-        <p class="zx-muted rb-overview" id="rbOverview"></p>
-        <p class="zx-muted" id="rbCount"></p>
+        <p class="zx-muted rb-foot"><span id="rbCount" hidden></span> <span id="rbDragHint">Drag a row to change the order.</span> <span id="rbOverview"></span></p>
 
         <section class="zx-card rb-tplcard" id="rbTemplatesCard" hidden>
             <div class="zx-card__head">
@@ -249,8 +247,7 @@
     #rbPage .rb-menu__item:hover, #rbPage .rb-menu__item:focus-visible { background: var(--zx-surface-2, rgba(0,0,0,.05)); outline: none; }
     #rbPage .rb-menu__item[disabled] { opacity: .4; cursor: default; }
     #rbPage .rb-menu__item--danger { color: var(--zx-danger-text, #b42318); }
-    #rbPage .rb-draghint { margin: 10px 4px 0; color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
-    #rbPage .rb-overview { margin: 2px 4px 0; font-size: var(--zx-fs-sm); }
+    #rbPage .rb-foot { margin: 10px 4px 0; font-size: var(--zx-fs-sm); }
     #rbPage .rb-tplcard { margin-top: var(--zx-space-4); }
     #rbPage .rb-access, #rbPage .rb-tools { margin-top: var(--zx-space-4); padding: 16px 20px; }
     #rbPage .rb-access__head { display: flex; align-items: center; gap: 12px; } #rbPage .rb-access__head > div { flex: 1; min-width: 0; } #rbPage .rb-access__head .zxp-hint { white-space: normal; } #rbPage .rb-access__head > .zx-btn { flex: none; }

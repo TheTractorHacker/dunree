@@ -110,10 +110,10 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">DNS Cleanup</h2>
-            <p class="zx-page-header__sub">Find DNS records nothing uses any more and tidy them up safely. A removed record goes to a trash on this server first.</p>
+            <p class="zx-page-header__sub">Find DNS records nothing uses any more and tidy them up safely. A removed record goes to a trash on this server first. <a href="#help/dns-cleanup" data-help-guide="dns-cleanup" data-help-topic="">Read the guide</a></p>
         </div>
         <div class="zx-page-header__actions">
-            <a class="zx-btn zx-btn--secondary" href="#help/dns-cleanup" data-help-guide="dns-cleanup" data-help-topic=""><i class="book icon" aria-hidden="true"></i> Read the guide</a>
+            <button type="button" class="zx-btn zx-btn--secondary" id="dcHistory" title="The audit log lists every record removed or restored"><i class="history icon" aria-hidden="true"></i> History</button>
         </div>
     </header>
     <aside class="zx-related" aria-label="Related pages">
@@ -176,7 +176,6 @@
                     </details>
                     </div>
                 </div>
-            </div>
         </section>
 
 
@@ -454,6 +453,7 @@
         $id(v === "trash" ? "dcTabsSlot2" : "dcTabsSlot").append($id("dcTabs"));
         if (ok && v === "trash" && !S.loadedTrash){ loadTrash(); }
     }
+    $id("dcHistory").on("click", function(){ openTabById("seccenter"); setTimeout(function(){ if (window.ZxSec){ window.ZxSec.go("auditlog"); } }, 400); });
     ZxUI.segmented("#dcTabs", { onChange: function(v){ showTab(v); } });
     ZxUI.segmented("#dcFilter", { onChange: function(v){ S.filter = v; S.shown = PAGE; renderRows(); } });
 
@@ -555,7 +555,7 @@
             body.append(tr);
         });
         var look = S.records.filter(function(r){ return recFlags(r).length; }).length;
-        $id("dcRecordsTitle").text(look ? tf("{0} records to look at", look) : t("Records"));
+        $id("dcRecordsTitle").text(look ? tf("{0} records, {1} to look at", S.records.length, look) : t("Records"));
         $id("dcShowMore").prop("hidden", list.length <= S.shown).text(tf("Show more ({0} more)", Math.max(0, list.length - S.shown)));
         paintMarked();
     }

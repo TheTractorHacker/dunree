@@ -211,32 +211,30 @@ with sync_playwright() as p:
     code, out = api(args.follower, "/api/cluster/vip/reset", {"mode": "startover", "confirm": "1"})
     check(code == 403 and out.get("fix") and "primary" in out["fix"], "the follower refuses Start over and says where to do it", f"{code} {out}")
     open_cluster(fp, args.follower, "floating-ip", "on")
-    fp.wait_for_selector("#vipFlowBar", state="visible", timeout=8000)
-    fp.evaluate("document.getElementById('vipMore').open = true")
-    check(fp.locator("#vipMoreList [data-vip-act=startover]").count() == 0, "the follower page has no Start over button")
-    check("Start over on the primary server." in fp.inner_text("#vipFlowBar") or not fp.locator("#vipMore").is_visible(), "the follower page says where to start over", fp.inner_text("#vipFlowBar"))
+    fp.wait_for_selector("#fpScripts", state="visible", timeout=8000)   # the set-up view: its buttons are in the header and beside Next
+    check(fp.locator("#vipMoreList [data-vip-act=startover]:visible, #floatingipPage [data-fp-act=startover]").count() == 0, "the follower page has no Start over button")
+    said = fp.inner_text("#floatingipPage")
+    check("Start over on the primary server." in said or not fp.locator("#floatingipPage [data-fp-act=startover]").count(), "the follower page says where to start over", said[:400])
     shots(fp, "follower-floating-ip")
 
     # ---- the primary: Cancel setup (nothing runs on any server) ----
     open_cluster(pp, args.primary, "floating-ip", "on")
-    pp.wait_for_selector("#vipFlowBar", state="visible", timeout=8000)
+    pp.wait_for_selector("#fpScripts", state="visible", timeout=8000)
     # this developer machine may have run a floating IP script itself (the installer's marker): then "nothing runs anywhere" is not true here,
     # and the page rightly offers Start over under More instead of Cancel setup
     marker = os.path.exists("/etc/keepalived/dunree-installed")
     if marker:
         print("  (this host has /etc/keepalived/dunree-installed: Start over is tested through the page instead of Cancel setup)")
-        check(pp.locator("#vipFlowBtns [data-vip-act=cancelsetup]").count() == 0, "a host that ran the script is not offered Cancel setup")
-        pp.evaluate("document.getElementById('vipMore').open = true")
+        check(pp.locator("#floatingipPage [data-fp-act=cancelsetup]").count() == 0, "a host that ran the script is not offered Cancel setup")
         shots(pp, "primary-floating-ip")
-        pp.evaluate("document.getElementById('vipMore').open = true")
-        pp.click("#vipMoreList [data-vip-act=startover]")
+        pp.click("#floatingipPage [data-fp-act=startover]")
         pp.wait_for_selector(".zx-dialog", timeout=4000)
         check("Your servers keep running" in pp.inner_text(".zx-dialog"), "the Start over question says that no server is changed", pp.inner_text(".zx-dialog"))
         pp.click(".zx-dialog [data-zx-extra]" if pp.locator(".zx-dialog [data-zx-extra]").count() else ".zx-dialog [data-zx-ok]")
     else:
-        check(pp.locator("#vipFlowBtns [data-vip-act=cancelsetup]").is_visible(), "the primary page offers Cancel setup before any server ran its script", pp.inner_text("#vipFlowBar"))
+        check(pp.locator("#floatingipPage [data-fp-act=cancelsetup]").is_visible(), "the primary page offers Cancel setup before any server ran its script", pp.inner_text("#floatingipPage")[:400])
         shots(pp, "primary-floating-ip")
-        pp.click("#vipFlowBtns [data-vip-act=cancelsetup]")
+        pp.click("#floatingipPage [data-fp-act=cancelsetup]")
         pp.wait_for_selector(".zx-dialog", timeout=4000)
         pp.click(".zx-dialog [data-zx-ok]")
     pp.wait_for_function("document.getElementById('vipCard').getAttribute('data-vip-state') === 'new'", timeout=8000)

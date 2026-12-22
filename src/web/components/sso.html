@@ -69,6 +69,9 @@
     #ssoPage .ssoStep__num { grid-row: 1 / span 2; align-self: start; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
         font-size: var(--zx-fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; background: var(--zx-surface-2); color: var(--zx-text); border: 1px solid var(--zx-border-strong); }
     #ssoPage .ssoStep.is-done .ssoStep__num { background: var(--zx-ok-bg); color: var(--zx-ok-text); border-color: var(--zx-ok-line); }
+    #ssoPage .ssoStep.is-done .ssoStep__num { font-size: 0; }
+    #ssoPage .ssoStep.is-done .ssoStep__num::after { content: "\2713"; font-size: 14px; }
+    @media (max-width: 748px) { #ssoPage header.ssoHead .ssoProg { grid-column: 1 / -1; } }
     #ssoPage .ssoStep > .zx-card__head .zx-card__title { flex: none; }
     #ssoPage .ssoStep > .zx-card__head .zx-card__desc { grid-column: 2 / -1; max-width: 62rem; }
     #ssoPage .ssoStep > .zx-card__body { padding-left: calc(var(--zx-card-pad) + 28px + var(--zx-space-3)); }
@@ -199,7 +202,7 @@
         </button>
         <button type="button" class="item ssoMethod" role="tab" id="ssoTabZorx" data-tab="zoraxy_sso_tab" data-sso-method="zorx" aria-controls="ssoPanelZorx" aria-selected="false" tabindex="-1">
             <span class="ssoMethod__icon" aria-hidden="true"><i class="user circle icon"></i></span>
-            <span class="ssoMethod__name">Dunree Auth</span>
+            <span class="ssoMethod__name">Dunree login</span>
             <span class="ssoMethod__desc">The login page built into Dunree. You keep the users here.</span>
             <span class="ssoMethod__state"><span class="zx-badge zx-badge--dot" data-sso-badge>Loading...</span><span class="ssoMethod__sites" data-sso-sites></span></span>
         </button>
@@ -660,10 +663,10 @@
         </section>
     </div>
 
-    <!-- ============================================================ Dunree Auth -->
+    <!-- ============================================================ Dunree login -->
     <div class="ui tab ssoPanel" data-tab="zoraxy_sso_tab" id="ssoPanelZorx" role="tabpanel" aria-labelledby="ssoTabZorx">
         <header class="zx-sectionhead ssoHead">
-            <h3 class="zx-sectionhead__title">Dunree Auth</h3>
+            <h3 class="zx-sectionhead__title">Dunree login</h3>
             <span class="zx-badge zx-badge--dot zorxAuthGatewayState" id="zorxAuthGatewayRunningState" role="status" data-sso-headbadge="zorx"><span class="zorxAuthGateway_status">Loading...</span></span>
             <p class="zx-sectionhead__desc">A login page that Dunree serves itself, with users you manage here. No other software is needed. The gateway is off by default.</p>
         </header>
@@ -743,11 +746,11 @@
                     <span class="ssoStep__num" aria-hidden="true">3</span>
                     <h3 class="zx-card__title">Switch it on for your sites</h3>
                     <span class="zx-badge" data-sso-stepbadge></span>
-                    <p class="zx-card__desc">Open a site, go to Security and choose <b>Dunree Auth</b> as its authentication method. From then on its visitors must sign in first.</p>
+                    <p class="zx-card__desc">Open a site, go to Security and choose <b>Dunree login</b> as its authentication method. From then on its visitors must sign in first.</p>
                 </div>
                 <div class="zx-card__body">
                     <ul class="ssoSites" data-sso-sitelist hidden></ul>
-                    <p class="ssoNone" data-sso-nosite>No site uses Dunree Auth yet.</p>
+                    <p class="ssoNone" data-sso-nosite>No site uses Dunree login yet.</p>
                     <div class="zx-btn-row" data-sso-nosites hidden><button type="button" class="zx-btn zx-btn--secondary" data-sso-gohttp><i class="plus icon" aria-hidden="true"></i> Create a site on HTTP Proxy</button></div>
                     <div class="ssoAttach">
                         <div class="zx-field ssoNoTrack">
@@ -821,7 +824,7 @@
                 <div class="zx-card__body">
                     <ul class="ssoActions">
                         <li>
-                            <div class="ssoActions__text"><b>Log out all users</b><span>Ends every Dunree Auth session at once, for example after a password leak. Everyone has to sign in again.</span></div>
+                            <div class="ssoActions__text"><b>Log out all users</b><span>Ends every Dunree login session at once, for example after a password leak. Everyone has to sign in again.</span></div>
                             <button class="zx-btn zx-btn--danger-outline" type="button" id="ssoLogoutAll"><i class="sign-out icon" aria-hidden="true"></i> Log out all users</button>
                         </li>
                         <li>
@@ -860,13 +863,13 @@
     var esc = (window.ZxUI && ZxUI.esc) ? ZxUI.esc : function (s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); };
     /* auth method numbers of a proxy rule (dynamicproxy.AuthMethod) */
     var METHOD = { fwd: 2, oauth: 3, zorx: 4 };
-    var METHOD_NAME = { fwd: "Forward auth", oauth: "OAuth 2.0", zorx: "Dunree Auth" };
+    var METHOD_NAME = { fwd: "Forward auth", oauth: "OAuth 2.0", zorx: "Dunree login" };
     var st = {
         sites: null,            // proxy rules (null = not loaded)
         fwd: null,              // forward auth settings
         providers: null,        // OAuth2 providers
         gw: null,               // {gatewayEnabled, gatewayPort, isRunning}
-        zx: null,               // Dunree Auth provider settings
+        zx: null,               // Dunree login provider settings
         users: null, groups: []
     };
     var ssoBar = null;
@@ -1003,7 +1006,7 @@
             stepState("oauth2ListCard", np > 0);
             stepState("ssoOauthStep2", os > 0, os > 0 && !np ? t("Waiting on step 1") : "");
         }
-        /* Dunree Auth */
+        /* Dunree login */
         if (st.gw && st.zx) {
             var zs = sitesOf("zorx").length, on = st.gw.gatewayEnabled === true, running = st.gw.isRunning === true;
             var port = st.gw.gatewayPort || 5489, url = (st.zx.ssoRedirectURL || "").trim(), users = st.users || [];
@@ -1020,7 +1023,7 @@
             /* the one thing that needs attention now */
             var wt = "", wx = "";
             if (on && !running) { wt = t("The gateway is switched on but not running"); wx = tf("Port {0} is probably used by another program. Choose another port in step 1 and save.", port); }
-            else if (zs > 0 && !on) { wt = t("Sites use Dunree Auth, but the gateway is off"); wx = t("Their visitors cannot sign in. Switch the login gateway on in step 1."); }
+            else if (zs > 0 && !on) { wt = t("Sites use Dunree login, but the gateway is off"); wx = t("Their visitors cannot sign in. Switch the login gateway on in step 1."); }
             else if (on && !url) { wt = t("The login page has no public address"); wx = t("Visitors who are not signed in cannot be sent to the login page. Enter its address in step 1."); }
             else if (on && st.users !== null && users.length === 0) { wt = t("Nobody can sign in yet"); wx = t("The login page is running but there are no users. Add the first one in step 2."); }
             $("#ssoWarnZorx").prop("hidden", !wt);
@@ -1057,7 +1060,7 @@
             $pick.append($("<option value=''></option>").text(t("Choose a site")));
             others.forEach(function (r) {
                 var m = (r.AuthenticationProvider || {}).AuthMethod || 0;
-                var cur = m === 0 ? t("no login") : (m === 1 ? t("basic auth") : (m === 2 ? "Forward auth" : (m === 3 ? "OAuth 2.0" : "Dunree Auth")));
+                var cur = m === 0 ? t("no login") : (m === 1 ? t("basic auth") : (m === 2 ? "Forward auth" : (m === 3 ? "OAuth 2.0" : "Dunree login")));
                 $pick.append($("<option></option>").val(r.RootOrMatchingDomain).text(r.RootOrMatchingDomain + "  (" + cur + ")"));
             });
             if (was) { $pick.val(was); if (!$pick.val()) { $pick.prop("selectedIndex", 0); } }
@@ -1518,7 +1521,7 @@
     });
     oauth2ResetEditor();
 
-    /* ------------------------------------------------------------------ Dunree Auth */
+    /* ------------------------------------------------------------------ Dunree login */
     function getZorxAuthSettings() {
         return $.cjax({
             url: "/api/sso/zorxauth/provider", method: "GET", dataType: "json",
@@ -1539,7 +1542,7 @@
                 zorxFieldState();
                 render();
             },
-            error: function (jqXHR, textStatus, errorThrown) { console.error("Error fetching Dunree Auth settings:", textStatus, errorThrown); }
+            error: function (jqXHR, textStatus, errorThrown) { console.error("Error fetching Dunree login settings:", textStatus, errorThrown); }
         });
     }
     window.getZorxAuthSettings = getZorxAuthSettings;
@@ -1555,7 +1558,7 @@
                 commit("gw");
                 render();
             },
-            error: function (jqXHR, textStatus, errorThrown) { console.error("Error fetching Dunree Auth Gateway settings:", textStatus, errorThrown); }
+            error: function (jqXHR, textStatus, errorThrown) { console.error("Error fetching Dunree login Gateway settings:", textStatus, errorThrown); }
         });
     }
     window.getZorxAuthGatewaySettings = getZorxAuthGatewaySettings;
@@ -1651,7 +1654,7 @@
         event.preventDefault();
         ZxUI.confirm({
             title: t("Reset the login settings?"),
-            message: t("The public address, sessions, sign-in protection and advanced values go back to their defaults. Sites that use Dunree Auth cannot send visitors to the login page until you enter the public address again. Users and groups are kept."),
+            message: t("The public address, sessions, sign-in protection and advanced values go back to their defaults. Sites that use Dunree login cannot send visitors to the login page until you enter the public address again. Users and groups are kept."),
             confirmLabel: t("Reset settings"), danger: true
         }).then(function (ok) {
             if (!ok) { return; }
@@ -1660,11 +1663,11 @@
                 success: function (data) {
                     if (data.error !== undefined) { toast(data.error, false); return; }
                     getZorxAuthSettings();
-                    toast(t("Dunree Auth settings cleared"), true);
+                    toast(t("Dunree login settings cleared"), true);
                 },
                 error: function (jqXHR, textStatus, errorThrown) {
-                    console.error("Error clearing Dunree Auth settings:", textStatus, errorThrown);
-                    toast(t("Error clearing Dunree Auth settings, check console"), false);
+                    console.error("Error clearing Dunree login settings:", textStatus, errorThrown);
+                    toast(t("Error clearing Dunree login settings, check console"), false);
                 }
             });
         });
@@ -1751,7 +1754,7 @@
     function logoutAllUsers() {
         ZxUI.confirm({
             title: t("Log out all users?"),
-            message: t("Every Dunree Auth session ends now. Everyone has to sign in again. This cannot be undone."),
+            message: t("Every Dunree login session ends now. Everyone has to sign in again. This cannot be undone."),
             confirmLabel: t("Log out all users"), danger: true
         }).then(function (ok) {
             if (!ok) { return; }

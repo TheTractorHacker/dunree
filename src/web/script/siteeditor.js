@@ -510,7 +510,9 @@
         $("#hrpTitleHost").text(subd.RootOrMatchingDomain);
         $("#hrpTag").text(String(subd.RootOrMatchingDomain || "").replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase());
         var org = (subd.ActiveOrigins || [])[0];
-        $("#hrpState").text(subd.Disabled ? t("Disabled") : t("Running")).toggleClass("is-off", !!subd.Disabled);
+        //the same judgement as the list, so a site the list shows as not answering is not "Running" here
+        var rs = window.ProxyTable && ProxyTable.ruleState ? ProxyTable.ruleState(subd) : (subd.Disabled ? "off" : "on"), bad = rs === "err";
+        $("#hrpState").text(rs === "off" ? t("Disabled") : !bad ? t("Running") : org && org.OriginIpOrDomain ? t("Not answering") : t("No upstream")).toggleClass("is-off", rs === "off").toggleClass("is-bad", bad);
         $("#hrpAddr").text(org && org.OriginIpOrDomain ? org.OriginIpOrDomain : "");
         st.nd = nonDefaults(st.subd);
         applyForced(st.nd);

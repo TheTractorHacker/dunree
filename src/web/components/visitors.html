@@ -561,7 +561,7 @@
                         '<td class="vcTime vcFirst" data-label="First seen">' + when(v.first) + '</td><td class="vcTime vcLast" data-label="Last seen">' + when(v.last) + "</td>" +
                         "<td class='zx-num vcHits' data-label='Hits'>" + v.hits.toLocaleString() + '<span class="vUnit"> ' + esc(v.hits === 1 ? t("hit") : t("hits")) + "</span></td>" +
                         "<td class='zx-num vcBlocked" + (v.blocked ? "" : " vcZero") + "' data-label='Blocked'>" + (v.blocked ? '<span class="vChip blocked">' + v.blocked.toLocaleString() + '<span class="vUnit">&nbsp;' + esc(t("blocked")) + "</span></span>" : "0") + "</td>" +
-                        '<td class="vcHosts" data-label="Hosts"><div class="vHosts" title="' + esc(hosts.join(", ")) + '">' + (hosts.length > 1 ? "<b>" + hosts.length + "</b> " : "") + esc(hosts.slice(0, 2).join(", ")) + "</div></td>" +
+                        '<td class="vcHosts" data-label="Hosts"><div class="vHosts" title="' + esc(hosts.join(", ")) + '">' + esc(hosts.length > 2 ? tf("{0}, {1} and {2} more", hosts[0], hosts[1], hosts.length - 2) : hosts.join(", ")) + "</div></td>" +
                         '<td class="vcVia" data-label="Via">' + viaChip(v.via, v.viaHeader) + "</td>" +
                         '<td class="vcUa" data-label="User agent"><div class="vUA" title="' + esc(v.ua) + '">' + esc(v.ua) + "</div></td></tr>";
                 });

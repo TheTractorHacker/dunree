@@ -53,10 +53,13 @@
         var holds = holder && holder.address == n.address;
         var role = n.main ? t("Main server") : t("Backup server");
         var pill = holds ? B.pill("ok", tf("Holds {0}", s.vip)) : nodePill(n);
-        return "<div class='c" + (holds ? " hot" : "") + " fp-node' data-i='" + n.index + "' data-state='" + esc(n.state) + "'><div style='padding:18px 20px 10px'><div style='display:flex;align-items:center;gap:12px'>" + B.mono(n.name) +
+        var rows = checks(n, s), wrong = rows.filter(function(r){ return r[0] != "ok"; })[0];
+        var phone = "<div class='fp-phone'><div style='display:flex;align-items:center;gap:12px'>" + B.mono(n.name) + "<div style='flex:1;min-width:0'><b style='overflow-wrap:anywhere' data-i18n-skip>" + esc(n.name) + "</b><div class='hint'>" + esc(role) + "</div></div>" +
+            (holds ? B.pill("ok", t("Has the address")) : n.state == "standby" ? B.pill("", t("Standing by"), false) : nodePill(n) || "") + "</div><div class='hint' style='margin-top:10px' data-i18n-skip>" + esc(wrong ? wrong[1] : t("Keepalived running. Settings match.")) + "</div></div>";
+        return "<div class='c" + (holds ? " hot" : "") + " fp-node' data-i='" + n.index + "' data-state='" + esc(n.state) + "'>" + phone + "<div class='fp-desk' style='padding:18px 20px 10px'><div style='display:flex;align-items:center;gap:12px'>" + B.mono(n.name) +
             "<div style='flex:1;min-width:0'><b style='font-size:16px;overflow-wrap:anywhere' data-i18n-skip>" + esc(n.name) + "</b>" + (n.self ? " <span class='chip a'>" + esc(t("This server")) + "</span>" : "") +
             "<div class='hint mono' style='font-size:12px' data-i18n-skip>" + esc(n.address) + "</div></div><span class='pill bl'>" + esc(role) + "</span></div><div style='margin-top:12px'>" + pill + "</div></div>" +
-            "<div style='padding:6px 20px 14px;border-top:1px solid var(--hr);margin-top:6px'>" + checkRows(checks(n, s)) + "</div></div>";
+            "<div class='fp-desk' style='padding:6px 20px 14px;border-top:1px solid var(--hr);margin-top:6px'>" + checkRows(rows) + "</div></div>";
     }
 
     function overviewHtml(c){
@@ -129,6 +132,9 @@
                 return "<div class='c fp-node' data-i='" + n.index + "' data-state='" + esc(n.state) + "'><div style='padding:18px 20px'><div style='display:flex;align-items:center;gap:12px'>" + B.mono(n.name) + "<div style='flex:1;min-width:0'><b style='font-size:16px;overflow-wrap:anywhere' data-i18n-skip>" + esc(n.name) + "</b><div class='hint'>" + esc(n.main ? t("Main server") : t("Backup server")) + (n.self ? " - " + esc(t("this server")) : "") + "</div></div>" + st + "</div>" + body + "</div></div>";
             }).join("") + "</div>" +
             "<div class='c' style='margin-top:16px'><div style='padding:16px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap'><div style='flex:1 1 20rem'><b>" + esc(t("Dunree changes nothing on your servers.")) + "</b><div class='hint'>" + esc(t("It writes the two scripts and then reads the state. This page updates by itself, so you will see each server turn green when its script has run.")) + "</div></div>" +
+            (c.canSettings ? "<button type='button' class='b bs' data-fp-act='settings'>" + esc(t("Settings")) + "</button>" : "") + (c.canTurnOff ? "<button type='button' class='b bs' data-fp-act='turnoff'>" + esc(t("Turn off on this server")) + "</button>" : "") +
+            (c.canStartOver ? "<button type='button' class='b bs bx' data-fp-act='startover'>" + esc(t("Start over")) + "</button>" : "") + (c.startOverHidden ? "<span class='hint'>" + esc(t("Start over on the primary server.")) + "</span>" : "") +
+            (c.forcedSetup || c.canEdit ? "<button type='button' class='b' data-fp-act='" + (c.forcedSetup ? "overview" : "back") + "'>" + esc(t("Back")) + "</button>" : "") +
             "<button type='button' class='b bp' data-fp-act='test'>" + esc(t("Next: test it")) + "</button></div></div>";
         }
         var main = nodes.filter(function(n){ return n.main; })[0] || nodes[0] || {name: ""}, back = nodes.filter(function(n){ return n !== main; })[0] || {name: ""};

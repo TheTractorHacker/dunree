@@ -258,6 +258,7 @@
     #floatingipPage .vipFlowBar__head { margin: 0; font-size: 1.286rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
     #floatingipPage .vipFlowBar__sub { margin: var(--zx-space-1) 0 0; color: var(--zx-text-muted); line-height: 1.5; overflow-wrap: anywhere; }
     #floatingipPage .vipFlowBar__btns { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); }
+    #floatingipPage .vipFlowBar__btns[hidden] { display: none; }
     #floatingipPage .vipMore { flex: 1 0 100%; }
     #floatingipPage .vipMore > summary { display: inline-flex; align-items: center; gap: var(--zx-space-2); min-height: 36px; padding: 0 var(--zx-space-3); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-md); background: var(--zx-surface-2); font-weight: 700; cursor: pointer; list-style: none; }
     #floatingipPage .vipMore > summary::-webkit-details-marker { display: none; }
@@ -1753,8 +1754,7 @@
         let on = vipOn(), s = vipShared();
         let mode = !on || vipEditing || !vc.exists ? "none" : (fold && !fpForce) ? "overview" : "setup";
         fpMode = mode;
-        if (mode == "overview") $("#vipMore").prop("hidden", true);
-        if (mode == "overview" && !$("#vipFlowBtns").children().length && $("#vipFlowBar .vipFlowBar__text").prop("hidden")) $("#vipFlowBar").prop("hidden", true);
+        vipApplyFlowBar();   //the bar depends on which board view is up
         let f = vipFlow();
         let scriptsDone = nodes.length > 0 && nodes.every(function(n){ return vipGood(n); });
         let checksOk = fpRows.length > 0 && !fpRows.some(function(r){ return r.level == "block" || r.level == "warn"; });
@@ -1763,7 +1763,7 @@
         $("#fpLegacy3").attr("data-fp", mode);
         if (fpModeSeen != mode) { fpModeSeen = mode; $("#fpLegacy3").prop("open", mode != "setup"); }
         window.FloatIpOverview.render({mode: mode, forced: fpForce, shared: s, nodes: nodes, works: works, saved: !!vc.exists, scripts: vipScripts, checksOk: checksOk, scriptsDone: scriptsDone,
-            tested: vipTested(), canStartOver: !!(f && f.canStartOver && !f.startOverHidden), canCancel: !!(f && f.canCancel), canSettings: !!vc.exists, canTurnOff: !!(f && f.canTurnOffHere)});
+            tested: vipTested(), canStartOver: !!(f && f.canStartOver && !f.startOverHidden), canCancel: !!(f && f.canCancel), forcedSetup: fpForce, canEdit: !!vc.sharedEditable, startOverHidden: !!(f && f.startOverHidden), canSettings: !!vc.exists, canTurnOff: !!(f && f.canTurnOffHere)});
     }
     let fpModeSeen = "";
     if (window.FloatIpOverview) window.FloatIpOverview.init({
@@ -1775,6 +1775,7 @@
             case "test": vipStepsOpen = true; vipRender(); vipAct("test"); break;
             case "startover": vipAct("startover"); break;
             case "settings": vipAct("settings"); break;
+            case "back": vipAct("edit2"); break;
             case "turnoff": vipAct("turnoff"); break;
             case "cancelsetup": vipAct("cancelsetup"); break;
             case "copyscript": vipAct("copy:" + i); break;
@@ -2097,8 +2098,11 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         if (f.startOverHidden) more += "<span class='vipNote'>" + esc(t("Start over on the primary server.")) + "</span>";
         setHtml("#vipFlowBtns", btns);
         setHtml("#vipMoreList", more);
-        $("#vipMore").prop("hidden", !more || fpMode == "overview").prop("open", true);   //on the overview these buttons are in its Set-up card
-        if (compact && !btns && (!more || fpMode == "overview")) bar.prop("hidden", true);
+        //on the board views these buttons are drawn by the view itself (overview: its Set-up card; set-up: the page header and the card with Next)
+        let board = fpMode == "overview" || fpMode == "setup";
+        $("#vipMore").prop("hidden", !more || board).prop("open", true);
+        $("#vipFlowBtns").prop("hidden", fpMode == "setup");
+        if (compact && (!btns || fpMode == "setup") && (!more || board)) bar.prop("hidden", true);
         vipOffRender();
     }
     //what the live progress line of a server card says: waiting, installed, running, answering

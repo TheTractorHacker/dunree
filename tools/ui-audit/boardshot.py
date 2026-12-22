@@ -91,7 +91,7 @@ PAGES = {
     "cluster": ("Cluster", "cluster", "light", 1366, "mock-cluster"),
     "cluster-dark": ("ClusterDark", "cluster", "dark", 1366, "mock-cluster"),
     "cluster-phone": ("ClusterPhone", "cluster", "dark", 390, "mock-cluster"),
-    "cluster-join": ("ClusterJoin", "fleet", "light", 1366, None),
+    "cluster-join": ("ClusterJoin", "fleet", "light", 1366, "open-join"),
     "floatip": ("FloatIp", "floatingip", "light", 1366, "mock-floatip"),
     "floatip-dark": ("FloatIpDark", "floatingip", "dark", 1366, "mock-floatip"),
     "floatip-phone": ("FloatIpPhone", "floatingip", "dark", 390, "mock-floatip"),
@@ -196,6 +196,7 @@ def cluster_mocks(pg, floatip=False, setup=False):
 
 
 ACTIONS = {
+    "open-join": """() => document.getElementById('flOpenJoin').click()""",
     "vtab-sites": """() => document.querySelector('#vTabs [data-vtab=sites]').click()""",
     "vtab-devices": """() => document.querySelector('#vTabs [data-vtab=devices]').click()""",
     "stage-listeners": """() => { const p=document.getElementById('incomingPort'); p.value='443'; p.dispatchEvent(new Event('input',{bubbles:true})); const c=document.querySelector('#tls input'); if(c) c.click(); }""",   # the boards show the save bar with two staged changes

@@ -169,3 +169,12 @@
 .phSubShort { display: none; }
 @media (max-width: 748px) { .phSubShort { display: block; } .phSubShort ~ .zx-page-header__sub, .zx-page-header__sub:has(+ .phSubShort) { display: none; } }
 .ph[data-mode="phone"] .hb-todo__acts .hb-later { border-color: transparent; background: transparent; box-shadow: none; }
+
+/* the range switch is only as wide as its two buttons (".hb-card__head > div" would stretch it) */
+.ph:not([data-mode="phone"]) #phChart .ph-span { flex: 0 0 auto; }
+/* HomePhone: New proxy rule pinned above the bottom bar (not for a read-only account), and tile captions wrap instead of being cut */
+.ph[data-mode="phone"] { padding-bottom: 88px; }
+.ph[data-mode="phone"] .zx-page-header__actions { display: flex; position: fixed; left: 0; right: 0; bottom: calc(var(--zx-bottomnav-h, 56px) + var(--zx-safe-bottom, 0px)); z-index: 40; margin: 0; padding: 10px 16px; background: var(--zx-bg, var(--zx-surface)); border-top: 1px solid var(--zx-border); }
+.ph[data-mode="phone"] #hbStats, .ph[data-mode="phone"] #phReadonly:not([hidden]) ~ .zx-page-header .zx-page-header__actions { display: none; }
+.ph[data-mode="phone"] #hbNewRule { flex: 1; min-height: 46px; justify-content: center; }
+.ph[data-mode="phone"] .hb-strip .zxp-hint { white-space: normal; overflow: visible; text-overflow: clip; }

@@ -1615,12 +1615,7 @@ function initiatePluginList(){
              <button onclick="getPluginInfo(this.dataset.pid, this);" class="ui basic icon button" data-pid="${pid}" pluginid="${pid}" aria-label="Plugin information">
               <i class="info circle icon"></i>
             </button>
-            <button onclick="stopPlugin(this.dataset.pid, this);" class="ui basic button pluginEnableButton" data-pid="${pid}" pluginid="${pid}" ${pluginCanStop(plugin) ? '' : 'style="display:none;"'}>
-              <i class="stop circle icon"></i> Stop
-            </button>
-            <button onclick="startPlugin(this.dataset.pid, this);" class="ui basic button pluginDisableButton" data-pid="${pid}" pluginid="${pid}" ${plugin.Enabled ? 'style="display:none;"' : ''}>
-              <i class="play circle icon"></i> Start
-            </button>
+            <label class="pm-switch"><input type="checkbox" class="zx-switch pluginEnableButton" role="switch" data-pid="${pid}" pluginid="${pid}" aria-label="${ZxUI.esc(tf("Run {0}", plugin.Spec.name))}" title="${ZxUI.esc(t("On: the plugin runs"))}" onchange="togglePlugin(this);" ${pluginCanStop(plugin) ? 'checked' : ''}></label>
             <button onclick="restartPlugin(this.dataset.pid, this);" class="ui basic button pluginRestartButton" data-pid="${pid}" pluginid="${pid}" ${plugin.Enabled ? '' : 'style="display:none;"'}>
               <i class="redo icon"></i> Restart
             </button>
@@ -1674,8 +1669,7 @@ function refreshPluginStatus(force){
       }
       if (before != now){
         changed = true;
-        row.find(".pluginEnableButton").toggle(pluginCanStop(plugin));
-        row.find(".pluginDisableButton").toggle(!plugin.Enabled);
+        row.find(".pluginEnableButton").prop("checked", pluginCanStop(plugin)).prop("disabled", false);
         row.find(".pluginRestartButton").toggle(!!plugin.Enabled);
       }
       //An open details row follows the plugin: counters, exit history and output can change without a state change.
@@ -1699,6 +1693,11 @@ window.pluginStatusTimer = setInterval(refreshPluginStatus, 10000);
 
 
 /* Plugin Lifecycle */
+//the switch on a row: the list is drawn again when the answer is in, so it always ends up showing the real state
+function togglePlugin(input){
+  input.disabled = true;
+  (input.checked ? startPlugin : stopPlugin)(input.dataset.pid);
+}
 function startPlugin(pluginId, btn=undefined){
   if (btn) {
     $(btn).html('<i class="spinner loading icon"></i> Starting');

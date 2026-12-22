@@ -622,7 +622,7 @@ def _cluster_dash_body(pg, L):
     current["page"] = "cluster-dash/vip-3-first-pending"
     ctl["reset_error"] = None
     vip_page(("waiting", "waiting"))
-    if text("#vipStep3Title") != "Turn on floating IP on this server" or not visible("#vipFlowBtns [data-vip-act=cancelsetup]") or visible("#vipFlowHead"):
+    if text("#vipStep3Title") != "Turn on floating IP on this server" or not visible("#floatingipPage [data-fp-act=cancelsetup]") or visible("#vipFlowHead"):
         fail("cluster-dash", f"3 first server pending: the headline of the step and Cancel setup (the bar is only the way out): {text('#vipFlowBar')!r}")
     c = cards()
     if len(c) != 2 or c[0][1] != "" or c[1][1] != "1" or not c[1][2].startswith("Do this after, on proxy2"):
@@ -641,7 +641,7 @@ def _cluster_dash_body(pg, L):
     set_vip(("waiting", "waiting"))
     vip_poll()
     # Cancel setup: a short question, then the reset call
-    pg.click("#vipFlowBtns [data-vip-act=cancelsetup]")
+    pg.click("#floatingipPage [data-fp-act=cancelsetup]")
     pg.wait_for_selector(".zx-dialog", timeout=3000)
     if "Cancel the setup?" not in pg.inner_text(".zx-dialog") or "No server runs the floating IP yet" not in pg.inner_text(".zx-dialog") or "zx-dialog--danger" in pg.get_attribute(".zx-dialog", "class"):
         fail("cluster-dash", f"3: Cancel setup asks plainly, without a scary dialog: {pg.inner_text('.zx-dialog')!r}")
@@ -649,18 +649,18 @@ def _cluster_dash_body(pg, L):
     ctl["reset_error"] = {"error": "A server already runs the floating IP script, so this is not a plain cancel.", "fix": "Use Start over, or turn it off on that server first."}
     refused = re.compile(r"cluster-dash/vip-3-first-pending\] (http: 409|console\.error: .*409).*vip/reset")
     allow.append(refused)   # the browser logs a 409; the page must handle it
-    pg.click("#vipFlowBtns [data-vip-act=cancelsetup]")
+    pg.click("#floatingipPage [data-fp-act=cancelsetup]")
     pg.click(".zx-dialog [data-zx-ok]")
     toast("not a plain cancel")
     allow.remove(refused)
-    if not visible("#vipFlowBar"):
+    if not visible("#floatingipPage [data-fp-act=cancelsetup]"):
         fail("cluster-dash", "a refused cancel (409) must change nothing and say why with the one fix")
     ctl["reset_error"] = None
-    pg.click("#vipFlowBtns [data-vip-act=cancelsetup]")
+    pg.click("#floatingipPage [data-fp-act=cancelsetup]")
     pg.click(".zx-dialog [data-zx-ok]")
     toast("setup cancelled")
     pg.wait_for_function("document.getElementById('vipCard').getAttribute('data-vip-state') === 'new'", timeout=6000)
-    if not any(p[0] == "reset" and "mode=cancel" in p[1] for p in posts) or visible("#vipFlowBar"):
+    if not any(p[0] == "reset" and "mode=cancel" in p[1] for p in posts) or visible("#vipFlowBar") or visible("#floatingipPage [data-fp-act=cancelsetup]"):
         fail("cluster-dash", f"3: Cancel setup must send mode=cancel and fall back to 'not set up': {posts}")
 
     current["page"] = "cluster-dash/vip-4-other-done"
@@ -672,7 +672,7 @@ def _cluster_dash_body(pg, L):
         fail("cluster-dash", f"4: only this server's card is left: {c}")
     if visible("#vipStep1") or visible("#vipStep2") or not visible("#vipSetDone") or "proxy2 is already set up. The floating IP is 192.0.2.50, and this server is the main server." not in text("#vipSetDoneText"):
         fail("cluster-dash", f"4: steps 1 and 2 fold into one line: {text('#vipSetDone')!r}")
-    if text("#vipStep3Title") != "Turn on floating IP on this server" or visible("#vipBefore") or visible("#vipStep4") or visible("#vipFlowBar [data-vip-act=cancelsetup]"):
+    if text("#vipStep3Title") != "Turn on floating IP on this server" or visible("#vipBefore") or visible("#vipStep4") or visible("#vipFlowBar [data-vip-act=cancelsetup]") or visible("#floatingipPage [data-fp-act=cancelsetup]"):
         fail("cluster-dash", "4: one card, no Before you start, no test yet, and no Cancel setup")
     pg.click("#vipStepsShow")
     if not visible("#vipStep1") or text("#vipStepsShow") != "Hide the settings":

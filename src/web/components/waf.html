@@ -119,6 +119,16 @@
     #wafPage .wafOvSite .zx-help { white-space: nowrap; }
     #wafPage #wafHead { display: none; }
     @media (max-width: 1200px) { #wafPage .wafOvSite .zx-help { display: none; } }
+    #wafPage .wafOvSite b { min-width: 7rem; }
+    #wafPage .wafOvSite .wafOvSel { flex: 0 0 auto; width: auto; min-width: 0; max-width: 9.5rem; height: 28px; min-height: 28px; padding-top: 0; padding-bottom: 0; padding-left: 10px; border-radius: 999px; font-size: 12px; }
+    #wafPage .wafShort { display: none; }
+    @media (max-width: 748px) {
+        #wafPage .wafHeadMode .wafLong { display: none; }
+        #wafPage .wafHeadMode .wafShort { display: inline; }
+        /* one row, as on the WafPhone board (a longer translation scrolls the strip) */
+        html body .contentWindow #wafPage #wafTopTabs { display: flex; flex-wrap: nowrap !important; overflow-x: auto; gap: 0; }
+        html body .contentWindow #wafPage #wafTopTabs > .item { flex: 0 0 auto; padding-left: 6px !important; padding-right: 6px !important; font-size: 13px; }
+    }
     #wafPage .wafOvMore { padding: var(--zx-space-3) var(--zx-space-5); }
     #wafPage .wafOvMore > summary { cursor: pointer; font-weight: 600; color: var(--zx-text-muted); }
     #wafPage .wafOvMore[open] > summary { margin-bottom: var(--zx-space-4); }
@@ -1296,7 +1306,7 @@
         var rBlock = rv.some(function(v){ return v == "block" || v == "strip"; }), rLog = rv.some(function(v){ return v == "log"; });
         wafNav.state("waf-response", rBlock ? "on" : (rLog ? "warn" : "off"), rBlock ? t("Block") : (rLog ? t("Log") : t("Off")));
         var segs = [["off", t("Off")], ["detection_only", t("Detection only")], ["block", t("Block")]].map(function(o){
-            return '<button type="button" role="radio" class="zx-segmented__item" data-wafmode="' + o[0] + '" aria-checked="' + (m == o[0]) + '">' + esc(o[1]) + '</button>';
+            return '<button type="button" role="radio" class="zx-segmented__item" data-wafmode="' + o[0] + '" aria-checked="' + (m == o[0]) + '">' + (o[0] == "detection_only" ? '<span class="wafLong">' + esc(o[1]) + '</span><span class="wafShort">' + esc(t("Detection")) + '</span>' : esc(o[1])) + '</button>';
         }).join("");
         $("#wafStatus").html('<div class="zx-segmented wafHeadMode" role="radiogroup" aria-label="' + esc(t("Global WAF mode")) + '">' + segs + '</div>');
         var first = S.policy && !S.policy.Enabled && (!S.cov || S.cov.every(function(r){ return r.Mode == "off"; }));

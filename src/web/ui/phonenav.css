@@ -64,7 +64,8 @@
     body.zx-nav-hidden { padding-bottom: var(--zx-safe-bottom); }
 
     /* things that sat at the bottom of the screen now sit above the bar */
-    .zx-savebar-slot { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom)); padding-bottom: var(--zx-space-3); }
+    .zx-savebar-slot { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom)); padding-bottom: 0; }
+    .zx-savebar-slot .zx-savebar { margin-bottom: 0; border-radius: 0; border-width: 1px 0 0; }
     body.zx-nav-hidden .zx-savebar-slot { bottom: 0; padding-bottom: calc(var(--zx-safe-bottom) + var(--zx-space-3)); }
     .zx-toasts { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom) + var(--zx-space-3)); left: calc(var(--zx-space-3) + var(--zx-safe-left)); right: calc(var(--zx-space-3) + var(--zx-safe-right)); }
     body.zx-has-savebar .zx-toasts { bottom: calc(var(--zx-bottomnav-h) + var(--zx-safe-bottom) + 6rem); }

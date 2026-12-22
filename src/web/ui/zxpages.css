@@ -348,9 +348,9 @@ html body .contentWindow table.ui.table:not(.zx-table) thead th:last-child { bor
 /* legacy tab strips: the kit tab (2px underline, text colour when active) */
 html body .contentWindow .ui.tabular.menu:not(.zx-legacy-off *) { gap: var(--zx-space-2); margin-bottom: var(--zx-space-5) !important; }
 html body .contentWindow .ui.tabular.menu > .item { padding: 9px 10px !important; border-bottom-width: 2px !important; }
-html body .contentWindow .ui.tabular.menu > .item.active, html body .contentWindow .ui.tabular.menu > .item.active:hover { color: var(--zx-text) !important; }
+html body .contentWindow .ui.tabular.menu > .item.active, html body .contentWindow .ui.tabular.menu > .item.active:hover { color: var(--zx-primary) !important; }
 .zx-pagetabs { gap: var(--zx-space-2); margin-bottom: var(--zx-space-5); }
-html body .contentWindow .zx-pagetabs a[aria-current="page"] { color: var(--zx-text) !important; }
+html body .contentWindow .zx-pagetabs a[aria-current="page"] { color: var(--zx-primary) !important; }
 /* legacy page title = the kit page title (24px) */
 .functiontab > .standardContainer > .ui.basic.segment:first-child > h2:first-child,
 .functiontab > .standardContainer > h2.ui.header:first-child,
@@ -570,7 +570,7 @@ button.zx-stat.zxs-stat[aria-pressed="true"] { border-color: var(--zx-primary); 
 .zxs-seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--zx-surface-2); border: 1px solid var(--zx-border); border-radius: var(--zx-radius-md); max-width: 100%; }
 .zxs-seg > button, .zxs-seg > label { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; font: inherit; font-size: var(--zx-fs-sm); font-weight: 700; color: var(--zx-text-muted); background: transparent; border: 0; border-radius: calc(var(--zx-radius-md) - 2px); cursor: pointer; white-space: nowrap; margin: 0; }
 .zxs-seg > button:hover, .zxs-seg > label:hover { color: var(--zx-text); }
-.zxs-seg > button.active, .zxs-seg > input:checked + label { background: var(--zx-surface); color: var(--zx-text); box-shadow: var(--zx-shadow-1), 0 0 0 1px var(--zx-border); }
+.zxs-seg > button.active, .zxs-seg > input:checked + label { background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); }
 .zxs-seg > button:focus-visible, .zxs-seg > input:focus-visible + label { outline: none; box-shadow: var(--zx-focus-ring); }
 .zxs-seg > input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .zxs-seg .n { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--zx-text-muted); }

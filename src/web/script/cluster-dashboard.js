@@ -138,15 +138,18 @@
         var rows = [], w = roleWord(n), pills = "";
         var healthy = n.health == "healthy";
         var hp = healthy ? B.pill("ok", t("Working")) : n.health == "down" ? B.pill("bad", t("Not answering")) : B.pill("", t("Unknown"));
-        if (w) pills += "<span class='pill " + (isMain(n) ? "bl" : "") + "'>" + B.esc(w) + "</span>";
+        if (w) pills += "<span class='pill bl'>" + B.esc(w) + "</span>";
         if (n.holds) pills += B.pill("ok", trf("Holds {0}", (d.vip && d.vip.vip) || t("the floating IP")));
         else if (d.vip && d.vip.vip && n.vipRole) pills += B.pill("", t("Standing by"), false);
         if (n.versionSkew) pills += B.pill("wr", t("Other version"));
-        var ver = n.appliedVersion ? (n.upToDate === false ? trf("{0}, behind", verText(n.appliedVersion)) : n.upToDate ? trf("{0}, up to date", verText(n.appliedVersion)) : verText(n.appliedVersion)) : "";
+        var ver = n.appliedVersion ? (n.upToDate === false ? trf("{0}, behind", verText(n.appliedVersion)) : n.upToDate ? (n.self ? trf("{0}, current", verText(n.appliedVersion)) : trf("{0}, up to date", verText(n.appliedVersion))) : verText(n.appliedVersion)) : "";
         if (ver) rows.push([t("Settings version"), ver]);
         if (n.self) rows.push([t("Last seen"), t("now")]);
         else rows.push([n.role == "follower" || n.vipRole == "backup" ? t("Last copy") : t("Last seen"), n.role == "follower" && n.lastSync ? B.when(d.now, n.lastSync) : n.lastSeen ? B.when(d.now, n.lastSeen) : t("not seen yet")]);
         if (n.version) rows.push([t("Dunree"), n.version.replace(/^v/, "")]);
+        // phones: the rows above fold into one sentence
+        var line = !n.appliedVersion ? "" : n.self ? (n.upToDate === false ? trf("Settings version {0}, behind. This server.", verText(n.appliedVersion)) : trf("Settings version {0}, current. This server.", verText(n.appliedVersion))) :
+            n.lastSync ? trf("Version {0}, copied {1}.", verText(n.appliedVersion), B.when(d.now, n.lastSync).toLowerCase()) : trf("Settings version {0}", verText(n.appliedVersion));
         var url = adminUrl(n);
         var act = n.self ? "<button type='button' class='b' data-cd-act='open_home'>" + B.esc(t("Open this server")) + "</button>" :
             url ? "<a class='b' href='" + B.esc(url) + "' target='_blank' rel='noopener'>" + B.esc(t("Open admin page")) + "</a>" : "";
@@ -154,7 +157,8 @@
             "<div style='flex:1;min-width:0'><div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'><b class='cd-server__name' style='font-size:16px;overflow-wrap:anywhere'>" + B.esc(n.name || t("Unnamed server")) + "</b>" + (n.self ? "<span class='chip a'>" + B.esc(t("This server")) + "</span>" : "") + "</div>" +
             (n.address ? "<div class='hint mono' data-i18n-skip style='font-size:12px'>" + B.esc(n.address) + "</div>" : "") + "</div>" + hp + "</div>" +
             (pills ? "<div style='display:flex;gap:6px;margin-top:12px;flex-wrap:wrap'>" + pills + "</div>" : "") + "</div>" +
-            "<div style='padding:0 20px'>" + rows.map(function(r){ return "<div class='zb-kv'><span class='m'>" + B.esc(r[0]) + "</span><span class='n' data-i18n-skip>" + B.esc(r[1]) + "</span></div>"; }).join("") + "</div>" +
+            (line ? "<p class='hint cd-phone' data-i18n-skip>" + B.esc(line) + "</p>" : "") +
+            "<div class='cd-rows' style='padding:0 20px'>" + rows.map(function(r){ return "<div class='zb-kv'><span class='m'>" + B.esc(r[0]) + "</span><span class='n' data-i18n-skip>" + B.esc(r[1]) + "</span></div>"; }).join("") + "</div>" +
             (act ? "<div style='padding:12px 20px 16px'>" + act + "</div>" : "<div style='height:16px'></div>") + "</div>";
     }
     function serversHtml(d){

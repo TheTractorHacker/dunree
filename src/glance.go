@@ -82,7 +82,8 @@ type GlanceData struct {
 	BandwidthTx    int64
 	BlockedToday   int64
 	UpstreamsTotal int
-	UpstreamsDown  []glanceDown
+	UpstreamsDown  []glanceDown // the first 10
+	DownCount      int          // every monitored upstream that does not answer
 	CertsTotal     int
 	CertsExpiring  []glanceCert // within 30 days, soonest first (max 5)
 	AlertsFailed   int          // failed notification deliveries still in the log
@@ -104,8 +105,11 @@ func buildGlance(now time.Time) GlanceData {
 			if len(g.Upstreams) < 40 {
 				g.Upstreams = append(g.Upstreams, glanceUp{rec.Name, rec.URL, rec.Online, rec.StatusCode, rec.Latency})
 			}
-			if !rec.Online && len(g.UpstreamsDown) < 10 {
-				g.UpstreamsDown = append(g.UpstreamsDown, glanceDown{rec.Name, rec.URL, rec.StatusCode})
+			if !rec.Online {
+				g.DownCount++
+				if len(g.UpstreamsDown) < 10 {
+					g.UpstreamsDown = append(g.UpstreamsDown, glanceDown{rec.Name, rec.URL, rec.StatusCode})
+				}
 			}
 		}
 	}

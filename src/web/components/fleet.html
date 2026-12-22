@@ -85,6 +85,8 @@
         #fleetPage #flProbeBox code { display: block; margin: var(--zx-space-1) 0; word-break: break-all; }
         #fleetPage #flNodeConflicts { margin-top: var(--zx-space-4); }
         #fleetPage #flDrawer { scroll-margin-top: calc(var(--zx-topbar-h, 56px) + var(--zx-space-4)); }
+        #fleetPage.is-join > :not(#flJoinView):not(style) { display: none !important; }
+        #fleetPage .flJoinCrumbs { color: var(--zx-text-muted); font-size: var(--zx-fs-sm); }
         @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
             #fleetPage .zx-card .zx-table tbody tr { border: 0; border-bottom: 1px solid var(--zx-border); border-radius: 0; box-shadow: none; background: transparent; margin: 0; }
             #fleetPage .zx-card .zx-table tbody tr:last-child { border-bottom: 0; }
@@ -145,7 +147,26 @@
                 </div>
                 <div class="zx-card__foot"><button class="zx-btn zx-btn--primary" id="flBecomeHub">Enable hub role</button> <span class="zx-help flWhyOff" hidden>Not available while this node is in Cluster / HA. See the note above.</span></div>
             </section>
-            <div class="zxb zb-join" id="flJoinBoard" style="grid-column:1/-1;width:100%">
+            <section class="zx-card">
+                <div class="zx-card__head"><h3 class="zx-card__title">Join a hub</h3></div>
+                <p class="zx-card__desc">Let a hub manage this server. You need the hub address and a one-time token.</p>
+                <div class="zx-card__body"><p class="zx-help">Nothing changes until you have checked the hub certificate and pressed Join.</p></div>
+                <div class="zx-card__foot"><button type="button" class="zx-btn zx-btn--secondary" id="flOpenJoin">Join a hub</button></div>
+            </section>
+        </div>
+    </div>
+
+    <!-- join a hub: a view of its own (board ClusterJoin) -->
+    <div id="flJoinView" hidden>
+        <header class="zx-page-header">
+            <div class="zx-page-header__main">
+                <div class="zx-page-header__crumbs flJoinCrumbs"><span>Advanced</span> / <span>Fleet</span> / <span>Join a hub</span></div>
+                <h2 class="zx-page-header__title">Join a hub</h2>
+                <p class="zx-page-header__sub">Let a hub manage this server. You need the hub address and a one-time token.</p>
+            </div>
+            <div class="zx-page-header__actions"><button type="button" class="zx-btn zx-btn--secondary" id="flJoinBack">Back to Fleet</button></div>
+        </header>
+            <div class="zxb zb-join" id="flJoinBoard" style="width:100%">
                 <div class="c" style="overflow:hidden">
                     <div style="padding:18px 24px 14px"><div class="h2">Join a hub in 4 steps</div><div class="hint" id="flJoinStepNo">Step 2 of 4</div></div>
                     <div class="zb-js"><span class="step dn">&#10003;</span><div><b style="font-size:15px">Create a join token on the hub</b>
@@ -162,6 +183,7 @@
                         <p class="hint" style="margin:8px 0 0">The hub decides the final list. Anything it manages becomes read-only on this server. Leaving the hub keeps your current files as normal settings.</p></div></div>
                     <div class="zb-foot"><span class="hint">Join stays off until the certificate check passes.</span>
                         <span class="zx-help flWhyOff" hidden>Not available while this node is in Cluster / HA. See the note above.</span>
+                        <button class="b" id="flJoinCancel" type="button" style="height:36px">Cancel</button>
                         <button class="b bp" id="flProbeBtn" type="button">Check hub certificate</button>
                         <button class="b" id="flJoinBtn" type="button" disabled style="height:36px">Join hub</button></div>
                 </div>
@@ -175,7 +197,6 @@
                         <p class="m" style="margin:8px 0 0" id="flPairText">A server in Cluster / HA cannot also join a hub. This server is not in a pair, so joining is allowed.</p></div></div>
                 </div>
             </div>
-        </div>
     </div>
 
     <!-- node -->
@@ -544,6 +565,7 @@
         $("#flNodeSyncText").text(rejected ? t("Try again") : t("Sync now"));
         if (roleChanged && window.ZxRole) window.ZxRole.changed();
         curRole = i.role == "hub" ? "hub" : i.role == "node" ? "node" : "alone";
+        if (curRole != "alone") { window.__fleetJoin = false; $("#flJoinView").prop("hidden", true); $("#fleetPage").removeClass("is-join"); }
         if (i.role == "hub") { $("#flHub").show(); if (!ov) setStatus(true, "sitemap", t("This Dunree is the hub"), "", "", t("It publishes configuration to the nodes that joined it and watches their health."), ""); loadHub(); return; }
         if (i.role == "node") {
             let f = i.fleet || {}, res = resultWord(f.lastResult);
@@ -576,8 +598,20 @@
         $("#flJoinBtn").prop("disabled", !!i.legacy || probedFp === null);   //Join stays locked until the hub certificate was checked
         $("#flPairPill").attr("class", "pill " + (i.legacy ? "bad" : "ok")).html("<span class='d " + (i.legacy ? "bd" : "ok") + "'></span>" + esc(i.legacy ? t("Blocked") : t("Allowed")));
         $("#flPairText").text(i.legacy ? t("This server is in Cluster / HA, so it cannot join a hub. Switch it to standalone on the Cluster / HA page first.") : t("A server in Cluster / HA cannot also join a hub. This server is not in a pair, so joining is allowed."));
-        if (window.__fleetJoin && $("#flJoinBoard").is(":visible")) { window.__fleetJoin = false; $("#flJoinBoard")[0].scrollIntoView({block: "start"}); $("#flJoinUrl").trigger("focus"); }
+        if (window.__fleetJoin) { window.__fleetJoin = false; joinView(true); }
     }
+    function joinView(open){
+        $("#flJoinView").prop("hidden", !open);
+        $("#fleetPage").toggleClass("is-join", open);
+        window.scrollTo(0, 0);
+        if (open) $("#flJoinUrl").trigger("focus");
+    }
+    $("#flOpenJoin").on("click", function(){ joinView(true); });
+    $("#flJoinBack").on("click", function(){ joinView(false); });
+    $("#flJoinCancel").on("click", function(){
+        $("#flJoinToken").val(""); $("#flJoinUrl").val("").trigger("input");   //the input handler forgets the checked certificate
+        joinView(false);
+    });
     function loadInfo(){ $.ajax({url: "./api/fleet/node/info", method: "GET", success: renderInfo, error: fail}); }
     //after a role change made here: this page, the Cluster / HA page and the banners above every page read the new state at once
     function roleChanged(){ if (window.ZxRole) window.ZxRole.changed(); else loadInfo(); }

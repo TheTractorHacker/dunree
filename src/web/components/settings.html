@@ -6,6 +6,21 @@
     <style>
     /* Settings as drawn in the board: rows without icons, one section at a time */
     #settingsPage .sy-side { margin-top: 16px; }
+    #settingsPage .syShort { display: none; }
+    /* SettingsPhone board: no summary tiles, one row of section chips, Save changes pinned above the bottom bar */
+    @media (max-width: 748px) {
+        #settingsPage #syStrip, #settingsPage .syLong { display: none; }
+        #settingsPage .syShort { display: inline; }
+        /* one row in English at 390px; a longer translation wraps (never a sideways scroller) */
+        #settingsPage .sy-side .zx-viewbar--side { flex-direction: row; flex-wrap: wrap; gap: 4px; overflow: visible; }
+        #settingsPage .sy-side .zxp-side__item { flex: 0 0 auto; padding-left: 8px; padding-right: 8px; }
+        #settingsPage { padding-bottom: 80px; }
+        #settingsPage .sy-foot { position: fixed; left: 0; right: 0; bottom: calc(var(--zx-bottomnav-h, 56px) + var(--zx-safe-bottom, 0px)); z-index: 40; background: var(--zx-surface); }
+        #settingsPage .sy-foot__idle { padding: 10px 16px; }
+        #settingsPage .sy-foot__idle > span:first-child, #settingsPage .sy-foot__idle .zx-btn--secondary { display: none; }
+        #settingsPage .sy-foot__btns { display: flex; width: 100%; margin: 0; }
+        #settingsPage .sy-foot__idle .zx-btn--primary { flex: 1; min-height: 46px; justify-content: center; }
+    }
     #settingsPage .sy-row__icon { display: none; }
     #settingsPage .sy-rows { margin: 0; padding: 0; list-style: none; }
     #settingsPage .sy-pane-card { padding: 0; overflow: hidden; }
@@ -52,7 +67,7 @@
     <div class="zxp-side sy-side">
     <div class="zx-viewbar zx-viewbar--side" role="tablist" aria-label="Settings sections" aria-orientation="vertical" data-zx-views-key="settings">
         <button type="button" role="tab" class="zxp-side__item" data-zx-view-btn="general"><span>General</span></button>
-        <button type="button" role="tab" class="zxp-side__item" data-zx-view-btn="updates"><span>Updates and backups</span></button>
+        <button type="button" role="tab" class="zxp-side__item" data-zx-view-btn="updates"><span class="syLong">Updates and backups</span><span class="syShort">Updates</span></button>
         <button type="button" role="tab" class="zxp-side__item" data-zx-view-btn="database"><span>Database</span></button>
         <button type="button" role="tab" class="zxp-side__item" data-zx-view-btn="elsewhere"><span>Elsewhere</span></button>
     </div>

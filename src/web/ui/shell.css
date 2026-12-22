@@ -295,6 +295,8 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 #httprpEditModal .hrp-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--zx-ok-solid); }
 #httprpEditModal .hrp-state.is-off { background: var(--zx-neutral-bg); color: var(--zx-neutral-text); border-color: var(--zx-neutral-line); }
 #httprpEditModal .hrp-state.is-off::before { background: var(--zx-text-faint); }
+#httprpEditModal .hrp-state.is-bad { background: var(--zx-danger-bg); color: var(--zx-danger-text); border-color: var(--zx-danger-line); }
+#httprpEditModal .hrp-state.is-bad::before { background: var(--zx-danger-solid); }
 #httprpEditModal .hrp-head { grid-template-columns: 1fr auto; }
 #httprpEditModal .hrp-advtools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 16px; }
 #httprpEditModal .hrp-advtools #hrpMode, #httprpEditModal .hrp-advtools #hrpPresetBtn { grid-column: auto; grid-row: auto; }

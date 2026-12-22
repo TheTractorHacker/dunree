@@ -3,6 +3,9 @@
     #listenersPage > .zx-card { margin: 0 0 var(--zx-space-4); }
     #listenersPage .lsHead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--zx-space-2) var(--zx-space-3); }
     #listenersPage .lsHead > div { flex: 1 1 18rem; min-width: 0; }
+    #listenersPage .lsSecHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 var(--zx-space-3); }
+    #listenersPage .lsSecHead[hidden] { display: none; }
+    #listenersPage .lsSecHead .lsSecTitle { margin: 0; font-size: var(--zx-fs-xl); }
     #listenersPage .lsHead .zx-card__title, #listenersPage .lsHead .zx-card__desc { margin-top: 0; }
     #listenersPage .lsHead > .zx-btn, #listenersPage .lsHead > .zx-badge { flex: 0 0 auto; }
     #globalsettings .ingressLiveBadge { font-weight: 400; }
@@ -170,6 +173,8 @@
         <button type="button" role="tab" class="zxp-side__item" data-zx-view-btn="dev"><span>Development</span></button>
     </div>
     <div class="zxp-side__body">
+
+    <div class="lsSecHead" data-zx-view="ports"><h3 class="lsSecTitle">Ports and HTTPS</h3><span class="zx-help">Where Dunree accepts visitors.</span></div>
 
     <!-- ============ what is listening ============ -->
     <section class="zx-card" aria-labelledby="lsNowTitle" data-zx-view="ports">

@@ -324,6 +324,7 @@
         var filtered = !!S.q;
         var rows = S.rules.filter(matchesFilter);
         q("#rbCount").textContent = S.rules.length ? (filtered ? tf("{0} of {1} rules", rows.length, S.rules.length) : tf("{0} rules", S.rules.length)) : "";
+        q("#rbCount").hidden = !filtered;
         q("#rbTemplatesCard").hidden = S.rules.length > 0 && !S.showTemplates;
         q("#rbDragHint").hidden = S.rules.length < 2;
         if (!S.rules.length) {

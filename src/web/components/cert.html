@@ -98,6 +98,7 @@
         #certPage .certSites td.certAct .zx-btn { width: 100%; min-height: 44px; justify-content: center; }
         #certPage .certSites tbody tr.certErrRow, #certPage .certSites tbody tr.certDetailRow { display: block; border: 0 !important; margin: -6px 0 12px; }
         #certPage .certSites tbody tr.certDetailRow[hidden] { display: none; }
+        #certPage .certSites tbody tr.certErrRow.certErrRow--new { display: none; }   /* the card line already says it */
         #certPage .certDetail__facts { grid-template-columns: 1fr; }
         #certPage .certSitesCard { background: transparent; border: 0; box-shadow: none; }
         #certPage .certTimeline { display: none; }   /* the cards below carry the days; the line needs width */
@@ -844,7 +845,7 @@
             var e = r.entry, rn = e ? certWhoRenews(e, ctx) : null, usedBy = e ? (usage[e.Filename] || []) : [], id = "certDet" + i;
             var name = r.host || e.Domain || e.Filename;
             var sub = e ? (r.host ? certCoversText(e, ctx.names) : t("Not used by a site")) : t("no certificate yet");
-            var phone = e ? [rn.line1, e.RemainingDays <= 0 ? t("Expired") : tf("{0} left", certDaysText(e))].join(" · ") : (r.fail ? t("None") + " · " + (r.fail.Reason || t("the last try did not work")) : t("Visitors see a browser warning"));
+            var phone = e ? [rn.line1, e.RemainingDays <= 0 ? t("Expired") : tf("{0} left", certDaysText(e))].join(" · ") : (r.fail ? t("None") + " · " + tf("{0} could not issue it", r.fail.CA || t("The authority")) : t("Visitors see a browser warning"));
             var action;
             if (!e){ action = r.fail ? `<button type="button" class="zx-btn zx-btn--primary zx-btn--sm" data-act="usehost" data-host="${certEsc(r.host)}" aria-label="${certEsc(tf("Fix the certificate for {0}", r.host))}">${certEsc(t("Fix it"))}</button>`
                 : `<button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" data-act="usehost" data-host="${certEsc(r.host)}" aria-label="${certEsc(tf("Add a certificate for {0}", r.host))}">${certEsc(t("Get one"))}</button>`; }
@@ -861,7 +862,7 @@
             </tr>`);
             if (r.fail){
                 var f = r.fail, ca = f.CA || t("The authority");
-                tbody.append(`<tr class="certErrRow"><td colspan="5"><div class="certErr" role="note"><b>${certEsc(tf("{0} could not issue a certificate for {1}.", ca, r.host))}</b><div>${certEsc(f.Reason || f.Detail || t("The authority refused the order."))} <a href="#acme" data-nav-open="acme">${certEsc(t("How to fix this"))}</a></div></div></td></tr>`);
+                tbody.append(`<tr class="certErrRow${e ? "" : " certErrRow--new"}"><td colspan="5"><div class="certErr" role="note"><b>${certEsc(tf("{0} could not issue a certificate for {1}.", ca, r.host))}</b><div>${certEsc(f.Reason || f.Detail || t("The authority refused the order."))} <a href="#acme" data-nav-open="acme">${certEsc(t("How to fix this"))}</a></div></div></td></tr>`);
             }
             if (e){
                 tbody.append(`<tr class="certDetailRow" id="${id}" hidden><td colspan="5">${certDetailHtml(e, ctx, usedBy)}</td></tr>`);

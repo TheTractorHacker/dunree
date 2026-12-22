@@ -83,7 +83,7 @@
                     out.push({ id: "health", state: "ok", dot: true, text: tr(N_("Online")), label: tr(N_("The proxy is running.")) + " " + ports + ".", tag: "status" });
                 }
             }
-            var down = g && g.UpstreamsDown ? g.UpstreamsDown.length : 0;
+            var down = g ? (g.DownCount || (g.UpstreamsDown || []).length) : 0;
             if (g && down > 0) {
                 var names = g.UpstreamsDown.slice(0, 3).map(function (d) { return d.Name || d.URL; }).join(", ");
                 out.push({ id: "down", state: "danger", icon: "server", n: down, text: tr(plural(down, N_("site down"), N_("sites down"))),
