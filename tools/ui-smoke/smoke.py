@@ -1145,8 +1145,12 @@ def i18n_checks(pg, ctx):
 
         # switch through the picker in the top bar
         t0 = pg.evaluate("performance.now()")
-        pick_language(pg, "zh-CN")
-        pg.wait_for_function("i18n.lang === 'zh-CN' && i18n.stats().observing", timeout=5000)
+        # the choice is stored by a POST nobody on the page waits for: wait for its answer here, then read the setting back below
+        with pg.expect_response(lambda r: r.url.endswith("/api/i18n/language") and r.request.method == "POST", timeout=20000) as posted:
+            pick_language(pg, "zh-CN")
+            pg.wait_for_function("i18n.lang === 'zh-CN' && i18n.stats().observing", timeout=5000)
+        if posted.value.status != 200 or posted.value.json().get("language") != "zh-CN":
+            fail("i18n", f"saving the language choice was refused: {posted.value.status} {posted.value.text()[:200]}")
         total = pg.evaluate("performance.now()") - t0
         st = pg.evaluate("i18n.stats()")
         print(f"i18n: switch to zh-CN: apply {st['lastApplyMs']:.0f} ms main thread (wall {total:.0f} ms incl. dictionary load), "
