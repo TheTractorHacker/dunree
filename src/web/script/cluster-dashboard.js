@@ -46,6 +46,13 @@
         if (goTitle == "Managed by Fleet") return tr("Managed by Fleet");
         return m[level] || goTitle;
     }
+    // two servers, both answering, working as a pair: say so (the board's words) instead of the general "Everything is working"
+    function pairTitle(d){
+        var v = d.verdict || {}, nodes = d.nodes || [];
+        if (v.level != "ok" || nodes.length != 2 || (d.sync && d.sync.mode == "fleet")) return "";
+        for (var i = 0; i < 2; i++) { if (nodes[i].health != "healthy" || nodes[i].role == "standalone") return ""; }
+        return tr("Both servers are working");
+    }
     function btnLabel(s){
         var m = {"Sync now": tr("Sync now"), "Open Floating IP": tr("Open Floating IP"), "Continue setup": tr("Continue setup"), "Update that server": tr("Update that server"),
             "Open followers": tr("Open followers"), "Open Settings": tr("Open Settings"), "Set up a cluster": tr("Set up a cluster"), "Set up a floating IP": tr("Set up a floating IP"), "Open Fleet": tr("Open Fleet"), "Try again": tr("Try again")};
@@ -95,7 +102,7 @@
         var role = self && roleWord(self);
         return "<div class='c zb-verdict cd-verdict' id='cdVerdict' data-level='" + B.esc(v.level) + "' aria-labelledby='cdVerdictTitle'><div style='flex:1;min-width:0'>" +
             "<div role='status' aria-live='polite' aria-atomic='true' id='cdVerdictLive'><div style='display:flex;gap:8px'>" + B.pill(kind, word) + "</div>" +
-            "<h3 class='cd-verdict__title' id='cdVerdictTitle'>" + B.esc(title(v.level, v.title)) + "</h3>" +
+            "<h3 class='cd-verdict__title' id='cdVerdictTitle'>" + B.esc(pairTitle(d) || title(v.level, v.title)) + "</h3>" +
             "<p class='m cd-verdict__reason' style='margin:6px 0 0;max-width:640px'>" + B.esc(reasonText(v.reason)) + "</p></div>" +
             (btns ? "<div class='cd-verdict__btns' style='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px'>" + btns + "</div>" : "") +
             (details ? "<details id='cdDetails' style='margin-top:12px'" + (detailsOpen ? " open" : "") + "><summary class='hint' style='cursor:pointer'>" + B.esc(t("Show details")) + "</summary><ul class='cd-facts hint' data-i18n-skip style='margin-top:6px;list-style:disc;padding-left:18px'>" + details + "</ul></details>" : "") +

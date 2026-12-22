@@ -1753,6 +1753,7 @@
         let on = vipOn(), s = vipShared();
         let mode = !on || vipEditing || !vc.exists ? "none" : (fold && !fpForce) ? "overview" : "setup";
         fpMode = mode;
+        if (mode == "overview") $("#vipMore").prop("hidden", true);
         let f = vipFlow();
         let scriptsDone = nodes.length > 0 && nodes.every(function(n){ return vipGood(n); });
         let checksOk = fpRows.length > 0 && !fpRows.some(function(r){ return r.level == "block" || r.level == "warn"; });
@@ -1761,7 +1762,7 @@
         $("#fpLegacy3").attr("data-fp", mode);
         if (fpModeSeen != mode) { fpModeSeen = mode; $("#fpLegacy3").prop("open", mode != "setup"); }
         window.FloatIpOverview.render({mode: mode, forced: fpForce, shared: s, nodes: nodes, works: works, saved: !!vc.exists, scripts: vipScripts, checksOk: checksOk, scriptsDone: scriptsDone,
-            tested: vipTested(), canStartOver: !!(f && f.canStartOver && !f.startOverHidden), canCancel: !!(f && f.canCancel)});
+            tested: vipTested(), canStartOver: !!(f && f.canStartOver && !f.startOverHidden), canCancel: !!(f && f.canCancel), canSettings: !!vc.exists, canTurnOff: !!(f && f.canTurnOffHere)});
     }
     let fpModeSeen = "";
     if (window.FloatIpOverview) window.FloatIpOverview.init({
@@ -1772,6 +1773,8 @@
             case "overview": fpForce = false; vipRender(); window.scrollTo(0, 0); break;
             case "test": vipStepsOpen = true; vipRender(); vipAct("test"); break;
             case "startover": vipAct("startover"); break;
+            case "settings": vipAct("settings"); break;
+            case "turnoff": vipAct("turnoff"); break;
             case "cancelsetup": vipAct("cancelsetup"); break;
             case "copyscript": vipAct("copy:" + i); break;
             }
@@ -2086,14 +2089,14 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         $("#vipFlowBar .vipFlowBar__text").prop("hidden", compact);
         bar.attr("data-state", f.state);
         if (f.state == "elsewhere" && vc.sharedEditable) more += "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-act='newsetup'>" + esc(t("Start a new setup here")) + "</button>";
-        if (f.canCancel) btns += "<button type='button' class='zx-btn zx-btn--secondary' data-vip-act='cancelsetup'>" + esc(t("Cancel setup")) + "</button>";
         if (vc.exists) more += "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-act='settings'>" + esc(t("Settings")) + "</button>";
         if (f.canTurnOffHere) more += "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-act='turnoff'>" + esc(t("Turn off on this server")) + "</button>";
         if (f.canStartOver) more += "<button type='button' class='zx-btn zx-btn--secondary zx-btn--sm' data-vip-act='startover'>" + esc(t("Start over")) + "</button>";
+        if (f.canCancel) btns += "<button type='button' class='zx-btn zx-btn--secondary' data-vip-act='cancelsetup'>" + esc(t("Cancel setup")) + "</button>";
         if (f.startOverHidden) more += "<span class='vipNote'>" + esc(t("Start over on the primary server.")) + "</span>";
         setHtml("#vipFlowBtns", btns);
         setHtml("#vipMoreList", more);
-        $("#vipMore").prop("hidden", !more).prop("open", true);
+        $("#vipMore").prop("hidden", !more || fpMode == "overview").prop("open", true);   //on the overview these buttons are in its Set-up card
         if (compact && !btns && !more) bar.prop("hidden", true);
         vipOffRender();
     }

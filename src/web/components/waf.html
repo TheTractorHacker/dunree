@@ -379,6 +379,18 @@
     #wafPage .wfa:not(.wafApiNoCustom) .wafApiLimNote { display: none; }
     #wafPage .wfa .wfaTop { align-items: center; }
     @media (max-width: 748px) { #wafPage .wafBar__actions { margin-left: 0; } #wafPage .wafBar > .field { flex: 1 1 100%; max-width: none; } #wafPage .wafCovSel { max-width: none; } }
+    /* phone, as the WafPhone board: short intro, the mode switch across the width, the next step's button under its text */
+    .wafSubShort { display: none; }
+    @media (max-width: 748px) {
+        #wafPage .zx-page-header__sub:not(.wafSubShort) { display: none; }
+        #wafPage .wafSubShort { display: block; }
+        #wafPage .zx-page-header__actions, #wafPage #wafStatus, #wafPage .wafHeadMode { width: 100%; }
+        #wafPage .wafHeadMode { display: flex; }
+        #wafPage .wafHeadMode > * { flex: 1 1 0; justify-content: center; text-align: center; }
+        #wafPage .wafNeed { flex-wrap: wrap; }
+        #wafPage .wafNeed > .zx-btn { flex: 1 1 100%; min-height: 44px; }
+        #wafPage .wafNeed .wafNeed__txt { flex: 1 1 0; min-width: 0; }
+    }
 </style>
 <div class="standardContainer" id="wafPage">
     <header class="zx-page-header">
@@ -386,6 +398,7 @@
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Web Application Firewall</h2>
             <p class="zx-page-header__sub">Checks every request for attacks such as SQL injection and cross-site scripting before it reaches your sites. Off until you pick a mode.</p>
+            <p class="zx-page-header__sub wafSubShort">Checks every request for attacks.</p>
         </div>
         <div class="zx-page-header__actions">
             <div id="wafStatus" class="wafStatus" aria-live="polite"></div>

@@ -57,6 +57,17 @@
         #clusterPage .zx-card .zx-table tbody tr { border: 0; border-bottom: 1px solid var(--zx-border); border-radius: 0; box-shadow: none; background: transparent; margin: 0; }
         #clusterPage .zx-card .zx-table tbody tr:last-child { border-bottom: 0; }
     }
+    /* phone, as the ClusterPhone board: the verdict, one compact card per server, and Sync now pinned above the bottom bar */
+    @media (max-width: 748px) {
+        #clusterPage #clOpenVipBtn { display: none; }
+        #clusterPage .zx-page-header__actions { position: fixed; left: 0; right: 0; bottom: calc(var(--zx-bottomnav-h, 56px) + var(--zx-safe-bottom, 0px)); z-index: 40; margin: 0; padding: 10px 16px; background: var(--zx-bg, var(--zx-surface)); border-top: 1px solid var(--zx-border); }
+        #clusterPage #clHeadSync { width: 100%; min-height: 46px; justify-content: center; }
+        #clusterPage { padding-bottom: 72px; }
+        #clusterPage .zb-strip { display: none; }
+        #clusterPage .cd-verdict > div:last-child:not(:first-child) { display: none; }
+        #clusterPage .cd-server .zb-kv:nth-child(n+2) { display: none; }
+        #clusterPage .cd-server > div:nth-child(2) { padding-bottom: 4px !important; }
+    }
 </style>
 <div class="standardContainer" id="clusterPage">
     <header class="zx-page-header">

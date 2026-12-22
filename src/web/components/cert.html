@@ -104,6 +104,8 @@
         #certPage .certBanner__act { flex: 1 1 100%; flex-direction: column-reverse; }
         #certPage .certBanner__act .zx-btn { width: 100%; min-height: 44px; justify-content: center; }
     }
+    .certSubShort { display: none; }
+    @media (max-width: 748px) { #certPage .zx-page-header__sub:not(.certSubShort) { display: none; } #certPage .certSubShort { display: block; } }
 </style>
 <div class="standardContainer" id="certPage">
     <header class="zx-page-header">
@@ -111,6 +113,7 @@
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Certificates</h2>
             <p class="zx-page-header__sub">The certificates Dunree shows visitors: when each expires, what it covers and whether it renews by itself.</p>
+            <p class="zx-page-header__sub certSubShort">What visitors see over HTTPS.</p>
         </div>
         <div class="zx-page-header__actions">
             <button type="button" class="zx-btn zx-btn--secondary" data-zx-history="Certificate"><i class="history icon" aria-hidden="true"></i> History</button>

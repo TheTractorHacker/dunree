@@ -633,12 +633,14 @@
             apSel = "<select class=\"zx-select hrp-glance__sel\" data-glance-auth aria-label=\"" + ZxUI.esc(t("Sign-in method")) + "\">" +
                 [["2", t("Forward auth")], ["3", t("OAuth 2.0")], ["4", t("Dunree login")], ["1", t("Basic login")]].map(function (o) { return "<option value=\"" + o[0] + "\"" + (String(apv) === o[0] ? " selected" : "") + ">" + ZxUI.esc(o[1]) + "</option>"; }).join("") + "</select>";
         }
-        var wafOn = by.waf && by.waf.on, wafBtn = wafOn ? "" : "<button type=\"button\" class=\"zx-btn zx-btn--secondary zx-btn--sm hrp-glance__turn\" data-glance-waf>" + ZxUI.esc(t("Turn on, detection only")) + "</button>";
+        var wafDet = !!(by.waf && by.waf.detect), wafOn = !!(by.waf && by.waf.on) || wafDet;
+        var wafBtn = "", wafDesc = wafDet ? t("Records attacks but lets them through.") : (wafOn ? t("Checks requests for attacks.") : t("Checks requests for attacks. This site is not inspected yet."));
+        if (!wafOn) { wafBtn = "<button type=\"button\" class=\"zx-btn zx-btn--secondary zx-btn--sm hrp-glance__turn\" data-glance-waf>" + ZxUI.esc(t("Turn on, detection only")) + "</button>"; }
         $g.html(
             "<div class=\"hrp-glance__count\" id=\"hrpGlanceTitle\"><b class=\"n\">" + pi.n + " " + ZxUI.esc(t("of")) + " " + pi.total + "</b> <span>" + ZxUI.esc(t("protections on for this site")) + "</span></div>" +
             "<div class=\"hrp-glance__bar\" aria-hidden=\"true\">" + seg + "</div>" +
             sw("tls", t("HTTPS only"), t("Visitors on plain HTTP are sent to HTTPS."), by.tls && by.tls.on) +
-            sw("waf", t("Web firewall (WAF)"), wafOn ? t("Checks requests for attacks.") : t("Checks requests for attacks. This site is not inspected yet."), wafOn, 0, wafBtn) +
+            sw("waf", t("Web firewall (WAF)"), wafDesc, wafOn, 0, wafBtn) +
             sw("auth", t("Login in front of the site"), t("Forward auth with your authorization server."), by.auth && by.auth.on, 0, apSel) +
             sw("hdr", t("Security headers"), t("Adds HSTS and nosniff to responses."), by.hdr && by.hdr.on) +
             sw("rate", t("Rate limit"), t("Slow down visitors who send too many requests. Set it under the Limits tab."), by.rate && by.rate.on));
@@ -659,6 +661,7 @@
         else if (k === "tls") { var bp = $m_.find(".BypassGlobalTLS")[0]; if (bp) { bp.checked = on; $(bp).trigger("change"); } }
         renderGlance();
     });
+    document.addEventListener("zx:protstate", function () { if ($("#hrpGlance").length && $("#hrpSec-security").is(":visible")) { renderGlance(); } });
     $(document).on("change", "#hrpGlance [data-glance-auth]", function () {
         var rd = $m().find(".authProviderPicker input[type='radio'][value='" + $(this).val() + "']")[0];
         if (rd) { rd.checked = true; $(rd).trigger("change"); }

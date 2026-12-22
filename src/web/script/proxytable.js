@@ -126,6 +126,7 @@
 
     /* ------------------------------------------------------------------ rendering */
     function tlsGlobalOn() {
+        if (state.tlsApi !== undefined) { return state.tlsApi; }   // what the server says wins over the Listeners page switch, which may not have loaded yet
         try { return $("#tls").length ? $("#tls").checkbox("is checked") : false; } catch (e) { return false; }
     }
     function hostLink(r, host) {
@@ -161,6 +162,7 @@
             else { wafMiss = tr("WAF detects only"); wafText = tr("WAF: follows the global policy (detection only)"); }
         }
         add("waf", wafOn, wafText, wafMiss, wafText);
+        items[items.length - 1].detect = !wafOn && wafMiss === tr("WAF detects only");
         add("auth", !!al, al ? fmt("Login required: {0}", al) : "", tr("No login"), tr("No login: everyone who reaches the host gets in"));
         add("rate", !!r.RequireRateLimit, r.RequireRateLimit ? fmt("Rate limit: {0} requests per second per address", r.RateLimit) : "", tr("No rate limit"), tr("No rate limit"));
         add("hdr", !!r.HardenedHeaders, tr("Hardened security headers: on"), tr("No hardened headers"), tr("Hardened security headers are off"));
@@ -419,6 +421,7 @@
         $("#ptStatSitesSub").text(enabledN ? fmt("{0} up", counts.up) : "");
         $("#ptStatSitesHint").text(downNames.length ? (downNames.length === 1 ? fmt("1 not answering: {0}", downNames[0]) : fmt("{0} not answering", downNames.length)) : (counts.disabled ? fmt("{0} enabled, {1} disabled", counts.enabled).replace("{1}", counts.disabled) : tr("All answering")));
         cell("prot", counts.full); $("#ptStatProtSub").text(fmt("of {0}", enabledN));
+        cell("down", downNames.length);
         cell("attention", counts.attention).attr("aria-pressed", state.status === "attention" ? "true" : "false").toggleClass("is-warn", counts.attention > 0);
         var parts = [];
         if (miss.waf) { parts.push(fmt("{0} without WAF", miss.waf)); }
@@ -556,7 +559,10 @@
     function healthOf(r) { return healthInfo(r).state; }
     function loadWaf() {
         $.getJSON("/api/waf/policy", function (p) {
-            if (p && !p.error) { state.waf = p; if (state.loaded) { render(); } }
+            if (p && !p.error) { state.waf = p; if (state.loaded) { render(); } document.dispatchEvent(new Event("zx:protstate")); }
+        });
+        $.getJSON("/api/cert/tls", function (on) {
+            if (on === true || on === false) { state.tlsApi = on; if (state.loaded) { render(); } document.dispatchEvent(new Event("zx:protstate")); }
         });
     }
     function loadAccess() {

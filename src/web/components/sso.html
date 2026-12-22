@@ -1119,6 +1119,10 @@
                 $("#forwardAuthStartRedirect").val(data.startRedirect || "");
                 $("#forwardAuthPreserveHost").prop("checked", !!data.preserveHost);
                 if (data.outpostUrl || data.startRedirect || data.preserveHost) { $("#forwardAuthOutpostBox").prop("open", true); }
+                /* the login-server box of step 1 shows the saved address again (it is not a tracked field, so the save bar stays clean) */
+                var baseSrc = data.outpostUrl || data.address || "", baseVal = "";
+                try { baseVal = baseSrc ? new URL(baseSrc).origin : ""; } catch (e) { baseVal = ""; }
+                if (baseVal && !$("#forwardAuthPresetBase").is(":focus")) { $("#forwardAuthPresetBase").val(baseVal); }
                 commit("fwd");
                 render();
             },

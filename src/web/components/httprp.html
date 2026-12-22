@@ -147,6 +147,34 @@
             #httprpPage .ptFooter{ justify-content:center; }
         }
 
+        /* phone, as the HttpPhone board: three numbers, a short intro, the filters in one row, cards without a header bar, and the main action pinned above the bottom bar */
+        .ptSubShort, .ptDownCell{ display:none; }
+        @media screen and (max-width:748px){
+            #httprpPage .zx-page-header__sub:not(.ptSubShort){ display:none; }
+            #httprpPage .ptSubShort{ display:block; }
+            #httprpPage #ptTemplates{ display:none; }
+            #httprpPage .ptHead .zx-page-header__actions{ position:fixed; left:0; right:0; bottom:calc(var(--zx-bottomnav-h, 56px) + var(--zx-safe-bottom, 0px)); z-index:40; padding:10px 16px; margin:0; background:var(--zx-bg, var(--zx-surface)); border-top:1px solid var(--zx-border); }
+            #httprpPage #ptNewRule{ width:100%; justify-content:center; min-height:46px; }
+            #httprpPage{ padding-bottom:72px; }
+            #httprpPage #ptStats{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+            #httprpPage #ptStats .zxp-cell{ align-items:center; text-align:center; padding:10px 6px; border-top:0 !important; }
+            #httprpPage #ptStats .zxp-cell:nth-child(2), #httprpPage #ptStats .zxp-cell[data-stat="req"]{ display:none; }
+            #httprpPage #ptStats .ptDownCell{ display:flex; border-left:1px solid var(--zx-border); order:3; }
+            #httprpPage #ptStats .ptDownCell .zxp-num{ color:var(--zx-danger-text, var(--zx-warn-text)); }
+            #httprpPage #ptStats .zxp-cell .zxp-lab{ order:2; text-transform:none; letter-spacing:0; font-size:var(--zx-fs-sm, 13px); }
+            #httprpPage #ptStats .zxp-cell .zxp-num{ order:1; font-size:22px; }
+            #httprpPage #ptStats .zxp-sub, #httprpPage #ptStats .zxp-hint{ display:none; }
+            #httprpPage #ptSeg{ flex-wrap:nowrap; }
+            #httprpPage #ptSeg button[data-f="enabled"]{ display:none; }
+            #httprpPage .ptTools .ptSearch{ flex:1 1 100%; max-width:none; width:100%; }
+            #httprpPage #ptSeg{ background:none; border:0; padding:0; gap:8px; min-width:0; flex:1 1 auto; }
+            #httprpPage #ptSeg > button{ flex:0 0 auto; border:1px solid var(--zx-border); border-radius:999px; min-height:32px; padding:0 12px; background:transparent; }
+            #httprpPage #ptSeg > button[aria-pressed="true"]{ border-color:var(--zx-primary); background:var(--zx-primary-soft); }
+            #httprpPage #ptTagChips{ display:none !important; }
+            #httprpPage #ptExport, #httprpPage #ptRefresh{ display:none; }
+            table.ptTable thead{ display:none; }
+        }
+
         /* site editor (kept from the earlier rounds; the editor itself is styled by ui/siteeditor.css) */
         #httprpEditModal .hrp-btnrow--equal .ui.button{ flex:1 1 15rem; justify-content:center; min-height:var(--zx-control-h); }
         /* WAF response protection (outbound leak detection) of a single rule */
@@ -163,6 +191,7 @@
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">HTTP Proxy</h2>
             <p class="zx-page-header__sub">Every host name Dunree answers for, and the server on your network that each one is sent to.</p>
+            <p class="zx-page-header__sub ptSubShort">Every host Dunree answers for.</p>
         </div>
         <div class="zx-page-header__actions">
             <button type="button" class="zx-btn zx-btn--secondary" id="ptTemplates" onclick="openRuleTemplateManager();" title="Create and edit reusable rule templates"><i class="clone outline icon" aria-hidden="true"></i> Templates</button>
@@ -184,6 +213,7 @@
         <button type="button" class="zxp-cell" data-stat="sites" data-f="all" aria-pressed="false" title="Show every host"><span class="zxp-lab">Sites</span><span class="zxp-num"><span class="zxp-v">0</span> <span class="zxp-sub" id="ptStatSitesSub"></span></span><span class="zxp-hint" id="ptStatSitesHint"></span></button>
         <div class="zxp-cell" data-stat="prot"><span class="zxp-lab">Fully protected</span><span class="zxp-num"><span class="zxp-v">0</span> <span class="zxp-sub" id="ptStatProtSub"></span></span><span class="zxp-hint">HTTPS, WAF, login, limit, headers</span></div>
         <button type="button" class="zxp-cell" data-stat="attention" data-f="attention" aria-pressed="false" title="Show the hosts that miss a protection or do not answer"><span class="zxp-lab">Need a look</span><span class="zxp-num"><span class="zxp-v">0</span></span><span class="zxp-hint" id="ptStatAttHint"></span></button>
+        <div class="zxp-cell ptDownCell" data-stat="down"><span class="zxp-lab">down</span><span class="zxp-num"><span class="zxp-v">0</span></span></div>
         <div class="zxp-cell" data-stat="req"><span class="zxp-lab">Requests today</span><span class="zxp-num"><span class="zxp-v">-</span></span><span class="zxp-hint" id="ptStatReqHint"></span></div>
     </div>
 

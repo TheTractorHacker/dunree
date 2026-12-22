@@ -79,6 +79,14 @@
         #visitorsPage .vToolbar .zx-select { flex: 0 1 auto; max-width: 100%; }   /* pills that wrap, as on the board */
         #visitorsPage .vToolbar { gap: var(--zx-space-2); }
         #visitorsPage .vToolbar .zx-btn-row { margin-left: 0; flex: 1 1 100%; }
+        /* VisitorsPhone: search, then one row of three filters; the country filter, the export and the chart's small print stay on the wide layout */
+        #visitorsPage #vCountry, #visitorsPage .vToolbar .zx-btn-row, #visitorsPage .vHours__sum, #visitorsPage .vHours__axis { display: none !important; }
+        #visitorsPage .vToolbar { flex-wrap: nowrap; flex-wrap: wrap; margin-bottom: var(--zx-space-2); }
+        #visitorsPage .vToolbar .zx-select, #visitorsPage .vToolbar .zx-check { min-height: 44px; font-size: var(--zx-fs-sm); }
+        #visitorsPage .vToolbar .zx-select { padding-right: 24px; }
+        #visitorsPage .vHours { padding: 12px 16px !important; margin-bottom: var(--zx-space-2) !important; }
+        #visitorsPage .vHours__chart { height: 56px !important; margin-top: 4px !important; }
+        #visitorsPage .vTabs { margin-bottom: var(--zx-space-2); }
     }
     @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
         /* phones: one visitor is a three line card. Line 1: address, "new", blocked count. Line 2: country, last seen, hits.

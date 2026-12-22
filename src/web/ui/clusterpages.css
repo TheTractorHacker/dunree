@@ -143,3 +143,17 @@ body.darkTheme .zxb {
     #clusterPage .zx-page-header__actions .zx-btn, #floatingipPage .zx-page-header__actions .b { min-height: 44px; }
 }
 @media (max-width: 640px) { .zxb .fp-strip { display: none; } }
+
+/* phone, as the FloatIpPhone board: the address and who holds it first, compact server rows, "How to test it" pinned above the bottom bar */
+@media (max-width: 748px) {
+    #floatingipPage .zx-page-header__sub .nowrapHelp { display: none; }
+    #floatingipPage #fpActions { position: fixed; left: 0; right: 0; bottom: calc(var(--zx-bottomnav-h, 56px) + var(--zx-safe-bottom, 0px)); z-index: 40; margin: 0; padding: 10px 16px; background: var(--zx-bg, var(--zx-surface)); border-top: 1px solid var(--zx-border); }
+    #floatingipPage #fpActions:empty { display: none; }
+    #floatingipPage #fpActions [data-fp-act="scripts"] { display: none; }
+    #floatingipPage #fpActions .bp, #floatingipPage #fpActions .b { width: 100%; min-height: 46px; justify-content: center; }
+    #floatingipPage { padding-bottom: 72px; }
+    #floatingipPage .fp-hero > :last-child { display: none !important; }
+    #floatingipPage .fp-strip { display: none; }
+    #floatingipPage .fp-node > div:last-child { display: none; }
+    #floatingipPage .fp-node > div:first-child { padding-bottom: 14px !important; }
+}

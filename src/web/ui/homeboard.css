@@ -158,3 +158,14 @@
 @media (prefers-reduced-motion: reduce) { .ph .hb-later { transition: none; } }
 .ph[data-mode="phone"] .hb-textbtn, .ph[data-mode="tablet"] .hb-textbtn { min-height: 44px; min-width: 44px; padding: 0 8px; display: inline-flex; align-items: center; }
 .ph[data-mode="phone"] .hb-verdict__checked { display: flex; flex-wrap: wrap; align-items: center; }
+
+/* HomePhone: the action fills the row; "Later" is a slim text button under it; the chart's range switch sits under its title */
+.ph[data-mode="phone"] .hb-todo__acts { flex-wrap: wrap; flex-direction: row; }
+.ph[data-mode="phone"] .hb-todo__acts .hb-todo__btn { order: 1; flex: 1 1 100%; }
+.ph[data-mode="phone"] .hb-todo__acts .hb-later { order: 2; flex: 1 1 100%; min-height: 32px; font-size: var(--zx-fs-sm); }
+.ph[data-mode="phone"] #phChart .hb-card__head { flex-wrap: wrap; }
+.ph[data-mode="phone"] #phChart .ph-span { flex: 1 1 100%; }
+.ph[data-mode="phone"] #phChart .ph-span .zx-segmented__item { flex: 1 1 0; justify-content: center; }
+.phSubShort { display: none; }
+@media (max-width: 748px) { .phSubShort { display: block; } .phSubShort ~ .zx-page-header__sub, .zx-page-header__sub:has(+ .phSubShort) { display: none; } }
+.ph[data-mode="phone"] .hb-todo__acts .hb-later { border-color: transparent; background: transparent; box-shadow: none; }
