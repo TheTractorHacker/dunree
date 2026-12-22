@@ -30,7 +30,7 @@ ap.add_argument("--site-editor-only", action="store_true", help="run only the si
 ap.add_argument("--rules-only", action="store_true", help="run only the Security rules (rules builder) scenario")
 ap.add_argument("--proxy-ux-only", action="store_true", help="run only the navigation / HTTP Proxy table scenario (proxy_ux: table, selection and selection bar, bulk preview, WAF Coverage selection, New proxy rule)")
 ap.add_argument("--waf-tuning-only", action="store_true", help="run only the WAF Tuning tab scenario")
-ap.add_argument("--consistency-only", action="store_true", help="run only the consistency-pass scenario (certificates, Related boxes, save bar, history toast, hostile host, renamed pages)")
+ap.add_argument("--consistency-only", action="store_true", help="run only the consistency-pass scenario (certificates, Related boxes, save bar, history toast, hostile host, renamed pages); needs the legacy rule run.sh seeds, so start it as tools/ui-smoke/run.sh --consistency-only")
 ap.add_argument("--sites-only", action="store_true", help="run only the Sites pages audit scenario (Default Site, Stream Proxy, Redirection, hostnames, editor sub views)")
 ap.add_argument("--securityfix-only", action="store_true", help="run only the security-page fixes scenario (Trusted Proxies, Auto-ban, toasts, Access Rules, AI gating, WAF validation, contrast)")
 ap.add_argument("--certs-traffic-only", action="store_true", help="run only the Certificates / ACME / Statistics / Visitors / Uptime scenario (certs_traffic_smoke.py)")
@@ -312,7 +312,9 @@ def proxy_ux(pg, ctx):
     # ---- Quick Start: dismiss, stays away after a reload, comes back from Settings ----
     current["page"] = "quickstart"
     was_shown = pg.evaluate("fetch('/api/quickstart').then(r => r.json())").get("show")
-    pg.evaluate("setQuickStartDismissed(true)")
+    # wait for the save itself: with proxy rules present the menu item is hidden already, so it says nothing about the POST
+    with pg.expect_response(lambda r: "/api/quickstart" in r.url and r.request.method == "POST", timeout=30000):
+        pg.evaluate("setQuickStartDismissed(true)")
     settle(pg, 700)
     try:  # a busy machine needs more than the fixed wait
         pg.wait_for_selector("#qstartNavItem", state="hidden", timeout=8000)
@@ -524,21 +526,27 @@ def proxy_ux(pg, ctx):
         pg.wait_for_timeout(300)
         pg.click("#ptPrev")
         pg.wait_for_timeout(300)
+        # "every host" is what the server lists: the 36 rules made above and whatever the instance already had (run.sh seeds one)
+        hosts = sorted(r["RootOrMatchingDomain"] for r in pg.evaluate("fetch('/api/proxy/list?type=host').then(r => r.json())"))
+        total = len(hosts)
+        if total < 36 or not set(names) <= set(hosts):
+            fail("select", f"the server must list the 36 seeded hosts, it lists {total}")
         # a full page selected: the offer to select the rest sits in the bar (no extra line), and nothing moves
         thead0 = pg.evaluate(THEAD_TOP)
         pg.check("#bulkSelectAll")
         pg.wait_for_timeout(250)
         more = pg.evaluate("""(() => { const m = document.getElementById('bulkSelectMatching'); return { vis: !!m.offsetParent, inBar: !!m.closest('#bulkBar'), text: m.querySelector('button').textContent.trim(),
             fit: document.getElementById('bulkBar').getAttribute('data-fit') }; })()""")
-        if not more["vis"] or not more["inBar"] or "36" not in more["text"]:
+        if not more["vis"] or not more["inBar"] or str(total) not in more["text"]:
             fail("select", f"with a full page selected the bar must offer the rest of the hosts: {more}")
         if abs(pg.evaluate(THEAD_TOP) - thead0) > 0.5:
             fail("select", "the table moved when the 'select all' offer appeared")
         pg.click("#bulkSelectMatching button")
         pg.wait_for_timeout(250)
         chip = pg.inner_text("#bulkBar .bulkCount")
-        if pg.evaluate("ProxyTable.selected().length") != 36 or "36" not in chip or pg.is_visible("#bulkSelectMatching") or abs(pg.evaluate(THEAD_TOP) - thead0) > 0.5:
-            fail("select", f"'Select all 36' must select every host, say so in the count and move nothing (count {chip!r})")
+        picked = sorted(pg.evaluate("ProxyTable.selected()"))
+        if picked != hosts or str(total) not in chip or pg.is_visible("#bulkSelectMatching") or abs(pg.evaluate(THEAD_TOP) - thead0) > 0.5:
+            fail("select", f"'Select all {total}' must select every host, say so in the count and move nothing (count {chip!r})")
         pg.screenshot(path=out("httprp-selected-all.png"))
         # the bulk delete dialog lists the first names and "and N more"; no box with a scrollbar of its own
         pg.click("#bulkBar button[data-act=delete]")
@@ -547,12 +555,12 @@ def proxy_ux(pg, ctx):
         dlg = pg.evaluate("""(() => { const m = document.getElementById('bulkModal');
             const nested = Array.from(m.querySelectorAll('.content *')).filter(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).length;
             return { nested, shown: Array.from(m.querySelectorAll('.bulkNames li')).filter(e => e.offsetParent && !e.querySelector('button')).length, more: (m.querySelector('.bulkNamesMore') || {}).textContent || '' }; })()""")
-        if dlg["nested"] or dlg["shown"] != 8 or "28" not in dlg["more"]:
-            fail("select", f"the delete dialog must list 8 names and 'and 28 more' without a scroller of its own: {dlg}")
+        if dlg["nested"] or dlg["shown"] != 8 or str(total - 8) not in dlg["more"]:
+            fail("select", f"the delete dialog must list 8 names and 'and {total - 8} more' without a scroller of its own: {dlg}")
         pg.screenshot(path=out("httprp-bulk-delete.png"))
         pg.click("#bulkModal .bulkNamesMore")
         pg.wait_for_timeout(300)
-        if pg.evaluate("Array.from(document.querySelectorAll('#bulkModal .bulkNames li')).filter(e => e.offsetParent && !e.querySelector('ul')).length") != 36:
+        if pg.evaluate("Array.from(document.querySelectorAll('#bulkModal .bulkNames li')).filter(e => e.offsetParent && !e.querySelector('ul')).length") != total:
             fail("select", "'and N more' in the delete dialog did not open the rest of the names in place")
         pg.click("#bulkModal .actions button:has-text('Cancel')")
         pg.wait_for_timeout(600)
@@ -1362,7 +1370,8 @@ def waf_graduated_ui(pg):
         # valid save; then the policy is enabled in block mode so the root rule shows the missing-provider warning
         pg.fill("#wafpChallenge", "3")
         pg.fill("#wafpChallengeTTL", "45")
-        pg.click("#wafpSave")
+        with pg.expect_response(lambda r: "/api/waf/policy" in r.url and r.request.method == "POST", timeout=30000):   # the save itself, not a fixed pause
+            pg.click("#wafpSave")
         pg.wait_for_timeout(1500)
         pol = api("/api/waf/policy") or {}
         if pol.get("ChallengeThreshold") != 3 or pol.get("ChallengeTTLMinutes") != 45:
@@ -1610,7 +1619,8 @@ def waf_tuning_ui(pg):
         if "REQUEST_COOKIES:/^ph_.+_posthog$/" not in pg.inner_text("#wafxBody"):
             fail("waf-tuning", "variable exclusion is not listed in the Exclusions tab")
         pg.screenshot(path=out("waf-tuning-exclusions-light.png"), full_page=True)
-        pg.click("#wafxBody .wafxDelVar")
+        with pg.expect_response(lambda r: "/api/waf/" in r.url and r.request.method == "POST", timeout=30000):
+            pg.click("#wafxBody .wafxDelVar")
         pg.wait_for_timeout(1200)
         if "ph_" in pg.inner_text("#wafxBody"):
             fail("waf-tuning", "removed variable exclusion is still listed")
@@ -3820,26 +3830,31 @@ def main():
         # ---- nav scroll behaviour at a short viewport ----
         nav_scroll(pg, ctx)
 
-        # ---- UX kit: menu filter, "/" shortcut, aria labels ----
+        # ---- UX kit: "/" shortcut (opens the search, which took over from the menu filter box), aria labels ----
         current["page"] = "uxkit"
         pg.set_viewport_size({"width": 1366, "height": 800})
         pg.evaluate("openTabById('status')")
         pg.wait_for_timeout(300)
+        menu_items = "[...document.querySelectorAll('#mainmenu a.item[tag]')].filter(a => a.offsetParent !== null).map(a => a.getAttribute('tag'))"
+        before = pg.evaluate(menu_items)
         pg.keyboard.press("/")
-        if pg.evaluate("document.activeElement && document.activeElement.id") != "navFilterInput":
-            fail("uxkit", "'/' did not focus the menu filter")
+        if not pg.evaluate("!!(document.activeElement && document.activeElement.matches('#zxPalette input'))"):
+            fail("uxkit", "'/' did not put the cursor in the search")
         pg.keyboard.type("updat")
         pg.wait_for_timeout(200)
-        vis = pg.evaluate("[...document.querySelectorAll('#mainmenu a.item[tag]')].filter(a => a.offsetParent !== null).map(a => a.getAttribute('tag'))")
-        if vis != ["updater"]:
-            fail("uxkit", f"menu filter 'updat' should leave only the updater item, got {vis}")
+        hits = pg.evaluate("""() => { const g = [...document.querySelectorAll('#zxPalette [role=group]')].find(g => g.firstElementChild.textContent.trim() === 'Pages');
+            return g ? [...g.querySelectorAll('[role=option] .zx-palette__label')].map(e => e.textContent) : []; }""")
+        sel = pg.evaluate("[...document.querySelectorAll('#zxPalette [role=option][aria-selected=true] .zx-palette__label')].map(e => e.textContent)")
+        # the search also matches keywords (Home lists "update"), so: Update first and selected, and no other page NAMED like the query
+        if hits[:1] != ["Update"] or [h for h in hits if "updat" in h.lower()] != ["Update"] or sel != ["Update"]:
+            fail("uxkit", f"searching 'updat' should list the Update page first and select it, got pages {hits}, selected {sel}")
         pg.screenshot(path=os.path.join(args.out, "nav-filter.png"))
         pg.keyboard.press("Escape")
         pg.wait_for_timeout(200)
-        tags = pg.evaluate("[...document.querySelectorAll('#mainmenu a.item[tag]')].filter(a => a.offsetParent !== null).map(a => a.getAttribute('tag'))")
-        # accordion: after Esc the menu is back to the one open group (Overview, opened above), no longer the filter match
-        if "status" not in tags or "updater" in tags or pg.evaluate("document.getElementById('navFilterInput').value") != "":
-            fail("uxkit", f"clearing the filter did not restore the menu, visible items: {tags}")
+        tags = pg.evaluate(menu_items)
+        # searching never touches the menu: after Esc the search is gone and the same items show (the one open group, without updater)
+        if pg.evaluate("document.querySelector('#zxPalette').hidden") is not True or tags != before or "status" not in tags or "updater" in tags:
+            fail("uxkit", f"closing the search did not leave the menu as it was, visible items: {tags}")
         unlabeled = pg.evaluate("""() => [...document.querySelectorAll('button, a.button')].filter(b => b.offsetParent !== null
             && !b.textContent.trim() && !b.getAttribute('aria-label') && !b.getAttribute('title')).map(b => b.outerHTML.slice(0, 90))""")
         if unlabeled:
