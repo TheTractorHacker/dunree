@@ -61,7 +61,7 @@
     #dnsPage .dcEmptyBox:has(> #dcEmpty[hidden]) { display: none; }
     #dnsPage .dcEmptyBox .zx-help { margin: 0 0 var(--zx-space-2); }
     #dnsPage .dcMissing { font-size: var(--zx-fs-sm); color: var(--zx-text-muted); }
-    #dnsPage .dcMissing summary { cursor: pointer; padding: var(--zx-space-2) 0; }
+    #dnsPage .dcMissing summary { display: list-item; cursor: pointer; padding: var(--zx-space-2) 0; }   /* list-item keeps the arrow; the kit makes a summary a flex box on a phone */
     #dnsPage .dcChips { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); margin: var(--zx-space-2) 0; }
     #dnsPage .dcChip { font-family: var(--zx-font-mono); padding: 1px 10px; border: 1px solid var(--zx-border); border-radius: 999px; overflow-wrap: anywhere; }
     /* the selection bar: the foot of the records card, stuck to the bottom of the screen while something is selected */
@@ -111,6 +111,8 @@
         #dnsPage .dcRecTable tr.dcRow.is-marked { background: var(--zx-row-hover); }
         #dnsPage .dcRecTable tr.dcRow.is-marked > td { background: transparent; }
         #dnsPage .dcHit { min-width: 44px; min-height: 44px; }
+        #dnsPage .dcStrip__prov { min-height: 40px; }
+        #dnsPage .dcMissing summary { padding: var(--zx-space-3) 0; }
         #dnsPage .dcWhyBtn { min-height: 44px; margin: 0; }
         #dnsPage .dcTabs .zx-segmented__item, #dnsPage .dcToolsBtn { min-height: 40px; }
         #dnsPage .dcHeadTabs { margin-left: 0; flex: 1 0 100%; }
@@ -444,7 +446,7 @@
         $id("dcTokenBox").prop("hidden", !ownSel && !S.wantToken);
         $id("dcTokenClear").prop("hidden", !st.ownTokenSet);
         $id("dcTabs").prop("hidden", !ok);
-        $id("dcTrashCount").text(st.trashCount ? "(" + st.trashCount + ")" : "");
+        $id("dcTrashCount").text(st.trashCount || "");
         $id("dcDays").val(st.retentionDays);
         paintDaysText(st.retentionDays);
         showTab(S.tab || "records");
@@ -529,7 +531,7 @@
         });
     }
     function paintZone(){ $id("dcZoneName").text(S.zone ? $id("dcZone").find("option:selected").text() : t("Choose a domain")); }
-    $id("dcZone").on("change", function(){ S.zone = $(this).val(); S.marked = {}; S.open = {}; S.look = {}; S.shown = PAGE; paintZone(); closeReview(); if (S.zone){ loadRecords(); } else { S.records = []; renderRows(); } });
+    $id("dcZone").on("change", function(){ S.zone = $(this).val(); S.marked = {}; S.open = {}; S.look = {}; S.shown = PAGE; paintZone(); closeReview(); S.records = []; renderRows(); if (S.zone){ loadRecords(); } });   // nothing of the previous domain stays on screen
     $id("dcReload").on("click", function(){ if (S.zone){ loadRecords(); } else { loadZones(); } });
     function busy(on, text){ $id("dcBusy").prop("hidden", !on); if (text){ $id("dcBusyText").text(text); } }
     function loadRecords(){
