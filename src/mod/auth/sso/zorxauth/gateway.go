@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
 	"net/url"
 	"strings"
@@ -545,7 +546,7 @@ func (gs *GatewayServer) handleLogout(w http.ResponseWriter, r *http.Request) {
 		}
 
 		// Replace template placeholder with actual username
-		pageContent := strings.Replace(string(logoutHTML), "{{username}}", username, -1)
+		pageContent := strings.Replace(string(logoutHTML), "{{username}}", html.EscapeString(username), -1)
 
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(http.StatusOK)

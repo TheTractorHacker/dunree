@@ -67,7 +67,7 @@
 </style>
 <script>
 (function () {
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function toast(m, ok) { if (window.msgbox) { msgbox(m, ok); } }
     var rows = [], filter = "all", requireAll = false;
     var METHOD = { basic: "Basic auth", forward: "Forward auth", oauth2: "OAuth2", sso: "SSO" };

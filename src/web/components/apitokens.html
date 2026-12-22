@@ -130,7 +130,7 @@
 </div>
 <script>
 (function(){
-    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function notify(m, ok){ if (typeof msgbox === "function") msgbox(m, ok !== false, 5000); else console.log(m); }
     function valid(v){ if (!v) return null; var d = new Date(v * 1000); return isNaN(d.getTime()) ? null : d; }
     function day(v){ var d = valid(v); return d ? d.toLocaleDateString([], {year: "numeric", month: "short", day: "numeric"}) : ""; }

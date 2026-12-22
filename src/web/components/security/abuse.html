@@ -190,7 +190,7 @@
         login_fail: [N_("Failed admin sign-ins"), N_("A wrong password on this admin panel")]
     };
     var cfg = null, banCount = null;
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function lines(v) { return v.split("\n").map(function (x) { return x.trim(); }).filter(Boolean); }
     function t(s) { return typeof window.t === "function" ? window.t(s) : s; }
     function toast(m, ok) { if (window.parent && window.parent.msgbox) { window.parent.msgbox(m, ok); } else if (window.msgbox) { msgbox(m, ok); } }

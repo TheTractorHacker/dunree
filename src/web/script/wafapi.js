@@ -42,7 +42,7 @@
         '.wfa input[type=file] { background:transparent; color:inherit; border:1px solid var(--zx-border-strong); border-radius:var(--zx-radius-sm); padding:.3em; }' +
         '.wfa .wfaOffNote { display:none; margin:.2em 0 .8em; }';
 
-    function esc(t){ return $("<div>").text(t == null ? "" : String(t)).html(); }
+    function esc(t){ return $("<div>").text(t == null ? "" : String(t)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function toast(m, ok){ if (typeof msgbox === "function") msgbox(m, ok !== false, ok === false ? 6000 : undefined); }
 
     // [key, label, hint]

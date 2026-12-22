@@ -857,7 +857,7 @@
 <script>
 (function () {
     "use strict";
-    var esc = (window.ZxUI && ZxUI.esc) ? ZxUI.esc : function (s) { return $("<div>").text(s == null ? "" : String(s)).html(); };
+    var esc = (window.ZxUI && ZxUI.esc) ? ZxUI.esc : function (s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); };
     /* auth method numbers of a proxy rule (dynamicproxy.AuthMethod) */
     var METHOD = { fwd: 2, oauth: 3, zorx: 4 };
     var METHOD_NAME = { fwd: "Forward auth", oauth: "OAuth 2.0", zorx: "Dunree Auth" };

@@ -124,6 +124,11 @@
     <link rel="stylesheet" href="../darktheme.css">
     <script src="../script/safestorage.js"></script>
     <script src="../script/darktheme.js"></script>
+<script>
+function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+//the log API already HTML escapes what visitors sent (see utils.SanitizeLogContent): escape the rest without escaping those entities twice
+function zxLogEsc(s){ return String(s === undefined || s === null ? "" : s).replace(/&(?!(?:#\d+|amp|lt|gt|quot|apos);)/g, "&amp;").replace(/[<>"']/g, function(c){ return {"<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+</script>
     <br>
     <div class="ui container">
         <div class="ui stackable secondary menu">
@@ -337,7 +342,7 @@ Pick a log file from the menu to start debugging
                 value.reverse();
                 value.forEach(file => {
                     $menu.append(
-                        `<div class="item" data-value="${file.Filename}" data-category="${key}">${file.Title} (${formatBytes(file.Filesize)})</div>`
+                        `<div class="item" data-value="${zxEsc(file.Filename)}" data-category="${zxEsc(key)}">${zxEsc(file.Title)} (${formatBytes(file.Filesize)})</div>`
                     );
                 });
             }
@@ -417,7 +422,7 @@ Pick a log file from the menu to start debugging
     function loadLogSummary(filename){
         $.get("/api/log/summary?file=" + filename, function(data){
             if (data.error !== undefined){
-                $("#analyzer").html("<div class='ui negative message'><div class='header'>Error</div><p>" + data.error + "</p></div>");
+                $("#analyzer").html("<div class='ui negative message'><div class='header'>Error</div><p>" + zxEsc(data.error) + "</p></div>");
                 return;
             }
             
@@ -468,7 +473,7 @@ Pick a log file from the menu to start debugging
                         <tbody>
                             ${Object.entries(data.unique_ips)
                                 .sort((a, b) => b[1] - a[1])
-                                .map(([ip, count]) => `<tr><td>${ip}</td><td>${count}</td></tr>`)
+                                .map(([ip, count]) => `<tr><td>${zxLogEsc(ip)}</td><td>${zxEsc(count)}</td></tr>`)
                                 .join("")}
                         </tbody>
                     </table>
@@ -480,7 +485,7 @@ Pick a log file from the menu to start debugging
                         <tbody>
                             ${Object.entries(data.top_user_agents)
                                 .sort((a, b) => b[1] - a[1])
-                                .map(([ua, count]) => `<tr><td style="word-break:break-all;">${ua}</td><td>${count}</td></tr>`)
+                                .map(([ua, count]) => `<tr><td style="word-break:break-all;">${zxLogEsc(ua)}</td><td>${zxEsc(count)}</td></tr>`)
                                 .join("")}
                         </tbody>
                     </table>
@@ -495,7 +500,7 @@ Pick a log file from the menu to start debugging
                         <tbody>
                             ${Object.entries(data.top_paths)
                                 .sort((a, b) => b[1] - a[1])
-                                .map(([path, count]) => `<tr><td style="word-break:break-all;">${path}</td><td>${count}</td></tr>`)
+                                .map(([path, count]) => `<tr><td style="word-break:break-all;">${zxLogEsc(path)}</td><td>${zxEsc(count)}</td></tr>`)
                                 .join("")}
                         </tbody>
                     </table>
@@ -582,7 +587,7 @@ Pick a log file from the menu to start debugging
                 let canvasId = "siteChart_" + i;
                 siteChartsDiv.append(`
                     <div style="margin-bottom:2em;">
-                        <b>${site}</b>
+                        <b>${zxLogEsc(site)}</b>
                         <canvas id="${canvasId}" height="100"></canvas>
                     </div>
                 `);
@@ -693,12 +698,12 @@ Pick a log file from the menu to start debugging
             let [timestamp, method, path, code] = err;
             html += `
                 <div class="item">
-                    <div class="ui ${code.startsWith('5') ? 'red' : 'yellow'} message" style="margin-bottom:0.7em;">
+                    <div class="ui ${String(code).startsWith('5') ? 'red' : 'yellow'} message" style="margin-bottom:0.7em;">
                         <div class="header">
-                            <span style="font-family:monospace;">[${timestamp}]</span>
-                            <span style="font-family:monospace;">${method}</span>
-                            <span style="margin-left:1em;font-family:monospace;">${path}</span>
-                            <span style="float:right;font-weight:bold;">${code}</span>
+                            <span style="font-family:monospace;">[${zxLogEsc(timestamp)}]</span>
+                            <span style="font-family:monospace;">${zxLogEsc(method)}</span>
+                            <span style="margin-left:1em;font-family:monospace;">${zxLogEsc(path)}</span>
+                            <span style="float:right;font-weight:bold;">${zxLogEsc(code)}</span>
                         </div>
                     </div>
                 </div>

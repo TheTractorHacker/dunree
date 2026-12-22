@@ -968,8 +968,8 @@
             data.forEach((countryCode) => {
                 bannedListHtml += `
                 <tr>
-                    <td data-label="Country"><span><i class="${countryCode} flag"></i> ${getCountryName(countryCode)} (${countryCode.toUpperCase()})</span></td>
-                    <td class="zx-actions"><button class="zx-btn zx-btn--ghost zx-btn--sm zx-btn--icon accessRm" title="Remove from the blacklist" aria-label="Remove ${countryCode.toUpperCase()} from the blacklist" onclick="removeFromBannedList('${countryCode}')"><i class="trash icon" aria-hidden="true"></i></button></td>
+                    <td data-label="Country"><span><i class="${bulkEsc(countryCode)} flag"></i> ${bulkEsc(getCountryName(countryCode))} (${bulkEsc(countryCode.toUpperCase())})</span></td>
+                    <td class="zx-actions"><button class="zx-btn zx-btn--ghost zx-btn--sm zx-btn--icon accessRm" title="Remove from the blacklist" aria-label="Remove ${bulkEsc(countryCode.toUpperCase())} from the blacklist" data-v="${bulkEsc(countryCode)}" onclick="removeFromBannedList(this.dataset.v)"><i class="trash icon" aria-hidden="true"></i></button></td>
                 </tr>
                 `;
             });
@@ -1016,8 +1016,8 @@
                     }
                     $('#blacklistIpTable').append(`
                         <tr class="blacklistItem" ip="${encodeURIComponent(ip)}">
-                            <td data-label="IP address"><span><i class="${icon}" aria-hidden="true"></i> ${ip}${accessVarSlot(ip)}</span></td>
-                            <td class="zx-actions"><button class="zx-btn zx-btn--ghost zx-btn--sm zx-btn--icon accessRm" title="Remove from the blacklist" aria-label="Remove ${ip} from the blacklist" onclick="removeIpBlacklist('${ip}');"><i class="trash alternate icon" aria-hidden="true"></i></button></td>
+                            <td data-label="IP address"><span><i class="${icon}" aria-hidden="true"></i> ${bulkEsc(ip)}${accessVarSlot(ip)}</span></td>
+                            <td class="zx-actions"><button class="zx-btn zx-btn--ghost zx-btn--sm zx-btn--icon accessRm" title="Remove from the blacklist" aria-label="Remove ${bulkEsc(ip)} from the blacklist" data-v="${bulkEsc(ip)}" onclick="removeIpBlacklist(this.dataset.v);"><i class="trash alternate icon" aria-hidden="true"></i></button></td>
                         </tr>
                     `);
                 });
@@ -1120,8 +1120,8 @@
                 let countryCode = countryWhitelistEntry.CC;
                 whiteListHTML += `
                 <tr>
-                    <td data-label="Country"><span><i class="${countryCode} flag"></i> ${getCountryName(countryCode)} (${countryCode.toUpperCase()})</span></td>
-                    <td class="zx-actions"><button class="zx-btn zx-btn--ghost zx-btn--sm zx-btn--icon accessRm" title="Remove from the whitelist" aria-label="Remove ${countryCode.toUpperCase()} from the whitelist" onclick="removeFromWhiteList('${countryCode}')"><i class="trash icon" aria-hidden="true"></i></button></td>
+                    <td data-label="Country"><span><i class="${bulkEsc(countryCode)} flag"></i> ${bulkEsc(getCountryName(countryCode))} (${bulkEsc(countryCode.toUpperCase())})</span></td>
+                    <td class="zx-actions"><button class="zx-btn zx-btn--ghost zx-btn--sm zx-btn--icon accessRm" title="Remove from the whitelist" aria-label="Remove ${bulkEsc(countryCode.toUpperCase())} from the whitelist" data-v="${bulkEsc(countryCode)}" onclick="removeFromWhiteList(this.dataset.v)"><i class="trash icon" aria-hidden="true"></i></button></td>
                 </tr>
                 `;
             });
@@ -1174,9 +1174,9 @@
                     }
                     $('#whitelistIpTable').append(`
                         <tr class="whitelistItem" ip="${encodeURIComponent(ip)}">
-                            <td data-label="IP address"><span><i class="${icon}" aria-hidden="true"></i> ${ip}${accessVarSlot(ip)}</span></td>
-                            <td data-label="Remarks" class="accessRemark">${ipEntry.Comment}</td>
-                            <td class="zx-actions"><button class="zx-btn zx-btn--ghost zx-btn--sm zx-btn--icon accessRm" title="Remove from the whitelist" aria-label="Remove ${ip} from the whitelist" onclick="removeIpWhitelist('${ip}');"><i class="trash alternate icon" aria-hidden="true"></i></button></td>
+                            <td data-label="IP address"><span><i class="${icon}" aria-hidden="true"></i> ${bulkEsc(ip)}${accessVarSlot(ip)}</span></td>
+                            <td data-label="Remarks" class="accessRemark">${bulkEsc(ipEntry.Comment)}</td>
+                            <td class="zx-actions"><button class="zx-btn zx-btn--ghost zx-btn--sm zx-btn--icon accessRm" title="Remove from the whitelist" aria-label="Remove ${bulkEsc(ip)} from the whitelist" data-v="${bulkEsc(ip)}" onclick="removeIpWhitelist(this.dataset.v);"><i class="trash alternate icon" aria-hidden="true"></i></button></td>
                         </tr>
                     `);
                 });
@@ -1586,7 +1586,8 @@
 
     //Get the country name from the dropdown
     function getCountryName(countryCode) {
-        return $('#countrySelector .item[data-value="' + countryCode.toLowerCase() + '"]').text().trim();
+        var code = String(countryCode).toLowerCase();   // compared, not put into a selector: a stored value can hold anything
+        return $('#countrySelector .item').filter(function(){ return this.getAttribute("data-value") === code; }).text().trim();
     }
 
     //Check if a input is a valid IP address, wildcard of a IP address or a CIDR string
@@ -1782,9 +1783,9 @@
                 $("<td data-label='Requests today'>").text(accessCount).appendTo(row);
                 $("<td data-label='Country'>").text(getCountryISOFromQuickBan(ip)).appendTo(row);
                 if (ipInBlacklist(ip)){
-                    $("<td class='zx-actions'>").html(`<button class="ui basic green tiny icon button" title="Unban IP" aria-label="Unban IP" onclick="handleUnban('${ip}');"><i class="green check icon"></i></button>`).appendTo(row);
+                    $("<td class='zx-actions'>").html(`<button class="ui basic green tiny icon button" title="Unban IP" aria-label="Unban IP" data-v="${bulkEsc(ip)}" onclick="handleUnban(this.dataset.v);"><i class="green check icon"></i></button>`).appendTo(row);
                 }else{
-                    $("<td class='zx-actions'>").html(`<button class="ui basic red tiny icon button" title="Ban IP" aria-label="Ban IP" onclick="handleBanIp('${ip}');"><i class="red ban icon"></i></button>`).appendTo(row);
+                    $("<td class='zx-actions'>").html(`<button class="ui basic red tiny icon button" title="Ban IP" aria-label="Ban IP" data-v="${bulkEsc(ip)}" onclick="handleBanIp(this.dataset.v);"><i class="red ban icon"></i></button>`).appendTo(row);
                 }
             });
 
@@ -1851,7 +1852,7 @@
     var BULK_LIST_RENDER_LIMIT = 1000;
 
     function bulkEsc(s){
-        return $("<div>").text(s === undefined || s === null ? "" : String(s)).html();
+        return $("<div>").text(s === undefined || s === null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;");
     }
 
     function mountBulkImport(){

@@ -30,6 +30,9 @@
         <link rel="stylesheet" href="../darktheme.css">
         <script src="../script/safestorage.js"></script>
         <script src="../script/darktheme.js"></script>
+<script>
+function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+</script>
         <div class="ui container">
             <br>
             <div class="ui segment">
@@ -98,7 +101,7 @@
                                 $.each(iface.IPs, function(j, cidr) {
                                     // Only show IPv4 CIDR entries
                                     if (cidr.indexOf('/') !== -1 && cidr.indexOf('.') !== -1) {
-                                        select.append('<option value="' + cidr + '">' + iface.Name + ' — ' + cidr + '</option>');
+                                        select.append('<option value="' + zxEsc(cidr) + '">' + zxEsc(iface.Name) + ' — ' + zxEsc(cidr) + '</option>');
                                     }
                                 });
                             }
@@ -240,12 +243,12 @@
                         }
                         var row = $('<tr class="' + classname + '"></tr>');
                         var status = data[i].Ping >= 0 ? '<i class="green circle icon"></i>' : '<i class="grey circle icon"></i>';
-                        row.append($('<td>' + status + data[i].IP + '</td>'));
+                        row.append($('<td>' + status + zxEsc(data[i].IP) + '</td>'));
                         row.append($('<td>' + ((data[i].Ping>=0)?data[i].Ping+"ms":"Host Unreachable") + '</td>'));
-                        row.append($('<td>' + data[i].Hostname + '</td>'));
+                        row.append($('<td>' + zxEsc(data[i].Hostname) + '</td>'));
                         row.append($('<td>' + (data[i].HttpPortDetected ? '<i class="green check icon"></i>' : '') + '</td>'));
                         row.append($('<td>' + (data[i].HttpsPortDetected ? '<i class="green check icon"></i>' : '') + '</td>'));
-                        row.append($(`<td>${hostIsOnline ? `<button class="ui small basic button" onclick='launchToolWithSize("portscan.html?ip=${data[i].IP}", 1000, 640);'>Scan</button>`:''}</td>`));
+                        row.append($(`<td>${hostIsOnline ? `<button class="ui small basic button" data-ip="${zxEsc(data[i].IP)}" onclick='launchToolWithSize("portscan.html?ip=" + encodeURIComponent(this.dataset.ip), 1000, 640);'>Scan</button>`:''}</td>`));
                         body.append(row);
                     }
 

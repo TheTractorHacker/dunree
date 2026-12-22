@@ -471,7 +471,7 @@
     var previewTimer = null;
     var previewStale = {};
 
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function toast(m, ok) { if (window.msgbox) { msgbox(m, ok !== false); } }
     function csrf() { var m = document.getElementsByTagName("meta")["zoraxy.csrf.Token"]; return m ? m.getAttribute("content") : ""; }
 

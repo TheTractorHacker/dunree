@@ -438,7 +438,7 @@
 (function(){
     let shownRole = null;   //the role at the last render: a change seen here is passed on to the other pages (index.html: ZxRole)
     let ov = null, info = null, timer = null, openNode = null, probedFp = null, editGroup = "";
-    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function ts(u){ return u ? new Date(u * 1000).toLocaleString() : "-"; }
     function ago(u){ if (!u) return t("never"); let d = Math.max(0, Math.floor(Date.now()/1000 - u)); return d < 90 ? tf("{0}s ago", d) : d < 5400 ? tf("{0}m ago", Math.round(d/60)) : d < 172800 ? tf("{0}h ago", Math.round(d/3600)) : tf("{0}d ago", Math.round(d/86400)); }
     function fact(label, value, cls, small){ return "<div class='cx-fact'><dt>" + esc(t(label)) + "</dt><dd" + (cls ? " class='is-" + cls + "'" : "") + ">" + esc(value) + (small ? "<small>" + esc(small) + "</small>" : "") + "</dd></div>"; }

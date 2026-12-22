@@ -322,7 +322,7 @@
 (function(){
     var cur = null;           // last status
     var pendingApply = null;  // settings waiting for the user's confirmation
-    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function $id(id){ return $("#" + id); }
     function notice(msg, kind){
         var b = $id("echNotice").removeClass("good bad warn info").addClass(kind || "info").show();

@@ -75,6 +75,11 @@
         <link rel="stylesheet" href="../darktheme.css">
         <script src="../script/safestorage.js"></script>
         <script src="../script/darktheme.js"></script>
+<script>
+function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+//only web addresses become links: a javascript: address in an index must not run
+function zxWebUrl(u){ return /^https?:\/\//i.test(String(u || "")) ? String(u) : "#"; }
+</script>
         <br>
         <div class="ui container">
             <div class="ui fluid search">
@@ -228,23 +233,23 @@
                         }
                     });
                     const item = `
-                        <div class="item installablePlugin" plugin_id="${plugin.PluginIntroSpect.id}">
+                        <div class="item installablePlugin" plugin_id="${zxEsc(plugin.PluginIntroSpect.id)}">
                             <div class="ui tiny image">
-                                <img src="${plugin.IconPath}" alt="${plugin.PluginIntroSpect.name}">
+                                <img src="${zxEsc(plugin.IconPath)}" alt="${zxEsc(plugin.PluginIntroSpect.name)}">
                             </div>
                             <div class="content">
-                                <div class="header">${plugin.PluginIntroSpect.name} </div> <a class="section" href="${plugin.PluginIntroSpect.url}" target="_blank"><i class="ui linkify icon"></i></a>
+                                <div class="header">${zxEsc(plugin.PluginIntroSpect.name)} </div> <a class="section" href="${zxEsc(zxWebUrl(plugin.PluginIntroSpect.url))}" rel="noopener noreferrer" target="_blank"><i class="ui linkify icon"></i></a>
                                 <div class="meta">
-                                    <p>v${plugin.PluginIntroSpect.version_major}.${plugin.PluginIntroSpect.version_minor}.${plugin.PluginIntroSpect.version_patch} by <span class="plugin_author">${plugin.PluginIntroSpect.author}</span></p>
+                                    <p>v${zxEsc(plugin.PluginIntroSpect.version_major)}.${zxEsc(plugin.PluginIntroSpect.version_minor)}.${zxEsc(plugin.PluginIntroSpect.version_patch)} by <span class="plugin_author">${zxEsc(plugin.PluginIntroSpect.author)}</span></p>
                                 </div>
                                 <div class="description">
-                                    <p>${plugin.PluginIntroSpect.description}</p>
+                                    <p>${zxEsc(plugin.PluginIntroSpect.description)}</p>
                                 </div>
                                 <div class="action">
                                     ${thisPluginIsInstalled 
                                         ? `<button class="ui basic circular disabled button">Installed</button>` 
-                                        : `<button class="ui basic circular button" onclick="installPlugin('${plugin.PluginIntroSpect.id}', this);",><i class="ui download icon"></i> Install</button>`}
-                                        <button class="ui basic circular icon button" onclick="showPluginInfo('${plugin.PluginIntroSpect.id}');"><i class="info icon"></i></button>
+                                        : `<button class="ui basic circular button" data-id="${zxEsc(plugin.PluginIntroSpect.id)}" onclick="installPlugin(this.dataset.id, this);",><i class="ui download icon"></i> Install</button>`}
+                                        <button class="ui basic circular icon button" data-id="${zxEsc(plugin.PluginIntroSpect.id)}" onclick="showPluginInfo(this.dataset.id);"><i class="info icon"></i></button>
                                 </div>
                             </div>
                         </div>
@@ -306,27 +311,27 @@
 
                 // Build table rows with plugin information
                 const infoRows = [
-                    { label: 'Plugin ID', value: spec.id },
-                    { label: 'Name', value: spec.name },
-                    { label: 'Author', value: spec.author },
-                    { label: 'Author Contact', value: spec.author_contact || 'N/A' },
-                    { label: 'Description', value: spec.description },
-                    { label: 'URL', value: spec.url ? `<a href="${spec.url}" target="_blank">${spec.url}</a>` : 'N/A' },
-                    { label: 'Type', value: spec.type },
-                    { label: 'Version', value: `${spec.version_major}.${spec.version_minor}.${spec.version_patch}` },
-                    { label: 'Icon Path', value: plugin.IconPath || 'N/A' },
-                    { label: 'UI Path', value: spec.ui_path || 'N/A' },
-                    { label: 'Subscription Path', value: spec.subscription_path || 'N/A' },
-                    { label: 'Static Capture Ingress', value: spec.static_capture_ingress || 'N/A' },
-                    { label: 'Dynamic Capture Sniff', value: spec.dynamic_capture_sniff || 'N/A' },
-                    { label: 'Dynamic Capture Ingress', value: spec.dynamic_capture_ingress || 'N/A' }
+                    { label: 'Plugin ID', value: zxEsc(spec.id) },
+                    { label: 'Name', value: zxEsc(spec.name) },
+                    { label: 'Author', value: zxEsc(spec.author) },
+                    { label: 'Author Contact', value: zxEsc(spec.author_contact || 'N/A') },
+                    { label: 'Description', value: zxEsc(spec.description) },
+                    { label: 'URL', value: spec.url ? `<a href="${zxEsc(zxWebUrl(spec.url))}" target="_blank" rel="noopener noreferrer">${zxEsc(spec.url)}</a>` : 'N/A' },
+                    { label: 'Type', value: zxEsc(spec.type) },
+                    { label: 'Version', value: zxEsc(`${spec.version_major}.${spec.version_minor}.${spec.version_patch}`) },
+                    { label: 'Icon Path', value: zxEsc(plugin.IconPath || 'N/A') },
+                    { label: 'UI Path', value: zxEsc(spec.ui_path || 'N/A') },
+                    { label: 'Subscription Path', value: zxEsc(spec.subscription_path || 'N/A') },
+                    { label: 'Static Capture Ingress', value: zxEsc(spec.static_capture_ingress || 'N/A') },
+                    { label: 'Dynamic Capture Sniff', value: zxEsc(spec.dynamic_capture_sniff || 'N/A') },
+                    { label: 'Dynamic Capture Ingress', value: zxEsc(spec.dynamic_capture_ingress || 'N/A') }
                 ];
 
                 // Add static capture paths if available
                 if (spec.static_capture_paths && spec.static_capture_paths.length > 0) {
                     infoRows.push({ 
                         label: 'Static Capture Paths', 
-                        value: spec.static_capture_paths.join(', ') 
+                        value: spec.static_capture_paths.map(p => zxEsc(typeof p === 'object' && p ? p.capture_path : p)).join(', ') 
                     });
                 }
 
@@ -334,14 +339,14 @@
                 if (spec.subscriptions_events && spec.subscriptions_events.length > 0) {
                     infoRows.push({ 
                         label: 'Subscribed Events', 
-                        value: spec.subscriptions_events.join(', ') 
+                        value: zxEsc(spec.subscriptions_events.join(', ')) 
                     });
                 }
 
                 // Add permitted API endpoints if available
                 if (spec.permitted_api_endpoints && spec.permitted_api_endpoints.length > 0) {
                     const endpoints = spec.permitted_api_endpoints.map(ep => 
-                        `<div><strong>${ep.method}</strong> ${ep.endpoint}${ep.reason ? ` - ${ep.reason}` : ''}</div>`
+                        `<div><strong>${zxEsc(ep.method)}</strong> ${zxEsc(ep.endpoint)}${ep.reason ? ` - ${zxEsc(ep.reason)}` : ''}</div>`
                     ).join('');
                     infoRows.push({ 
                         label: 'Permitted API Endpoints', 
@@ -352,7 +357,7 @@
                 // Add download URLs if available
                 if (plugin.DownloadURLs && Object.keys(plugin.DownloadURLs).length > 0) {
                     const downloadLinks = Object.entries(plugin.DownloadURLs).map(([platform, url]) => 
-                        `<div><strong>${platform}:</strong> <a href="${url}" target="_blank">${url}</a></div>`
+                        `<div><strong>${zxEsc(platform)}:</strong> <a href="${zxEsc(zxWebUrl(url))}" target="_blank" rel="noopener noreferrer">${zxEsc(url)}</a></div>`
                     ).join('');
                     infoRows.push({ 
                         label: 'Download URLs', 

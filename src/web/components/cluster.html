@@ -329,7 +329,7 @@
     //dirtyRole / dirtyHealth: this card has edits that were not saved yet, so a refresh must not overwrite its fields. One flag per card:
     //typing in the health list must never freeze the role card. A role that changed on the server always wins over dirtyRole.
     let st = null, timer = null, dirtyRole = false, dirtyHealth = false, shownRole = null, sharedBusy = false, lockBusy = false;
-    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function errText(xhr){
         if (xhr && xhr.responseJSON && xhr.responseJSON.error) return xhr.responseJSON.error;
         return (xhr && xhr.statusText) || "request failed";

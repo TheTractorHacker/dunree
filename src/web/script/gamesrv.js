@@ -16,7 +16,7 @@
 (function () {
     "use strict";
     var tr = function (s) { return typeof t === "function" ? t(s) : s; };
-    var esc = function (s) { return (window.ZxUI && ZxUI.esc) ? ZxUI.esc(String(s)) : $("<div>").text(String(s)).html(); };
+    var esc = function (s) { return (window.ZxUI && ZxUI.esc) ? ZxUI.esc(String(s)) : $("<div>").text(String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); };
     var viewer = function () { return !!window.ZxIsViewer; };
 
     /* ------------------------------------------------------------------ small helpers */

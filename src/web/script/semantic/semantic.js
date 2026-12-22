@@ -8289,8 +8289,8 @@ $.fn.dropdown.settings.templates = {
     html += '<div class="menu">';
     $.each(select.values, function(index, option) {
       html += (option.disabled)
-        ? '<div class="disabled item" data-value="' + option.value + '">' + option.name + '</div>'
-        : '<div class="item" data-value="' + option.value + '">' + option.name + '</div>'
+        ? '<div class="disabled item" data-value="' + String(option.value).replace(/"/g,"&quot;") + '">' + option.name + '</div>'
+        : '<div class="item" data-value="' + String(option.value).replace(/"/g,"&quot;") + '">' + option.name + '</div>'
       ;
     });
     html += '</div>';
@@ -8312,7 +8312,7 @@ $.fn.dropdown.settings.templates = {
           ? 'disabled '
           : ''
       ;
-      html += '<div class="'+ maybeDisabled +'item" data-value="' + option[fields.value] + '"' + maybeText + '>';
+      html += '<div class="'+ maybeDisabled +'item" data-value="' + String(option[fields.value]).replace(/"/g,"&quot;") + '"' + maybeText + '>';
       html +=   option[fields.name];
       html += '</div>';
     });

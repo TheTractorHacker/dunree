@@ -332,7 +332,7 @@ function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace
                       <p>${zxEsc(entry.ip)}:${zxEsc(entry.port)}</p>
                     </div>
                   </div>
-                  <button class="ui button add-button" data-key="${key}">
+                  <button class="ui button add-button" data-key="${zxEsc(key)}">
                     Add
                   </button>
                 </div>
@@ -355,10 +355,10 @@ function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace
                   <div>
                     <div class="header">${zxEsc(entry.name)}</div>
                     <div class="description">
-                      <p>${entry.ip}</p>
+                      <p>${zxEsc(entry.ip)}</p>
                     </div>
                   </div>
-                  <button class="ui right floated button add-button" data-key="${key}">
+                  <button class="ui right floated button add-button" data-key="${zxEsc(key)}">
                     Add
                   </button>
                 </div>
@@ -391,8 +391,8 @@ function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace
                       </div>`
                     : `<div class="description">
                       <p>
-                        IPs: ${entry.ips.join(", ")}<br />
-                        Ports: ${entry.ports.join(", ")}
+                        IPs: ${entry.ips.map(zxEsc).join(", ")}<br />
+                        Ports: ${entry.ports.map(zxEsc).join(", ")}
                       </p>
                     </div>`
                 }
@@ -432,7 +432,7 @@ function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace
       // show error message
       function showError(error) {
         $networkedList.html(
-          `<div class="ui basic segment"><i class="ui red times icon"></i> ${error}</div>`
+          `<div class="ui basic segment"><i class="ui red times icon"></i> ${zxEsc(error)}</div>`
         );
         parent.msgbox(`Error loading data: ${error}`, false);
       }

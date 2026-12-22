@@ -32,6 +32,7 @@ ap.add_argument("--proxy-ux-only", action="store_true", help="run only the navig
 ap.add_argument("--waf-tuning-only", action="store_true", help="run only the WAF Tuning tab scenario")
 ap.add_argument("--consistency-only", action="store_true", help="run only the consistency-pass scenario (certificates, Related boxes, save bar, history toast, hostile host, renamed pages)")
 ap.add_argument("--sites-only", action="store_true", help="run only the Sites pages audit scenario (Default Site, Stream Proxy, Redirection, hostnames, editor sub views)")
+ap.add_argument("--xss-only", action="store_true", help="run only the stored XSS check (xss_smoke.py: every page with hostile strings in the API answers; reads only, any instance works)")
 ap.add_argument("--securityfix-only", action="store_true", help="run only the security-page fixes scenario (Trusted Proxies, Auto-ban, toasts, Access Rules, AI gating, WAF validation, contrast)")
 ap.add_argument("--certs-traffic-only", action="store_true", help="run only the Certificates / ACME / Statistics / Visitors / Uptime scenario (certs_traffic_smoke.py)")
 ap.add_argument("--netsys-only", action="store_true", help="run only the Network / System pages scenario (ux-fix-network-system audit)")
@@ -3567,6 +3568,10 @@ def main():
             renew_notice_ui(pg, ctx)
             b.close()
             return
+        if args.xss_only:
+            __import__("xss_smoke").run(ctx.browser, args.url, fail)
+            b.close()
+            return
         if args.ca_profiles_only:
             ca_profiles_ui(pg, ctx)
             b.close()
@@ -3727,6 +3732,8 @@ def main():
         certs_traffic_ui(pg, ctx)
         central_captcha_ui(pg, ctx)
         enterprise_ui(pg, ctx)
+        current["page"] = "xss"
+        __import__("xss_smoke").run(ctx.browser, args.url, fail)  # no value from the API may become markup or script on any page
         plugins_ui(pg, ctx)  # mocked plugin API (works without plugins); the part with real plugins runs in plugins_run.sh
         errorpages_ui(pg, ctx)  # Sites > Error pages: saves a customisation and resets it at the end
         cluster_vip_ui(pg, ctx)  # Cluster / HA > Floating IP: saves placeholder settings on this standalone instance and switches them off again

@@ -2946,7 +2946,7 @@
     }
 
     /* WAF editor: settings + recent events with one-click exclusions */
-    function wafEsc(t){ return $("<div>").text(t == null ? "" : String(t)).html(); }
+    function wafEsc(t){ return $("<div>").text(t == null ? "" : String(t)).html().split('"').join("&quot;").split("'").join("&#39;"); }
 
     function initWAFEditor(editor, subd){
         let box = editor.find(".wafEditor");

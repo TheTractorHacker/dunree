@@ -649,7 +649,7 @@ labels:
     var S = null, keySet = false, lastStatus = null, lastAct = null;   // saved settings, last status and activity answers
     var win = "24h", live = true, feedShown = 25, feedSig = "", pullsShown = 10, sites = [];
     function N_(s) { return s; }
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function toast(m, ok) { if (window.msgbox) { msgbox(m, ok); } }
     function num(n) { return (+n || 0).toLocaleString(); }
     function fmt(ts) { if (!ts) { return "-"; } var d = new Date(ts); return isNaN(d) ? "-" : d.toLocaleString(); }
@@ -1365,7 +1365,7 @@ labels:
 (function () {
     var det = null, timer = null, keepOpen = false, tracking = "";
     function N_(s) { return s; }
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function here() { return !!document.getElementById("csWizard"); }
     function toast(m, ok) { if (window.msgbox) { msgbox(m, ok); } }
     var LABEL = { check: N_("Check this server"), install: N_("Install CrowdSec"), start: N_("Start CrowdSec"), key: N_("Create a key for Dunree"),

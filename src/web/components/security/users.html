@@ -93,7 +93,7 @@
 </style>
 <script>
 (function () {
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function err(m) { $("#usrMsg").text(m).show(); }
     var audit = [], auditShown = 10, openUser = null;
     var EVENTS = { login: N_("Signed in"), "login-failed": N_("Sign-in failed"), login_failed: N_("Sign-in failed"), logout: N_("Signed out"), create: N_("Account created"), "delete": N_("Account deleted"), setPassword: N_("Password changed"), rename: N_("Account renamed"), setRole: N_("Role changed"), disable: N_("Account disabled"), enable: N_("Account enabled") };

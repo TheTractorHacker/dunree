@@ -119,7 +119,7 @@
     //The administrator's own "harden headers" choice. The role forces the box on for display, but that forced state is
     //never saved or kept: switching back to Standalone restores this value (default off = today's behaviour).
     var ownHarden = false;
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function toast(m, ok) { if (window.msgbox) { msgbox(m, ok); } }
     function sync() {
         var role = $("#drRole").val();

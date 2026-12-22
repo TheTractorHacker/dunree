@@ -107,7 +107,7 @@
     var ACT_WORD = { block: N_("blocked"), challenge: N_("challenged"), log: N_("logged"), drop: N_("dropped") };   // the short word for a closed group
     var polFilter = "", polShown = 25;
     var data = null;
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function toast(m, ok) { if (window.msgbox) { msgbox(m, ok); } }
     function opts(cur) { return ACTIONS.map(function (a) { return '<option value="' + a + '"' + (a === cur ? " selected" : "") + ">" + esc(t(ACT_LABEL[a])) + "</option>"; }).join(""); }
     function actSel(cls, cur, lbl) { return '<select class="' + cls + '" aria-label="' + esc(lbl || t("Action")) + '">' + opts(cur) + "</select>"; }

@@ -355,7 +355,7 @@
     }
     dcUpdateSteps();
 
-    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function $id(i){ return $("#" + i); }
     function N_(s){ return s; }                 // marks a string for the i18n extractor; it is translated when shown
     function say(m, ok){ if (window.msgbox){ msgbox(m, ok !== false, ok === false ? 7000 : 4000); } }

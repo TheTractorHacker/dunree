@@ -83,7 +83,7 @@
 <script>
 (function () {
     function t(s) { return typeof window.t === "function" ? window.t(s) : s; }
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function toast(m, ok) { if (window.msgbox) { msgbox(m, ok); } }
     function err(m) { $("#baMsg").text(m).show(); }
     function csv(v) { return v.split(",").map(function (x) { return x.trim(); }).filter(Boolean); }

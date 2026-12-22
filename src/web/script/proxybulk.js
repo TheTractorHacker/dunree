@@ -9,7 +9,7 @@
 (function(){
     var modal, names = [];
 
-    function esc(s){ return $("<div>").text(s).html(); }
+    function esc(s){ return $("<div>").text(s).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function tr(s){ return typeof window.t === "function" ? window.t(s) : s; }
 
     // The names of the selected rules, in the flow of the dialog: the first few, then "and N more", which opens the rest in place.

@@ -155,7 +155,7 @@
       $(".tabular.menu .item").tab();
       $(".dropdown").dropdown();
       $(".checkbox").checkbox();
-      function esc(t){ return $("<div>").text(t == undefined ? "" : t).html(); }
+      function esc(t){ return $("<div>").text(t == undefined ? "" : t).html().split('"').join("&quot;").split("'").join("&#39;"); }
       function fail(r){ if (r && r.error){ parent.msgbox(r.error, false, 9000); return true; } return false; }
 
       /* CSR */

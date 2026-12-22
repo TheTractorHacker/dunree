@@ -114,7 +114,7 @@
 (function () {
     var next = 0;
     function tr(s) { return typeof window.t === "function" ? window.t(s) : s; }
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function nice(ev) { return ZxSec.audit(ev).label; }   // "waf.endpoint.set" -> "WAF mode changed for a site" (the internal name stays in the tooltip)
     function pretty(v) {
         if (typeof v === "string" && /^\s*[\[{]/.test(v)) { try { return JSON.stringify(JSON.parse(v), null, 2); } catch (e) { return v; } }

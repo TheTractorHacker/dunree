@@ -28,6 +28,9 @@
     <link rel="stylesheet" href="../darktheme.css">
     <script src="../script/safestorage.js"></script>
     <script src="../script/darktheme.js"></script>
+<script>
+function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+</script>
   <br>
   <div class="ui container">
     <!-- Moved to components/acme.html, will be removed soon-->
@@ -400,7 +403,7 @@
           }
         }
        
-        var domainCell = $('<td class="' + domainClass  +'">').html(domains.join("<br>"));
+        var domainCell = $('<td class="' + domainClass  +'">').html(domains.map(zxEsc).join("<br>"));
         row.append(domainCell);
 
         var srcFileCell = $('<td>').text(srcfile);
@@ -458,7 +461,7 @@
     initDomainFileList();
 
     // Key types, saved CA profiles and DNS credential profiles
-    function escapeText(t){ return $("<div>").text(t).html(); }
+    function escapeText(t){ return $("<div>").text(t).html().split('"').join("&quot;").split("'").join("&#39;"); }
     $.get("/api/acme/keytype", function(d){
       (d.options || []).forEach(function(k){
         $("#keyTypeMenu").append(`<div class="item" data-value="${escapeText(k)}">${escapeText(k)}${k == d.default ? " (default)" : ""}</div>`);
@@ -1165,7 +1168,7 @@
             if (dnsProviderNameMap[providerid] != undefined){
               providerName = dnsProviderNameMap[providerid];
             }
-            $("#dnsProviderList").append(`<div class="item" data-value="${providerid}">${providerName}</div>`);
+            $("#dnsProviderList").append(`<div class="item" data-value="${zxEsc(providerid)}">${zxEsc(providerName)}</div>`);
           });
           $("#dnsProvider").dropdown();
           setTimeout(function(){

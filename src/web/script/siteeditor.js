@@ -56,7 +56,7 @@
             $s.empty();
             items.forEach(function (o) { $s.append($("<option>").val(o.value).text(o.text)); });
             if (!$w.is("select") && $w.is(".ui.dropdown")) {
-                try { $w.dropdown("change values", items.map(function (o) { return { value: o.value, name: ZxUI.esc(o.text), text: ZxUI.esc(o.text) }; })); } catch (e) { /* not initialised */ }
+                try { $w.dropdown("change values", items.map(function (o) { return { value: o.value, name: ZxUI.esc(o.text) }; })); } catch (e) { /* not initialised */ }
             }
         }
     };

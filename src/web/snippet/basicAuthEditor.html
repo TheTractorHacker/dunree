@@ -363,10 +363,10 @@ function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace
                                 }
                                 $("#exclusionPaths").append(` <tr>
                                     <td>${exceptionTypeToString(rule.RuleType)}</td>
-                                    <td>${rule.PathPrefix || rule.CIDR }</td>
+                                    <td>${zxEsc(rule.PathPrefix || rule.CIDR)}</td>
                                     <td>${caseBadge}</td>
                                     <td>${trustProxyBadge}</td>
-                                    <td><button class="ui red basic mini circular icon button" onclick="removeExceptionPath(this);" etype="${rule.RuleType}" prefix="${rule.PathPrefix || rule.CIDR}"><i class="ui red times icon"></i></button></td>
+                                    <td><button class="ui red basic mini circular icon button" onclick="removeExceptionPath(this);" etype="${zxEsc(rule.RuleType)}" prefix="${zxEsc(rule.PathPrefix || rule.CIDR)}"><i class="ui red times icon"></i></button></td>
                                 </tr>`);
                             })
                         }   

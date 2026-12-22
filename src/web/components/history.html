@@ -235,7 +235,7 @@
     "use strict";
     var S = { page: 1, pageSize: 15, total: 0, latest: 0, areas: [], filters: {}, restoreId: 0, previewOK: false, needWord: false };
 
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function toast(msg, ok) { if (typeof msgbox === "function") { msgbox(msg, ok !== false, ok === false ? 6000 : 3500); } }
     function when(sec) {
         var d = new Date(sec * 1000), diff = (Date.now() - d.getTime()) / 1000;

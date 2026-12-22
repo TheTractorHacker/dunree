@@ -31,7 +31,7 @@
 </section>
 <script>
 (function () {
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function toast(m, ok) { if (window.msgbox) { msgbox(m, ok); } }
     function ruleId() { return window.currentEditingAccessRule || "default"; }
     function post(url, data, ok) {

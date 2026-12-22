@@ -27,6 +27,9 @@
       <link rel="stylesheet" href="../darktheme.css">
       <script src="../script/safestorage.js"></script>
       <script src="../script/darktheme.js"></script>
+<script>
+function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+</script>
         <br>
         <div class="ui container">
             <div class="ui yellow message">
@@ -320,7 +323,7 @@
                         $(btn).removeClass("loading");
                         if (data.error != undefined){
                             $(targetContainer).find(".checkResult").html(`
-                            <div class="ui red message">${data.error}</div>`);
+                            <div class="ui red message">${zxEsc(data.error)}</div>`);
                         }else{
                             callback($(targetContainer).find(".checkResult"), data);
                         }

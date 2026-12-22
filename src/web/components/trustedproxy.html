@@ -273,12 +273,12 @@
                                     <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm zx-btn--icon" onclick="window.editTrustedProxyRow(this);" title="Edit" aria-label="Edit ${ip}">
                                         <i class="edit icon"></i>
                                     </button>
-                                    <button type="button" class="zx-btn zx-btn--danger-outline zx-btn--sm zx-btn--icon" onclick="window.removeTrustedProxy('${ip}');" title="Delete" aria-label="Delete ${ip}">
+                                    <button type="button" class="zx-btn zx-btn--danger-outline zx-btn--sm zx-btn--icon" data-v="${ip}" onclick="window.removeTrustedProxy(this.dataset.v);" title="Delete" aria-label="Delete ${ip}">
                                         <i class="trash alternate icon"></i>
                                     </button>
                                 </div>
                                 <div class="proxy-actions-edit zx-row-actions" style="display:none;">
-                                    <button type="button" class="zx-btn zx-btn--primary zx-btn--sm zx-btn--icon" onclick="window.saveTrustedProxyRow(this, '${ip}');" title="Save" aria-label="Save ${ip}">
+                                    <button type="button" class="zx-btn zx-btn--primary zx-btn--sm zx-btn--icon" data-v="${ip}" onclick="window.saveTrustedProxyRow(this, this.dataset.v);" title="Save" aria-label="Save ${ip}">
                                         <i class="check icon"></i>
                                     </button>
                                     <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm zx-btn--icon" onclick="window.cancelTrustedProxyEdit(this);" title="Cancel" aria-label="Cancel editing ${ip}">

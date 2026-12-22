@@ -35,6 +35,9 @@
         <link rel="stylesheet" href="../darktheme.css">
         <script src="../script/safestorage.js"></script>
         <script src="../script/darktheme.js"></script>
+<script>
+function zxEsc(s){ return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+</script>
         <div id="navibar" class="navibar">
             <!-- File Opr Group-->
             <button class="fileOprBtn" title="Open" onclick="openViaButton(event);"><img class="opricon" src="img/opr/open.svg"><p class="oprtxt" locale="fileopr/Open">Open</p></button>
@@ -272,7 +275,7 @@
                 let accumulativeDir = "/";
                 pathSegments.forEach(function(segment){
                     accumulativeDir = accumulativeDir + segment + "/"
-                    htmlSegments.push(`<div class="section selectable" onclick="jumpToDir('${accumulativeDir}');">${segment}</div>`);
+                    htmlSegments.push(`<div class="section selectable" data-dir="${zxEsc(accumulativeDir)}" onclick="jumpToDir(this.dataset.dir);">${zxEsc(segment)}</div>`);
                 });
                 $("#pathDisplayField").append(htmlSegments.join(`<div class="divider">/</div>`));
             }
@@ -457,7 +460,7 @@
                             $("#folderList").append(`<div class="ui segment">
                                         <div class="ui header themed">
                                             <i class="remove icon" style="display: inline-block;"></i> <span>Error Opening Folder</span>
-                                            <div class="sub header" style="margin-top:12px;">Server return the following error message: <br><code>${data.error.toUpperCase()}</code><br>
+                                            <div class="sub header" style="margin-top:12px;">Server return the following error message: <br><code>${zxEsc(String(data.error).toUpperCase())}</code><br>
                                                 ${new Date().toLocaleString()}</div>
                                         </div>
                                     </div>`);
@@ -468,18 +471,18 @@
                                let filename = filedata.filename;
                                let filesize = filedata.size;
                                 if (isDir){
-                                    $("#folderList").append(`<div class="fileObject item" draggable="true" filename="${filename}" filepath="${path + filename}" ondblclick="openthis(this,event);" type="folder">
+                                    $("#folderList").append(`<div class="fileObject item" draggable="true" filename="${zxEsc(filename)}" filepath="${zxEsc(path + filename)}" ondblclick="openthis(this,event);" type="folder">
                                         <span style="display:inline-block !important;word-break: break-all; width:100%;" class="normal object">
-                                            <i class="folder icon" style="margin-right:12px; color:#eab54e;"></i>  <span class="filename">${filename}</span> 
+                                            <i class="folder icon" style="margin-right:12px; color:#eab54e;"></i>  <span class="filename">${zxEsc(filename)}</span> 
                                         </span>
                                     </div>`);
                                 }else{
                                     let isDarkTheme = $("body").hasClass("darkTheme");
                                     let extension = "." + filename.split(".").pop();
                                     let fileIcon = getFileIcon(extension);
-                                    $("#fileList").append(`<div class="fileObject item" draggable="true" filename="${filename}" filepath="${path + filename}" ondblclick="openthis(this,event);" type="file">
+                                    $("#fileList").append(`<div class="fileObject item" draggable="true" filename="${zxEsc(filename)}" filepath="${zxEsc(path + filename)}" ondblclick="openthis(this,event);" type="file">
                                         <span style="display:inline-block !important;word-break: break-all; width:100%;" class="normal object">
-                                            <i class="${fileIcon} icon" style="margin-right:12px; color:${isDarkTheme?'white':'grey'} !important;"></i>  <span class="filename">${filename} (${humanFileSize(filesize)})</span> 
+                                            <i class="${fileIcon} icon" style="margin-right:12px; color:${isDarkTheme?'white':'grey'} !important;"></i>  <span class="filename">${zxEsc(filename)} (${humanFileSize(filesize)})</span> 
                                         </span>
                                     </div>`);
                                 }
@@ -669,7 +672,7 @@
                             Disk Path
                         </td>
                         <td style="word-break: break-all;">
-                            /www${data.filepath}
+                            /www${zxEsc(data.filepath)}
                         </td>
                     </tr><tr>
                         <td style="${styleOverwrite}">

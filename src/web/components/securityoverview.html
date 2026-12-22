@@ -265,7 +265,7 @@
 <script>
 (function(){
     var S = { data: null, openCats: null, openRows: {}, loading: false, whyOpen: false };
-    function esc(t){ return $("<div>").text(t == null ? "" : String(t)).html(); }
+    function esc(t){ return $("<div>").text(t == null ? "" : String(t)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function plural(n, a, b){ return n === 1 ? a : b; }
     var ICON = { ok: "&#10003;", warn: "!", fail: "&#10005;", unknown: "?", "not-applicable": "-" };
     var STATUS_TXT = { ok: "OK", warn: "Warning", fail: "Failing", unknown: "Unknown", "not-applicable": "Not applicable" };

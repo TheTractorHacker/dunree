@@ -215,14 +215,14 @@
 					}
 					let onDark = (asset.key === 'watermark' || asset.key === 'wallpaper') ? ' onDark' : '';
 					let resetBtn = asset.customized
-						? `<button class="ui basic mini button" onclick="resetAsset('${asset.key}');"><i class="red undo icon"></i> Restore Default</button>`
+						? `<button class="ui basic mini button" data-key="${escapeHtml(asset.key)}" onclick="resetAsset(this.dataset.key);"><i class="red undo icon"></i> Restore Default</button>`
 						: '';
 
 					list.append(`<div class="ui segment">
 						<h4 class="ui header" style="margin-bottom: 1em;">${escapeHtml(asset.label)} ${statusLabel}</h4>
 						<div class="assetCard">
-							<div class="assetPreview ${asset.key}${onDark}">
-								<img src="${previewURL(asset.key)}" alt="">
+							<div class="assetPreview ${escapeHtml(asset.key)}${onDark}">
+								<img src="${escapeHtml(previewURL(asset.key))}" alt="">
 							</div>
 							<div class="assetMeta">
 								<p>${escapeHtml(asset.description)}</p>
@@ -232,7 +232,7 @@
 									SVG, PNG, JPG or WEBP, up to 8 MB.
 								</p>
 								<div class="assetActions">
-									<button class="ui basic mini button" onclick="pickAssetFile('${asset.key}');">
+									<button class="ui basic mini button" data-key="${escapeHtml(asset.key)}" onclick="pickAssetFile(this.dataset.key);">
 										<i class="green upload icon"></i> Upload Replacement
 									</button>
 									${resetBtn}
@@ -557,7 +557,7 @@
 			}
 
 			function escapeHtml(value){
-				return $('<div>').text(value === undefined || value === null ? '' : value).html();
+				return $('<div>').text(value === undefined || value === null ? '' : value).html().split('"').join("&quot;").split("'").join("&#39;");
 			}
 		</script>
 	</body>

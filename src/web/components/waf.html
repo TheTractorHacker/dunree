@@ -1275,7 +1275,7 @@
         var noProv = bandNoProvider();
         var msg = "";
         if (bad) msg = "The challenge threshold must be lower than the anomaly score threshold (" + block + "). The band is ignored until you fix it.";
-        else if (chal > 0 && noProv.length) msg = noProv.length + " proxy rule" + (noProv.length > 1 ? "s run" : " runs") + " in Block mode without a CAPTCHA provider (" + noProv.slice(0, 4).join(", ") + (noProv.length > 4 ? ", ..." : "") +
+        else if (chal > 0 && noProv.length) msg = noProv.length + " proxy rule" + (noProv.length > 1 ? "s run" : " runs") + " in Block mode without a CAPTCHA provider (" + noProv.slice(0, 4).map(esc).join(", ") + (noProv.length > 4 ? ", ..." : "") +
             "). For them the challenge band blocks instead of challenging. Configure a CAPTCHA provider on the proxy rule (Edit &gt; CAPTCHA) to challenge visitors.";
         $("#wafpBandWarn").html(msg ? '<span class="zx-callout__icon" aria-hidden="true"><i class="exclamation triangle icon"></i></span><div class="zx-callout__body">' + msg + '</div>' : "").toggle(msg != "");
     }
@@ -2591,7 +2591,7 @@
 (function(){
     var PAGE = $("#wafPage"), policyCtl = null, profCtl = null, titles = {};
     window.wafApiTitle = function(id){ return titles[id] || ""; };
-    function esc(t){ return $("<div>").text(t == null ? "" : String(t)).html(); }
+    function esc(t){ return $("<div>").text(t == null ? "" : String(t)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function noteTitles(v){ if (v && v.violations) v.violations.forEach(function(k){ titles[k.id] = k.title; }); }
 
     function apiBadge(mode){

@@ -127,7 +127,7 @@
     $(".tabular.menu .item").tab();
     var lastQuery = "", nextOffset = 0, tailTimer = null, newestSeen = 0, newestKeys = {};
 
-    function esc(t){ return $("<div>").text(t == null ? "" : String(t)).html(); }
+    function esc(t){ return $("<div>").text(t == null ? "" : String(t)).html().split('"').join("&quot;").split("'").join("&#39;"); }
 
     function buildParams(includePaging){
         let p = {};

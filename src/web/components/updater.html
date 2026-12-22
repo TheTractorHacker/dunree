@@ -394,7 +394,7 @@
 
     function T(s){ return typeof window.t === "function" ? window.t(s) : s; }
     function TF(s){ let a = Array.prototype.slice.call(arguments, 1); return T(s).replace(/\{(\d+)\}/g, function(m, n){ return a[+n] !== undefined ? a[+n] : m; }); }
-    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function errText(xhr){
         if (xhr && xhr.responseJSON && xhr.responseJSON.error) return xhr.responseJSON.error;
         return (xhr && xhr.statusText) || "request failed";

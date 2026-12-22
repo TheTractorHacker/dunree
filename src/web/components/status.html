@@ -1317,7 +1317,7 @@
             top5.forEach(function(entry){
                 let isoCode = entry[0].toLowerCase();
                 let countryName = getCountryName(entry[0]);
-                let flagIcon = `<i class="${isoCode} flag"></i>`;
+                let flagIcon = `<i class="${ZxUI.esc(isoCode)} flag"></i>`;
                 if (countryName == "" || isoCode == "local"){
                     countryName = "LAN / Reserved";
                     flagIcon = `<i class="home icon"></i>`;

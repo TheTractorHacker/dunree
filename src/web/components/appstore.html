@@ -357,7 +357,7 @@
   }
 
   function asEscapeHtml(text) {
-    return $("<div>").text(text === undefined || text === null ? "" : String(text)).html();
+    return $("<div>").text(text === undefined || text === null ? "" : String(text)).html().split('"').join("&quot;").split("'").join("&#39;");
   }
 
   function asGetIconSrc(app) {

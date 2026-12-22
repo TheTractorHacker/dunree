@@ -738,7 +738,7 @@
 <script>
 (function(){
     let st = null, lastSt = 0;
-    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function errText(xhr){
         if (xhr && xhr.responseJSON && xhr.responseJSON.error) return xhr.responseJSON.error;
         return (xhr && xhr.statusText) || "request failed";

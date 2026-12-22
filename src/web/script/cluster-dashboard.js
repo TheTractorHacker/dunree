@@ -22,7 +22,7 @@
     function t(s){ return typeof window.t === "function" ? window.t(s) : s; }
     function tr(s){ return t(s); }
     function trf(s){ var a = Array.prototype.slice.call(arguments, 1); return typeof window.tf === "function" ? window.tf.apply(null, [s].concat(a)) : s.replace("{0}", a[0]).replace("{1}", a[1]); }
-    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s){ return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function escAttr(s){ return esc(s).split("'").join("&#39;").split('"').join("&quot;"); }
 
     // "3 minutes ago" from two clocks of the SERVER, so this computer's clock does not matter

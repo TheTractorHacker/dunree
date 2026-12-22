@@ -94,7 +94,7 @@
 <script>
 (function () {
     function N_(s) { return s; }
-    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html(); }
+    function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function toast(m, ok) { if (window.ZxUI && ZxUI.toast) { ZxUI.toast(m, { type: ok ? "success" : "error" }); } else if (window.msgbox) { msgbox(m, ok); } }
     function lines(sel) { return $(sel).val().split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
     function items(v) { return v.split(/[\s,]+/).map(function (s) { return s.trim(); }).filter(Boolean); }
