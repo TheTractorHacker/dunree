@@ -1762,7 +1762,11 @@
         if (mode != "none") $("#vipSetDone").prop("hidden", true);
         $("#fpLegacy3").attr("data-fp", mode);
         if (fpModeSeen != mode) { fpModeSeen = mode; $("#fpLegacy3").prop("open", mode != "setup"); }
-        window.FloatIpOverview.render({mode: mode, forced: fpForce, shared: s, nodes: nodes, works: works, saved: !!vc.exists, scripts: vipScripts, checksOk: checksOk, scriptsDone: scriptsDone,
+        //a follower cannot change the settings: the board views say where to, as the status card (hidden under them) does
+        let lock = vc.sharedEditable ? null : {text: $("#vipLockText").text(), label: $("#vipLockLink").text(), url: $("#vipLockLink").prop("hidden") ? "" : $("#vipLockLink").attr("href")};
+        //the header badge of the status card is the verdict of the board views too (not tested yet, one server only, split, no contact)
+        let badge = $("#vipBadge"), kind = (badge.attr("class") || "").match(/zx-badge--(ok|info|warn|danger)/);
+        window.FloatIpOverview.render({mode: mode, forced: fpForce, lock: lock, badge: badge.text() ? {word: badge.text(), kind: kind ? kind[1] : ""} : null, split: vipHolders(nodes).length > 1, shared: s, nodes: nodes, works: works, saved: !!vc.exists, scripts: vipScripts, checksOk: checksOk, scriptsDone: scriptsDone,
             tested: vipTested(), canStartOver: !!(f && f.canStartOver && !f.startOverHidden), canCancel: !!(f && f.canCancel), forcedSetup: fpForce, canEdit: !!vc.sharedEditable, startOverHidden: !!(f && f.startOverHidden), canSettings: !!vc.exists, canTurnOff: !!(f && f.canTurnOffHere)});
     }
     let fpModeSeen = "";
@@ -1771,7 +1775,7 @@
         act: function(a, i){
             switch (a) {
             case "scripts": fpForce = true; vipStepsOpen = true; vipRender(); { let el = document.getElementById("fpScripts") || document.getElementById("vipStep3"); if (el) el.scrollIntoView({block: "start", behavior: "smooth"}); } break;
-            case "overview": fpForce = false; vipRender(); window.scrollTo(0, 0); break;
+            case "overview": fpForce = false; vipStepsOpen = false; vipRender(); window.scrollTo(0, 0); break;
             case "test": vipStepsOpen = true; vipRender(); vipAct("test"); break;
             case "startover": vipAct("startover"); break;
             case "settings": vipAct("settings"); break;
@@ -2046,7 +2050,7 @@ note.prop("hidden", false).text(tf("Copied. Nothing runs yet: paste it into a te
         
         if (vipTest) clearInterval(vipTest.timer);
         vipEditing = false; vipChecks = null; vipCheckNote = ""; vipCheckBusy = false; vipAutoChecked = false; vipScripts = {}; vipScriptKey = ""; vipCardsKey = ""; vipLocalDirty = false; vipNics = null; vipSug = null;
-        vipTest = null; vipHolderLog = []; vipLastHolder = ""; vipNobodySince = 0; vipDownSince = 0; vsAt = 0; vsFails = 0; vipBeforeOpen = false; vipFillKey = ""; vipHtml = {}; vipFolded = false; vipStepsOpen = false; vipLaterOpen = {}; vipFormDirty = false; vipOffClose();
+        vipTest = null; vipHolderLog = []; vipLastHolder = ""; vipNobodySince = 0; vipDownSince = 0; vsAt = 0; vsFails = 0; vipBeforeOpen = false; vipFillKey = ""; vipHtml = {}; vipFolded = false; vipStepsOpen = false; fpForce = false; vipLaterOpen = {}; vipFormDirty = false; vipOffClose();
         load();
     }, poll: function(){ vipPoll(); },
     //for the UI smoke: make the clocks of the test and of the status older, instead of waiting minutes

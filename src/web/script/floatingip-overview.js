@@ -26,6 +26,7 @@
 
     function holderOf(nodes){ return nodes.filter(function(n){ return n.state == "holding"; })[0] || nodes.filter(function(n){ return n.held && n.state != "unknown"; })[0]; }
     function nodePill(n){
+        if (lastCtx && lastCtx.split && n.held && n.state != "unknown") return B.pill("bad", t("Answers too"));
         switch (n.state) {
         case "holding": return null;
         case "standby": return B.pill("", t("Standing by, ready to take over"), false);
@@ -62,10 +63,14 @@
             "<div class='fp-desk' style='padding:6px 20px 14px;border-top:1px solid var(--hr);margin-top:6px'>" + checkRows(rows) + "</div></div>";
     }
 
+    function verdict(c){
+        var kinds = {ok: "ok", info: "bl", warn: "wr", danger: "bad"};
+        return c.badge ? B.pill(kinds[c.badge.kind] || "", c.badge.word) : "";
+    }
+
     function overviewHtml(c){
         var s = c.shared, nodes = c.nodes, holder = holderOf(nodes), N = now();
         var works = c.works, main = nodes.filter(function(n){ return n.main; })[0] || nodes[0], backups = nodes.filter(function(n){ return n !== main; });
-        var vp = works == "yes" ? B.pill("ok", t("Working")) : works == "partial" ? B.pill("wr", t("Partly visible")) : B.pill("bad", t("Not working"));
         var since = dash && dash.vip && dash.vip.holderSince && holder && dash.vip.holder == holder.name ? dash.vip.holderSince : 0;
         var heldFor = since ? B.span(N - since) : "";
         var lead = holder ? (holder.main ? tf("{0}, the main server, has held this address for {1}.", holder.name, heldFor) : tf("{0}, the backup server, holds this address for {1}.", holder.name, heldFor)) : t("No server answers on this address right now.");
@@ -76,7 +81,7 @@
             var isH = holder && holder.address == n.address;
             return "<div class='c' style='padding:12px 14px" + (isH ? ";border-color:var(--bl)" : "") + "'><div class='lb'>" + esc(n.main ? t("MAIN") : t("BACKUP")) + "</div><b style='overflow-wrap:anywhere' data-i18n-skip>" + esc(n.name) + "</b><div class='hint'>" + esc(isH ? t("Has the address") : n.state == "standby" ? t("Standing by") : t("Not holding it")) + "</div></div>";
         }).join("");
-        var hero = "<div class='c' style='margin-top:20px;overflow:hidden'><div class='fp-hero'><div style='padding:24px'><div style='display:flex;gap:8px' id='fpVerdict'>" + vp + "</div><div class='lb' style='margin-top:16px'>" + esc(t("ANSWERING NOW")) + "</div>" +
+        var hero = "<div class='c' style='margin-top:20px;overflow:hidden'><div class='fp-hero'><div style='padding:24px'><div style='display:flex;gap:8px' id='fpVerdict'>" + verdict(c) + "</div><div class='lb' style='margin-top:16px'>" + esc(t("ANSWERING NOW")) + "</div>" +
             "<div class='mono n fp-ip' id='fpIp' data-i18n-skip>" + esc(s.vip) + "</div><p class='m' style='margin:10px 0 0'>" + esc(lead) + " " + esc(t("Point your DNS here, not at one server.")) + "</p></div>" +
             "<div style='padding:24px;border-left:1px solid var(--hr);display:flex;flex-direction:column;justify-content:center;gap:14px'><div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:12px'>" + mini + "</div>" + (promise ? "<div class='hint'>" + esc(promise) + "</div>" : "") + "</div></div></div>";
 
@@ -123,7 +128,7 @@
             cards = "<div id='fpScripts' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:16px;margin-top:16px'>" + nodes.map(function(n){
                 var sc = c.scripts[n.index], ok = sc && !sc.error, file = "dunree-floating-ip-" + (String(n.name).replace(/[^A-Za-z0-9_-]/g, "-") || "node") + ".sh";
                 var good = n.state == "holding" || n.state == "standby";
-                var st = good ? B.pill("ok", t("Script ran")) : n.state == "outdated" ? B.pill("wr", t("Runs older settings")) : n.state == "unknown" ? B.pill("", t("Cannot see it from here"), false) : n.state == "stopped" ? B.pill("bad", t("Keepalived is stopped")) : n.state == "fault" ? B.pill("bad", t("Health check fails")) : B.pill("wr", t("Waiting for the script"));
+                var st = c.split && n.held && n.state != "unknown" ? B.pill("bad", t("Answers too")) : good ? B.pill("ok", t("Script ran")) : n.state == "outdated" ? B.pill("wr", t("Runs older settings")) : n.state == "unknown" ? B.pill("", t("Cannot see it from here"), false) : n.state == "stopped" ? B.pill("bad", t("Keepalived is stopped")) : n.state == "fault" ? B.pill("bad", t("Health check fails")) : B.pill("wr", t("Waiting for the script"));
                 var intro = n.main ? tf("Run this once on {0}, as an administrator.", n.name) : tf("Then run this once on {0}. It links to the main server by itself.", n.name);
                 var body = !sc ? "<p class='hint' style='margin:14px 0 0'>" + esc(t("Making the script...")) + "</p>" : !ok ? "<p class='m' style='margin:14px 0 0'>" + esc(tf("Dunree cannot make the script for {0} yet. Open the details below.", n.name)) + "</p>" :
                     "<p class='m' style='margin:14px 0 6px'>" + esc(intro) + "</p><div class='code' id='fpCmd" + n.index + "' data-i18n-skip>sudo sh " + esc(file) + "</div><div style='display:flex;gap:8px;margin-top:12px;flex-wrap:wrap'>" +
@@ -143,7 +148,7 @@
             "<div><span class='step'>1</span><div>" + esc(tf("Open a site on {0} in a browser. It works.", s.vip)) + "</div></div>" +
             "<div><span class='step'>2</span><div>" + esc(tf("On {0} run", main.name)) + " <span class='mono'>sudo systemctl stop keepalived</span>. " + esc(t("Reload the site. It still works.")) + "</div></div>" +
             "<div><span class='step'>3</span><div>" + esc(s.preempt ? t("Start keepalived again. The address moves back and this page shows it.") : tf("Start keepalived again. The address stays on {0} until you move it back, and this page shows who holds it.", back.name)) + "</div></div></div></div></div>";
-        return strip + cards + five;
+        return (c.badge ? "<div style='display:flex;margin-top:20px' id='fpVerdict'>" + verdict(c) + "</div>" : "") + strip + cards + five;
     }
 
     function setHead(mode, c){
@@ -161,6 +166,11 @@
             setup && c.canCancel ? "<button type='button' class='b bx' data-fp-act='cancelsetup'>" + esc(t("Cancel set-up")) + "</button>" : "";
     }
 
+    function lockHtml(l){
+        return "<div class='c' id='fpLock' role='note' style='margin-top:20px'><div style='padding:14px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap'><i class='info circle icon' aria-hidden='true'></i><div style='flex:1 1 16rem;min-width:0;overflow-wrap:anywhere' data-i18n-skip>" + esc(l.text) + "</div>" +
+            (l.url ? "<a class='b' rel='noopener' href='" + esc(l.url) + "' data-i18n-skip>" + esc(l.label) + "</a>" : "") + "</div></div>";
+    }
+
     function render(c){
         lastCtx = c;
         var el = document.getElementById("fpOverview");
@@ -168,6 +178,7 @@
         var mode = c.mode;
         setHead(mode, c);
         var html = mode == "overview" ? overviewHtml(c) : mode == "setup" ? setupHtml(c) : "";
+        if (html && c.lock) html = lockHtml(c.lock) + html;
         if (mode != "none") load(false);
         if (html !== lastKey) { lastKey = html; el.innerHTML = html; }
         el.setAttribute("aria-busy", "false");
