@@ -123,13 +123,34 @@
         if (s.mode == "follower") last = s.lastAt;
         else if (s.mode == "primary") nodes.forEach(function(n){ if (n.lastSync && (!last || n.lastSync < last)) last = n.lastSync; });
         var c2 = "<div id='cdSync' data-tone='" + (s.lastResult == "error" ? "warn" : "") + "'><div class='lb'>" + B.esc(t("Last copy")) + "</div><div class='num'>" + B.esc(last ? short(now - last) : "-") + "</div><div class='hint'>" +
-            B.esc(every ? trf("every {0} seconds", every) : t("not copied yet")) + "</div></div>";
-        var vipNum = v.vip ? v.vip : (v.state == "off" ? t("Off") : t("Not set up"));
-        var vipHint = v.vip ? (v.holder ? trf("held by {0}", v.holder) : v.holders > 1 ? t("more than one server holds it") : t("nobody holds it")) : t("one address for both servers");
-        var c3 = "<div id='cdVip' data-state='" + B.esc(v.state) + "' data-tone='" + (v.holders != 1 && v.vip ? "danger" : "") + "' data-cd-act='open_vip' role='button' tabindex='0' style='cursor:pointer'><div class='lb'>" + B.esc(t("Floating IP")) + "</div><div class='num' data-i18n-skip>" + B.esc(vipNum) + "</div><div class='hint'>" + B.esc(vipHint) + "</div></div>";
+            B.esc(every && (s.mode == "primary" || s.mode == "follower" && s.lastAt) ? trf("every {0} seconds", every) : t("not copied yet")) + "</div></div>";
+        var c3 = vipCell(v);
         var skew = nodes.some(function(n){ return n.versionSkew; }), versions = nodes.filter(function(n){ return n.version; });
         var c4 = cell(t("Version"), shortVersion(d.version), skew ? t("differs between servers") : versions.length > 1 ? t("same on both servers") : t("this server"));
         return "<div class='c zb-strip' style='margin-top:16px'>" + c1 + c2 + c3 + c4 + "</div>";
+    }
+    // the floating IP number: what it is, and in one sentence what is true about it in every state of the flow
+    function vipCell(v){
+        var num = v.vip ? v.vip : (v.state == "off" ? t("Off") : t("Not set up")), hint = t("one address for both servers"), tone = "";
+        if (v.state == "elsewhere") {
+            //no saved settings here, but the installer's marker, keepalived and the link still say a lot
+            var lvl = v.fallbackLevel;
+            num = v.vip || (lvl == "ok" ? t("Running on this server") : lvl == "attention" ? t("Needs a look") : t("Could not read it just now"));
+            hint = lvl ? t(v.fallback || "") : t("Dunree could not read this server's floating IP just now. Try again.");
+            if (lvl == "attention") { tone = "warn"; hint = t("Needs a look") + ". " + hint; }
+        } else if (v.state == "off") {
+            hint = t("Dunree is not watching. The floating IP keeps working on the servers.");
+        } else if (v.state == "first_server_pending" || v.state == "other_done_this_pending" || v.state == "this_done_other_pending") {
+            tone = "warn";
+            hint = v.pending ? trf("{0} still needs to be turned on", v.pending) : t("A server still needs to be turned on");
+        } else if (v.vip) {
+            if (v.holders > 1) { tone = "danger"; hint = t("more than one server holds it"); }
+            else if (v.holder) hint = trf("held by {0}", v.holder);
+            else if (v.unseen > 0) hint = t("The other server did not answer.");
+            else { tone = "danger"; hint = t("nobody holds it"); }
+        }
+        var long = num.length > 16 ? " style='font-size:20px'" : "";
+        return "<div id='cdVip' data-state='" + B.esc(v.state) + "' data-tone='" + tone + "' data-cd-act='open_vip' role='button' tabindex='0' style='cursor:pointer'><div class='lb'>" + B.esc(t("Floating IP")) + "</div><div class='num' data-i18n-skip" + long + ">" + B.esc(num) + "</div><div class='hint'>" + B.esc(hint) + "</div></div>";
     }
     function short(sec){ sec = Math.max(0, Math.round(sec)); return sec < 90 ? trf("{0} s", sec) : sec < 5400 ? trf("{0} min", Math.round(sec / 60)) : sec < 172800 ? trf("{0} h", Math.round(sec / 3600)) : trf("{0} d", Math.round(sec / 86400)); }
 
@@ -145,7 +166,8 @@
         var ver = n.appliedVersion ? (n.upToDate === false ? trf("{0}, behind", verText(n.appliedVersion)) : n.upToDate ? (n.self ? trf("{0}, current", verText(n.appliedVersion)) : trf("{0}, up to date", verText(n.appliedVersion))) : verText(n.appliedVersion)) : "";
         if (ver) rows.push([t("Settings version"), ver]);
         if (n.self) rows.push([t("Last seen"), t("now")]);
-        else rows.push([n.role == "follower" || n.vipRole == "backup" ? t("Last copy") : t("Last seen"), n.role == "follower" && n.lastSync ? B.when(d.now, n.lastSync) : n.lastSeen ? B.when(d.now, n.lastSeen) : t("not seen yet")]);
+        else if (n.role == "follower" && n.lastSync) rows.push([t("Last copy"), B.when(d.now, n.lastSync)]);
+        else rows.push([t("Last seen"), n.lastSeen ? B.when(d.now, n.lastSeen) : t("not seen yet")]);   //never call the last sign of life a copy
         if (n.version) rows.push([t("Dunree"), n.version.replace(/^v/, "")]);
         // phones: the rows above fold into one sentence
         var line = !n.appliedVersion ? "" : n.self ? (n.upToDate === false ? trf("Settings version {0}, behind. This server.", verText(n.appliedVersion)) : trf("Settings version {0}, current. This server.", verText(n.appliedVersion))) :
@@ -301,7 +323,11 @@
             if (host.syncNow) host.syncNow(function(){ var b = document.getElementById("clHeadSync"); if (b) { b.disabled = false; b.textContent = t("Sync now"); } last = ""; load(); });
             break;
         case "retry": last = ""; load(); break;
-        case "open_vip": if (typeof openTabById == "function") openTabById("floatingip"); break;
+        case "open_vip":
+            //a floating IP that is not set up opens on its form, not on a page with one more "Set up" button
+            window.__vipStart = !!(data && data.vip && data.vip.state == "not_set_up");
+            if (typeof openTabById == "function") openTabById("floatingip");
+            break;
         case "open_home": if (typeof openTabById == "function") openTabById("status"); break;
         case "join_hub": if (host.openFleet) host.openFleet(true); break;
         case "open_settings": if (host.openSection) host.openSection("settings"); break;

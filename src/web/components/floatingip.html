@@ -1786,6 +1786,12 @@
             }
         }
     });
+    //Cluster / HA > "Set up a floating IP" asks for the form: open it once the settings and the status are here
+    function vipStartAsked(){
+        if (!window.__vipStart || !vc || !vs || !$("#floatingip").is(":visible")) return;
+        window.__vipStart = false;
+        if (!$("#vipSetupBtn").prop("hidden")) $("#vipSetupBtn").trigger("click");
+    }
     function vipRender(){
         if (!vc) return;
         let on = vipOn(), editable = !!vc.sharedEditable, s = vipShared(), show = vc.exists || vipEditing;
@@ -1793,7 +1799,7 @@
         vipApplyFlowBar();
         clAutoPick();
         $("#vipFlow").prop("hidden", !show);
-        if (!show) { $("#vipCard").prop("hidden", false); fpMode = ""; if (window.FloatIpOverview) window.FloatIpOverview.render({mode: "none"}); return; }
+        if (!show) { $("#vipCard").prop("hidden", false); fpMode = ""; if (window.FloatIpOverview) window.FloatIpOverview.render({mode: "none"}); vipStartAsked(); return; }
         //the saved values go into the (read-only) fields once per change, never while the form is being edited
         if (!vipEditing) { let k = JSON.stringify(vc.shared) + "|" + vc.exists + "|" + (vipNics || []).length; if (k != vipFillKey) { vipFillKey = k; vipFillForm(); } }
         $("#vipAdvForm").prop("disabled", !vipEditing);
@@ -1853,6 +1859,7 @@
         vipRenderLocal(); vipRenderChecks(); vipRenderFacts(); vipRenderGuide();
         vipApplyFlowSteps();
         fpRender(nodes, works, fold);
+        vipStartAsked();
         //the checks run by themselves once when the section opens (they count towards the limit of 6 a minute)
         if (on && !vipEditing && !vipChecks && !vipCheckBusy && !vipAutoChecked) vipRunChecks();
         if (st) renderStatus(st);

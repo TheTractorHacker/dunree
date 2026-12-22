@@ -775,7 +775,8 @@
         e.preventDefault();
         let j = k == "Home" ? 0 : k == "End" ? n - 1 : (i + (k == "ArrowRight" ? 1 : n - 1)) % n;
         clSetSection(CL_SECS[j]);
-        $("#clSwitch [data-cl-tab]").eq(j).trigger("focus");
+        //on the Dashboard the switch is put away (shell.css): the focus goes to the link that leads back to the settings
+        if (CL_SECS[j] == "dashboard") $("#clSettingsLink").trigger("focus"); else $("#clSwitch [data-cl-tab]").eq(j).trigger("focus");
     });
     $("#clOpenVipBtn").on("click", function(){ if (typeof openTabById == "function") openTabById("floatingip"); });
     $(document).off("zx:subroute.clusterPage").on("zx:subroute.clusterPage", function(e, tab, sub){ if (tab == "cluster" && document.getElementById("clSwitch")) clSetSection(sub); });
