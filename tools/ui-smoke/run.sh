@@ -54,6 +54,7 @@ for spec in "auth:$((PORT+10)):" "tls:$((PORT+20)):-noauth -noauth_unsafe_ok -pl
   (cd "$tmp/$name" && exec "$tmp/dunree" $flags -default_inbound_port "$((port+1))" -port ":$port" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
   extra_pids="$extra_pids $!"
 done
-trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null || true; for p in $extra_pids; do kill "$p" 2>/dev/null || true; done; rm -rf "$tmp"' EXIT
+# wait for the instances to be gone before the folder is removed: a database written at shutdown made rm fail and the run exit 1
+trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null || true; for p in $extra_pids; do kill "$p" 2>/dev/null || true; done; wait $pid $extra_pids 2>/dev/null || true; rm -rf "$tmp"' EXIT
 for _ in $(seq 60); do curl -fs "http://127.0.0.1:$((PORT+10))/login.html" >/dev/null && curl -fsk "https://127.0.0.1:$((PORT+20))/" >/dev/null && break; sleep 0.5; done
 "$PY" "$here/smoke.py" --pwa-auth-url "http://127.0.0.1:$((PORT+10))" --pwa-tls-url "https://127.0.0.1:$((PORT+20))" --zrok-fake "$tmp/fakebin/zrok" --url "http://127.0.0.1:$PORT" "$@"

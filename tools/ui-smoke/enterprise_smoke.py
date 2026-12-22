@@ -200,8 +200,8 @@ def enterprise_ui(pg, ctx):
     # restore through the UI
     pg.fill("#drCidrs", "")
     pg.select_option("#drRole", "standalone")
-    pg.click("#drSave")
-    pg.wait_for_timeout(900)
+    with pg.expect_response(lambda r: "/api/deployrole/set" in r.url, timeout=20000):   # a busy machine can outrun a fixed pause
+        pg.click("#drSave")
     d = get("/api/deployrole/get")
     if d.get("role") != "standalone" or d.get("hardenHeaders") or d.get("peerGate"):
         fail("deployment", f"could not go back to Standalone with everything off: {d}")
