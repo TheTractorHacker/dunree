@@ -1058,6 +1058,21 @@
         if (h) { h.textContent = S.span === "7d" ? t("Traffic, last 7 days") : t("Traffic, last 24 hours"); }
         if (hint) { hint.textContent = S.span === "7d" ? t("Requests per day. Amber bars are blocked requests.") : t("Requests per hour. Amber bars are blocked requests."); }
     }
+    /* A smooth line through every point. Monotone cubic (Fritsch-Carlson): between two hours the curve never goes
+       above the higher one or below the lower one, so a spike stays its true height and quiet hours stay on zero. */
+    function smoothPath(p) {
+        var n = p.length, m = [], s = [], i, d = "M" + p[0][0].toFixed(1) + " " + p[0][1].toFixed(1);
+        for (i = 0; i < n - 1; i++) { s.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0])); }
+        for (i = 0; i < n; i++) {
+            var a = s[i - 1], b = s[i];
+            m.push(a === undefined ? b || 0 : b === undefined ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b));
+        }
+        for (i = 0; i < n - 1; i++) {
+            var h = (p[i + 1][0] - p[i][0]) / 3;
+            d += " C" + [p[i][0] + h, p[i][1] + m[i] * h, p[i + 1][0] - h, p[i + 1][1] - m[i + 1] * h, p[i + 1][0], p[i + 1][1]].map(function (v) { return v.toFixed(1); }).join(" ");
+        }
+        return d;
+    }
     function drawChart() {
         var box = refs.chart; if (!box) { return; }
         var week = S.span === "7d", d = week ? S.day7 : S.day24;
@@ -1083,14 +1098,14 @@
                 tx.textContent = week ? (i === n - 1 ? t("Today") : dd(x.t)) : (i === n - 1 ? t("Now") : hh(x.t)); svg.appendChild(tx);
             }
         });
-        var pts = hrs.map(function (x, i) { return X(i).toFixed(1) + " " + Y(x.served).toFixed(1); });
-        svg.appendChild(svgEl("path", { d: "M" + pts.join(" L") + " L" + x1 + " " + yb + " L" + x0 + " " + yb + " Z", "class": "hb-chart__area" }));
+        var line = smoothPath(hrs.map(function (x, i) { return [X(i), Y(x.served)]; }));
+        svg.appendChild(svgEl("path", { d: line + " L" + x1 + " " + yb + " L" + x0 + " " + yb + " Z", "class": "hb-chart__area" }));
         hrs.forEach(function (x, i) {
             if (!(x.blocked > 0)) { return; }
             var h = Math.max(2, (x.blocked / top) * (yb - yt));
             svg.appendChild(svgEl("rect", { x: X(i) - 2, y: yb - h, width: 4, height: h, rx: 1, "class": "hb-chart__bar" }));
         });
-        var ln = svgEl("path", { d: "M" + pts.join(" L"), "class": "hb-chart__line" + (draw ? " zx-draw" : "") });
+        var ln = svgEl("path", { d: line, "class": "hb-chart__line" + (draw ? " zx-draw" : "") });
         if (draw) { ln.setAttribute("pathLength", "1"); }
         svg.appendChild(ln);
         svg.appendChild(svgEl("circle", { cx: X(n - 1), cy: Y(hrs[n - 1].served), r: 4, "class": "hb-chart__dot" }));
