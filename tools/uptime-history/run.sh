@@ -41,8 +41,8 @@ TOKEN="$(curl -fs -c "$tmp/cj" -b "$tmp/cj" "http://127.0.0.1:$PORT/" | sed -n '
 post() { curl -s -b "$tmp/cj" -c "$tmp/cj" -H "X-CSRF-Token: $TOKEN" -X POST "$@"; }
 post "http://127.0.0.1:$PORT/api/proxy/add" \
   -d "type=host" -d "rootname=uptime-history.example.test" -d "ep=127.0.0.1:$UP" -d "tls=false" -d "tlsval=false" -d "bypassGlobalTLS=false" >"$tmp/add.json"; grep -q error "$tmp/add.json" && { echo "FAIL: add rule"; cat "$tmp/add.json"; exit 1; }
-# the monitor checks a new rule right away; run one more check so there are at least two records
-for _ in $(seq 40); do n=$(records | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))'); [ "$n" -ge 1 ] && break; sleep 0.5; done
+# the monitor starts in the background (the API answers 500 until it is up) and checks a new rule right away; run one more check so there are at least two records
+for _ in $(seq 40); do n=$(records 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null) || n=0; [ "$n" -ge 1 ] && break; sleep 0.5; done
 post "http://127.0.0.1:$PORT/api/utm/healthyStatus" -d "status=" >/dev/null || true
 sleep 3
 before="$(records)"
