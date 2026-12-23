@@ -86,6 +86,7 @@ type RouterOption struct {
 	HostUUID           string                                                            //The UUID of Dunree, use for heading mod
 	HostVersion        string                                                            //The version of Dunree, use for heading mod
 	SessionSecret      string                                                            `json:"-"` //Key input for the CAPTCHA session signing (never serialised: /api/proxy/status marshals RouterOption). Empty = random per process (Dunree passes a key derived from the cluster secret, or from the per install secret; never the node UUID)
+	StaticSite         StaticSite                                                        //Optional: the built-in static web server, so the default site never dials a port it does not hold
 	Health             *cluster.HealthEndpoint                                           //Optional /.dunree/health endpoint (also answered as /.zoraxy/health), served on the proxy listeners before host routing
 	Port               int                                                               //Incoming port
 	UseTls             bool                                                              //Use TLS to serve incoming requsts

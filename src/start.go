@@ -22,6 +22,7 @@ import (
 	"github.com/TheTractorHacker/dunree/mod/auth"
 	"github.com/TheTractorHacker/dunree/mod/auth/sso/forward"
 	"github.com/TheTractorHacker/dunree/mod/auth/sso/zorxauth"
+	"github.com/TheTractorHacker/dunree/mod/baseline"
 	"github.com/TheTractorHacker/dunree/mod/cluster"
 	"github.com/TheTractorHacker/dunree/mod/database"
 	"github.com/TheTractorHacker/dunree/mod/database/dbinc"
@@ -271,6 +272,10 @@ func startupSequence() {
 		Logger:                 SystemWideLogger,
 		AuthAgent:              authAgent,
 	})
+	//A new installation keeps the web server to this machine and lists no folders; existing ones keep their settings
+	if fresh, _ := baseline.IsFresh(baselineProbe); fresh {
+		staticWebServer.UsePrivateDefaults()
+	}
 	//Restore the web server to previous shutdown state
 	staticWebServer.RestorePreviousState()
 

@@ -1,6 +1,7 @@
 package dynamicproxy
 
 import (
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -60,6 +61,9 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		domainOnly = hostPath[0]
 	}
 	sep := h.Parent.GetProxyEndpointFromHostname(domainOnly)
+	if r.Context().Value(asUnknownHostKey{}) != nil {
+		sep = nil //plain HTTP request for a site that only speaks HTTPS, see handlePort80Request
+	}
 	if sep != nil && !sep.Disabled {
 		//Matching proxy rule found. Run the shared pre-proxy chain
 		//Automatic abuse banning (off by default): reject banned clients, feed the detectors
@@ -187,6 +191,17 @@ func (h *ProxyHandler) handleRootRouting(w http.ResponseWriter, r *http.Request)
 
 		//Do not log default site requests to avoid flooding the logs
 		//h.Parent.logRequest(r, false, 307, "root", domainOnly, "")
+
+		//The built-in static site is only reached over a port it holds. When that port is taken by another
+		//program the files are served directly, and when the server is switched off there is nothing to show
+		if site := h.Parent.Option.StaticSite; site != nil && proot.DefaultSiteOption == DefaultSite_InternalStaticWebServer && pointsAtForeignPort(proot, site.ListeningOn()) {
+			if site.Wanted() {
+				site.ServeHTTP(w, r)
+			} else {
+				h.serve404PageWithTemplate(w, r)
+			}
+			return
+		}
 
 		//No vdir match. Route via root router
 		h.hostRequest(w, r, h.Parent.Root)
@@ -419,3 +434,27 @@ func (router *Router) routePlugin(w http.ResponseWriter, r *http.Request, sep *P
 	}
 	return router.routePluginStage(w, r, sep, dunreePlugin.HookStagePostAuth)
 }
+
+// StaticSite is the built-in static web server as the default site sees it
+type StaticSite interface {
+	http.Handler
+	ListeningOn() string //the port it holds, "" when none
+	Wanted() bool        //switched on by the owner
+}
+
+// pointsAtForeignPort reports whether an upstream of the default site is a port of this machine that the
+// static web server does not hold: whoever answers there is another program
+func pointsAtForeignPort(root *ProxyEndpoint, held string) bool {
+	for _, o := range root.ActiveOrigins {
+		host, port, err := net.SplitHostPort(o.OriginIpOrDomain)
+		if err != nil {
+			continue
+		}
+		if ip := net.ParseIP(host); (host == "localhost" || (ip != nil && (ip.IsLoopback() || ip.IsUnspecified()))) && port != held {
+			return true
+		}
+	}
+	return false
+}
+
+type asUnknownHostKey struct{}

@@ -998,34 +998,29 @@ func (router *Router) handlePort80Request(w http.ResponseWriter, r *http.Request
 		}
 	} else {
 		//Do not do redirection
+		//A site that does not allow plain HTTP answers exactly like a name that has no site at all, so this
+		//port cannot be used to find out which names are configured
 		if sep != nil {
-			//Sub-domain exists but not allow non-TLS access
-			w.WriteHeader(http.StatusBadRequest)
-			w.Write([]byte("400 - Bad Request"))
-		} else {
-			//No defined sub-domain
-			if router.Root.DefaultSiteOption == DefaultSite_NoResponse {
-				//No response. Just close the connection
-				hijacker, ok := w.(http.Hijacker)
-				if !ok {
-					w.Header().Set("Connection", "close")
-					return
-				}
-				conn, _, err := hijacker.Hijack()
-				if err != nil {
-					w.Header().Set("Connection", "close")
-					return
-				}
-				conn.Close()
-			} else {
-				//Default behavior
-				router.mux.ServeHTTP(w, r)
-			}
-
+			r = r.WithContext(context.WithValue(r.Context(), asUnknownHostKey{}, true))
 		}
-
+		if router.Root.DefaultSiteOption == DefaultSite_NoResponse {
+			//No response. Just close the connection
+			hijacker, ok := w.(http.Hijacker)
+			if !ok {
+				w.Header().Set("Connection", "close")
+				return
+			}
+			conn, _, err := hijacker.Hijack()
+			if err != nil {
+				w.Header().Set("Connection", "close")
+				return
+			}
+			conn.Close()
+		} else {
+			//Default behavior
+			router.mux.ServeHTTP(w, r)
+		}
 	}
-
 }
 
 // proxyProtocolSourceChecker decides whether the peer of a new connection may announce a client address with a

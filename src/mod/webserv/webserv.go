@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -138,7 +139,10 @@ func (ws *WebServer) RestorePreviousState() {
 	webservRunning := true
 	ws.option.Sysdb.Read("webserv", "enabled", &webservRunning)
 	if webservRunning {
-		ws.Start()
+		if err := ws.Start(); err != nil {
+			ws.option.Logger.PrintAndLog("static-webserv", "The static web server could not listen on port "+port+
+				" (is another program using it?). The default site is served directly instead", err)
+		}
 	} else {
 		ws.Stop()
 	}
@@ -186,6 +190,48 @@ func (ws *WebServer) GetListeningPort() string {
 	return ws.option.Port
 }
 
+func (ws *WebServer) fileHandler() http.Handler {
+	return ws.fsMiddleware(http.FileServer(noDotFiles{http.Dir(filepath.Join(ws.option.WebRoot, "html"))}))
+}
+
+// ServeHTTP serves the web root without the listener, for the default site while the port is not ours
+func (ws *WebServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	ws.fileHandler().ServeHTTP(w, r)
+}
+
+// ListeningOn is the port this server holds right now, "" when it holds none
+func (ws *WebServer) ListeningOn() string {
+	ws.mu.Lock()
+	defer ws.mu.Unlock()
+	if !ws.isRunning {
+		return ""
+	}
+	return ws.option.Port
+}
+
+// Wanted reports whether the server is switched on (whether or not it could start)
+func (ws *WebServer) Wanted() bool {
+	on := true
+	ws.option.Sysdb.Read("webserv", "enabled", &on)
+	return on
+}
+
+// Settings is what is listening where, for the security overview
+func (ws *WebServer) Settings() (allInterfaces, listing bool) {
+	return !ws.option.DisableListenToAllInterface, ws.option.EnableDirectoryListing
+}
+
+// UsePrivateDefaults stores the safer choices of a new installation: this machine only, no directory
+// listing. Call it before RestorePreviousState. Anything already stored is kept
+func (ws *WebServer) UsePrivateDefaults() {
+	if !ws.option.Sysdb.KeyExists("webserv", "disableListenToAllInterface") {
+		ws.option.Sysdb.Write("webserv", "disableListenToAllInterface", true)
+	}
+	if !ws.option.Sysdb.KeyExists("webserv", "dirlist") {
+		ws.option.Sysdb.Write("webserv", "dirlist", false)
+	}
+}
+
 // Start starts the web server.
 func (ws *WebServer) Start() error {
 	ws.mu.Lock()
@@ -205,8 +251,7 @@ func (ws *WebServer) Start() error {
 	ws.mux = http.NewServeMux()
 
 	//Create a static web server
-	fs := http.FileServer(http.Dir(filepath.Join(ws.option.WebRoot, "html")))
-	ws.mux.Handle("/", ws.fsMiddleware(fs))
+	ws.mux.Handle("/", ws.fileHandler())
 
 	listenAddr := ":" + ws.option.Port
 	if ws.option.DisableListenToAllInterface {
@@ -219,11 +264,15 @@ func (ws *WebServer) Start() error {
 		IdleTimeout:       idleTimeout,
 	}
 
+	//Listen before reporting success: the default site only ever talks to a port this server holds
+	ln, err := net.Listen("tcp", listenAddr)
+	if err != nil {
+		return err
+	}
+	server := ws.server
 	go func() {
-		if err := ws.server.ListenAndServe(); err != nil {
-			if err != http.ErrServerClosed {
-				ws.option.Logger.PrintAndLog("static-webserv", "Web server failed to start", err)
-			}
+		if err := server.Serve(ln); err != nil && err != http.ErrServerClosed {
+			ws.option.Logger.PrintAndLog("static-webserv", "Web server stopped with an error", err)
 		}
 	}()
 
