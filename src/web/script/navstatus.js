@@ -21,11 +21,14 @@
     var S = { status: null, sys: null, version: "", sec: null, secAt: 0, role: null };
     var menu = null, bar = null, box = null;
 
+    var TIMEOUT_MS = 10000;   // a request that never answers must not stop the polling
     function getJSON(url) {
-        return fetch(url, { credentials: "same-origin", cache: "no-store" }).then(function (r) {
+        var ctl = window.AbortController ? new AbortController() : null;
+        var to = ctl ? setTimeout(function () { ctl.abort(); }, TIMEOUT_MS) : 0;
+        return fetch(url, { credentials: "same-origin", cache: "no-store", signal: ctl ? ctl.signal : undefined }).then(function (r) {
             if (!r.ok) { throw new Error("http " + r.status); }
             return r.json();
-        }).then(function (d) { if (d && d.error !== undefined) { throw new Error("refused"); } return d; });
+        }).finally(function () { clearTimeout(to); }).then(function (d) { if (d && d.error !== undefined) { throw new Error("refused"); } return d; });
     }
     function isPhone() { return !!(window.zxIsPhone && window.zxIsPhone()); }
     function isRail() { return document.body.classList.contains("zx-rail") && !isPhone(); }
@@ -115,9 +118,9 @@
         }
 
         var any = !!(name || meters || sub);
-        var btn = document.getElementById("zxRailBtn");
+        var btn = document.getElementById("zxRailBtn"), held = document.activeElement;
         if (btn && btn.parentNode !== bar) { bar.appendChild(btn); }   // keep it while the block is rebuilt
-        if (!any) { box.hidden = true; box.textContent = ""; return; }
+        if (!any) { box.hidden = true; box.textContent = ""; fit(); refocus(held); return; }
         box.hidden = false;
         var cpu = sys && sys.Ready && typeof sys.CPUUsage === "number" ? "<span>CPU</span><b data-i18n-skip>" + pct(sys.CPUUsage) + "%</b>" : "";
         var mini = [name, sub].filter(Boolean).join(": ");
@@ -126,6 +129,48 @@
             (meters ? "<div class=\"zx-srv__meters\">" + meters + "</div>" : "") + graph +
             "<div class=\"zx-srv__mini\" role=\"img\" title=\"" + esc(mini) + "\" aria-label=\"" + esc(mini) + "\"><span class=\"zx-srv__dot" + dot + "\"></span>" + cpu + "</div>";
         fit();
+        refocus(held);
+    }
+    // moving or hiding the focused entry of the column drops the focus: give it back
+    function refocus(el) {
+        if (el && el !== document.activeElement && bar.contains(el) && el.getClientRects().length) { el.focus({ preventScroll: true }); }
+    }
+
+    // Plugins beyond what the column can hold sit behind "All plugins" (the search, listing every one)
+    var morePlugins = null;
+    function pluginLinks() { return Array.prototype.slice.call(menu.querySelectorAll("#pluginMenu a.item[pluginid]")); }
+    function capPlugins(over) {
+        var links = pluginLinks();
+        links.forEach(function (a) { a.classList.remove("nav-over"); });
+        if (morePlugins) { morePlugins.hidden = true; }
+        if (!links.length || isPhone() || !over()) { return; }
+        var host = document.getElementById("pluginMenu");
+        if (!morePlugins) {
+            morePlugins = document.createElement("div");
+            morePlugins.className = "nav-all nav-all--plugins";
+            morePlugins.setAttribute("role", "button");
+            morePlugins.setAttribute("tabindex", "0");
+            morePlugins.setAttribute("aria-haspopup", "dialog");
+            morePlugins.innerHTML = "<span></span>";
+            var open = function (e) {
+                e.preventDefault();
+                if (window.ZxPalette) { ZxPalette.open({ group: "plugins" }); }
+            };
+            morePlugins.addEventListener("click", open);
+            morePlugins.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { open(e); } });
+        }
+        if (morePlugins.parentNode !== host) { host.appendChild(morePlugins); }
+        morePlugins.firstChild.textContent = tr(N_("All plugins"));
+        morePlugins.setAttribute("data-n", links.length);
+        morePlugins.title = tr(N_("All plugins")) + " (" + links.length + ")";
+        morePlugins.hidden = false;
+        var cut = 0;
+        for (var i = links.length - 1; i >= 0 && over(); i--) {
+            if (links[i].classList.contains("active")) { continue; }
+            links[i].classList.add("nav-over");
+            cut++;
+        }
+        morePlugins.setAttribute("data-more", "+" + cut);
     }
 
     // Nothing in the column scrolls: the block gives up the graph, then the meters, then itself. The collapse button sits in the
@@ -133,22 +178,26 @@
     function fit() {
         if (!box || !bar) { return; }
         var btn = document.getElementById("zxRailBtn"), head = box.querySelector(".zx-srv__head");
-        var had = document.activeElement === btn;
+        var held = document.activeElement;
         function place(inHead) {
             if (!btn) { return; }
             var want = inHead ? head : bar;
             if (btn.parentNode !== want) { want.appendChild(btn); }
         }
+        function over() { return bar.scrollHeight > bar.clientHeight + 1; }
         box.classList.remove("no-graph", "no-meters");
         if (head) { box.hidden = false; }
         place(!!head && !box.hidden && !isRail() && !isPhone());
-        if (!isPhone() && head) {
-            var over = function () { return bar.scrollHeight > bar.clientHeight + 1; };
-            if (over()) { box.classList.add("no-graph"); }
-            if (over()) { box.classList.add("no-meters"); }
-            if (over()) { place(false); box.hidden = true; }
+        capPlugins(function () { return false; });   // measure with every plugin listed
+        if (!isPhone()) {
+            if (head) {
+                if (over()) { box.classList.add("no-graph"); }
+                if (over()) { box.classList.add("no-meters"); }
+                if (over()) { place(false); box.hidden = true; }
+            }
+            capPlugins(over);
         }
-        if (had && document.activeElement !== btn) { btn.focus(); }
+        refocus(held);
     }
     var fitT = 0;
     function fitSoon() { clearTimeout(fitT); fitT = setTimeout(fit, 60); }
@@ -280,7 +329,7 @@
         new MutationObserver(function () {
             var rail = isRail(), sheet = document.body.classList.contains("zx-more-open");
             if (rail !== wasRail) { wasRail = rail; closeFly(); fit(); fitSoon(); }
-            if (sheet !== wasSheet) { wasSheet = sheet; if (sheet) { pollSys(); fitSoon(); } }
+            if (sheet !== wasSheet) { wasSheet = sheet; if (sheet) { pollSys(); fitSoon(); if (window.ZxNav) { ZxNav.syncAria(); } } }
         }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
         if (window.ResizeObserver) { var ro = new ResizeObserver(fitSoon); ro.observe(menu); ro.observe(bar); }
     }

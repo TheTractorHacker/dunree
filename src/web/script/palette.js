@@ -416,7 +416,13 @@
         list.textContent = "";
         rows = []; results = [];
         var groups = [];
-        if (!words.length && onlyGroup) {
+        if (!words.length && onlyGroup === "plugins") {
+            // opened by "All plugins" in the side menu (more plugins than the column holds)
+            groups.push([N_("All plugins"), Array.prototype.map.call(document.querySelectorAll("#pluginMenu a.item[pluginid]"), function (a) {
+                var id = a.getAttribute("pluginid");
+                return { type: "page", key: "plugin:" + id, label: a.textContent.trim(), sub: "", icon: "puzzle piece", run: function () { a.click(); } };
+            })]);
+        } else if (!words.length && onlyGroup) {
             // opened by "All tools" in the side menu: every page of that group
             groups.push([N_("All tools"), (window.ZxNav ? ZxNav.tools(onlyGroup) : []).map(function (p) {
                 return { type: "page", key: "page:" + p.tag, label: p.label, sub: "", icon: p.icon,

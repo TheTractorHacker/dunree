@@ -117,6 +117,50 @@ with sync_playwright() as p:
     check(not any(("/api/stats/system" in u or "/api/security/overview" in u) for u in pg.asked), "a hidden tab is not polled")
     ctx.close()
 
+    # an open group shows the number on its page only; a redraw keeps the focus where it was
+    ctx, pg = open_page(b)
+    check(not pg.is_visible("#mainmenu .menugroup-header[data-group=sites] > .zx-navbadge") and pg.is_visible("#mainmenu .menugroup-header[data-group=security] > .zx-navbadge"),
+          "the badge of an open group is not shown twice")
+    pg.focus("#zxRailBtn"); pg.evaluate("ZxNavStatus.refresh()"); pg.wait_for_timeout(600)
+    check(pg.evaluate("document.activeElement.id") == "zxRailBtn", "the collapse button keeps the focus across a refresh")
+    ctx.close()
+
+    # a request that never answers does not stop the polling
+    seen = []
+    def hang(route):
+        seen.append(1)
+        if len(seen) != 2: route.fulfill(status=200, content_type="application/json", body=json.dumps(SYSTEM))
+    ctx, pg = open_page(b)
+    pg.route("**/api/stats/system", hang)
+    pg.wait_for_timeout(62000)
+    check(len(seen) >= 3, f"polling goes on after a request that hangs ({len(seen)} requests)")
+    pg.unroute_all(behavior="ignoreErrors")
+    ctx.close()
+
+    # more plugins than the column holds
+    evil = "<img src=x onerror=window.__xss=1>"
+    plugins = [{"Enabled": True, "Status": {"State": "running"}, "Spec": {"id": "p%d" % i, "name": evil if i == 13 else "Plugin %02d" % i}} for i in range(14)]
+    for rail in (False, True):
+        ctx, pg = open_page(b, height=768, rail=rail)
+        pg.route("**/api/plugins/list", answer(plugins))
+        pg.evaluate("initPluginSideMenu()"); pg.wait_for_timeout(900)
+        over, shown = pg.evaluate(OVERFLOW), pg.locator("#pluginMenu a.item[pluginid]:visible").count()
+        check(over <= 1 and 0 < shown < 14, f"rail={rail}: 14 plugins at 768px do not make the column scroll (over {over}px, {shown} shown)")
+        check(pg.get_attribute("#pluginMenu a.item[pluginid=p0]", "title") == "Plugin 00", "a plugin tile names itself")
+        pg.focus("#pluginMenu .nav-all"); pg.evaluate("ZxNavStatus.refresh()"); pg.wait_for_timeout(600)
+        check(pg.evaluate("document.activeElement.classList.contains('nav-all--plugins')"), "All plugins keeps the focus across a refresh")
+        pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
+        listed = pg.eval_on_selector_all("#zxPalette [role=option] .zx-palette__label", "els => els.map(e => e.textContent)")
+        check(len(listed) == 14 and listed[13] == evil and not pg.evaluate("!!window.__xss"), f"All plugins lists every one, names as text ({len(listed)})")
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+        if rail:
+            pg.focus("#mainmenu .menugroup-header[data-group=advanced]"); pg.keyboard.press("Enter"); pg.wait_for_timeout(200)
+            pg.focus("#group-advanced .nav-all"); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+            check(pg.evaluate("document.activeElement.dataset.group") == "advanced", "closing All tools opened from a flyout returns to its tile")
+        check(not pg.errors, f"no page errors {pg.errors[:3]}")
+        ctx.close()
+
     # collapsed: flyouts
     ctx, pg = open_page(b, rail=True)
     head = "#mainmenu .menugroup-header[data-group=%s]"

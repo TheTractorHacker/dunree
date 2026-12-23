@@ -28,6 +28,8 @@
 #mainmenu .nav-all:hover { background: var(--zx-surface-2); color: var(--zx-primary); }
 #mainmenu .nav-all:focus-visible { outline: 2px solid var(--zx-focus); outline-offset: -2px; }
 
+.nav-all[hidden] { display: none !important; }
+
 /* ----------------------------------------------------------------------------- attention badges (the number is CSS, so it never becomes part of a label) */
 .zx-navbadge {
     flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
@@ -42,6 +44,9 @@
 .zx-navbadge--info { background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); border-color: transparent; }
 #mainmenu a.item > .zx-navbadge { float: right; margin: 1px 0 0 8px; }
 #mainmenu #navTree .menugroup-items a.item > .zx-navbadge { font-size: 11px; }
+
+/* an open group shows the number on the page itself, not twice */
+body:not(.zx-rail) #mainmenu .menugroup-header[aria-expanded="true"] > span.zx-navbadge { display: none !important; }
 
 /* ----------------------------------------------------------------------------- server block */
 .zx-srv { flex: 0 0 auto; margin: auto 0 0; padding: 10px 12px; border: 1px solid var(--zx-border); border-radius: 12px; background: var(--zx-bg); color: var(--zx-text-muted); font-size: 12px; line-height: 1.4; }
@@ -69,6 +74,7 @@
 @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
     #mainmenu .menugroup-header:not(.recent-section-header), #mainmenu #navTree > a.item, #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) { min-height: 44px; }
     #mainmenu .nav-all { display: none; }
+    #mainmenu .menugroup-header[aria-expanded="true"] > span.zx-navbadge { display: none !important; }
     #mainmenu .menugroup-header:not(.recent-section-header) { margin: 0 !important; font-size: 14px !important; letter-spacing: 0; text-transform: none; color: var(--zx-text); }
     #mainmenu #navTree > a.item, #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) { margin: 0 !important; font-size: 14px; }
     #mainmenu .menugroup-items { margin: 1px 0 3px 21px; padding-left: 8px; border-left: 1px solid var(--zx-border); }
@@ -86,6 +92,10 @@
     #mainmenu .menugroup-items::before { display: none; }
     .toolbar > .zx-srv + .zx-rail-btn, .toolbar > .zx-rail-btn { margin-top: auto; }
     .toolbar > .zx-srv:not([hidden]) ~ .zx-rail-btn { margin-top: 8px; }
+
+    #mainmenu #pluginMenu > a.item.nav-over:not([style*="pointer-events: none"]) { display: none !important; }
+    body.zx-rail #mainmenu .nav-all--plugins { justify-content: center; min-height: 36px; padding: 0; font-size: 0; }
+    body.zx-rail #mainmenu .nav-all--plugins::after { content: attr(data-more); font-size: 12.5px; }
 
     /* ---- collapsed: tiles only, the pages of a group in a flyout beside its tile ---- */
     body.zx-rail .toolbar { padding: 10px 8px; z-index: var(--zx-z-popover); }

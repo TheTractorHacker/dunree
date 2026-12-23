@@ -171,7 +171,14 @@
     (function () {   // "All tools": the search, listing every page of the group
         var host = document.getElementById("navTree");
         if (!host) { return; }
-        function all(t) { if (window.ZxPalette) { closeMore(); ZxPalette.open({ group: t.getAttribute("data-group") }); } }
+        function all(t) {
+            if (!window.ZxPalette) { return; }
+            closeMore();
+            // in a flyout the row is gone once the search opens: start from the group's tile, so closing the search returns there
+            var fly = t.closest(".menugroup-container.is-fly");
+            if (fly) { fly.querySelector(".menugroup-header").focus(); }
+            ZxPalette.open({ group: t.getAttribute("data-group") });
+        }
         host.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".nav-all"); if (t) { e.preventDefault(); all(t); } });
         host.addEventListener("keydown", function (e) { var t = e.target.closest && e.target.closest(".nav-all"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); all(t); } });
     })();
