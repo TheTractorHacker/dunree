@@ -4,23 +4,35 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
-# Dunree v1.0.0-beta.19 (unreleased)
+# Dunree v1.0.0-beta.19 (2026-12-23)
 
-The admin shell now follows the approved concept boards, checked side by side with a new harness (`tools/ui-audit/boardshot.py`).
+**Security fix: please update.** The admin interface has been redesigned as well. Nothing you stored changes.
 
-- **Cluster / HA redesigned.** One verdict in words, four numbers, the main and backup server side by side with the copy direction, a table of what is copied (now also on the main server, with the number of items per group), recent events and a quiet Fleet card. Join a hub is a four step card on the Fleet page; Join hub stays off until the hub certificate check passed.
-- **Floating IP has its own page** under Advanced, Fleet & HA: the address that answers now and which server holds it, both servers' checks, when the address moved, the set-up list with Start over, and a set-up view with one card per server (command, Copy, Download). The Floating IP section left the Cluster page; the setup, scripts and test work as before. Dunree still changes nothing on your servers.
-- **Typography.** Inter is shipped with the app (self-hosted, no external requests, SIL Open Font License) and used everywhere, with tabular numbers.
-- **Navigation and top bar.** A plain 240 px column: group labels without icons or chevrons, blue-tint active item. The top bar is 52 px: Dunree mark and name, Online pill, search with Ctrl K, Recent, and a round account button that now holds theme, language and the blocked-today count. The menu filter moved into the search field; the `/` key opens it. Advanced is one flat list as drawn on the boards (Listeners, Trusted Proxies, Tunnels, Encrypted Client Hello, Network Interfaces, Network Tools, DNS Cleanup, Fleet, Cluster / HA, Floating IP, Plugin Manager, Add-ons, AI assistant, API Tokens, Guides, API); only the group of the page you are on is open, and the breadcrumb reads "Advanced / Floating IP". Every page stays reachable, also from search and Ctrl K.
-- **Site editor.** A right-hand drawer with five tabs that are always visible. The Security tab shows "N of 5 protections" with a switch for HTTPS only, the firewall and the rate limit, buttons for login and security headers, and the danger zone.
-- **Update, DNS Cleanup.** Update follows the board (hero with the actions at the right, collapsible settings). DNS Cleanup: sensible column widths, names that break at dots only, record values in monospace only, long values folded, the missing-address list collapsed to chips, a proper tab bar, clear disabled buttons that show the marked count.
-- **Shared.** The stat strip is one card with dividers; buttons, tables and cards use the board sizes.
-- **Home.** New layout from the board: a verdict card that says "N things need you today" with one button per item (a site that does not answer, a certificate that runs out, protections that are missing), or one calm line "Nothing needs you today". Under it four numbers (requests, blocked, visitors, answer time), the 24 hour traffic chart with the blocked requests as amber bars, your sites with state and "N of 5" protection, your servers with CPU, memory and disk, why requests were blocked, and the certificates that run out first. Light, dark and phone. The on/off switch and the quick rate limit of the sites list stay on the Sites page and in the phone view.
-- **Settings.** Section list on the left (General, Updates and backups, Database, Elsewhere), one section at a time, with a summary on top (version, update channel, time of the last saved copy of your settings, database size). General has a new Theme row (Light, Dark, System) that does what the top bar button does, a save bar in the card, and a "Looked for something else?" card that points to Listeners, Trusted proxies, API tokens and Cluster / HA.
-- **Pages merged.** Certificates, Redirection, Rules, Listeners, SSO / CAPTCHA, Visitors, Uptime Monitor, DNS Cleanup, Trusted proxies and the ready state of Update follow their boards. The nav labels read "TLS / SSL" and "Plugins"; tools that are not on the board sit behind "More tools". Pressing / opens the search.
-- **Smoke tests.** New `homesettings_smoke.py` (calm and not-answering verdicts, sections, theme row); the phone smoke follows the new Home structure.
-- **The boards are the spec.** The "Related" menus are gone from every page (History stays in the header). Home: a 24 hours | 7 days switch on the traffic card (new `?days=7` mode of `/api/stats/day24`), and the Blocked today and Certificates cards always show, with an empty state. HTTP Proxy list: tag chips in the filter row, three state filters, one-line rows, horizontal menu. Site editor Security tab: all five protections are switches (login with an inline method choice, headers saved at once), "Turn on, detection only" under the WAF. WAF: a mode dropdown per site and board-style next steps (with a one-click detection-only turn on). Update: History button, one "What is new", no Running/Latest block. Visitors: row checkboxes with "Add to block list", one-row toolbar (route, refresh and JSON moved behind a menu), "N blocked" in the detail header, names instead of flags. Trusted proxies: Fastly and CloudFront chips (their ranges are fetched from the lists the services publish, new `/api/trustedproxy/presetranges`), NetBird and Tailscale as two chips, "Used by" on interface cards, an inline Port check (new `/api/tools/portcheck`). Sign-in: "Turn on for this site". DNS Cleanup: access card and filters tucked away. Cluster: Sync now in the header, Join a hub always offered, no tabs on top. Listeners: a warning dot on sections with unsaved changes. Floating IP: no extra "More" box.
-- **Demo data tools.** `tools/ui-audit/seed_visitors.py` writes demo visitor records for a throwaway instance (never used by the product).
+## Security
+
+- **Stored cross-site scripting in the admin interface (present in earlier betas, including beta.18).** Some pages showed stored text without making it safe first. Text planted in the right place could then run as code in the browser of an administrator who opened the page, and act with that administrator's sign-in.
+- **Who could plant it.** It depends on the page: someone who can change settings (another administrator, or a script with an API token), whoever publishes a plugin in a plugin store you added, a device on your network through the name it shows in the IP scanner, or whoever can name files or containers that Dunree lists. If you keep query strings in your logs, an ordinary visitor whose request was blocked could also plant it, through the list of recent blocks on the Security overview.
+- **What changed.** Text is now made safe wherever these pages show it, the logout page of the Dunree login included, and plugin store links that would run code are dropped. A new automated check loads the pages with hostile text to keep it that way.
+- **What to do.** Update. If other people can change your settings or hold API tokens, it is also worth checking that you recognise all of them.
+
+## The redesigned admin interface
+
+The pages now follow one approved design, in light and dark, on a computer and on a phone.
+
+- **Navigation and top bar.** A plain menu column and a slimmer top bar with search (press /), Recent and an account button that holds theme, language and the blocked-today count. Advanced is one flat list; less used tools are under "More tools". The text uses the Inter font, shipped with Dunree, so nothing is loaded from the internet. The "Related" menus are gone.
+- **Home.** It starts with what needs you today, one button for each item, or says that nothing does. Below are the four main numbers, the traffic chart (24 hours or 7 days), your sites and servers, why requests were blocked and which certificates run out first.
+- **Smooth traffic graph.** The Home chart is now a smooth line that still shows the true values.
+- **DNS Cleanup.** A much shorter page: three steps, one list of the records that need a look (with All records and Trash), one short reason for each, and a bar for what you picked. Search, filters and the other tools are behind the domain button. You still confirm with your password before anything is removed.
+- **Floating IP has its own page** under Advanced: which server holds the address now, the checks of both servers, when the address moved, and set-up with one card per server.
+- **Cluster / HA.** One answer in words, the main and backup server side by side, what is copied and recent events. Joining a hub is four steps.
+- **Sites and the site editor.** The list shows the full upstream address and how many requests were blocked. The editor's Security tab has a switch for each of the five protections.
+- **Settings, lists and the other pages.** Settings shows one section at a time and has a theme choice. Rules, Listeners, Redirection (with a count of how often each rule was used), Error pages, Folders, Static web server, Default site, Certificates, Visitors, WAF, SSO, Update and Trusted proxies have new layouts.
+
+## Also new
+
+- A folder of a site can be switched off without removing it.
+- Trusted proxies: one-click address ranges for more services, and a port check.
+- The "sites down" counts in the top bar, Status and Security overview include every server that does not answer, also when there are more than ten.
 
 # Dunree v1.0.0-beta.18 (2026-12-20)
 
