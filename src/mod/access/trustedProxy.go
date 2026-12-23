@@ -202,7 +202,7 @@ var clientIPHeaders = []string{
 // direct client could choose the X-Forwarded-For / X-Real-IP values Dunree
 // forwards to the upstream (upstream #1359). Returns true if headers were removed.
 func (s *AccessRule) StripUntrustedClientIPHeaders(r *http.Request) bool {
-	if !s.TrustProxyHeadersOnly || s.parent == nil {
+	if !s.on(&s.TrustProxyHeadersOnly) || s.parent == nil {
 		return false
 	}
 	if s.parent.IsTrustedProxy(netutils.GetRequesterIPUntrusted(r)) {
@@ -239,7 +239,7 @@ func deleteClientIPHeaders(r *http.Request) bool {
 // are only trusted if the direct connection comes from an IP in the trusted proxy list.
 func (s *AccessRule) GetClientIP(r *http.Request) string {
 	remoteIP := netutils.GetRequesterIPUntrusted(r)
-	if s.TrustProxyHeadersOnly && s.parent != nil && s.parent.IsTrustedProxy(remoteIP) {
+	if s.on(&s.TrustProxyHeadersOnly) && s.parent != nil && s.parent.IsTrustedProxy(remoteIP) {
 		return netutils.GetRequesterIP(r)
 	}
 	return remoteIP

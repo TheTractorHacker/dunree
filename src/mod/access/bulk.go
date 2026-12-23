@@ -24,21 +24,69 @@ const (
 	IPListWhite
 )
 
-// bulkMu serialises bulk edits against each other
+// bulkMu serialises every edit of the lists and switches: two edits that both copy, change and swap a list
+// would otherwise lose one of them
 var bulkMu sync.Mutex
+
+// listPtr is the current list; a published map is never changed, only replaced
+func (s *AccessRule) listPtr(field **map[string]string) *map[string]string {
+	s.listMu.RLock()
+	defer s.listMu.RUnlock()
+	return *field
+}
+
+func (s *AccessRule) list(field **map[string]string) map[string]string {
+	if m := s.listPtr(field); m != nil {
+		return *m
+	}
+	return nil
+}
+
+func (s *AccessRule) publish(field **map[string]string, m *map[string]string) {
+	s.listMu.Lock()
+	*field = m
+	s.listMu.Unlock()
+}
+
+func (s *AccessRule) editList(field **map[string]string, edit func(map[string]string)) {
+	bulkMu.Lock()
+	defer bulkMu.Unlock()
+	next := maps.Clone(s.list(field))
+	if next == nil {
+		next = map[string]string{}
+	}
+	edit(next)
+	s.publish(field, &next)
+	s.SaveChanges()
+}
+
+func (s *AccessRule) on(flag *bool) bool {
+	s.listMu.RLock()
+	defer s.listMu.RUnlock()
+	return *flag
+}
+
+func (s *AccessRule) toggle(flag *bool, value bool) {
+	bulkMu.Lock()
+	defer bulkMu.Unlock()
+	s.listMu.Lock()
+	*flag = value
+	s.listMu.Unlock()
+	s.SaveChanges()
+}
 
 func (s *AccessRule) ipListMap(kind IPListKind) (map[string]string, error) {
 	switch kind {
 	case IPListBlack:
-		if s.BlackListIP == nil {
+		if s.listPtr(&s.BlackListIP) == nil {
 			return map[string]string{}, nil
 		}
-		return *s.BlackListIP, nil
+		return s.list(&s.BlackListIP), nil
 	case IPListWhite:
-		if s.WhiteListIP == nil {
+		if s.listPtr(&s.WhiteListIP) == nil {
 			return map[string]string{}, nil
 		}
-		return *s.WhiteListIP, nil
+		return s.list(&s.WhiteListIP), nil
 	}
 	return nil, errors.New("unknown ip list kind")
 }
@@ -81,20 +129,14 @@ func (s *AccessRule) BulkEditIPList(kind IPListKind, edit func(m map[string]stri
 		return err
 	}
 
-	var old *map[string]string
-	if kind == IPListBlack {
-		old = s.BlackListIP
-		s.BlackListIP = &next
-	} else {
-		old = s.WhiteListIP
-		s.WhiteListIP = &next
+	field := &s.BlackListIP
+	if kind == IPListWhite {
+		field = &s.WhiteListIP
 	}
+	old := s.listPtr(field)
+	s.publish(field, &next)
 	if err := s.SaveChanges(); err != nil {
-		if kind == IPListBlack {
-			s.BlackListIP = old
-		} else {
-			s.WhiteListIP = old
-		}
+		s.publish(field, old)
 		return err
 	}
 	return nil

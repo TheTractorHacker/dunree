@@ -13,31 +13,23 @@ import (
 
 // Geo Blacklist
 func (s *AccessRule) AddCountryCodeToBlackList(countryCode string, comment string) {
-	countryCode = strings.ToLower(countryCode)
-	newBlacklistCountryCode := deepCopy(*s.BlackListContryCode)
-	newBlacklistCountryCode[countryCode] = comment
-	s.BlackListContryCode = &newBlacklistCountryCode
-	s.SaveChanges()
+	s.editList(&s.BlackListContryCode, func(m map[string]string) { m[strings.ToLower(countryCode)] = comment })
 }
 
 func (s *AccessRule) RemoveCountryCodeFromBlackList(countryCode string) {
-	countryCode = strings.ToLower(countryCode)
-	newBlacklistCountryCode := deepCopy(*s.BlackListContryCode)
-	delete(newBlacklistCountryCode, countryCode)
-	s.BlackListContryCode = &newBlacklistCountryCode
-	s.SaveChanges()
+	s.editList(&s.BlackListContryCode, func(m map[string]string) { delete(m, strings.ToLower(countryCode)) })
 }
 
 func (s *AccessRule) IsCountryCodeBlacklisted(countryCode string) bool {
 	countryCode = strings.ToLower(countryCode)
-	blacklistMap := *s.BlackListContryCode
+	blacklistMap := s.list(&s.BlackListContryCode)
 	_, ok := blacklistMap[countryCode]
 	return ok
 }
 
 func (s *AccessRule) GetAllBlacklistedCountryCode() []string {
 	bannedCountryCodes := []string{}
-	blacklistMap := *s.BlackListContryCode
+	blacklistMap := s.list(&s.BlackListContryCode)
 	for cc, _ := range blacklistMap {
 		bannedCountryCodes = append(bannedCountryCodes, cc)
 	}
@@ -46,22 +38,16 @@ func (s *AccessRule) GetAllBlacklistedCountryCode() []string {
 
 // IP Blacklsits
 func (s *AccessRule) AddIPToBlackList(ipAddr string, comment string) {
-	newBlackListIP := deepCopy(*s.BlackListIP)
-	newBlackListIP[ipAddr] = comment
-	s.BlackListIP = &newBlackListIP
-	s.SaveChanges()
+	s.editList(&s.BlackListIP, func(m map[string]string) { m[ipAddr] = comment })
 }
 
 func (s *AccessRule) RemoveIPFromBlackList(ipAddr string) {
-	newBlackListIP := deepCopy(*s.BlackListIP)
-	delete(newBlackListIP, ipAddr)
-	s.BlackListIP = &newBlackListIP
-	s.SaveChanges()
+	s.editList(&s.BlackListIP, func(m map[string]string) { delete(m, ipAddr) })
 }
 
 func (s *AccessRule) GetAllBlacklistedIp() []string {
 	bannedIps := []string{}
-	blacklistMap := *s.BlackListIP
+	blacklistMap := s.list(&s.BlackListIP)
 	for ip, _ := range blacklistMap {
 		bannedIps = append(bannedIps, ip)
 	}
@@ -79,7 +65,7 @@ func (s *AccessRule) IsIPBlacklisted(ipAddr string) bool {
 // returns error if not found
 func (s *AccessRule) GetBlacklistedIPComment(ipAddr string) (string, error) {
 	if cc, err := s.resolveCountry(ipAddr); err == nil {
-		CCBlacklist := *s.BlackListContryCode
+		CCBlacklist := s.list(&s.BlackListContryCode)
 		countryCode := strings.ToLower(cc)
 
 		if comment, ok := CCBlacklist[countryCode]; ok {

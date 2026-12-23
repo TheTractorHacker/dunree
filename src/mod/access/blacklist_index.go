@@ -204,7 +204,7 @@ func (idx *blacklistIndex) lookupStatic(ipAddr string) (string, bool) {
 // blacklistIndexFor returns the index matching the current IP blacklist, rebuilding it when
 // the list was replaced (Add / Remove swap the map) or grew in place.
 func (s *AccessRule) blacklistIndexFor() *blacklistIndex {
-	src := s.BlackListIP
+	src := s.listPtr(&s.BlackListIP)
 	if cached, ok := s.blIndex.Load().(*blacklistIndex); ok && cached.src == src && cached.size == len(*src) {
 		return cached
 	}

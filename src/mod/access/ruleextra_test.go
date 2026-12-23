@@ -124,7 +124,7 @@ func TestChallengeCountryValidationAndMatching(t *testing.T) {
 // Rules saved by older versions load unchanged, and new fields stay out of the JSON until used
 func TestOldRuleJSONCompat(t *testing.T) {
 	r := AccessRule{ID: "x", Name: "n"}
-	js, _ := json.Marshal(r)
+	js, _ := json.Marshal(&r)
 	for _, f := range []string{"SortOrder", "DropOnBlock", "ChallengeCountryCode"} {
 		if strings.Contains(string(js), f) {
 			t.Errorf("%s serialised while unset", f)

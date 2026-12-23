@@ -27,26 +27,22 @@ func (s *AccessRule) AllowConnectionAccess(conn net.Conn) bool {
 
 // Toggle blacklist
 func (s *AccessRule) ToggleBlacklist(enabled bool) {
-	s.BlacklistEnabled = enabled
-	s.SaveChanges()
+	s.toggle(&s.BlacklistEnabled, enabled)
 }
 
 // Toggel whitelist
 func (s *AccessRule) ToggleWhitelist(enabled bool) {
-	s.WhitelistEnabled = enabled
-	s.SaveChanges()
+	s.toggle(&s.WhitelistEnabled, enabled)
 }
 
 // Toggle whitelist loopback
 func (s *AccessRule) ToggleAllowLoopback(enabled bool) {
-	s.WhitelistAllowLocalAndLoopback = enabled
-	s.SaveChanges()
+	s.toggle(&s.WhitelistAllowLocalAndLoopback, enabled)
 }
 
 // Toggle trust proxy headers only
 func (s *AccessRule) ToggleTrustProxy(enabled bool) {
-	s.TrustProxyHeadersOnly = enabled
-	s.SaveChanges()
+	s.toggle(&s.TrustProxyHeadersOnly, enabled)
 }
 
 /*
@@ -54,7 +50,7 @@ Check if a IP address is blacklisted, in either country or IP blacklist
 IsBlacklisted default return is false (allow access)
 */
 func (s *AccessRule) IsBlacklisted(ipAddr string) bool {
-	if !s.BlacklistEnabled {
+	if !s.on(&s.BlacklistEnabled) {
 		//Blacklist not enabled. Always return false
 		return false
 	}
@@ -88,7 +84,7 @@ When the whitelist is enabled, an unresolvable country
 code fails closed (only explicit IP rules can allow it)
 */
 func (s *AccessRule) IsWhitelisted(ipAddr string) bool {
-	if !s.WhitelistEnabled {
+	if !s.on(&s.WhitelistEnabled) {
 		//Whitelist not enabled. Always return true (allow access)
 		return true
 	}

@@ -44,6 +44,7 @@ type AccessRule struct {
 	ChallengeCountryCode *map[string]string `json:",omitempty"` //Countries that get the endpoint CAPTCHA instead of being blocked
 
 	parent  *Controller
+	listMu  sync.RWMutex //guards the four list pointers and the switches between an edit and the requests reading them
 	blIndex atomic.Value // *blacklistIndex, compiled IP blacklist lookup (see blacklist_index.go)
 }
 

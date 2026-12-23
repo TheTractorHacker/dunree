@@ -59,7 +59,7 @@ func NewAccessController(options *Options) (*Controller, error) {
 		}
 	} else {
 		//Create one
-		js, _ := json.MarshalIndent(defaultAccessRule, "", " ")
+		js, _ := json.MarshalIndent(&defaultAccessRule, "", " ")
 		os.WriteFile(defaultRuleSettingFile, js, 0775)
 
 	}
