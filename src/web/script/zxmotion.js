@@ -247,8 +247,9 @@
                 b.title = on ? "Expand menu ([)" : "Collapse menu ([)";
             }
             // a collapsed menu shows only icons: the names come back as tooltips
-            Array.prototype.forEach.call(document.querySelectorAll("#mainmenu a.item, #mainmenu .menugroup-header"), function (n) {
-                if (on) {
+            // (group tiles and their pages open in a flyout that names them, so only the other entries need one)
+            Array.prototype.forEach.call(document.querySelectorAll("#mainmenu a.item"), function (n) {
+                if (on && !(n.closest && n.closest(".menugroup-items"))) {
                     if (!n.title) { var label = (n.textContent || "").replace(/\s+/g, " ").trim(); if (label) { n.title = label; n.setAttribute("data-zx-rail-title", "1"); } }
                 } else if (n.getAttribute("data-zx-rail-title")) { n.removeAttribute("title"); n.removeAttribute("data-zx-rail-title"); }
             });

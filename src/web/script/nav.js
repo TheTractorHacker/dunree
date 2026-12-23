@@ -114,8 +114,8 @@
         NAV.forEach(function (g) {
             if (g.advanced) { if (at < 0) { at = out.length; out.push(flat); } flat.items = flat.items.concat(g.items); } else { out.push(g); }
         });
-        // the board lists twelve pages; the rest sit behind one "More tools" row so the column never needs a scrollbar of its own
-        var first = ["globalsettings", "trustproxy", "iface", "networktool", "dnscleanup", "fleet", "cluster", "floatingip", "plugins", "appstore", "apitokens", "help"];
+        // the column lists the main pages; "All tools" opens the search with every one of them, so nothing has to scroll
+        var first = ["globalsettings", "trustproxy", "iface", "networktool", "fleet", "cluster", "plugins"];
         flat.items.sort(function (a, b) {
             var ia = first.indexOf(a.tag), ib = first.indexOf(b.tag);
             return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
@@ -150,10 +150,8 @@
     function groupHtml(g) {
         var items = g.items.map(function (it) { return itemHtml(g, it); }).join("");
         if (!items) { return ""; }
-        if (g.items.some(function (it) { return it.more; })) {   // the toggle sits in front of the first extra page
-            var at = items.indexOf("class=\"item nav-more");
-            at = items.lastIndexOf("<a ", at);
-            items = items.slice(0, at) + "<a class=\"nav-more-toggle\" role=\"button\" tabindex=\"0\" aria-expanded=\"false\">" + esc(N_("More tools")) + "</a>" + items.slice(at);
+        if (g.items.some(function (it) { return it.more; })) {
+            items += "<div class=\"nav-all\" role=\"button\" tabindex=\"0\" aria-haspopup=\"dialog\" data-group=\"" + esc(g.id) + "\" data-n=\"" + tools(g.id).length + "\"><span>" + esc(N_("All tools")) + "</span></div>";
         }
         return "<div class=\"menugroup-container\" data-group=\"" + esc(g.id) + "\">" +
             "<div class=\"menugroup-header\" role=\"button\" tabindex=\"0\" aria-expanded=\"true\" aria-controls=\"group-" + esc(g.id) + "\" data-group=\"" + esc(g.id) + "\">" +
@@ -170,13 +168,23 @@
         host.innerHTML = html;
     }
     render();
-    (function () {   // "More tools": the extra Advanced pages stay folded until asked for, or until one of them is the open page
+    (function () {   // "All tools": the search, listing every page of the group
         var host = document.getElementById("navTree");
         if (!host) { return; }
-        function flip(t) { var box = t.parentElement; var on = box.classList.toggle("nav-more-open"); t.setAttribute("aria-expanded", on ? "true" : "false"); }
-        host.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".nav-more-toggle"); if (t) { e.preventDefault(); flip(t); } });
-        host.addEventListener("keydown", function (e) { var t = e.target.closest && e.target.closest(".nav-more-toggle"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(t); } });
+        function all(t) { if (window.ZxPalette) { closeMore(); ZxPalette.open({ group: t.getAttribute("data-group") }); } }
+        host.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".nav-all"); if (t) { e.preventDefault(); all(t); } });
+        host.addEventListener("keydown", function (e) { var t = e.target.closest && e.target.closest(".nav-all"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); all(t); } });
     })();
+
+    // every page of one menu group, the links that open in a new tab included
+    function tools(groupId) {
+        var out = [];
+        NAV.forEach(function (g) {
+            if (g.id !== groupId) { return; }
+            g.items.forEach(function (it) { if (it.tag && !it.hidden && !(it.dev && !devMode)) { out.push({ tag: it.tag, label: it.label, group: g.label, icon: it.icon, href: it.href || "" }); } });
+        });
+        return out;
+    }
 
     /* ---------------------------------------------------------------- lookups */
     function crumbsFor(tag) {
@@ -251,7 +259,7 @@
     function visibleFocusables() {
         var menu = document.getElementById("mainmenu");
         if (!menu) { return []; }
-        return Array.prototype.filter.call(menu.querySelectorAll(".menugroup-header, a.item[tag], a.item[href], .recent-section-header, .recent-item, #navFilterInput"), function (n) {
+        return Array.prototype.filter.call(menu.querySelectorAll(".menugroup-header, a.item[tag], a.item[href], .nav-all, .recent-section-header, .recent-item, #navFilterInput"), function (n) {
             return n.offsetParent !== null && !n.classList.contains("navHidden");
         });
     }
@@ -306,6 +314,7 @@
         if (!!dev === devMode) { return; }
         devMode = !!dev;
         document.querySelectorAll("#navTree .nav-dev").forEach(function (a) { a.style.display = devMode ? "" : "none"; });
+        document.querySelectorAll("#navTree .nav-all").forEach(function (a) { a.setAttribute("data-n", tools(a.getAttribute("data-group")).length); });
     }
 
 
@@ -438,6 +447,7 @@
             NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.tag && !it.href && !(it.dev && !devMode)) { out.push({ tag: it.tag, label: it.label, group: g.label, groupId: g.id, icon: it.icon, kw: it.kw || "" }); } }); });
             return out;
         },
+        tools: tools,
         groupIds: function () { return NAV.map(function (g) { return g.id; }); },
         onOpen: onOpen,
         openMore: openMore, closeMore: closeMore, markBottom: markBottom, setBadge: setBadge, isPhone: isPhone,

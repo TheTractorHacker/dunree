@@ -1,0 +1,127 @@
+/*
+    Side menu "Live status" (script/navstatus.js): icon tiles, attention badges, the collapsed menu with its flyouts and the
+    server block at the foot of the column. Loaded after ui/shell.css. Tokens only (--zx-*). Nothing in the column scrolls:
+    the server block gives up its graph, then its meters, then itself when the room runs out.
+*/
+
+/* ----------------------------------------------------------------------------- tiles (column and phone sheet) */
+#mainmenu .menugroup-header:not(.recent-section-header), #mainmenu #navTree > a.item, #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) {
+    display: flex !important; align-items: center; gap: 10px; min-height: 36px; padding: 0 8px !important; border-radius: 12px;
+}
+#mainmenu #navTree > a.item > i.icon, #mainmenu .menugroup-header:not(.recent-section-header) > i.menugroup-icon-i, #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) > i.icon, #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) > img {
+    display: inline-flex !important; flex: 0 0 26px; align-items: center; justify-content: center; box-sizing: border-box;
+    width: 26px !important; height: 26px; margin: 0 !important; border-radius: 8px; background: var(--zx-surface-2);
+    color: var(--zx-text-muted); font-size: 12.5px !important; line-height: 1; opacity: 1; float: none; transform: none !important;
+}
+#mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) > img { padding: 4px; object-fit: contain; }
+#mainmenu #navTree > a.item:hover > i.icon, #mainmenu .menugroup-header:not(.recent-section-header):hover > i.menugroup-icon-i, #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]):hover > i.icon { background: var(--zx-surface-3); }
+#mainmenu #navTree > a.item.active > i.icon, #mainmenu #navTree > a.item[aria-current="page"] > i.icon,
+#mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]).active > i.icon, #mainmenu .menugroup-header[aria-expanded="true"] > i.menugroup-icon-i,
+#mainmenu .menugroup-container:has(a.item.active) > .menugroup-header > i.menugroup-icon-i { background: var(--zx-primary); color: var(--zx-on-primary); }
+#mainmenu .menugroup-header:not(.recent-section-header) > span:not(.zx-navbadge) { flex: 1 1 auto; min-width: 0; text-align: left; }
+#mainmenu .menugroup-header[aria-expanded="true"] > span { font-weight: 700; }
+#mainmenu .menugroup-header:not(.recent-section-header) > i.menugroup-chevron { display: inline-block !important; flex: 0 0 12px; width: 12px; margin: 0 !important; font-size: 10px; color: var(--zx-text-faint); }
+
+/* ----------------------------------------------------------------------------- "All tools" */
+#mainmenu .nav-all { display: flex; align-items: center; min-height: 30px; padding: 4px 12px; border-radius: 8px; cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--zx-primary); }
+#mainmenu .nav-all::after { content: "\00a0(" attr(data-n) ")"; }
+#mainmenu .nav-all:hover { background: var(--zx-surface-2); color: var(--zx-primary); }
+#mainmenu .nav-all:focus-visible { outline: 2px solid var(--zx-focus); outline-offset: -2px; }
+
+/* ----------------------------------------------------------------------------- attention badges (the number is CSS, so it never becomes part of a label) */
+.zx-navbadge {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+    min-width: 20px; height: 18px; margin-left: auto; padding: 0 6px; border: 1px solid; border-radius: 99px;
+    font-size: 11px; font-weight: 700; line-height: 1; letter-spacing: 0;
+}
+.zx-navbadge::after { content: attr(data-n); }
+#mainmenu .zx-navbadge, #mainmenu .menugroup-header > span.zx-navbadge { display: inline-flex !important; flex: 0 0 auto; }
+#mainmenu a.item > .zx-navbadge { display: inline-flex; }
+.zx-navbadge--danger { background: var(--zx-danger-bg); color: var(--zx-danger-text); border-color: var(--zx-danger-line); }
+.zx-navbadge--warn { background: var(--zx-warn-bg); color: var(--zx-warn-text); border-color: var(--zx-warn-line); }
+.zx-navbadge--info { background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); border-color: transparent; }
+#mainmenu a.item > .zx-navbadge { float: right; margin: 1px 0 0 8px; }
+#mainmenu #navTree .menugroup-items a.item > .zx-navbadge { font-size: 11px; }
+
+/* ----------------------------------------------------------------------------- server block */
+.zx-srv { flex: 0 0 auto; margin: auto 0 0; padding: 10px 12px; border: 1px solid var(--zx-border); border-radius: 12px; background: var(--zx-bg); color: var(--zx-text-muted); font-size: 12px; line-height: 1.4; }
+.zx-srv[hidden] { display: none !important; }
+.zx-srv__head { display: flex; align-items: center; gap: 7px; min-height: 22px; color: var(--zx-text); font-weight: 600; font-size: 13px; }
+.zx-srv__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zx-srv__dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--zx-text-faint); }
+.zx-srv__dot.is-ok { background: var(--zx-ok-solid); }
+.zx-srv__dot.is-bad { background: var(--zx-danger-solid); }
+.zx-srv__sub { margin: 1px 0 0; overflow-wrap: anywhere; }
+.zx-srv__meters { margin-top: 7px; }
+.zx-srv__meter { display: grid; grid-template-columns: minmax(30px, auto) 1fr 34px; align-items: center; gap: 8px; min-height: 17px; }
+.zx-srv__track { height: 5px; border-radius: 9px; background: var(--zx-surface-3); overflow: hidden; }
+.zx-srv__track > b { display: block; height: 100%; background: var(--zx-primary); }
+.zx-srv__val { text-align: right; color: var(--zx-text); }
+.zx-srv__spark { display: flex; align-items: flex-end; gap: 2px; height: 22px; margin-top: 7px; }
+.zx-srv__spark > b { flex: 1 1 0; min-height: 1px; background: var(--zx-primary); opacity: 0.55; border-radius: 1px; }
+.zx-srv__rate { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; }
+.zx-srv__rate > b { color: var(--zx-text); }
+.zx-srv.no-graph .zx-srv__graph, .zx-srv.no-meters .zx-srv__meters { display: none; }
+.zx-srv__mini { display: none; }
+.zx-srv__head > .zx-rail-btn { flex: 0 0 auto; display: inline-flex; justify-content: center; width: 24px; height: 22px; min-height: 22px; margin: 0; padding: 0; }
+.zx-srv__head > .zx-rail-btn .zx-rail-btn__label { display: none; }
+
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) {
+    #mainmenu .menugroup-header:not(.recent-section-header), #mainmenu #navTree > a.item, #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) { min-height: 44px; }
+    #mainmenu .nav-all { display: none; }
+    #mainmenu .menugroup-header:not(.recent-section-header) { margin: 0 !important; font-size: 14px !important; letter-spacing: 0; text-transform: none; color: var(--zx-text); }
+    #mainmenu #navTree > a.item, #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) { margin: 0 !important; font-size: 14px; }
+    #mainmenu .menugroup-items { margin: 1px 0 3px 21px; padding-left: 8px; border-left: 1px solid var(--zx-border); }
+    #mainmenu .menugroup-items a.item > i.icon { margin: 0 10px 0 0 !important; float: none; }
+    #mainmenu a.item > .zx-navbadge { margin-left: auto; }
+    .toolbar > .zx-srv { margin: 12px 0 0; }
+}
+
+/* ----------------------------------------------------------------------------- the desktop column */
+@media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
+    .toolbar { padding: 10px 10px; }
+    .toolbar > * { flex-shrink: 0; }
+    #mainmenu .menugroup-items { margin: 1px 0 3px 21px; padding-left: 14px; border-left: 1px solid var(--zx-border); gap: 0; }
+    #mainmenu .menugroup-items .item, #mainmenu #group-advanced a.item { min-height: 30px; padding: 4px 10px !important; line-height: 1.55; font-size: 13.5px; }
+    #mainmenu .menugroup-items::before { display: none; }
+    .toolbar > .zx-srv + .zx-rail-btn, .toolbar > .zx-rail-btn { margin-top: auto; }
+    .toolbar > .zx-srv:not([hidden]) ~ .zx-rail-btn { margin-top: 8px; }
+
+    /* ---- collapsed: tiles only, the pages of a group in a flyout beside its tile ---- */
+    body.zx-rail .toolbar { padding: 10px 8px; z-index: var(--zx-z-popover); }
+    body.zx-rail #mainmenu .menugroup-header:not(.recent-section-header), body.zx-rail #mainmenu #navTree > a.item, body.zx-rail #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) {
+        justify-content: center; position: relative; min-height: 40px; padding: 0 !important; gap: 0; font-size: 0 !important;
+    }
+    body.zx-rail #mainmenu #navTree > a.item > i.icon, body.zx-rail #mainmenu .menugroup-header:not(.recent-section-header) > i.menugroup-icon-i,
+    body.zx-rail #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) > i.icon, body.zx-rail #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]) > img {
+        flex-basis: 32px; width: 32px !important; height: 32px; font-size: 14px !important;
+    }
+    body.zx-rail #mainmenu .menugroup-header:not(.recent-section-header) > span:not(.zx-navbadge), body.zx-rail #mainmenu .menugroup-header:not(.recent-section-header) > i.menugroup-chevron { display: none !important; }
+    body.zx-rail #mainmenu .menugroup-header:not(.recent-section-header) > .zx-navbadge, body.zx-rail #mainmenu #navTree > a.item > .zx-navbadge {
+        position: absolute; top: 0; right: 0; float: none; min-width: 16px; height: 16px; margin: 0; padding: 0 4px; font-size: 10px;
+    }
+    body.zx-rail #mainmenu .menugroup-container > .menugroup-items.menugroup-items { display: none !important; }
+    body.zx-rail #mainmenu .menugroup-container.is-fly > .menugroup-items.menugroup-items {
+        display: flex !important; position: fixed; left: calc(var(--zx-side-w, 68px) + 2px); top: var(--zx-fly-top, 80px); z-index: var(--zx-z-popover);
+        width: 210px; height: auto !important; margin: 0 !important; padding: 6px !important; box-sizing: border-box; overflow: visible !important; opacity: 1 !important;
+        background: var(--zx-surface); border: 1px solid var(--zx-border-strong); border-radius: 12px;
+    }
+    /* the strip between the tile and the flyout belongs to the flyout, so the pointer can cross it */
+    body.zx-rail #mainmenu .menugroup-container.is-fly > .menugroup-items.menugroup-items::after { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: 14px; }
+    body.zx-rail #mainmenu .menugroup-container.is-fly > .menugroup-items.menugroup-items::before {
+        content: attr(aria-label); display: block; padding: 3px 10px 5px; font-size: 12px; font-weight: 600; color: var(--zx-text-faint);
+    }
+    body.zx-rail #mainmenu .menugroup-container.is-fly .menugroup-items a.item:not(.nav-more):not([style*="display:none"]):not([style*="display: none"]), body.zx-rail #mainmenu .menugroup-container.is-fly a.item.nav-more.active {
+        display: flex !important; align-items: center; justify-content: flex-start; gap: 10px; min-height: 32px; padding: 4px 10px !important; font-size: 13.5px !important; border-radius: 8px;
+    }
+    body.zx-rail #mainmenu .menugroup-container.is-fly a.item[style*="display:none"], body.zx-rail #mainmenu .menugroup-container.is-fly a.item[style*="display: none"] { display: none !important; }
+    body.zx-rail #mainmenu .menugroup-container.is-fly a.item > i.icon { display: inline-block !important; flex: 0 0 18px; margin: 0; font-size: 13px !important; text-align: center; }
+    body.zx-rail #mainmenu .menugroup-container.is-fly a.item > .zx-navbadge { margin: 0 0 0 auto; }
+    body.zx-rail #mainmenu .menugroup-container.is-fly .nav-all { font-size: 13.5px; }
+    body.zx-rail #zxNavInd { display: none; }
+    body.zx-rail #mainmenu #navTree > a.item.active, body.zx-rail #mainmenu #pluginMenu > a.item:not([style*="pointer-events: none"]).active { background: var(--zx-primary-soft); }
+    body.zx-rail .toolbar > .zx-srv { padding: 8px 2px; background: none; text-align: center; }
+    body.zx-rail .toolbar > .zx-srv > :not(.zx-srv__mini) { display: none; }
+    body.zx-rail .zx-srv__mini { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; }
+    body.zx-rail .zx-srv__mini b { color: var(--zx-text); }
+}

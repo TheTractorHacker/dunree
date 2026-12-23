@@ -85,9 +85,15 @@ def desktop(b, url, out):
     w1 = pg.evaluate("document.querySelector('.toolbar').getBoundingClientRect().width")
     check(w0 > 200 and w1 < 90, f"rail narrows the menu {w0:.0f} -> {w1:.0f}px")
     check(pg.evaluate("document.querySelector('.contentWindow').getBoundingClientRect().width") > 1000, "content grew into the space")
-    check(pg.evaluate("document.querySelectorAll('#mainmenu a.item[title]').length") > 5, "icons carry tooltips in the rail")
-    m = pg.evaluate(MARK_JS)
-    check(m is not None and max(m["dx"], m["dy"], m["dw"], m["dh"]) <= 3, f"marker sits on its icon in the rail {m}")
+    # every entry of the rail is named: the top entries by a tooltip, a group tile by the flyout that lists its pages under its name
+    check(pg.evaluate("[...document.querySelectorAll('#mainmenu #navTree > a.item')].every(a => a.title)"), "icons carry tooltips in the rail")
+    pg.hover("#mainmenu .menugroup-header[data-group=sites]"); pg.wait_for_timeout(200)
+    check(pg.evaluate("(() => { const g = document.getElementById('group-sites'); return g.offsetParent !== null || getComputedStyle(g).position === 'fixed' && getComputedStyle(g).display === 'flex'; })()")
+          and pg.get_attribute("#group-sites", "aria-label") == "Sites", "a group tile names its pages in a flyout")
+    pg.mouse.move(900, 500); pg.wait_for_timeout(400)
+    # the group of the open page is marked on its tile (the pages themselves are in the flyout)
+    check(pg.evaluate("(() => { const i = document.querySelector('.menugroup-container:has(a.item.active) > .menugroup-header > i.menugroup-icon-i'), o = document.querySelector('.menugroup-header[data-group=certs] > i.menugroup-icon-i'); return getComputedStyle(i).backgroundColor !== getComputedStyle(o).backgroundColor; })()"),
+          "the tile of the open page's group is marked in the rail")
     if out: pg.screenshot(path=os.path.join(out, "motion-rail-1366.png"))
     pg.reload(wait_until="networkidle"); pg.wait_for_selector("#mainmenu a.item[tag]", state="attached"); pg.wait_for_timeout(500)
     check(pg.evaluate("document.body.classList.contains('zx-rail')"), "rail state survives a reload")
