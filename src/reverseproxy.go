@@ -2817,6 +2817,7 @@ func HandleCustomHeaderAdd(w http.ResponseWriter, r *http.Request) {
 	}
 
 	//Save it (no need reload as header are not handled by dpcore)
+	targetProxyEndpoint.UpdateToRuntime() //publish the changed copy
 	err = SaveReverseProxyConfig(targetProxyEndpoint)
 	if err != nil {
 		utils.SendErrorResponse(w, "unable to save update")
@@ -2854,6 +2855,7 @@ func HandleCustomHeaderRemove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	targetProxyEndpoint.UpdateToRuntime() //publish the changed copy
 	err = SaveReverseProxyConfig(targetProxyEndpoint)
 	if err != nil {
 		utils.SendErrorResponse(w, "unable to save update")
