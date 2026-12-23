@@ -156,7 +156,8 @@ def baseline_ui(pg, ctx):
             fail("baseline-existing", "the card title is missing: %r" % card_text()[:200])
         ch = dict(chips())
         want = {"Security audit log": "Recording", "Clean up forwarded client-address headers": "Not applied",
-                "Safe security headers for sites created later": "Off", "CrowdSec": "Not configured"}
+                "Safe security headers for sites created later": "Off", "CrowdSec": "Not configured",
+                "Do not show certificates to people who do not know a site name": "Not applied"}
         for k, v in want.items():
             if ch.get(k) != v:
                 fail("baseline-existing", "chip of %r is %r, want %r (chips: %s)" % (k, ch.get(k), v, ch))
@@ -201,8 +202,13 @@ def baseline_ui(pg, ctx):
         n_btn = js("document.getElementById('blPrevOk').innerText")
         if "2" not in n_btn:
             fail("baseline-preview", "the Apply button should announce 2 changes: %r" % n_btn)
-        if js("document.querySelectorAll('.bl-prev li').length") != 2:
-            fail("baseline-preview", "the preview should list exactly two changes, lists %s" % js("document.querySelectorAll('.bl-prev li').length"))
+        # two changes, plus the setting for new installations only, shown as not changed with the reason
+        rows = js("[...document.querySelectorAll('.bl-prev li')].map(li => li.innerText)")
+        if len(rows) != 3 or sum("Will change" in r for r in rows) != 2:
+            fail("baseline-preview", "the preview should list exactly two changes and one setting left alone, lists %s" % rows)
+        names = [r for r in rows if "Do not show certificates" in r]
+        if len(names) != 1 or "Not changed" not in names[0] or "turn it on under Certificates" not in names[0]:
+            fail("baseline-preview", "the certificate name setting must be listed as not changed, with the reason: %s" % rows)
         shot("baseline-preview-light.png")
         bad = drawer_bad()
         if bad:
@@ -253,7 +259,9 @@ def baseline_ui(pg, ctx):
                 fail("baseline-apply", "chip of %r is %r after Apply, want On" % (k, ch.get(k)))
         if not js("document.getElementById('blApply').disabled"):
             fail("baseline-apply", "Apply must be disabled when nothing is left to apply")
-        if "All applicable settings are on" not in card_text():
+        if ch.get("Do not show certificates to people who do not know a site name") != "Not applied":
+            fail("baseline-apply", "Apply changed the certificate name setting of an existing installation: %s" % ch)
+        if "2 of 3 settings on" not in card_text():   # the third one is never applied to an existing installation
             fail("baseline-apply", "the head badge does not say that everything is on: %r" % card_text()[:200])
         if "Applied by an administrator" not in card_text():
             fail("baseline-apply", "the 'Applied by an administrator' note is missing: %r" % card_text()[-300:])

@@ -491,3 +491,9 @@ Sign in again
 Rate limit 50 req/s per IP (burst 200), long lived streams (websocket and gRPC) and the NetBird connection paths are never rate limited, WebSocket on, uptime monitor
 A starting point, review it before use. VPN and streaming apps keep connections open and reconnect in bursts, so a normal rate limit cuts them off. Websocket and gRPC connections and the NetBird management, signal and relay paths skip the limit here; the rest of the site is still limited. Anyone can send a request that looks like a stream, so keep logins and access rules on. To let one phone through always, use Never rate limit these visitors.
 Using <b>{0}</b> (Cloudflare).
+Do not show certificates to people who do not know a site name
+Without this, anyone who connects by IP address or with a made-up name is shown your default certificate, and can read the site names listed in it.
+Connections that use a name no proxy rule or certificate knows are refused. A site without its own certificate is shown a placeholder instead of the default certificate unless that certificate covers it. Devices that connect by IP address without a matching rule stop working over HTTPS.
+turn it on under Certificates when you know nothing connects by IP address or an unlisted name
+refused
+shown the default certificate

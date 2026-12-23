@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -402,5 +403,27 @@ func TestBaselineFailedFirstStartApplyIsAudited(t *testing.T) {
 	}
 	if baselineMgr.State().Decision != "fresh" {
 		t.Fatal("the decision stays recorded")
+	}
+}
+
+// The card shows these through t(), and Go strings are not found by the extractor: they must be listed.
+func TestBaselineNamesItemTextsAreInTheCatalogue(t *testing.T) {
+	raw, err := os.ReadFile("web/locales/en.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cat struct {
+		Strings map[string]string `json:"strings"`
+	}
+	if err := json.Unmarshal(raw, &cat); err != nil {
+		t.Fatal(err)
+	}
+	item := baselineNamesItem{}
+	inf := item.Info()
+	_, why := item.Eligible(false)
+	for _, s := range []string{inf.Title, inf.Why, inf.Effect, why, item.Display(jsonRaw(true)), item.Display(jsonRaw(false))} {
+		if _, ok := cat.Strings[s]; !ok {
+			t.Errorf("not in en.json: %q", s)
+		}
 	}
 }

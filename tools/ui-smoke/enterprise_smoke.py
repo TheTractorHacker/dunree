@@ -217,8 +217,8 @@ def enterprise_ui(pg, ctx):
     if get("/api/destguard/get").get("allowedBackends"):
         fail("exposure", "an invalid allowed destination was stored")
     pg.fill("#dgAllowed", "10.20.0.0/24\n10.20.1.5 443,8000-8100")
-    pg.click("#dgSave")
-    pg.wait_for_timeout(900)
+    with pg.expect_response(lambda r: "/api/destguard/set" in r.url, timeout=20000):   # a busy machine can outrun a fixed pause
+        pg.click("#dgSave")
     if get("/api/destguard/get").get("allowedBackends") != ["10.20.0.0/24", "10.20.1.5 443,8000-8100"]:
         fail("exposure", f"the allowed destinations did not save: {get('/api/destguard/get')}")
     reload_to("exposure", "#dgAllowed")
@@ -226,8 +226,8 @@ def enterprise_ui(pg, ctx):
         fail("exposure", "the allowed destinations did not survive a reload")
     # restore
     pg.fill("#dgAllowed", "")
-    pg.click("#dgSave")
-    pg.wait_for_timeout(900)
+    with pg.expect_response(lambda r: "/api/destguard/set" in r.url, timeout=20000):
+        pg.click("#dgSave")
     g = get("/api/destguard/get")
     if g.get("allowedBackends") or g.get("restrictTools"):
         fail("exposure", f"could not clear the destination settings: {g}")
