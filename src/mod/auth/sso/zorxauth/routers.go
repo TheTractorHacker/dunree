@@ -15,6 +15,39 @@ import (
 //go:embed invalid.html
 var invalidHTML []byte
 
+// sessionIsForHost reports whether a per host session may be used on the host of this request.
+// Sessions saved by earlier versions name no host and are refused everywhere.
+func sessionIsForHost(s *BrowserSession, r *http.Request) bool {
+	return s.Host != "" && s.Host == normalizeTargetHost(r.Host)
+}
+
+// stripSessionCookie removes the SSO cookie from a request before it goes to the backend, which has
+// no use for it and could otherwise replay it. Other cookies are passed on unchanged.
+func (ar *AuthRouter) stripSessionCookie(r *http.Request) {
+	if ar == nil || ar.Options == nil || ar.Options.CookieName == "" {
+		return
+	}
+	lines := r.Header.Values("Cookie")
+	if len(lines) == 0 {
+		return
+	}
+	kept := []string{}
+	for _, line := range lines {
+		for _, part := range strings.Split(line, ";") {
+			part = strings.TrimSpace(part)
+			name, _, _ := strings.Cut(part, "=")
+			if part == "" || strings.TrimSpace(name) == ar.Options.CookieName {
+				continue
+			}
+			kept = append(kept, part)
+		}
+	}
+	r.Header.Del("Cookie")
+	if len(kept) > 0 {
+		r.Header.Set("Cookie", strings.Join(kept, "; "))
+	}
+}
+
 func (ar *AuthRouter) RequestIsAuthenticatedInHost(w http.ResponseWriter, r *http.Request) bool {
 	//Check if cookie exists
 	cookie, err := r.Cookie(ar.Options.CookieName)
@@ -33,7 +66,7 @@ func (ar *AuthRouter) RequestIsAuthenticatedInHost(w http.ResponseWriter, r *htt
 		return false
 	}
 
-	return true
+	return sessionIsForHost(browserSession, r)
 }
 
 func (ar *AuthRouter) RequestIsAuthenticatedInSSO(w http.ResponseWriter, r *http.Request) (bool, string) {
@@ -133,10 +166,12 @@ func (ar *AuthRouter) handleSessionSetCallback(w http.ResponseWriter, r *http.Re
 	// Create browser session with expiry time
 	expiryTime := time.Now().Add(time.Duration(cookieDuration) * time.Second)
 	// Long living session cookie for the browser: a random id, or a signed token in shared session mode
-	browserSessionID := ar.issueSessionToken(tokenKindBrowser, username, expiryTime, rememberMe)
+	host := normalizeTargetHost(r.Host)
+	browserSessionID := ar.issueBrowserToken(username, host, expiryTime, rememberMe)
 	browserSession := &BrowserSession{
 		Username: username,
 		Expiry:   expiryTime,
+		Host:     host,
 	}
 	ar.cookieIdStore.Store(browserSessionID, browserSession)
 
@@ -205,6 +240,7 @@ func (ar *AuthRouter) ScrubIdentityHeaders(r *http.Request) {
 	for _, h := range identityHeaders {
 		r.Header.Del(h)
 	}
+	ar.stripSessionCookie(r)
 }
 
 // setAuthHeaders sets the authentication headers to be passed to the backend service after successful authentication
@@ -312,6 +348,15 @@ func (ar *AuthRouter) HandleAuthRouting(w http.ResponseWriter, r *http.Request) 
 		http.Redirect(w, r, redirectURL, http.StatusTemporaryRedirect)
 		return errors.New("Invalid session, redirecting to SSO login page")
 	}
+
+	// The allowed-host list counts on every request, so taking access away works at once
+	if !ar.ValidateUserAccessToHost(user.Username, normalizeTargetHost(r.Host)) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusForbidden)
+		w.Write(noAccessHTML)
+		return errors.New("user is not allowed on this host")
+	}
+	ar.stripSessionCookie(r)
 
 	// Authenticated, set the auth headers and continue to proxy the request to the backend service
 	ar.setAuthHeaders(r, user)

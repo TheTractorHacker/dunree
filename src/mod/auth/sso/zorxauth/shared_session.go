@@ -55,7 +55,7 @@ type tokenClaims struct {
 	IssuedAt   int64  `json:"i"` //unix milliseconds
 	RememberMe bool   `json:"r,omitempty"`
 	Nonce      string `json:"n"`
-	Host       string `json:"h,omitempty"` //validation codes only: the host the code may be used on
+	Host       string `json:"h,omitempty"` //validation codes and per host cookies: the one host they may be used on
 }
 
 // sharedSessions is the state of the signed token mode. The zero value means
@@ -117,6 +117,14 @@ func (ar *AuthRouter) issueSessionToken(kind, username string, expiry time.Time,
 		return ar.generateSessionToken()
 	}
 	return ar.mintToken(kind, username, expiry, rememberMe)
+}
+
+// issueBrowserToken is issueSessionToken for the cookie of a protected host: the signed form names the host
+func (ar *AuthRouter) issueBrowserToken(username, host string, expiry time.Time, rememberMe bool) string {
+	if !ar.SharedSessionsEnabled() {
+		return ar.generateSessionToken()
+	}
+	return ar.mintTokenClaims(tokenClaims{Kind: tokenKindBrowser, Username: username, Expiry: expiry.Unix(), RememberMe: rememberMe, Host: host})
 }
 
 func (ar *AuthRouter) mintToken(kind, username string, expiry time.Time, rememberMe bool) string {
@@ -217,7 +225,7 @@ func (ar *AuthRouter) loadBrowserSession(token string) (*BrowserSession, bool) {
 	if claims == nil {
 		return nil, false
 	}
-	return &BrowserSession{Username: claims.Username, Expiry: time.Unix(claims.Expiry, 0)}, true
+	return &BrowserSession{Username: claims.Username, Expiry: time.Unix(claims.Expiry, 0), Host: claims.Host}, true
 }
 
 // consumeValidationCode resolves a one-time validation code to its user name

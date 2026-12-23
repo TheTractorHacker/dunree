@@ -73,6 +73,7 @@ type AuthRouterOptions struct {
 type BrowserSession struct {
 	Username string
 	Expiry   time.Time
+	Host     string `json:",omitempty"` //the one host this session is good for (see normalizeTargetHost)
 }
 
 type GatewaySession struct {

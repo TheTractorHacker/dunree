@@ -466,6 +466,12 @@ func (gs *GatewayServer) handlePasskeyAuthComplete(w http.ResponseWriter, r *htt
 	}
 
 	if !pending.IsDirectLogin {
+		//Same order and same answer as the password login: the allowed-host list first. The request's
+		//Host header is chosen by the caller and plays no part
+		if !gs.router.ValidateUserAccessToHost(foundUser.Username, normalizeTargetHost(host)) {
+			writeSignInRefused(w)
+			return
+		}
 		// The one-time code only goes to a host this SSO protects, whatever the
 		// user's allowed-host list says (empty by default = every host)
 		target, targetErr := gs.router.resolveSessionTarget(redirectTarget)
@@ -473,25 +479,10 @@ func (gs *GatewayServer) handlePasskeyAuthComplete(w http.ResponseWriter, r *htt
 			if gs.router.Logger != nil {
 				gs.router.Logger.PrintAndLog("zorxauth", "Refused SSO passkey redirect to "+host+": "+targetErr.Error(), nil)
 			}
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": false,
-				"error":   "Invalid redirect target",
-			})
+			writeSignInRefused(w)
 			return
 		}
 		host, port, targetProtocol = target.Hostname, target.Port, target.Scheme
-	}
-
-	if !gs.router.ValidateUserAccessToHost(foundUser.Username, host) && r.Host != host {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Access to the requested host is not allowed for this user",
-		})
-		return
 	}
 
 	// Issue a gateway session and cookie.

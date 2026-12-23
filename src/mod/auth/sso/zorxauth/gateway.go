@@ -376,25 +376,6 @@ func (gs *GatewayServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		targetProtocol = "http"
 	}
 
-	if !isDirectLogin {
-		// The one-time code only goes to a host this SSO protects, whatever the
-		// user's allowed-host list says (empty by default = every host)
-		target, targetErr := gs.router.resolveSessionTarget(redirectTarget)
-		if targetErr != nil {
-			if gs.router.Logger != nil {
-				gs.router.Logger.PrintAndLog("zorxauth", "Refused SSO login redirect to "+host+": "+targetErr.Error(), nil)
-			}
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusBadRequest)
-			json.NewEncoder(w).Encode(map[string]interface{}{
-				"success": false,
-				"error":   "Invalid redirect target",
-			})
-			return
-		}
-		host, port, targetProtocol = target.Hostname, target.Port, target.Scheme
-	}
-
 	u, err := gs.router.getUserByUsernameOrEmail(username)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
@@ -406,14 +387,25 @@ func (gs *GatewayServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !gs.router.ValidateUserAccessToHost(u.Username, host) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusForbidden)
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": false,
-			"error":   "Access to the requested host is not allowed for this user",
-		})
+	//The allowed-host list comes first, and "not yours" and "not protected here" get the same answer,
+	//so a restricted user cannot find out which host names are protected
+	if !gs.router.ValidateUserAccessToHost(u.Username, normalizeTargetHost(host)) {
+		writeSignInRefused(w)
 		return
+	}
+
+	if !isDirectLogin {
+		// The one-time code only goes to a host this SSO protects, whatever the
+		// user's allowed-host list says (empty by default = every host)
+		target, targetErr := gs.router.resolveSessionTarget(redirectTarget)
+		if targetErr != nil {
+			if gs.router.Logger != nil {
+				gs.router.Logger.PrintAndLog("zorxauth", "Refused SSO login redirect to "+host+": "+targetErr.Error(), nil)
+			}
+			writeSignInRefused(w)
+			return
+		}
+		host, port, targetProtocol = target.Hostname, target.Port, target.Scheme
 	}
 
 	//User can access this host
@@ -511,6 +503,18 @@ func (gs *GatewayServer) handleLogin(w http.ResponseWriter, r *http.Request) {
 		"redirectTarget": redirectTarget,
 		"sessionSetURL":  sessionSetURL,
 		"rememberMe":     rememberMe,
+	})
+}
+
+// signInRefusedMessage is the one answer for every address a login cannot be used on
+const signInRefusedMessage = "You cannot sign in to that address with this account. Check the link, or ask your administrator for access."
+
+func writeSignInRefused(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusForbidden)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": false,
+		"error":   signInRefusedMessage,
 	})
 }
 

@@ -450,6 +450,10 @@ func (ar *AuthRouter) GetUserFromRequest(w http.ResponseWriter, r *http.Request)
 		return nil, errors.New("session not found")
 	}
 
+	if !sessionIsForHost(browserSession, r) {
+		return nil, errors.New("session belongs to another host")
+	}
+
 	// Check if session has expired
 	if time.Now().After(browserSession.Expiry) {
 		ar.cookieIdStore.Delete(cookie.Value)
@@ -485,7 +489,7 @@ func (ar *AuthRouter) ValidateUserAccessToHost(username, host string) bool {
 	}
 
 	for _, allowed := range allowedHosts {
-		allowed = strings.TrimSpace(strings.ToLower(allowed))
+		allowed = utils.NormalizeHostname(allowed)
 		if allowed == "" {
 			continue
 		}

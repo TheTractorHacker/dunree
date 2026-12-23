@@ -77,7 +77,7 @@ func TestHandleLoginRefusesForeignRedirectHost(t *testing.T) {
 	ar, gs := newTestGateway(t)
 	rec := httptest.NewRecorder()
 	gs.handleLogin(rec, loginRequest(t, ar, "https://evil.tld/x"))
-	if rec.Code != http.StatusBadRequest || strings.Contains(rec.Body.String(), "sessionId") {
+	if rec.Code != http.StatusForbidden || strings.Contains(rec.Body.String(), "sessionId") {
 		t.Fatalf("login with a foreign redirect answered %d %s", rec.Code, rec.Body.String())
 	}
 

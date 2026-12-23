@@ -116,10 +116,10 @@ func TestSharedSessions_LoginOnOneNodeIsValidOnTheOther(t *testing.T) {
 	}
 
 	// the per host cookie of node A is valid on node B
-	if !b.RequestIsAuthenticatedInHost(nil, withCookie(b, "GET", "/x", site)) {
+	if !b.RequestIsAuthenticatedInHost(nil, withCookie(b, "GET", "http://app.example.com/x", site)) {
 		t.Fatal("node B refused the per host session of node A")
 	}
-	u, err := b.GetUserFromRequest(nil, withCookie(b, "GET", "/x", site))
+	u, err := b.GetUserFromRequest(nil, withCookie(b, "GET", "http://app.example.com/x", site))
 	if err != nil || u.Username != "alice" {
 		t.Fatalf("node B could not resolve the user: %v", err)
 	}
@@ -127,7 +127,7 @@ func TestSharedSessions_LoginOnOneNodeIsValidOnTheOther(t *testing.T) {
 	// a restart of node A (empty stores) keeps both sessions
 	a.cookieIdStore.Delete(site)
 	a.gatewaySessionStore.Delete(portal)
-	if !a.RequestIsAuthenticatedInHost(nil, withCookie(a, "GET", "/x", site)) {
+	if !a.RequestIsAuthenticatedInHost(nil, withCookie(a, "GET", "http://app.example.com/x", site)) {
 		t.Fatal("signed session lost with the in-memory store")
 	}
 	if ok, name := a.RequestIsAuthenticatedInSSO(nil, withCookie(a, "GET", "/", portal)); !ok || name != "alice" {
@@ -139,7 +139,7 @@ func TestSharedSessions_RejectsForgedTokens(t *testing.T) {
 	a, _, b, _ := newSharedPair(t, "key-of-cluster-one", "key-of-cluster-two")
 	exp := time.Now().Add(time.Hour)
 	portal := a.mintToken(tokenKindGateway, "alice", exp, false)
-	site := a.mintToken(tokenKindBrowser, "alice", exp, false)
+	site := a.issueBrowserToken("alice", "example.com", exp, false)
 
 	if ok, _ := b.RequestIsAuthenticatedInSSO(nil, withCookie(b, "GET", "/", portal)); ok {
 		t.Fatal("token signed with another key accepted")
@@ -156,7 +156,7 @@ func TestSharedSessions_RejectsForgedTokens(t *testing.T) {
 	}
 	// tampering with the payload (other user) breaks the signature
 	parts := strings.Split(site, ".")
-	other := strings.Split(a.mintToken(tokenKindBrowser, "mallory", exp, false), ".")
+	other := strings.Split(a.issueBrowserToken("mallory", "example.com", exp, false), ".")
 	if a.RequestIsAuthenticatedInHost(nil, withCookie(a, "GET", "/", parts[0]+"."+other[1]+"."+parts[2])) {
 		t.Fatal("tampered token accepted")
 	}
@@ -166,12 +166,12 @@ func TestSharedSessions_RejectsForgedTokens(t *testing.T) {
 		}
 	}
 	// expired
-	old := a.mintToken(tokenKindBrowser, "alice", time.Now().Add(-time.Second), false)
+	old := a.issueBrowserToken("alice", "example.com", time.Now().Add(-time.Second), false)
 	if a.RequestIsAuthenticatedInHost(nil, withCookie(a, "GET", "/", old)) {
 		t.Fatal("expired token accepted")
 	}
 	// a deleted user is refused although the signature is good
-	ghost := a.mintToken(tokenKindBrowser, "ghost", exp, false)
+	ghost := a.issueBrowserToken("ghost", "example.com", exp, false)
 	if _, err := a.GetUserFromRequest(nil, withCookie(a, "GET", "/", ghost)); err == nil {
 		t.Fatal("token of a user that does not exist resolved to a user")
 	}
@@ -182,7 +182,7 @@ func TestSharedSessions_LogoutAndLogoutAll(t *testing.T) {
 	exp := time.Now().Add(time.Hour)
 	portal := a.mintToken(tokenKindGateway, "alice", exp, false)
 	otherDevice := a.mintToken(tokenKindGateway, "alice", exp, false)
-	site := a.mintToken(tokenKindBrowser, "alice", exp, false)
+	site := a.issueBrowserToken("alice", "example.com", exp, false)
 
 	rec := httptest.NewRecorder()
 	ga.handleLogout(rec, withCookie(a, "POST", "/logout", portal))
@@ -201,7 +201,7 @@ func TestSharedSessions_LogoutAndLogoutAll(t *testing.T) {
 	}
 	// a new login after the logout works
 	time.Sleep(2 * time.Millisecond)
-	if !a.RequestIsAuthenticatedInHost(nil, withCookie(a, "GET", "/", a.mintToken(tokenKindBrowser, "alice", exp, false))) {
+	if !a.RequestIsAuthenticatedInHost(nil, withCookie(a, "GET", "/", a.issueBrowserToken("alice", "example.com", exp, false))) {
 		t.Fatal("session issued after the logout refused")
 	}
 	// the revocation survives a restart of the node
