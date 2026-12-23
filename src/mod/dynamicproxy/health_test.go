@@ -34,7 +34,7 @@ func TestHealthEndpointServedBeforeHostRouting(t *testing.T) {
 	for _, host := range []string{"unknown.invalid", "a.example.com", "", "10.0.0.1:443"} {
 		r := httptest.NewRequest("GET", "/.zoraxy/health", nil)
 		r.Host = host
-		r.RemoteAddr = "192.0.2.1:5000"
+		r.RemoteAddr = "127.0.0.1:5000"
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		if w.Code != 200 {
@@ -53,7 +53,7 @@ func TestHealthEndpointServedBeforeHostRouting(t *testing.T) {
 	// 503 when the router is stopped
 	router.Running = false
 	r := httptest.NewRequest("GET", "/.zoraxy/health", nil)
-	r.RemoteAddr = "192.0.2.1:5000"
+	r.RemoteAddr = "127.0.0.1:5000"
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	if w.Code != http.StatusServiceUnavailable {

@@ -19,9 +19,9 @@ const (
 	LegacyHealthPath = wirecompat.LegacyPathPrefix + "/health" // "/.zoraxy/health"
 )
 
-// HealthEndpoint answers load balancer / keepalived probes. It exposes no
-// secrets: version, uptime, whether the proxy router is running and how many
-// proxy endpoints are active.
+// HealthEndpoint answers load balancer / keepalived probes. Everybody gets the
+// status; version, uptime, router state and the number of active proxy endpoints
+// only go to this machine, the local network or the allow list.
 type HealthEndpoint struct {
 	Version string
 	Started time.Time
@@ -145,12 +145,17 @@ func (h *HealthEndpoint) Serve(w http.ResponseWriter, r *http.Request, running b
 		"activeEndpoints": endpoints,
 	}
 	h.mu.RLock()
-	extra := h.extra
+	extra, listed := h.extra, len(h.allow) > 0
 	h.mu.RUnlock()
+	var vip map[string]any
 	if extra != nil {
-		if v := extra(r); v != nil {
-			doc["vip"] = v
-		}
+		vip = extra(r) //answers the floating IP members and this machine only
+	}
+	if vip != nil {
+		doc["vip"] = vip
+	} else if !listed && !localClient(r) {
+		//Anyone else learns only whether it is up: no version, uptime or number of sites
+		doc = map[string]any{"status": status}
 	}
 	body, _ := json.Marshal(doc)
 	w.Header().Set("Content-Type", "application/json")
@@ -160,4 +165,20 @@ func (h *HealthEndpoint) Serve(w http.ResponseWriter, r *http.Request, running b
 		w.Write(body)
 	}
 	return true
+}
+
+// localClient reports a probe from this machine or the local network itself: a private or loopback peer that
+// is not relaying for somebody else. Such a client, and one on the allow list, gets the full answer.
+func localClient(r *http.Request) bool {
+	for _, h := range []string{"X-Forwarded-For", "X-Real-Ip", "Forwarded", "Cf-Connecting-Ip", "True-Client-Ip", "Via"} {
+		if len(r.Header.Values(h)) > 0 {
+			return false
+		}
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast())
 }

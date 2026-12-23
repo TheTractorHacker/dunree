@@ -20,7 +20,7 @@ func serveHealth(h *HealthEndpoint, method, remote string, running bool, n int) 
 
 func TestHealthOKAndUnavailable(t *testing.T) {
 	h := NewHealthEndpoint("9.9.9")
-	w := serveHealth(h, "GET", "203.0.113.9:1234", true, 4)
+	w := serveHealth(h, "GET", "127.0.0.1:1234", true, 4)
 	if w.Code != 200 {
 		t.Fatalf("running proxy: want 200 got %d", w.Code)
 	}

@@ -29,7 +29,7 @@ func TestHealthAnswersOnBothPrefixes(t *testing.T) {
 	h := router.withHealth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { downstream++ }))
 	get := func(path string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("GET", path, nil)
-		r.RemoteAddr = "192.0.2.1:5000"
+		r.RemoteAddr = "127.0.0.1:5000"
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		return w
