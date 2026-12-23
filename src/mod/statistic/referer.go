@@ -116,7 +116,22 @@ func ClassifyReferer(s RefererSource) string {
 var refererMarkupPolicy = bluemonday.StripTagsPolicy()
 
 func stripMarkup(s string) string {
+	//Almost every address is plain printable ASCII without anything the sanitiser would remove or escape:
+	//running it for each request cost more than the rest of the classification
+	if isPlainText(s) {
+		return s
+	}
 	return refererMarkupPolicy.Sanitize(s)
+}
+
+func isPlainText(s string) bool {
+	for i := 0; i < len(s); i++ {
+		switch c := s[i]; {
+		case c < 0x20 || c > 0x7e, c == '<', c == '>', c == '&', c == '\'', c == '"':
+			return false
+		}
+	}
+	return true
 }
 
 // StoredRefererKey turns RequestInfo.Referer (a Referer header, or a key from

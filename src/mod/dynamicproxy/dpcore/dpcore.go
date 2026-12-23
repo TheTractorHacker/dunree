@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/TheTractorHacker/dunree/mod/adminallow"
@@ -269,6 +270,13 @@ var hopHeaders = []string{
 	//"Upgrade", // handled by websocket proxy in higher layer abstraction
 }
 
+const copyBufferSize = 32 * 1024
+
+var copyBuffers = sync.Pool{New: func() any {
+	b := make([]byte, copyBufferSize)
+	return &b
+}}
+
 // Copy response from src to dst with given flush interval, reference from httputil.ReverseProxy
 func (p *ReverseProxy) copyResponse(dst http.ResponseWriter, src io.Reader, flushInterval time.Duration) error {
 	var w io.Writer = dst
@@ -286,16 +294,18 @@ func (p *ReverseProxy) copyResponse(dst http.ResponseWriter, src io.Reader, flus
 		w = mlw
 	}
 
-	var buf []byte
-	_, err := p.copyBuffer(w, src, buf)
+	//A new buffer per response was most of what the proxy allocated
+	buf := copyBuffers.Get().(*[]byte)
+	defer copyBuffers.Put(buf)
+	_, err := p.copyBuffer(w, src, *buf)
 	return err
 
 }
 
-// Copy with given buffer size. Default to 64k
+// Copy with given buffer size. Default to copyBufferSize
 func (p *ReverseProxy) copyBuffer(dst io.Writer, src io.Reader, buf []byte) (int64, error) {
 	if len(buf) == 0 {
-		buf = make([]byte, 64*1024)
+		buf = make([]byte, copyBufferSize)
 	}
 
 	var written int64
