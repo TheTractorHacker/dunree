@@ -62,11 +62,13 @@ func HandleHardenedHeaders(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	defer lockRuleEdits()()
 	target, err := dynamicProxyRouter.LoadProxy(domain)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not exists")
 		return
 	}
+	target = target.EditCopy() //change a copy, requests keep reading the published rule
 	rules := target.HeaderRewriteRules //read only here; the POST path works on a copy
 	if rules == nil {
 		rules = dynamicproxy.GetDefaultHeaderRewriteRules()

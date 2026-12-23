@@ -51,11 +51,13 @@ func handleAttachRuleToHost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	//Check if access rule and proxy rule exists
+	defer lockRuleEdits()()
 	targetProxyEndpoint, err := dynamicProxyRouter.LoadProxy(host)
 	if err != nil {
 		utils.SendErrorResponse(w, "invalid host given")
 		return
 	}
+	targetProxyEndpoint = targetProxyEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 	if !accessController.AccessRuleExists(ruleid) {
 		utils.SendErrorResponse(w, "access rule not exists")
 		return

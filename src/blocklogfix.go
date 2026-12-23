@@ -645,10 +645,12 @@ func hasCaptchaException(ep *dynamicproxy.ProxyEndpoint, spec captchaExceptionSp
 
 // mutateCaptchaException is the body of /api/proxy/captcha/exceptions/add|delete for one site
 func mutateCaptchaException(site string, spec captchaExceptionSpec, mutate func(cfg *captcha.Config, spec captchaExceptionSpec) error) error {
+	defer lockRuleEdits()()
 	ep, err := dynamicProxyRouter.LoadProxy(site)
 	if err != nil {
 		return err
 	}
+	ep = ep.EditCopy() //change a copy, requests keep reading the published rule
 	if ep.CaptchaConfig == nil {
 		return errors.New("CAPTCHA is not configured for this site")
 	}

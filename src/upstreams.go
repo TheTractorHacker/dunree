@@ -78,11 +78,13 @@ func ReverseProxyUpstreamAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	defer lockRuleEdits()()
 	targetEndpoint, err := dynamicProxyRouter.LoadProxy(endpoint)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not found")
 		return
 	}
+	targetEndpoint = targetEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 
 	upstreamOrigin, err := utils.PostPara(r, "origin")
 	if err != nil {
@@ -169,11 +171,13 @@ func ReverseProxyUpstreamUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	defer lockRuleEdits()()
 	targetEndpoint, err := dynamicProxyRouter.LoadProxy(endpoint)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not found")
 		return
 	}
+	targetEndpoint = targetEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 
 	//Editing upstream origin IP
 	originIP, err := utils.PostPara(r, "origin")
@@ -306,11 +310,13 @@ func ReverseProxyUpstreamDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	defer lockRuleEdits()()
 	targetEndpoint, err := dynamicProxyRouter.LoadProxy(endpoint)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not found")
 		return
 	}
+	targetEndpoint = targetEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 
 	//Editing upstream origin IP
 	originIP, err := utils.PostPara(r, "origin")
@@ -423,11 +429,13 @@ func ReverseProxyLoadBalanceSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	defer lockRuleEdits()()
 	targetEndpoint, err := dynamicProxyRouter.LoadProxy(endpoint)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not found")
 		return
 	}
+	targetEndpoint = targetEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 
 	payload, err := utils.PostPara(r, "payload")
 	if err != nil {

@@ -191,11 +191,13 @@ func modifyProxyCaptchaExceptionRule(w http.ResponseWriter, r *http.Request, mut
 	value, _ := utils.PostPara(r, "value")
 	mode, _ := utils.PostPara(r, "mode")
 	noCase, _ := utils.PostBool(r, "nocase")
+	defer lockRuleEdits()()
 	targetProxy, err := dynamicProxyRouter.LoadProxy(ep)
 	if err != nil {
 		utils.SendErrorResponse(w, err.Error())
 		return
 	}
+	targetProxy = targetProxy.EditCopy() //change a copy, requests keep reading the published rule
 	if targetProxy.CaptchaConfig == nil {
 		utils.SendErrorResponse(w, "CAPTCHA is not configured for this endpoint")
 		return

@@ -1730,11 +1730,13 @@ func AddProxyBasicAuthExceptionPaths(w http.ResponseWriter, r *http.Request) {
 	}
 
 	//Load the target proxy object from router
+	defer lockRuleEdits()()
 	targetProxy, err := dynamicProxyRouter.LoadProxy(ep)
 	if err != nil {
 		utils.SendErrorResponse(w, err.Error())
 		return
 	}
+	targetProxy = targetProxy.EditCopy() //change a copy, requests keep reading the published rule
 
 	switch exceptionType {
 	case EXCEPTION_TYPE_PATH:
@@ -1891,11 +1893,13 @@ func RemoveProxyBasicAuthExceptionPaths(w http.ResponseWriter, r *http.Request) 
 	}
 
 	// Load the target proxy object from router
+	defer lockRuleEdits()()
 	targetProxy, err := dynamicProxyRouter.LoadProxy(ep)
 	if err != nil {
 		utils.SendErrorResponse(w, err.Error())
 		return
 	}
+	targetProxy = targetProxy.EditCopy() //change a copy, requests keep reading the published rule
 
 	newExceptionRuleList := []*dynamicproxy.BasicAuthExceptionRule{}
 	matchingExists := false
@@ -1973,11 +1977,13 @@ func AddProxyZorxAuthExceptionRule(w http.ResponseWriter, r *http.Request) {
 		exceptionType = EXCEPTION_TYPE_PATH
 	}
 
+	defer lockRuleEdits()()
 	targetProxy, err := dynamicProxyRouter.LoadProxy(ep)
 	if err != nil {
 		utils.SendErrorResponse(w, err.Error())
 		return
 	}
+	targetProxy = targetProxy.EditCopy() //change a copy, requests keep reading the published rule
 
 	if targetProxy.AuthenticationProvider.ZorxAuthExceptionRules == nil {
 		targetProxy.AuthenticationProvider.ZorxAuthExceptionRules = []*dynamicproxy.ZorxAuthExceptionRule{}
@@ -2092,11 +2098,13 @@ func RemoveProxyZorxAuthExceptionRule(w http.ResponseWriter, r *http.Request) {
 		exceptionType = EXCEPTION_TYPE_PATH
 	}
 
+	defer lockRuleEdits()()
 	targetProxy, err := dynamicProxyRouter.LoadProxy(ep)
 	if err != nil {
 		utils.SendErrorResponse(w, err.Error())
 		return
 	}
+	targetProxy = targetProxy.EditCopy() //change a copy, requests keep reading the published rule
 
 	newRules := []*dynamicproxy.ZorxAuthExceptionRule{}
 	matchingExists := false
@@ -2165,11 +2173,13 @@ func ReverseProxyToggleRuleSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	defer lockRuleEdits()()
 	targetProxyRule, err := dynamicProxyRouter.LoadProxy(ep)
 	if err != nil {
 		utils.SendErrorResponse(w, "invalid endpoint given")
 		return
 	}
+	targetProxyRule = targetProxyRule.EditCopy() //change a copy, requests keep reading the published rule
 
 	isEnabled, err := utils.PostBool(r, "enable")
 	if err != nil {
@@ -2178,6 +2188,7 @@ func ReverseProxyToggleRuleSet(w http.ResponseWriter, r *http.Request) {
 
 	//Flip the enable and disabled tag state
 	targetProxyRule.Disabled = !isEnabled
+	targetProxyRule.UpdateToRuntime()
 	err = SaveReverseProxyConfig(targetProxyRule)
 	if err != nil {
 		utils.SendErrorResponse(w, "unable to save updated rule")
@@ -2766,11 +2777,13 @@ func HandleCustomHeaderAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	defer lockRuleEdits()()
 	targetProxyEndpoint, err := dynamicProxyRouter.LoadProxy(domain)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not exists")
 		return
 	}
+	targetProxyEndpoint = targetProxyEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 
 	//Create a Custom Header Definition type
 	var rewriteDirection rewrite.HeaderDirection
@@ -2827,11 +2840,13 @@ func HandleCustomHeaderRemove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	defer lockRuleEdits()()
 	targetProxyEndpoint, err := dynamicProxyRouter.LoadProxy(domain)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not exists")
 		return
 	}
+	targetProxyEndpoint = targetProxyEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 
 	err = targetProxyEndpoint.RemoveUserDefinedHeader(name)
 	if err != nil {
@@ -3078,11 +3093,13 @@ func HandleHSTSState(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	defer lockRuleEdits()()
 	targetProxyEndpoint, err := dynamicProxyRouter.LoadProxy(domain)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not exists")
 		return
 	}
+	targetProxyEndpoint = targetProxyEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 
 	if r.Method == http.MethodGet {
 		//Return current HSTS enable state
@@ -3127,11 +3144,13 @@ func HandlePermissionPolicy(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	defer lockRuleEdits()()
 	targetProxyEndpoint, err := dynamicProxyRouter.LoadProxy(domain)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not exists")
 		return
 	}
+	targetProxyEndpoint = targetProxyEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 
 	if r.Method == http.MethodGet {
 		type CurrentPolicyState struct {
@@ -3201,11 +3220,13 @@ func HandleWsHeaderBehavior(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	defer lockRuleEdits()()
 	targetProxyEndpoint, err := dynamicProxyRouter.LoadProxy(domain)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not exists")
 		return
 	}
+	targetProxyEndpoint = targetProxyEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 
 	if r.Method == http.MethodGet {
 		js, _ := json.Marshal(targetProxyEndpoint.EnableWebsocketCustomHeaders)
@@ -3301,11 +3322,13 @@ func HandleSetListeningPorts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Load the target proxy endpoint
+	defer lockRuleEdits()()
 	targetProxyEndpoint, err := dynamicProxyRouter.LoadProxy(domain)
 	if err != nil {
 		utils.SendErrorResponse(w, "target endpoint not exists")
 		return
 	}
+	targetProxyEndpoint = targetProxyEndpoint.EditCopy() //change a copy, requests keep reading the published rule
 
 	// Update the listening ports
 	targetProxyEndpoint.ListeningPorts = newPorts
