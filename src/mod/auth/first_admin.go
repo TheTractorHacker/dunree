@@ -131,6 +131,12 @@ func (g *FirstAdminGuard) HandleRegister(w http.ResponseWriter, r *http.Request)
 		}
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, maxLoginBody)
+	if name, _ := utils.PostPara(r, "username"); len(name) > maxUsernameLength || strings.ContainsFunc(name, isControl) {
+		utils.SendErrorResponse(w, "The user name can be at most 64 characters")
+		return
+	}
+
 	//Allow register root admin
 	g.agent.HandleRegisterWithoutEmail(w, r, func(username, reserved string) {})
 }

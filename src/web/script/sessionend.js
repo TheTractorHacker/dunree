@@ -69,7 +69,7 @@
         } catch (e) { }
     }
     function bestEffortLogout() {
-        try { return origFetch("/api/auth/logout", { credentials: "same-origin", cache: "no-store", keepalive: true }).catch(function () { }); } catch (e) { return Promise.resolve(); }
+        try { var meta = document.querySelector('meta[name="zoraxy.csrf.Token"]'); return origFetch("/api/auth/logout", { method: "POST", headers: { "X-CSRF-Token": meta ? meta.getAttribute("content") : "" }, credentials: "same-origin", cache: "no-store", keepalive: true }).catch(function () { }); } catch (e) { return Promise.resolve(); }
     }
     function loopTripped() {
         try {

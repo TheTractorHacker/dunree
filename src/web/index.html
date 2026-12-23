@@ -455,13 +455,13 @@
 
             //The account menu (Log out) is built by script/topbar.js and hidden in noauth mode
             function logout() {
-                $.get("/api/auth/logout", function(response) {
+                $.cjax({url: "/api/auth/logout", method: "POST", success: function(response) {
                     if (response === "OK") {
                         setTimeout(function(){
                             window.location.href = "/login.html";
                         }, 300);
                     }
-                });
+                }});
             }
 
             function toggleTheme(){

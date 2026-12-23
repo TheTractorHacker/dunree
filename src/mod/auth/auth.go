@@ -38,6 +38,9 @@ type AuthAgent struct {
 	cache userCache //account state cache (role / disabled / session generation), see users.go
 	audit auditLog  //admin account audit log, see users.go
 
+	limit   loginLimiter //brake on password guessing, see loginlimit.go
+	revoked revocations  //signed out sessions, see logout.go
+
 	legacyCodecs []securecookie.Codec //30 day (securecookie default) check for sessions without "exp", see sessionUser
 
 	sessConf sessionConf      //session lifetime settings, see session_settings.go
@@ -121,11 +124,13 @@ func (a *AuthAgent) HandleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	//A login is a few short fields: nothing larger is read
+	r.Body = http.MaxBytesReader(w, r.Body, maxLoginBody)
+
 	//Get username from request using POST mode
 	username, err := utils.PostPara(r, "username")
 	if err != nil {
 		//Username not defined
-		a.Logger.PrintAndLog("auth", r.RemoteAddr+" trying to login with username: "+username, nil)
 		utils.SendErrorResponse(w, "Username not defined or empty.")
 		return
 	}
@@ -145,6 +150,23 @@ func (a *AuthAgent) HandleLogin(w http.ResponseWriter, r *http.Request) {
 		rememberme = true
 	}
 
+	//Over-long names are refused without writing them anywhere. An account an older version allowed still works
+	if len(username) > maxUsernameLength && !a.UserExists(username) {
+		a.limit.failed("", loginAddress(r), false, a.timeNow())
+		utils.SendErrorResponse(w, "Invalid username or password")
+		return
+	}
+	if len(password) > maxPasswordLength {
+		utils.SendErrorResponse(w, "Invalid username or password")
+		return
+	}
+
+	addr := loginAddress(r)
+	if !a.limit.allow(username, addr, a.timeNow()) {
+		utils.SendErrorResponse(w, TooManyLoginsMessage)
+		return
+	}
+
 	//Check the database and see if this user is in the database
 	passwordCorrect, rejectionReason := a.ValidateUsernameAndPasswordWithReason(username, password)
 	//The database contain this user information. Check its password if it is correct
@@ -153,16 +175,20 @@ func (a *AuthAgent) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	if passwordCorrect {
 		//Password correct
+		a.limit.succeeded(username, addr)
 		// Set user as authenticated
 		a.LoginUserByRequest(w, r, username, rememberme)
 		a.Audit(username, "login", username, clientAddr(r), "")
 
 		//Print the login message to console
-		a.Logger.PrintAndLog("auth", username+" logged in.", nil)
+		a.Logger.PrintAndLog("auth", logName(username)+" logged in.", nil)
 		utils.SendOK(w)
 	} else {
 		//Password incorrect
-		a.Logger.PrintAndLog("auth", username+" login request rejected: "+rejectionReason, nil)
+		if a.limit.failed(username, addr, a.UserExists(username), a.timeNow()) {
+			a.Logger.PrintAndLog("auth", "Too many wrong passwords from "+addr+", further attempts from there are refused for a while", nil)
+		}
+		a.Logger.PrintAndLog("auth", logName(username)+" login request rejected: "+rejectionReason, nil)
 		a.Audit(username, "login.failed", username, clientAddr(r), "")
 		if a.OnLoginFailure != nil {
 			a.OnLoginFailure(r, username)
@@ -182,9 +208,10 @@ func (a *AuthAgent) ValidateUsernameAndPassword(username string, password string
 func (a *AuthAgent) ValidateUsernameAndPasswordWithReason(username string, password string) (bool, string) {
 	var passwordInDB string
 	err := a.Database.Read("auth", "passhash/"+username, &passwordInDB)
-	if err != nil {
-		//User not found or db exception
-		a.Logger.PrintAndLog("auth", username+" login with incorrect password", nil)
+	if err != nil || passwordInDB == "" {
+		//User not found or db exception. Spend the same time as for a wrong password, so the answer
+		//does not tell which names exist
+		VerifyPassword(password, dummyHash(), ProfileAdmin)
 		return false, "Invalid username or password"
 	}
 
@@ -213,6 +240,7 @@ func (a *AuthAgent) LoginUserByRequest(w http.ResponseWriter, r *http.Request, u
 	session.Values["username"] = username
 	session.Values["rememberMe"] = rememberme
 	session.Values["sessver"] = a.loadState(username).ver
+	session.Values["sid"] = newSessionID()
 
 	//Lifetime comes from the session settings (default: 1 hour, 7 days with remember me)
 	session.Options = newSessionOptions(r, a.stampSession(session.Values, rememberme))
@@ -231,14 +259,21 @@ func newSessionOptions(r *http.Request, maxAge int) *sessions.Options {
 
 // Handle logout, reply OK after logged out. WILL NOT DO REDIRECTION
 func (a *AuthAgent) HandleLogout(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost { //POST only, so the CSRF check applies: another site cannot sign somebody out
+		w.Header().Set("Allow", "POST")
+		http.Error(w, "405 - Method not allowed, use POST", http.StatusMethodNotAllowed)
+		return
+	}
 	username, err := a.GetUserName(w, r)
 	if err != nil {
 		utils.SendErrorResponse(w, "user not logged in")
 		return
 	}
 	if username != "" {
-		a.Logger.PrintAndLog("auth", username+" logged out", nil)
+		a.Logger.PrintAndLog("auth", logName(username)+" logged out", nil)
 	}
+	//The cookie stops working on the server too, not only in this browser
+	a.revokeSession(r, username)
 	// Revoke users authentication
 	err = a.Logout(w, r)
 	if err != nil {

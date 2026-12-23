@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/TheTractorHacker/dunree/mod/netutils"
 	"io"
 	"math/rand"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/TheTractorHacker/dunree/mod/acme"
@@ -110,8 +112,32 @@ func acmeDeregisterSpecialRoutingRule() {
 	dynamicProxyRouter.RemoveRoutingRule("acme-autorenew")
 }
 
+var acmeListenerMu sync.Mutex
+
 // This function check if the renew setup is satisfied. If not, toggle them automatically
 func AcmeCheckAndHandleRenewCertificate(w http.ResponseWriter, r *http.Request) {
+	//Changes the listeners and restarts the proxy: POST (CSRF checked) only, with a request worth acting on
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", "POST")
+		http.Error(w, "405 - Method not allowed, use POST", http.StatusMethodNotAllowed)
+		return
+	}
+	domains, _ := utils.PostPara(r, "domains")
+	filename, _ := utils.PostPara(r, "filename")
+	if strings.TrimSpace(domains) == "" || strings.TrimSpace(filename) == "" {
+		utils.SendErrorResponse(w, "domains and filename are required")
+		return
+	}
+	for _, d := range strings.Split(domains, ",") {
+		if _, err := netutils.NormalizeDomain(d); err != nil {
+			utils.SendErrorResponse(w, "invalid domain name")
+			return
+		}
+	}
+	//One at a time: two overlapping requests would each save the other's temporary settings as the ones to restore
+	acmeListenerMu.Lock()
+	defer acmeListenerMu.Unlock()
+
 	requireRestoreHttpsRedirect := false
 	requireRestorePort80 := false
 	dnsPara, _ := utils.PostBool(r, "dns")
@@ -146,6 +172,18 @@ func AcmeCheckAndHandleRenewCertificate(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
+	// Restore original settings only if they were changed, also when issuing fails half way
+	defer func() {
+		if requireRestorePort80 {
+			SystemWideLogger.PrintAndLog("ACME", "Restoring previous port 80 listener settings", nil)
+			dynamicProxyRouter.UpdatePort80ListenerState(false)
+		}
+		if requireRestoreHttpsRedirect {
+			SystemWideLogger.PrintAndLog("ACME", "Restoring HTTP to HTTPS redirect settings", nil)
+			dynamicProxyRouter.UpdateHttpToHttpsRedirectSetting(false)
+		}
+	}()
+
 	// Add a 2 second delay to make sure everything is settle down
 	time.Sleep(2 * time.Second)
 
@@ -154,18 +192,6 @@ func AcmeCheckAndHandleRenewCertificate(w http.ResponseWriter, r *http.Request) 
 
 	// Update the TLS cert store buffer
 	tlsCertManager.UpdateLoadedCertList()
-
-	// Restore original settings only if they were changed
-	if requireRestorePort80 {
-		// Restore port 80 listener
-		SystemWideLogger.PrintAndLog("ACME", "Restoring previous port 80 listener settings", nil)
-		dynamicProxyRouter.UpdatePort80ListenerState(false)
-	}
-	if requireRestoreHttpsRedirect {
-		// Restore HTTP to HTTPS redirect setting that was temporarily enabled
-		SystemWideLogger.PrintAndLog("ACME", "Restoring HTTP to HTTPS redirect settings", nil)
-		dynamicProxyRouter.UpdateHttpToHttpsRedirectSetting(false)
-	}
 }
 
 // HandleACMEPreferredCA return the user preferred / default CA for new subdomain auto creation

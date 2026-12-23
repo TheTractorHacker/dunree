@@ -7,6 +7,7 @@ import (
 	"os"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -137,6 +138,9 @@ func (a *AuthAgent) sessionUser(r *http.Request) (string, bool) {
 		return "", false
 	}
 	if a.sessionExpired(session.Values) || a.legacySessionTooOld(r, session.Values) {
+		return "", false
+	}
+	if sid, _ := session.Values["sid"].(string); sid != "" && a.isRevoked(sid) {
 		return "", false
 	}
 	ver, _ := session.Values["sessver"].(int)
@@ -336,12 +340,16 @@ type AuditEntry struct {
 	Detail string `json:",omitempty"`
 }
 
-const auditMaxBytes = 2 << 20
+const (
+	auditMaxBytes  = 2 << 20
+	auditRotations = 4
+)
 
 type auditLog struct {
 	mu     sync.Mutex
 	path   string
 	recent []AuditEntry
+	failed []AuditEntry
 }
 
 // SetAuditFile enables the persistent audit log (JSON lines, rotated at 2 MiB)
@@ -353,28 +361,40 @@ func (a *AuthAgent) SetAuditFile(path string) {
 
 // Audit records an admin account event. Secrets must never be passed in.
 func (a *AuthAgent) Audit(actor, event, target, ip, detail string) {
-	e := AuditEntry{Time: time.Now().Unix(), Actor: actor, Event: event, Target: target, IP: ip, Detail: detail}
+	e := AuditEntry{Time: time.Now().Unix(), Actor: auditField(actor), Event: event, Target: auditField(target), IP: ip, Detail: auditField(detail)}
 	a.audit.mu.Lock()
 	defer a.audit.mu.Unlock()
-	a.audit.recent = append(a.audit.recent, e)
-	if len(a.audit.recent) > 200 {
-		a.audit.recent = a.audit.recent[len(a.audit.recent)-200:]
+	//Failures are kept apart from the rest, in memory and on disk, so that somebody who keeps sending
+	//wrong passwords cannot push the successful logins and account changes out of the trail
+	list, path := &a.audit.recent, a.audit.path
+	if strings.HasSuffix(event, ".failed") {
+		list = &a.audit.failed
+		if path != "" {
+			path += ".failed"
+		}
 	}
-	if a.audit.path == "" {
+	*list = append(*list, e)
+	if len(*list) > 200 {
+		*list = (*list)[len(*list)-200:]
+	}
+	if path == "" {
 		return
 	}
 	line, _ := json.Marshal(e)
-	appendLineRotating(a.audit.path, append(line, '\n'))
+	appendLineRotating(path, append(line, '\n'))
 }
 
 // RecentAudit returns the latest entries, newest first
 func (a *AuthAgent) RecentAudit() []AuditEntry {
 	a.audit.mu.Lock()
 	defer a.audit.mu.Unlock()
-	out := make([]AuditEntry, len(a.audit.recent))
-	for i, e := range a.audit.recent {
-		out[len(out)-1-i] = e
+	var out []AuditEntry
+	for _, l := range [][]AuditEntry{a.audit.recent, a.audit.failed} {
+		for i := len(l) - 1; i >= 0; i-- {
+			out = append(out, l[i])
+		}
 	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Time > out[j].Time })
 	return out
 }
 
@@ -482,6 +502,7 @@ func (a *AuthAgent) HandleChangeOwnPassword(w http.ResponseWriter, r *http.Reque
 		http.Error(w, "401 - Unauthorized", http.StatusUnauthorized)
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxLoginBody)
 	oldPassword, err := utils.PostPara(r, "oldPassword")
 	if err != nil {
 		utils.SendErrorResponse(w, "empty current password")
@@ -497,7 +518,13 @@ func (a *AuthAgent) HandleChangeOwnPassword(w http.ResponseWriter, r *http.Reque
 		utils.SendErrorResponse(w, "confirm password not match")
 		return
 	}
+	addr := loginAddress(r)
+	if !a.limit.allow(username, addr, a.timeNow()) {
+		utils.SendErrorResponse(w, TooManyLoginsMessage)
+		return
+	}
 	if okPw, _ := a.ValidateUsernameAndPasswordWithReason(username, oldPassword); !okPw {
+		a.limit.failed(username, addr, true, a.timeNow())
 		a.Audit(username, "password.change.failed", username, clientAddr(r), "wrong current password")
 		if a.OnLoginFailure != nil {
 			a.OnLoginFailure(r, username)
@@ -531,9 +558,12 @@ func clientAddr(r *http.Request) string {
 	return h
 }
 
-// appendLineRotating appends to a log file, rotating it to <path>.1 above auditMaxBytes
+// appendLineRotating appends to a log file, rotating it to <path>.1 ... .4 above auditMaxBytes
 func appendLineRotating(path string, line []byte) {
 	if fi, err := os.Stat(path); err == nil && fi.Size() > auditMaxBytes {
+		for i := auditRotations - 1; i >= 1; i-- {
+			os.Rename(path+"."+strconv.Itoa(i), path+"."+strconv.Itoa(i+1))
+		}
 		os.Rename(path, path+".1")
 	}
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)

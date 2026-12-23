@@ -490,7 +490,7 @@ def pwa_auth(br, url, cache_report):
         if rep["bad"] or not rep["urls"]:
             fail("pwa-auth", "cache after login is wrong: %s" % rep)
         # log out: the cache is dropped, and what is asked for without a session (the login redirect) is never stored
-        p.evaluate("$.get('/api/auth/logout')")
+        p.evaluate("$.cjax({url: '/api/auth/logout', method: 'POST'})")
         p.wait_for_timeout(1500)
         left = p.evaluate("caches.keys().then(ns => Promise.all(ns.map(n => caches.open(n).then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname)))))")
         allowed = {"/offline.html", "/img/public/brand/dunree-mark.svg", "/img/public/brand/dunree-mark-dark.svg", "/script/safestorage.js", "/script/i18n.js",

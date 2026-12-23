@@ -1,13 +1,16 @@
 package logger
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
 )
 
 /*
@@ -113,6 +116,12 @@ func (l *Logger) Println(v ...interface{}) {
 }
 
 func (l *Logger) Log(title string, errorMessage string, originalError error, copyToSTDOUT bool) {
+	//Much of what is logged comes from visitors: a line break or terminal code in it must not start a
+	//line of its own (a forged entry) or rewrite the screen of whoever reads the log
+	title, errorMessage = logLine(title), logLine(errorMessage)
+	if originalError != nil {
+		originalError = errors.New(logLine(originalError.Error()))
+	}
 	l.ValidateAndUpdateLogFilepath()
 	if l.logger == nil || copyToSTDOUT {
 		//Use STDOUT instead of logger
@@ -182,4 +191,29 @@ func (l *Logger) Close() {
 		}
 	}
 	l.StopLogRotateTicker()
+}
+
+// logLine writes line breaks as \n and \r and replaces other control characters (tabs stay)
+func logLine(s string) string {
+	if strings.IndexFunc(s, isLineControl) < 0 {
+		return s
+	}
+	var b strings.Builder
+	for _, r := range strings.TrimRight(s, "\r\n") {
+		switch {
+		case r == '\n':
+			b.WriteString(`\n`)
+		case r == '\r':
+			b.WriteString(`\r`)
+		case isLineControl(r):
+			b.WriteByte('?')
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+func isLineControl(r rune) bool {
+	return r != '\t' && (unicode.IsControl(r) || r == '\u2028' || r == '\u2029')
 }

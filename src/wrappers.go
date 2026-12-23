@@ -464,6 +464,7 @@ func HandleDunreeInfo(w http.ResponseWriter, r *http.Request) {
 		displayAllowSSHLB = false
 		displayBootTime = 0
 	}
+	anonymous := displayUUID == "Unauthorized"
 
 	info := DunreeInfo{
 		Info:              brand.Get(),
@@ -473,6 +474,10 @@ func HandleDunreeInfo(w http.ResponseWriter, r *http.Request) {
 		Development:       *development_build,
 		BootTime:          displayBootTime,
 		EnableSshLoopback: displayAllowSSHLB,
+	}
+	if anonymous {
+		//Which version runs here is nobody's business before login
+		info.Version, info.CompatVersion, info.ProductVersion, info.BasedOnVersion = "", "", "", ""
 	}
 
 	if !requireAuth || authAgent.CheckAuth(r) {

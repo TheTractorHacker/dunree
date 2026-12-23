@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/TheTractorHacker/dunree/mod/auth"
 	"net/http"
 	"strings"
 	"sync"
@@ -114,11 +115,16 @@ func notifyLoginWrap(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		user := strings.TrimSpace(r.PostFormValue("username"))
+		if len(user) > 64 {
+			user = strings.ToValidUTF8(user[:64], "")
+		}
 		ip := callerIP(r)
 		body := strings.TrimSpace(c.buf.String())
 		switch {
 		case body == `"ok"`:
 			noteLoginAddress(user, ip)
+		case strings.Contains(body, auth.TooManyLoginsMessage):
+			//refused without looking at the password: the failures before it were already reported
 		case strings.Contains(body, `"error"`):
 			notifyManager.Emit(notify.Event{Event: notify.EventAdminLoginFail, Source: "auth", Subject: user, Extra: map[string]string{"ip": ip}})
 		}

@@ -78,6 +78,7 @@ and /api/tools/netcalc stay readable.
 */
 var viewerDeniedExact = map[string]bool{
 	"/api/proxy/testupstream":   true, //TCP dial + TLS handshake + HTTP GET to any host:port
+	"/api/tools/portcheck":      true, //TCP connect to any host:port
 	"/api/tools/httptest":       true, //HTTP request to any URL (allowmetadata lifts the metadata guard)
 	"/api/tools/tlsinspect":     true, //TLS handshake to any host:port (allowmetadata as above)
 	"/api/tools/portscan":       true, //port scan of any address
@@ -100,6 +101,7 @@ their input through utils.PostPara / PostBool / PostInt are protected by those h
 already and do not need to be listed here.
 */
 var writeOnlyEndpoints = map[string]bool{
+	"/api/acme/obtainCert":         true, //may switch on the port 80 listener and restart the proxy
 	"/api/trustedproxy/reset":      true, //replace the trusted proxy list with the defaults
 	"/api/acme/autoRenew/renewNow": true, //run the certificate renewal now
 	"/api/acme/autoRenew/setEAB":   true, //store ACME external account binding credentials

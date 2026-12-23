@@ -27,6 +27,12 @@ func FSHandler(handler http.Handler) http.Handler {
 			servePWAFile(w, r, r.URL.Path)
 			return
 		}
+		//The public prefixes below are tested on the path as it was sent: a ".." in it (also sent encoded)
+		//would pass the test and then name a file behind the login
+		if hasDotDot(r.URL.Path) {
+			http.NotFound(w, r)
+			return
+		}
 		// Allow access to /script/*, /img/pubic/* and /login.html without authentication
 		if strings.HasPrefix(r.URL.Path, "/script/") ||
 			strings.HasPrefix(r.URL.Path, "/locales/") || //UI translations, needed by the login page
@@ -103,6 +109,16 @@ func FSHandler(handler http.Handler) http.Handler {
 		}
 		handler.ServeHTTP(w, r)
 	})
+}
+
+// hasDotDot reports a ".." segment, with either kind of slash
+func hasDotDot(p string) bool {
+	for _, seg := range strings.FieldsFunc(p, func(c rune) bool { return c == '/' || c == '\\' }) {
+		if seg == ".." {
+			return true
+		}
+	}
+	return false
 }
 
 // Pages that exist only for developers of the admin UI (living documentation of the component kit)

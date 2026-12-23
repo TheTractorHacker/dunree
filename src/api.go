@@ -484,7 +484,11 @@ func RegisterAuthAPIs(requireAuth bool, targetMux *http.ServeMux) {
 		utils.SendJSONResponse(w, string(js))
 	})
 	targetMux.HandleFunc("/api/auth/userCount", func(w http.ResponseWriter, r *http.Request) {
-		js, _ := json.Marshal(authAgent.GetUserCounts())
+		count := authAgent.GetUserCounts()
+		if requireAuth && !authAgent.CheckAuth(r) && count > 1 {
+			count = 1 //the login page only needs to know whether there is an account at all
+		}
+		js, _ := json.Marshal(count)
 		utils.SendJSONResponse(w, string(js))
 	})
 	//The first admin can only be created from this machine or with the setup token printed here
