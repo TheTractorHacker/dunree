@@ -149,6 +149,10 @@ def consistency_ui(pg, ctx):
         pg.wait_for_selector("#seccenter .zx-savebar:not([hidden])", timeout=4000)
         pg.click("#seccenter [data-zx-save]")
         pg.wait_for_function(f"document.getElementById('abBan').value === '{orig}'", timeout=8000)
+        # the field already holds that value before the save is answered: wait for the save bar to go, or the reload that follows
+        # the answer can overwrite the next edit
+        pg.wait_for_function("!document.querySelector('#seccenter .zx-savebar:not([hidden])')", timeout=8000)
+        pg.wait_for_timeout(500)
         # discard returns the field to the saved value
         pg.fill("#abBan", str(orig + 3))
         pg.wait_for_selector("#seccenter .zx-savebar:not([hidden])", timeout=4000)
