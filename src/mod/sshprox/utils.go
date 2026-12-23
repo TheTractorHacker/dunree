@@ -2,7 +2,6 @@ package sshprox
 
 import (
 	"errors"
-	"fmt"
 	"net"
 	"net/url"
 	"regexp"
@@ -45,39 +44,37 @@ func IsWebSSHSupported() bool {
 	return true
 }
 
-// Get the next free port in the list.
-// In addition to checking the instance list, it probes the port with a
-// real TCP bind to handle cases where the OS has not yet released a
-// socket from a recently-stopped server.
+// GetNextPort returns a free loopback port picked by the operating system, never one that a
+// running session already holds. StartingPort is the fallback when the system cannot be asked.
 func (m *Manager) GetNextPort() int {
-	nextPort := m.StartingPort
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	occupiedPort := make(map[int]bool)
 	for _, instance := range m.Instances {
 		occupiedPort[instance.AssignedPort] = true
 	}
-	for {
-		if !occupiedPort[nextPort] && isPortAvailable(nextPort) {
-			return nextPort
+	for i := 0; i < 20; i++ {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			break
 		}
+		port := ln.Addr().(*net.TCPAddr).Port
+		ln.Close()
+		if !occupiedPort[port] {
+			return port
+		}
+	}
+	nextPort := m.StartingPort
+	for occupiedPort[nextPort] {
 		nextPort++
 	}
-}
-
-// isPortAvailable checks whether a TCP port on loopback is actually
-// free by attempting to bind and immediately releasing it.
-func isPortAvailable(port int) bool {
-	ln, err := net.Listen("tcp", "127.0.0.1:"+strconv.Itoa(port))
-	if err != nil {
-		return false
-	}
-	ln.Close()
-	return true
+	return nextPort
 }
 
 // Check if a given domain and port is a valid ssh server
 func IsSSHConnectable(ipOrDomain string, port int) bool {
 	timeout := time.Second * 3
-	conn, err := destguard.DialTimeout("tcp", fmt.Sprintf("%s:%d", ipOrDomain, port), timeout)
+	conn, err := destguard.DialTimeout("tcp", net.JoinHostPort(ipOrDomain, strconv.Itoa(port)), timeout)
 	if err != nil {
 		return false
 	}
@@ -97,7 +94,7 @@ func IsSSHConnectable(ipOrDomain string, port int) bool {
 	}
 
 	// Check if the response starts with "SSH-2.0"
-	return string(buf[:7]) == "SSH-2.0"
+	return strings.HasPrefix(string(buf), "SSH-2.0")
 }
 
 // rejectOptionLike refuses a value that ssh could read as an option or that holds
@@ -147,24 +144,85 @@ func ValidateUsernameAndRemoteAddr(username string, remoteIpAddr string) error {
 	return nil
 }
 
-// Check if the given ip or domain is a loopback address
-// or resolves to a loopback address
+// Check if the given ip or domain is this machine, or resolves to it
 func IsLoopbackIPOrDomain(ipOrDomain string) bool {
-	if strings.EqualFold(strings.TrimSpace(ipOrDomain), "localhost") || strings.TrimSpace(ipOrDomain) == "127.0.0.1" {
+	ipOrDomain = strings.TrimSpace(ipOrDomain)
+	if strings.EqualFold(ipOrDomain, "localhost") {
 		return true
 	}
 
-	//Check if the ipOrDomain resolves to a loopback address
 	ips, err := net.LookupIP(ipOrDomain)
 	if err != nil {
 		return false
 	}
 
+	local := localInterfaceIPs()
 	for _, ip := range ips {
-		if ip.IsLoopback() {
+		if isThisMachine(ip, local) {
 			return true
 		}
 	}
 
 	return false
+}
+
+// isThisMachine reports whether a connection to ip ends up on this host: loopback, the unspecified
+// address (0.0.0.0, ::, and the rest of 0.0.0.0/8) or one of the addresses of its own interfaces
+func isThisMachine(ip net.IP, local []net.IP) bool {
+	if ip.IsLoopback() || ip.IsUnspecified() {
+		return true
+	}
+	if v4 := ip.To4(); v4 != nil && v4[0] == 0 {
+		return true
+	}
+	for _, l := range local {
+		if l.Equal(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+func localInterfaceIPs() []net.IP {
+	ips := []net.IP{}
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return ips
+	}
+	for _, a := range addrs {
+		if n, ok := a.(*net.IPNet); ok {
+			ips = append(ips, n.IP)
+		}
+	}
+	return ips
+}
+
+// ErrLocalTarget is returned for a web terminal target that is this machine while that is not allowed
+var ErrLocalTarget = errors.New("loopback web ssh connection is not enabled on this host")
+
+// PinRemoteTarget resolves host once and returns the address the terminal has to connect to, so
+// that the address that was checked is the address that is used. Every address the name resolves to
+// must be somewhere else than this machine. An empty result without error means the name does not
+// resolve.
+func PinRemoteTarget(host string, port int) (string, error) {
+	host = strings.TrimSpace(host)
+	if strings.EqualFold(strings.TrimSuffix(host, "."), "localhost") {
+		return "", ErrLocalTarget
+	}
+	ips, err := net.LookupIP(host)
+	if err != nil || len(ips) == 0 {
+		return "", nil
+	}
+	local := localInterfaceIPs()
+	for _, ip := range ips {
+		if isThisMachine(ip, local) {
+			return "", ErrLocalTarget
+		}
+	}
+	for _, ip := range ips {
+		if len(ips) == 1 || IsSSHConnectable(ip.String(), port) {
+			return ip.String(), nil
+		}
+	}
+	return ips[0].String(), nil
 }

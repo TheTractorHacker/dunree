@@ -1,6 +1,7 @@
 package wintty
 
 import (
+	"crypto/subtle"
 	"embed"
 	"encoding/json"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -48,7 +50,20 @@ type Config struct {
 	// If empty, accepted host keys are not remembered and the user is
 	// asked to confirm the fingerprint on every connection.
 	KnownHostsFile string
+
+	// Checked IP address to connect to instead of RemoteAddr, which keeps naming the
+	// host in the title and the known_hosts file. Empty: connect to RemoteAddr.
+	DialAddr string
+
+	// Session secret. When set, every request has to carry it in the TokenCookie cookie.
+	Token string
+
+	// The server closes itself when no terminal connects within this time (0: never)
+	ConnectTimeout time.Duration
 }
+
+// TokenCookie is the cookie that carries Config.Token
+const TokenCookie = "dunree_term"
 
 // Server represents a wintty web SSH server
 type Server struct {
@@ -61,6 +76,7 @@ type Server struct {
 	mu         sync.Mutex
 	OnClose    func() // Callback when server closes unexpectedly
 	title      string
+	connected  atomic.Bool
 }
 
 // SSHClient manages the SSH connection and session
@@ -133,7 +149,7 @@ func (s *Server) Start() error {
 	debugLog("Start: listener bound successfully on %s", addr)
 
 	s.server = &http.Server{
-		Handler:           mux,
+		Handler:           s.requireToken(mux),
 		ReadHeaderTimeout: readHeaderTimeout, //a client that never finishes its request headers is cut off (Slowloris)
 		IdleTimeout:       idleTimeout,
 	}
@@ -167,8 +183,38 @@ func (s *Server) Start() error {
 		}
 	}()
 
+	if s.config.ConnectTimeout > 0 {
+		time.AfterFunc(s.config.ConnectTimeout, s.expireUnused)
+	}
+
 	logf("server started on %s for %s", addr, s.title)
 	return nil
+}
+
+// requireToken refuses every request without the session secret
+func (s *Server) requireToken(next http.Handler) http.Handler {
+	if s.config.Token == "" {
+		return next
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c, err := r.Cookie(TokenCookie)
+		if err != nil || subtle.ConstantTimeCompare([]byte(c.Value), []byte(s.config.Token)) != 1 {
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// expireUnused closes a server that no terminal ever connected to
+func (s *Server) expireUnused() {
+	if s.connected.Load() || !s.IsRunning() {
+		return
+	}
+	s.Stop()
+	if s.OnClose != nil {
+		s.OnClose()
+	}
 }
 
 // Stop explicitly stops the web server. It sets the stopped flag so
@@ -263,6 +309,7 @@ func (s *Server) handleWebSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer conn.Close()
+	s.connected.Store(true)
 
 	// Request password from client via WebSocket channel
 	debugLog("handleWebSocket: sending auth_required to client")
@@ -418,8 +465,7 @@ func (s *Server) connectSSH(password string, confirm HostKeyConfirmFunc) (*SSHCl
 	debugLog("connectSSH: dialling %s:%d as user %s", s.config.RemoteAddr, s.config.RemotePort, s.config.Username)
 	config := s.sshClientConfig(password, confirm)
 
-	addr := fmt.Sprintf("%s:%d", s.config.RemoteAddr, s.config.RemotePort)
-	client, err := ssh.Dial("tcp", addr, config)
+	client, err := s.dialSSH(config)
 	if err != nil {
 		debugLog("connectSSH: dial failed: %v", err)
 		return nil, fmt.Errorf("failed to dial: %v", err)
@@ -473,6 +519,26 @@ func (s *Server) connectSSH(password string, confirm HostKeyConfirmFunc) (*SSHCl
 		stdin:   stdin,
 		stdout:  stdout,
 	}, nil
+}
+
+// dialSSH connects to DialAddr (or RemoteAddr) and checks the host key under RemoteAddr
+func (s *Server) dialSSH(config *ssh.ClientConfig) (*ssh.Client, error) {
+	port := strconv.Itoa(s.config.RemotePort)
+	name := net.JoinHostPort(s.config.RemoteAddr, port)
+	dial := name
+	if s.config.DialAddr != "" {
+		dial = net.JoinHostPort(s.config.DialAddr, port)
+	}
+	conn, err := net.DialTimeout("tcp", dial, config.Timeout)
+	if err != nil {
+		return nil, err
+	}
+	c, chans, reqs, err := ssh.NewClientConn(conn, name, config)
+	if err != nil {
+		conn.Close()
+		return nil, err
+	}
+	return ssh.NewClient(c, chans, reqs), nil
 }
 
 // sendError sends an error message to the WebSocket client

@@ -1,6 +1,8 @@
 package sshprox
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log"
@@ -12,6 +14,8 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/TheTractorHacker/dunree/mod/reverseproxy"
 	"github.com/TheTractorHacker/dunree/mod/sshprox/wintty"
@@ -38,6 +42,8 @@ type Manager struct {
 	// Known hosts file used by the wintty (Windows) backend to verify
 	// remote SSH host keys. See wintty.Config.KnownHostsFile
 	KnownHostsFile string
+
+	mu sync.Mutex //guards Instances
 }
 
 type Instance struct {
@@ -51,6 +57,13 @@ type Instance struct {
 	tty          *exec.Cmd                  //SSH connection ported to web interface (Unix)
 	winttyServer *wintty.Server             //WinTTY server (Windows)
 	Parent       *Manager
+
+	//Secret of this terminal session. The terminal helper only answers requests that carry it, and
+	//only the authenticated admin proxy (HandleHttpByInstanceId) knows how to add it
+	secret string
+	//DialAddr is the checked IP address to connect to when it differs from RemoteAddr (the name the
+	//admin typed, which stays in use for the host key record)
+	DialAddr string
 }
 
 func NewSSHProxyManager() *Manager {
@@ -81,6 +94,7 @@ func (m *Manager) HandleHttpByInstanceId(instanceId string, w http.ResponseWrite
 	}
 
 	r.Header.Set("X-Forwarded-Host", r.Host)
+	targetInstance.authorizeProxiedRequest(r)
 	requestURL := r.URL.String()
 	if r.Header["Upgrade"] != nil && strings.ToLower(r.Header["Upgrade"][0]) == "websocket" {
 		//Handle WebSocket request. Forward the custom Upgrade header and rewrite origin
@@ -99,7 +113,24 @@ func (m *Manager) HandleHttpByInstanceId(instanceId string, w http.ResponseWrite
 	targetInstance.conn.ProxyHTTP(w, r)
 }
 
+// authorizeProxiedRequest prepares an already authenticated admin request for the terminal helper:
+// the admin's own cookies and credentials stay here, the helper only gets the session secret
+func (i *Instance) authorizeProxiedRequest(r *http.Request) {
+	r.Header.Del("Cookie")
+	r.Header.Del("Authorization")
+	if i.secret == "" {
+		return
+	}
+	if UseWinTTY {
+		r.AddCookie(&http.Cookie{Name: terminalCookie, Value: i.secret})
+	} else {
+		r.SetBasicAuth(gottyUser, i.secret)
+	}
+}
+
 func (m *Manager) GetInstanceById(instanceId string) (*Instance, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	for _, instance := range m.Instances {
 		if instance.UUID == instanceId {
 			return instance, nil
@@ -118,6 +149,36 @@ func (m *Manager) NewSSHProxy(binaryRoot string) (*Instance, error) {
 	return m.newGottyProxy(binaryRoot)
 }
 
+// Seconds a new terminal waits for its browser before it is closed again
+const connectTimeoutSeconds = 60
+
+// Name of the cookie that carries the session secret from the admin proxy to the built-in terminal
+const terminalCookie = wintty.TokenCookie
+
+func newSessionSecret() (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
+}
+
+func (m *Manager) add(i *Instance) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.Instances = append(m.Instances, i)
+}
+
+// Close ends every terminal session, so no helper process is left behind when Dunree stops
+func (m *Manager) Close() {
+	m.mu.Lock()
+	all := append([]*Instance{}, m.Instances...)
+	m.mu.Unlock()
+	for _, i := range all {
+		i.Destroy()
+	}
+}
+
 // newWinTTYProxy creates a new SSH proxy instance using wintty (Windows)
 func (m *Manager) newWinTTYProxy() (*Instance, error) {
 	thisInstance := Instance{
@@ -128,7 +189,7 @@ func (m *Manager) newWinTTYProxy() (*Instance, error) {
 	}
 
 	log.Printf("[sshprox] newWinTTYProxy: created instance %s", thisInstance.UUID)
-	m.Instances = append(m.Instances, &thisInstance)
+	m.add(&thisInstance)
 	return &thisInstance, nil
 }
 
@@ -145,12 +206,12 @@ func (m *Manager) newGottyProxy(binaryRoot string) (*Instance, error) {
 	execPath := filepath.Join(binaryRoot, binary)
 
 	//Create the storage folder structure
-	os.MkdirAll(filepath.Dir(execPath), 0775)
+	os.MkdirAll(filepath.Dir(execPath), 0700)
 
 	//Create config file if not exists
 	if !utils.FileExists(filepath.Join(filepath.Dir(execPath), ".gotty")) {
 		configFile, _ := gotty.ReadFile("gotty/.gotty")
-		os.WriteFile(filepath.Join(filepath.Dir(execPath), ".gotty"), configFile, 0775)
+		os.WriteFile(filepath.Join(filepath.Dir(execPath), ".gotty"), configFile, 0600)
 	}
 
 	//Create web.ssh binary if not exists
@@ -163,7 +224,7 @@ func (m *Manager) newGottyProxy(binaryRoot string) (*Instance, error) {
 		}
 
 		//Extract to target location
-		err = os.WriteFile(execPath, executable, 0777)
+		err = os.WriteFile(execPath, executable, 0700)
 		if err != nil {
 			//Binary not found in embedded
 			log.Println("Extract web.ssh failed: " + err.Error())
@@ -184,7 +245,7 @@ func (m *Manager) newGottyProxy(binaryRoot string) (*Instance, error) {
 		Parent:       m,
 	}
 
-	m.Instances = append(m.Instances, &thisInstance)
+	m.add(&thisInstance)
 
 	return &thisInstance, nil
 }
@@ -207,6 +268,11 @@ func (i *Instance) CreateNewConnection(listenPort int, username string, remoteIp
 	i.RemotePort = remotePort
 	i.Username = username
 
+	i.secret, err = newSessionSecret()
+	if err != nil {
+		return err
+	}
+
 	log.Printf("[sshprox] CreateNewConnection: uuid=%s port=%d target=%s@%s:%d", i.UUID, listenPort, username, remoteIpAddr, remotePort)
 
 	// Use wintty on Windows, gotty on other platforms
@@ -223,6 +289,10 @@ func (i *Instance) createWinTTYConnection(listenPort int, username string, remot
 		RemoteAddr: remoteIpAddr,
 		RemotePort: remotePort,
 		Username:   username,
+		DialAddr:   i.DialAddr,
+		Token:      i.secret,
+
+		ConnectTimeout: connectTimeoutSeconds * time.Second,
 	}
 	if i.Parent != nil {
 		config.KnownHostsFile = i.Parent.KnownHostsFile
@@ -257,8 +327,39 @@ func (i *Instance) createWinTTYConnection(listenPort int, username string, remot
 // sshCommandArgs is the command gotty runs: ssh with its own argument list, no
 // shell in between, and "--" before the target so that nothing in it can be read
 // as an ssh option.
-func sshCommandArgs(connAddr string, remotePort int) []string {
-	return []string{"ssh", "-t", "-p", strconv.Itoa(remotePort), "--", connAddr}
+func sshCommandArgs(connAddr string, remotePort int, hostName string, dialAddr string) []string {
+	args := []string{"ssh", "-t", "-p", strconv.Itoa(remotePort)}
+	if dialAddr != "" && dialAddr != hostName {
+		//Connect to the checked address, but keep the host key on record under the typed name
+		alias := hostName
+		if remotePort != 22 {
+			alias = "[" + hostName + "]:" + strconv.Itoa(remotePort)
+		}
+		args = append(args, "-o", "HostName="+dialAddr, "-o", "HostKeyAlias="+alias)
+	}
+	return append(args, "--", connAddr)
+}
+
+// User name of the basic auth between the admin proxy and the gotty helper
+const gottyUser = "dunree"
+
+// gottyCommandArgs is the gotty command line. The helper listens on loopback only, takes one browser
+// and gives up when none connects
+func gottyCommandArgs(listenPort int, configPath string, title string, command []string) []string {
+	return append([]string{"--address", "127.0.0.1", "-w", "-p", strconv.Itoa(listenPort), "--once",
+		"--timeout", strconv.Itoa(connectTimeoutSeconds), "--config", configPath, "--title-format", title}, command...)
+}
+
+// gottyEnv hands the session secret to gotty in its environment, which (unlike the command line) other
+// local users cannot read. GOTTY_ variables inherited from Dunree's own environment are dropped
+func gottyEnv(base []string, secret string) []string {
+	env := []string{}
+	for _, v := range base {
+		if !strings.HasPrefix(v, "GOTTY_") {
+			env = append(env, v)
+		}
+	}
+	return append(env, "TERM=xterm", "GOTTY_CREDENTIAL="+gottyUser+":"+secret)
 }
 
 // createGottyConnection creates a connection using gotty binary (Unix)
@@ -275,17 +376,21 @@ func (i *Instance) createGottyConnection(listenPort int, username string, remote
 		title = title + ":" + strconv.Itoa(remotePort)
 	}
 
-	gottyArgs := append([]string{"-w", "-p", strconv.Itoa(listenPort), "--once", "--config", configPath, "--title-format", title}, sshCommandArgs(connAddr, remotePort)...)
+	gottyArgs := gottyCommandArgs(listenPort, configPath, title, sshCommandArgs(connAddr, remotePort, remoteIpAddr, i.DialAddr))
 	cmd := exec.Command(i.ExecPath, gottyArgs...)
 	cmd.Dir = filepath.Dir(i.ExecPath)
-	cmd.Env = append(os.Environ(), "TERM=xterm")
+	cmd.Env = gottyEnv(os.Environ(), i.secret)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
+	if err := cmd.Start(); err != nil {
+		i.Destroy()
+		return fmt.Errorf("failed to start the web terminal: %v", err)
+	}
+	i.tty = cmd
 	go func() {
-		cmd.Run()
+		cmd.Wait()
 		i.Destroy()
 	}()
-	i.tty = cmd
 
 	//Create a new proxy agent for this root
 	path, err := url.Parse("http://127.0.0.1:" + strconv.Itoa(listenPort))
@@ -309,6 +414,14 @@ func (i *Instance) Destroy() {
 		i.winttyServer.Stop()
 		i.winttyServer = nil
 	}
+
+	//End the gotty process (Unix). Killing one that already exited does nothing
+	if i.tty != nil && i.tty.Process != nil {
+		i.tty.Process.Kill()
+	}
+
+	i.Parent.mu.Lock()
+	defer i.Parent.mu.Unlock()
 
 	// Remove the instance from the Manager's Instances list
 	for idx, inst := range i.Parent.Instances {

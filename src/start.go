@@ -694,6 +694,11 @@ func runShutdownSeq(drain, budget time.Duration) {
 			pluginManager.Close()
 		}
 	})
+	steps.run("web terminals", func() {
+		if webSshManager != nil {
+			webSshManager.Close()
+		}
+	})
 	steps.run("tmp files", func() { os.RemoveAll(TMP_FOLDER) })
 	steps.run("system database", func() { sysdb.Close() })
 	steps.run("redirect counters", func() {

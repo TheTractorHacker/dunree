@@ -42,11 +42,18 @@ func HandleCreateProxySession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	//Unless -sshlb is set, the target must not be this machine. The name is resolved once and the
+	//checked address is what gets connected to
+	ipaddr = strings.TrimSpace(ipaddr)
+	dialAddr := ""
 	if !*allowSshLoopback {
-		//Not allow loopback connections
-		if sshprox.IsLoopbackIPOrDomain(ipaddr) {
-			//Request target is loopback
-			utils.SendErrorResponse(w, "loopback web ssh connection is not enabled on this host")
+		dialAddr, err = sshprox.PinRemoteTarget(ipaddr, port)
+		if err != nil {
+			utils.SendErrorResponse(w, err.Error())
+			return
+		}
+		if dialAddr == "" {
+			utils.SendErrorResponse(w, ipaddr+":"+strconv.Itoa(port)+" is not a valid SSH server")
 			return
 		}
 	}
@@ -60,10 +67,19 @@ func HandleCreateProxySession(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		ipaddr = ips[0].Unmap().String()
+		dialAddr = ""
+		if !*allowSshLoopback && sshprox.IsLoopbackIPOrDomain(ipaddr) {
+			utils.SendErrorResponse(w, sshprox.ErrLocalTarget.Error())
+			return
+		}
 	}
 
 	//Check if the target is a valid ssh endpoint
-	if !sshprox.IsSSHConnectable(ipaddr, port) {
+	checkAddr := dialAddr
+	if checkAddr == "" {
+		checkAddr = ipaddr
+	}
+	if !sshprox.IsSSHConnectable(checkAddr, port) {
 		utils.SendErrorResponse(w, ipaddr+":"+strconv.Itoa(port)+" is not a valid SSH server")
 		return
 	}
@@ -74,6 +90,8 @@ func HandleCreateProxySession(w http.ResponseWriter, r *http.Request) {
 		utils.SendErrorResponse(w, strings.ReplaceAll(err.Error(), "\\", "/"))
 		return
 	}
+
+	instance.DialAddr = dialAddr
 
 	//Create an ssh process to the target address
 	err = instance.CreateNewConnection(webSshManager.GetNextPort(), username, ipaddr, port)

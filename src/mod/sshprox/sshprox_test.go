@@ -129,7 +129,7 @@ func TestValidateRefusesOptionInjection(t *testing.T) {
 }
 
 func TestSSHCommandIsAnArgvWithDoubleDashBeforeTheTarget(t *testing.T) {
-	got := sshCommandArgs("user@host", 2222)
+	got := sshCommandArgs("user@host", 2222, "host", "")
 	want := []string{"ssh", "-t", "-p", "2222", "--", "user@host"}
 	if len(got) != len(want) {
 		t.Fatalf("got %v", got)
