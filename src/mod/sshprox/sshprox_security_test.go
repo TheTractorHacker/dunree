@@ -63,7 +63,7 @@ func TestTerminalHelperIsLoopbackOnlyAndNeedsTheSessionSecret(t *testing.T) {
 	//The admin proxy gets through, whatever cookies and credentials the admin's request carries
 	for _, path := range []string{"/", "/auth_token.js"} {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
-		req.Header.Set("Cookie", "Zoraxy=admin-session")
+		req.Header.Set("Cookie", "Dunree=admin-session")
 		req.SetBasicAuth("someone", "else")
 		rec := httptest.NewRecorder()
 		m.HandleHttpByInstanceId(i.UUID, rec, req)
