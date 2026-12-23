@@ -130,7 +130,7 @@ func TestBaselineFreshInstall(t *testing.T) {
 
 	//visible in the audit log with the source
 	es := baselineAudit(t)
-	if len(es) != 1 || es[0].Event != "baseline.apply" || es[0].Detail["source"] != "fresh" || es[0].Detail["changed"] != "2" || es[0].Actor != "system" {
+	if len(es) != 1 || es[0].Event != "baseline.apply" || es[0].Detail["source"] != "fresh" || es[0].Detail["changed"] != "3" || !strings.Contains(es[0].Detail["items"], "unknown-names") || es[0].Actor != "system" {
 		t.Fatalf("audit: %+v", es)
 	}
 

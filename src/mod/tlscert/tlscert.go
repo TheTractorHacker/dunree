@@ -293,6 +293,14 @@ func (m *Manager) GetCert(helloInfo *tls.ClientHelloInfo) (*tls.Certificate, err
 		//(nil, nil) with no static certificates makes crypto/tls answer with the unrecognized_name alert
 		return nil, nil
 	}
+	//With "refuse unknown names" on, a proxy rule without a certificate of its own gets the placeholder, not a
+	//fallback certificate that lists other names (unless the owner chose that certificate for this name)
+	if unknown && m.hideFallbackFrom(helloInfo, &cer, pubKey) {
+		placeholder := filepath.Join(m.tmpFolder(), "localhost.pem")
+		if other, err := tls.LoadX509KeyPair(placeholder, filepath.Join(m.tmpFolder(), "localhost.key")); err == nil {
+			cer, pubKey = other, placeholder
+		}
+	}
 	if m.OnServe != nil {
 		m.OnServe(helloInfo.ServerName, &cer, pubKey == filepath.Join(m.tmpFolder(), "localhost.pem"))
 	}

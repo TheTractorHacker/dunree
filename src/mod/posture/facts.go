@@ -212,6 +212,11 @@ type ToolFacts struct {
 	WebSSHLoop    bool // -sshlb
 	SoftwareNamed bool // unknown hosts and backends are told which software this is
 
+	ExposedCertNames []string // names anyone can read from the default certificate ("refuse unknown names" off)
+	StaticOpen       bool     // the static web server runs and answers on every network interface
+	StaticListing    bool     // ... and lists the content of folders
+	LogUnlimited     bool     // the log file has no size limit
+
 	RestrictTools   bool // destination restriction for the diagnostic tools (mod/destguard)
 	AllowedBackends int  // entries of the allowed backend destinations list
 

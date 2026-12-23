@@ -17,8 +17,12 @@ package tlscert
 
 import (
 	"crypto/tls"
+	"crypto/x509"
 	"net"
+	"path/filepath"
 	"strings"
+
+	"github.com/TheTractorHacker/dunree/mod/utils"
 )
 
 // rejectUnknown decides for a handshake that reached the fallback certificate, counts and reports a refusal.
@@ -72,4 +76,42 @@ func localIPOf(helloInfo *tls.ClientHelloInfo) string {
 // RejectedUnknownCount is the number of handshakes refused by RejectUnknownSNI since start
 func (m *Manager) RejectedUnknownCount() uint64 {
 	return m.rejectedUnknown.Load()
+}
+
+// hideFallbackFrom reports whether the fallback certificate must be withheld from a handshake that was let
+// through (a name a proxy rule claims) because the certificate is not valid for what was asked
+func (m *Manager) hideFallbackFrom(helloInfo *tls.ClientHelloInfo, cer *tls.Certificate, pubKey string) bool {
+	if !m.RejectUnknownSNI.Load() || pubKey == filepath.Join(m.tmpFolder(), "localhost.pem") {
+		return false
+	}
+	name := helloInfo.ServerName
+	if name == "" {
+		name = localIPOf(helloInfo)
+	} else {
+		behavior, err := m.hostSpecificTlsBehavior(utils.NormalizeHostname(name))
+		if err == nil && preferredCertificateFor(behavior.PreferredCertificate, utils.NormalizeHostname(name)) == m.FallbackCert {
+			return false
+		}
+	}
+	return !certCoversName(cer, name)
+}
+
+// DefaultCertNames are the names anyone can read from the default certificate, nil without a default one
+func (m *Manager) DefaultCertNames() []string {
+	if !m.DefaultCertExists() {
+		return nil
+	}
+	pair, err := tls.LoadX509KeyPair(filepath.Join(m.CertStore, m.FallbackCert+".pem"), filepath.Join(m.CertStore, m.FallbackCert+".key"))
+	if err != nil || len(pair.Certificate) == 0 {
+		return nil
+	}
+	leaf, err := x509.ParseCertificate(pair.Certificate[0])
+	if err != nil {
+		return nil
+	}
+	names := append([]string{}, leaf.DNSNames...)
+	if len(names) == 0 && leaf.Subject.CommonName != "" {
+		names = []string{leaf.Subject.CommonName}
+	}
+	return names
 }

@@ -175,6 +175,52 @@ func builtinChecks() []Check {
 			},
 		},
 		{
+			ID: "exposure.cert_names", Title: "The default certificate does not reveal your site names", Category: CatExposure, Weight: 2,
+			Why:         "Anyone who connects to your address without knowing a site name is shown the default certificate, with every name written in it.",
+			Remediation: Remediation{Label: "Open Certificates", Page: "cert", Hint: "Certificates: turn on refusing unknown names, or remove the default certificate."},
+			Run: func(f *Facts) Result {
+				if f.Tools == nil {
+					return unknown("the settings could not be read")
+				}
+				if len(f.Tools.ExposedCertNames) > 0 {
+					return Result{Status: StatusWarn, Evidence: append([]string{}, f.Tools.ExposedCertNames...)}
+				}
+				return na("no names are shown to strangers")
+			},
+		},
+		{
+			ID: "exposure.static_server", Title: "The static web server is not open to the network", Category: CatExposure, Weight: 3,
+			Why:         "It answers on its own port, past every proxy rule and access list. Anyone who can reach that port can fetch the files in its folder.",
+			Remediation: Remediation{Label: "Open Static Web Server", Page: "webserv", Hint: "Static Web Server: turn on \"Disable listening to all interfaces\" and turn folder listing off."},
+			Run: func(f *Facts) Result {
+				if f.Tools == nil {
+					return unknown("the settings could not be read")
+				}
+				if !f.Tools.StaticOpen {
+					return na("switched off or limited to this machine")
+				}
+				ev := []string{"it listens on every network interface"}
+				if f.Tools.StaticListing {
+					ev = append(ev, "folder listing is on")
+				}
+				return Result{Status: StatusWarn, Evidence: ev}
+			},
+		},
+		{
+			ID: "ops.log_limit", Title: "Log files have a size limit", Category: CatOps, Weight: 2,
+			Why:         "Without a limit, a busy site or somebody sending many requests can fill the disk and stop the proxy.",
+			Remediation: Remediation{Label: "Open Logs", Hint: "Logs > settings: turn on log rotation."},
+			Run: func(f *Facts) Result {
+				if f.Tools == nil {
+					return unknown("the settings could not be read")
+				}
+				if f.Tools.LogUnlimited {
+					return Result{Status: StatusWarn, Evidence: []string{"log rotation is off"}}
+				}
+				return na("log files are rotated")
+			},
+		},
+		{
 			ID: "exposure.dev_mode", Title: "Development mode is off", Category: CatExposure, Weight: 2,
 			Why:         "Development mode adds debugging details and disables caching; it is meant for testing, not for a public proxy.",
 			Remediation: Remediation{Label: "Open Ingress settings", Page: "globalsettings"},

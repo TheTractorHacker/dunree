@@ -192,6 +192,62 @@ func (baselineHeadersItem) Display(v json.RawMessage) string {
 	return "on: " + strings.Join(p, ", ")
 }
 
+/* ---- item: refuse TLS handshakes for unknown names ---- */
+
+type baselineNamesItem struct{}
+
+func (baselineNamesItem) Info() baseline.Info {
+	return baseline.Info{
+		ID:     "unknown-names",
+		Title:  "Do not show certificates to people who do not know a site name",
+		Why:    "Without this, anyone who connects by IP address or with a made-up name is shown your default certificate, and can read the site names listed in it.",
+		Effect: "Connections that use a name no proxy rule or certificate knows are refused. A site without its own certificate is shown a placeholder instead of the default certificate unless that certificate covers it. Devices that connect by IP address without a matching rule stop working over HTTPS.",
+		Page:   "cert",
+	}
+}
+func (baselineNamesItem) Current() (json.RawMessage, error) {
+	if sysdb == nil {
+		return nil, fmt.Errorf("database not open")
+	}
+	on := false
+	if sysdb.KeyExists("settings", rejectUnknownSNIKey) {
+		if err := sysdb.Read("settings", rejectUnknownSNIKey, &on); err != nil {
+			return nil, err
+		}
+	}
+	return jsonRaw(on), nil
+}
+func (baselineNamesItem) Target() json.RawMessage      { return jsonRaw(true) }
+func (baselineNamesItem) Eligible(fresh bool) (bool, string) {
+	//It changes who can connect, so an existing install is only warned (security overview) and decides itself
+	if !fresh {
+		return false, "turn it on under Certificates when you know nothing connects by IP address or an unlisted name"
+	}
+	return true, ""
+}
+func (baselineNamesItem) Set(v json.RawMessage) error {
+	var on bool
+	if err := json.Unmarshal(v, &on); err != nil {
+		return err
+	}
+	if sysdb == nil {
+		return fmt.Errorf("database not open")
+	}
+	if err := sysdb.Write("settings", rejectUnknownSNIKey, on); err != nil {
+		return err
+	}
+	if tlsCertManager != nil {
+		tlsCertManager.RejectUnknownSNI.Store(on)
+	}
+	return nil
+}
+func (baselineNamesItem) Display(v json.RawMessage) string {
+	if string(v) == "true" {
+		return "refused"
+	}
+	return "shown the default certificate"
+}
+
 /* ---- info items: shown, never changed ---- */
 
 type baselineInfoItem struct {
@@ -232,6 +288,7 @@ func baselineItems() []baseline.Item {
 		},
 		baselineHardenItem{},
 		baselineHeadersItem{},
+		baselineNamesItem{},
 		baselineInfoItem{
 			info: baseline.Info{
 				ID: "crowdsec", Title: "CrowdSec", Info: true,

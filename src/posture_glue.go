@@ -18,6 +18,7 @@ import (
 	"github.com/TheTractorHacker/dunree/mod/dynamicproxy/captcha"
 	"github.com/TheTractorHacker/dunree/mod/dynamicproxy/loadbalance"
 	"github.com/TheTractorHacker/dunree/mod/dynamicproxy/waf"
+	"github.com/TheTractorHacker/dunree/mod/info/logger"
 	"github.com/TheTractorHacker/dunree/mod/offline"
 	"github.com/TheTractorHacker/dunree/mod/posture"
 	"github.com/TheTractorHacker/dunree/mod/utils"
@@ -195,6 +196,17 @@ func collectPostureFactsDNS(dns bool) *posture.Facts {
 		}
 		if forwardProxy != nil {
 			t.ForwardPort = forwardProxy.Port
+		}
+		if tlsCertManager != nil && !tlsCertManager.RejectUnknownSNI.Load() {
+			t.ExposedCertNames = tlsCertManager.DefaultCertNames()
+		}
+		if staticWebServer != nil && staticWebServer.ListeningOn() != "" {
+			t.StaticOpen, t.StaticListing = staticWebServer.Settings()
+		}
+		if *enableLog && utils.FileExists(CONF_LOG_CONFIG) {
+			if cfg, err := logger.LoadLogConfig(CONF_LOG_CONFIG); err == nil {
+				t.LogUnlimited = !cfg.Enabled
+			}
 		}
 		ds := destGuardMgr.Settings()
 		t.RestrictTools, t.AllowedBackends = ds.RestrictTools, len(ds.AllowedBackends)
