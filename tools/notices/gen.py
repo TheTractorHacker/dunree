@@ -120,7 +120,7 @@ def build():
 
 if __name__ == "__main__":
     text = build()
-    for target in (os.path.join(ROOT, "THIRD_PARTY_NOTICES.md"),
+    for target in (os.path.join(ROOT, "THIRD_PARTY_NOTICES.md"), os.path.join(ROOT, "docs", "legal", "THIRD_PARTY_NOTICES.txt"),
                    os.path.join(SRC, "web", "legal", "THIRD_PARTY_NOTICES.txt")):
         with open(target, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
