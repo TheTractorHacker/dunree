@@ -14,6 +14,12 @@ This file has two parts. The first part is the Dunree version line, which starts
 - **Web terminal (Web SSH) is private to the admin interface.** Its helper listened on every network interface without a password while a terminal was open. Without `-sshlb`, the server's own addresses are refused however they are written.
 - **A rule whose upstream is another rule's name** now applies that rule's access lists, WAF, limits and password. If that rule uses SSO, OAuth2 or forward auth, the request is refused and the log says why.
 - Rules with a login drop identity headers sent by visitors, forward auth is given the host name in one spelling, `..` cannot leave a backend's base path, the backend address is no longer sent in a response header, folder paths check the origin of WebSocket connections, and a restricted SSO user cannot probe which hosts are protected.
+- **Admin sign-in.** Wrong passwords are slowed down without any setting, signing out ends the session on the server, login timing no longer shows which user names exist, long or multi-line names cannot fill or forge the logs, read-only accounts cannot probe ports or restart the proxy, and a way to load panel pages without signing in is closed.
+- **What strangers see.** The health address answers the public with the status only; the default site never connects to another program's port; hidden files are never served by the static web server; the version and number of accounts are not reported before sign-in.
+- **On disk.** Proxy rule files are readable by their owner only, other local users lose access to the config folder, and passwords and tokens in URLs are written to the logs as `***`.
+- Overlapping edits of access lists and proxy rules no longer lose changes.
+- Third-party licence notices now list everything that is distributed.
+- Less processor time and memory per proxied request.
 
 ## Changes that may affect your setup
 
@@ -23,6 +29,12 @@ This file has two parts. The first part is the Dunree version line, which starts
 - Forward auth: a port in the Host name is passed on only when it is the port the request arrived on.
 - Web terminal: connecting to this server's own network address now needs `-sshlb`, and a terminal that is not opened within a minute is closed.
 - New installations answer unknown host names with "404 Not Found" and do not tell backends the software name. Existing installations are unchanged; the Security Center points it out (Listeners > Compatibility).
+- Too many wrong passwords make an address wait 1 to 15 minutes. Signing out, and asking for a certificate through the API, need POST (with the CSRF token).
+- Health address: monitors outside your network now get only `{"status":"ok"}`. Add them to the health allow list to keep the details.
+- With the HTTP to HTTPS redirect off, plain HTTP for an HTTPS-only site now gets the default site instead of "400 Bad Request".
+- With "refuse unknown names" on, a site without its own certificate is shown a placeholder instead of a default certificate that does not cover it.
+- New installations refuse TLS connections for unknown names (including by bare IP address), keep the static web server to this machine with folder listing off, and rotate logs at 100 MB (10 files). Existing installations keep their settings; the Security Center warns where one is open.
+- The config folder and proxy rule files are no longer readable by other local users. New log files are not readable by other users either, and the service files set `UMask=0027`.
 
 # Dunree v1.0.0-beta.19 (2026-12-23)
 
