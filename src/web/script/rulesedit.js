@@ -125,7 +125,7 @@
     }
     // what the rule being edited would do to a request it matches, in one phrase (shown next to "Matches this rule")
     function effectText() {
-        var a = ed.a || {};
+        var a = (ed && ed.a) || {}; // a test answer can arrive after the editor was closed
         switch (a.type) {
             case "rate_limit": return tf("would be limited to {0} per second", a.rate || "?");
             case "block": return tf("would be blocked with status {0}", a.status || 403);

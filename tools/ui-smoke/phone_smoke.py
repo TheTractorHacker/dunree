@@ -362,7 +362,11 @@ def phone_home_flows(br, new_phone, open_home, shot, glance_route, pg, post, gla
                 fail("phone-limit", "%r should be refused with a plain message containing %r, got %r (save disabled=%s)" % (bad, expect, msg, p.locator("#phLimitSave").is_disabled()))
         p.fill("#phLimitNum", "42")
         p.click("#phLimitSave")
-        p.wait_for_timeout(900)
+        try:
+            p.wait_for_selector(".zx-toasts >> text=Limit saved", timeout=15000)  # the answer of the save, however long it takes
+        except Exception:
+            pass  # the checks below say what is missing
+        p.wait_for_timeout(200)
         after = detail()
         keys_changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
         if after.get("RateLimit") != 42 or not after.get("RequireRateLimit"):

@@ -147,8 +147,23 @@ def rules_ui(pg, ctx, h):
     pg.click("#rbEditor .rb-tform button:has-text('Run the test')")
     pg.wait_for_function("document.querySelector('#rbEditor .rb-testres').textContent.indexOf('does not match') >= 0", timeout=8000)
     shot("rules-tester.png")
+    # a test answer that arrives after the editor was closed must not raise a page error
+    held = []
+    pg.route("**/api/ruleset/test", lambda route: held.append(route))
+    pg.click("#rbEditor .rb-tform button:has-text('Run the test')")
+    for _ in range(100):
+        if held:
+            break
+        pg.wait_for_timeout(50)
+    if not held:
+        fail("rules", "the tester sent no request")
     pg.click("#rbBack")
     pg.wait_for_selector("#rbList tr[data-id]")
+    for route in held:
+        with pg.expect_response("**/api/ruleset/test"):
+            route.continue_()
+    pg.wait_for_timeout(300)
+    pg.unroute("**/api/ruleset/test")
     row = pg.locator("#rbList tr[data-id]").first
     if "Log-only" not in row.inner_text() or "Smoke admin rule" not in row.inner_text():
         fail("rules", "list row must show the name and the log-only badge")
