@@ -17,6 +17,7 @@ This file has two parts. The first part is the Dunree version line, which starts
 - **Admin sign-in.** Wrong passwords are slowed down without any setting, signing out ends the session on the server, login timing no longer shows which user names exist, long or multi-line names cannot fill or forge the logs, read-only accounts cannot probe ports or restart the proxy, and a way to load panel pages without signing in is closed.
 - **What strangers see.** The health address answers the public with the status only; the default site never connects to another program's port; hidden files are never served by the static web server; the version and number of accounts are not reported before sign-in.
 - **On disk.** Proxy rule files are readable by their owner only, other local users lose access to the config folder, and passwords and tokens in URLs are written to the logs as `***`.
+- A visitor can no longer use the `Connection` header to remove the signed-in user or forwarded host that Dunree adds for the backend. A rules engine "skip sign-in" no longer passes the SSO cookie on, a WebSocket from another website is refused before the backend is contacted, and the health address gives forwarded visitors no floating IP details.
 - Overlapping edits of access lists and proxy rules no longer lose changes.
 - Third-party licence notices now list everything that is distributed.
 - Less processor time and memory per proxied request.

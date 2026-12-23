@@ -38,6 +38,7 @@ import (
 
 func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	stripInternalHeaders(r) //nothing a client sends may pose as a value Dunree keeps on the request
+	dropClientHopHeaders(r) //before Dunree adds headers of its own, see connheaders.go
 	h.Parent.echObserve(r)
 	if h.Parent.Option.Metrics.Enabled() {
 		var done func()
@@ -401,6 +402,11 @@ func (h *ProxyHandler) runEndpointChain(w http.ResponseWriter, r *http.Request, 
 			}
 			return true
 		}
+	}
+
+	//A rule that lets this request past the sign-in still must not hand the backend the sign-in cookie
+	if ruleSkips&ruleset.SkipBitAuth != 0 && sep.AuthenticationProvider != nil && sep.AuthenticationProvider.AuthMethod == AuthMethodZorxAuth && h.Parent.Option.ZorxAuthAgentRouter != nil {
+		h.Parent.Option.ZorxAuthAgentRouter.ScrubIdentityHeaders(r)
 	}
 
 	//Validate auth (basic auth or SSO auth)

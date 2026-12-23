@@ -148,7 +148,8 @@ func (h *HealthEndpoint) Serve(w http.ResponseWriter, r *http.Request, running b
 	extra, listed := h.extra, len(h.allow) > 0
 	h.mu.RUnlock()
 	var vip map[string]any
-	if extra != nil {
+	//A forwarded request comes from somebody else than the address it arrives from, such as this machine
+	if extra != nil && (listed || !forwardedRequest(r)) {
 		vip = extra(r) //answers the floating IP members and this machine only
 	}
 	if vip != nil {
@@ -167,13 +168,21 @@ func (h *HealthEndpoint) Serve(w http.ResponseWriter, r *http.Request, running b
 	return true
 }
 
+// forwardedRequest reports whether a proxy says it passed the request on for somebody
+func forwardedRequest(r *http.Request) bool {
+	for _, h := range []string{"X-Forwarded-For", "X-Real-Ip", "Forwarded", "Cf-Connecting-Ip", "True-Client-Ip", "Via"} {
+		if len(r.Header.Values(h)) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // localClient reports a probe from this machine or the local network itself: a private or loopback peer that
 // is not relaying for somebody else. Such a client, and one on the allow list, gets the full answer.
 func localClient(r *http.Request) bool {
-	for _, h := range []string{"X-Forwarded-For", "X-Real-Ip", "Forwarded", "Cf-Connecting-Ip", "True-Client-Ip", "Via"} {
-		if len(r.Header.Values(h)) > 0 {
-			return false
-		}
+	if forwardedRequest(r) {
+		return false
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

@@ -296,6 +296,13 @@ func (w *WebsocketProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 		}
 	}
 
+	//Another site's page is turned away before the backend hears of it, not after it has opened the socket
+	//with the visitor's cookies
+	if !w.Options.SkipOriginCheck && (w.Upgrader == nil || w.Upgrader.CheckOrigin == nil) && DefaultUpgrader.CheckOrigin == nil && !sameOrigin(req) {
+		http.Error(rw, http.StatusText(http.StatusForbidden), http.StatusForbidden)
+		return
+	}
+
 	// Connect to the backend URL, also pass the headers we get from the requst
 	// together with the Forwarded headers we prepared above.
 	// TODO: support multiplexing on the same backend connection instead of
@@ -424,6 +431,16 @@ func (w *WebsocketProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 		}
 
 	}
+}
+
+// sameOrigin is the check the upgrader makes by default: no Origin (not a browser), or the Host asked for
+func sameOrigin(r *http.Request) bool {
+	origin := r.Header["Origin"]
+	if len(origin) == 0 {
+		return true
+	}
+	u, err := url.Parse(origin[0])
+	return err == nil && strings.EqualFold(u.Host, r.Host)
 }
 
 func copyHeader(dst, src http.Header) {
