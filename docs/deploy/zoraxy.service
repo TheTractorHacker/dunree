@@ -45,6 +45,8 @@ RestartSec=5
 # Stop the whole control group: Dunree AND every plugin process it started. Without this a plugin
 # could outlive Dunree and keep a port or file busy.
 KillMode=control-group
+# Files Dunree and its plugins create are not readable by other local users.
+UMask=0027
 
 # A proxy holds one file descriptor per connection (plus certificates, logs, plugins).
 LimitNOFILE=1048576
