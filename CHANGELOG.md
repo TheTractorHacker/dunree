@@ -21,6 +21,7 @@ This file has two parts. The first part is the Dunree version line, which starts
 - Overlapping edits of access lists and proxy rules no longer lose changes.
 - Third-party licence notices now list everything that is distributed.
 - Less processor time and memory per proxied request.
+- Two plugins started at the same moment can no longer be given the same port, which left one of them switched off.
 
 ## Changes that may affect your setup
 

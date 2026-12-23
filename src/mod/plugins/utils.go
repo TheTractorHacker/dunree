@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"sync"
 
 	"github.com/TheTractorHacker/dunree/mod/netutils"
 	dunreePlugin "github.com/TheTractorHacker/dunree/mod/plugins/dunree_plugin"
@@ -57,12 +59,28 @@ func (m *Manager) Log(message string, err error) {
 	m.Options.Logger.PrintAndLog("plugin-manager", message, err)
 }
 
-// getRandomPortNumber generates a random port number between 49152 and 65535
+// A plugin is given its port before it listens on it, so asking whether the port is
+// in use cannot see a plugin that is still starting. The ports handed out last are
+// therefore remembered and not given out again.
+const rememberedPorts = (RND_PORT_MAX - RND_PORT_MIN) / 2
+
+var (
+	recentPortsLock sync.Mutex
+	recentPorts     []int
+)
+
+// getRandomPortNumber picks a free port between RND_PORT_MIN and RND_PORT_MAX
 func getRandomPortNumber() int {
+	recentPortsLock.Lock()
+	defer recentPortsLock.Unlock()
 	portNo := rand.Intn(RND_PORT_MAX-RND_PORT_MIN) + RND_PORT_MIN
-	//Check if the port is already in use
-	for netutils.CheckIfPortOccupied(portNo) {
+	//Check if the port is already promised to another plugin or in use
+	for slices.Contains(recentPorts, portNo) || netutils.CheckIfPortOccupied(portNo) {
 		portNo = rand.Intn(RND_PORT_MAX-RND_PORT_MIN) + RND_PORT_MIN
+	}
+	recentPorts = append(recentPorts, portNo)
+	if len(recentPorts) > rememberedPorts {
+		recentPorts = recentPorts[1:]
 	}
 	return portNo
 }
