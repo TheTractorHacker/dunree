@@ -1,6 +1,7 @@
 package dynamicproxy
 
 import (
+	"github.com/TheTractorHacker/dunree/mod/info/logger"
 	"net/http"
 
 	"github.com/TheTractorHacker/dunree/mod/dynamicproxy/dpcore"
@@ -49,7 +50,7 @@ func (a *responseGuardAdapter) GuardResponse(req *http.Request, res *http.Respon
 		Method:   r.Method,
 		Host:     r.Host,
 		Path:     r.URL.Path,
-		URI:      r.URL.RequestURI(),
+		URI:      logger.RedactURI(r.URL.RequestURI()),
 		// A blocked response notifies like a WAF block, but is not fed to the abuse detectors:
 		// a leaking server is not a misbehaving client.
 		OnBlock: func(waf.Event) {

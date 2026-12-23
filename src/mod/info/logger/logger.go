@@ -40,7 +40,7 @@ type Logger struct {
 
 // Create a new logger that log to files
 func NewLogger(logFilePrefix string, logFolder string) (*Logger, error) {
-	err := os.MkdirAll(logFolder, 0775)
+	err := os.MkdirAll(logFolder, 0750)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ func NewLogger(logFilePrefix string, logFolder string) (*Logger, error) {
 
 	//Create the log file if not exists
 	logFilePath := thisLogger.getLogFilepath()
-	f, err := os.OpenFile(logFilePath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0755)
+	f, err := os.OpenFile(logFilePath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0640)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +60,7 @@ func NewLogger(logFilePrefix string, logFolder string) (*Logger, error) {
 	thisLogger.file = f
 
 	//Initiate the log rotation ticker
-	thisLogger.logRotateTicker = time.NewTicker(1 * time.Hour)
+	thisLogger.logRotateTicker = time.NewTicker(5 * time.Minute)
 	go func() {
 		for range thisLogger.logRotateTicker.C {
 			err := thisLogger.RotateLog()
@@ -169,7 +169,7 @@ func (l *Logger) ValidateAndUpdateLogFilepath() {
 		}
 
 		//Create a new log file
-		f, err := os.OpenFile(expectedCurrentLogFilepath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0755)
+		f, err := os.OpenFile(expectedCurrentLogFilepath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0640)
 		if err != nil {
 			log.Println("Unable to create new log. Logging is disabled: ", err.Error())
 			l.logger = nil

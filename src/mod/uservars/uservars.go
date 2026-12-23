@@ -284,7 +284,7 @@ func (s *Store) save(m map[string]Variable) error {
 	}
 	sort.Slice(data.Variables, func(i, j int) bool { return data.Variables[i].Name < data.Variables[j].Name })
 	js, _ := json.MarshalIndent(data, "", "  ")
-	if err := os.MkdirAll(filepath.Dir(s.path), 0775); err != nil {
+	if err := os.MkdirAll(filepath.Dir(s.path), 0750); err != nil {
 		return err
 	}
 	if s.quarantine {

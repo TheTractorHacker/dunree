@@ -361,11 +361,11 @@ func (s *SiteLogs) writerFor(name string) (*siteWriter, error) {
 		s.evictOldestLocked()
 	}
 	dir := filepath.Join(s.root, name)
-	if err := os.MkdirAll(dir, 0o775); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return nil, err
 	}
 	path := filepath.Join(dir, name+".log")
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o640)
 	if err != nil {
 		return nil, err
 	}
@@ -408,7 +408,7 @@ func (s *SiteLogs) rotateLocked(name string, w *siteWriter, compress bool) error
 	if err := os.Rename(w.path, rotated); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(w.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	f, err := os.OpenFile(w.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o640)
 	if err != nil {
 		return err
 	}
@@ -527,7 +527,7 @@ func (l *Logger) LogHTTPRequestSite(siteKey string, r *http.Request, reqclass st
 	if mode != SiteLogOff {
 		line := SiteLine{
 			Time: time.Now(), Class: reqclass, Origin: downstreamHostname, Upstream: upstreamHostname,
-			Client: clientIP, Agent: r.UserAgent(), Method: r.Method, URI: r.RequestURI, Status: statusCode,
+			Client: clientIP, Agent: r.UserAgent(), Method: r.Method, URI: RedactURI(r.RequestURI), Status: statusCode,
 			ECH: l.echValue(r),
 		}
 		go func() {

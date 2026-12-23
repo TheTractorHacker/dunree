@@ -194,7 +194,7 @@ func (s *store) audit(ts time.Time, actor, msg string) {
 	if s.ensure() != nil {
 		return
 	}
-	f, err := os.OpenFile(s.path("audit.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o640)
+	f, err := os.OpenFile(s.path("audit.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return
 	}

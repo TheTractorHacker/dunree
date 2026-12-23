@@ -1,6 +1,7 @@
 package waf
 
 import (
+	"github.com/TheTractorHacker/dunree/mod/info/logger"
 	"bytes"
 	"crypto/rand"
 	"encoding/hex"
@@ -315,7 +316,7 @@ func (g *Guard) Inspect(w http.ResponseWriter, r *http.Request, info RequestInfo
 		Method:        r.Method,
 		Host:          r.Host,
 		Path:          truncate(r.URL.Path, 512),
-		URI:           truncate(r.URL.RequestURI(), 512),
+		URI:           truncate(logger.RedactURI(r.URL.RequestURI()), 512),
 		Action:        action,
 		WouldBlock:    true,
 		Mode:          mode,

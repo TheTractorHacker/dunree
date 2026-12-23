@@ -27,7 +27,7 @@ func (l *Logger) LogHTTPRequest(r *http.Request, reqclass string, statusCode int
 	echField := l.echField(r)
 	//Read the request here, not in the goroutine: the proxy goes on rewriting r.Header while the line is written
 	//(a concurrent map read and write is a fatal error, not a panic that could be recovered)
-	userAgent, method, requestURI := r.UserAgent(), r.Method, r.RequestURI
+	userAgent, method, requestURI := r.UserAgent(), r.Method, RedactURI(r.RequestURI)
 	go func() {
 		l.ValidateAndUpdateLogFilepath()
 		if l.logger == nil || l.file == nil {

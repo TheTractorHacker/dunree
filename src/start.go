@@ -79,6 +79,12 @@ func startupSequence() {
 		SystemWideLogger = l
 		SystemWideLogger.Println("System wide logging is disabled, all logs will be printed to STDOUT only")
 	} else {
+		//A new installation starts with a size limit (10 compressed files of 100 MB); existing ones keep theirs
+		if fresh, _ := baseline.IsFresh(baselineProbe); fresh {
+			if err := logger.UseLimitedDefaults(CONF_LOG_CONFIG); err != nil {
+				SystemWideLogger.Println("Failed to store the log size limit: " + err.Error())
+			}
+		}
 		// Load log configuration from file
 		logConfig, err := logger.LoadLogConfig(CONF_LOG_CONFIG)
 		if err != nil {
@@ -136,8 +142,9 @@ func startupSequence() {
 	initWireCompat() //"Also send legacy X-Zoraxy-* headers" (on unless switched off), see wirecompatapi.go
 
 	//Create tmp folder and conf folder
-	os.MkdirAll(TMP_FOLDER, 0775)
-	os.MkdirAll(CONF_HTTP_PROXY, 0775)
+	os.MkdirAll(TMP_FOLDER, 0750)
+	os.MkdirAll(CONF_HTTP_PROXY, 0750)
+	tightenConfigPermissions(CONF_FOLDER)
 
 	//Create an auth agent
 	sessionKey, err := auth.GetSessionKey(sysdb, SystemWideLogger)

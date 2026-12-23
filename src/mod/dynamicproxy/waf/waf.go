@@ -1,6 +1,7 @@
 package waf
 
 import (
+	"github.com/TheTractorHacker/dunree/mod/info/logger"
 	"bytes"
 	"io"
 	"net"
@@ -144,7 +145,7 @@ func (in *Instance) Inspect(w http.ResponseWriter, r *http.Request, info Request
 			Method:        r.Method,
 			Host:          r.Host,
 			Path:          r.URL.Path,
-			URI:           truncate(r.URL.RequestURI(), 512),
+			URI:           truncate(logger.RedactURI(r.URL.RequestURI()), 512),
 			Action:        action,
 			WouldBlock:    wouldBlock,
 			Mode:          in.cfg.Mode,

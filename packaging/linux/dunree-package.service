@@ -29,6 +29,8 @@ TimeoutStopSec=30
 Restart=on-failure
 RestartSec=5
 KillMode=control-group
+# Files Dunree and its plugins create are not readable by other local users.
+UMask=0027
 LimitNOFILE=1048576
 
 # Hardening, the same conservative set as the tarball unit. /usr is read-only for the service:

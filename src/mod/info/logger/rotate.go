@@ -64,7 +64,7 @@ func (l *Logger) ArchiveLog(filename string) error {
 	}
 
 	// Ensure backup directory exists
-	if err := os.MkdirAll(backupDir, 0755); err != nil {
+	if err := os.MkdirAll(backupDir, 0750); err != nil {
 		return err
 	}
 
@@ -130,7 +130,7 @@ func (l *Logger) RotateLog() error {
 	}
 
 	// Ensure backup directory exists
-	if err := os.MkdirAll(backupDir, 0755); err != nil {
+	if err := os.MkdirAll(backupDir, 0750); err != nil {
 		return err
 	}
 
@@ -161,7 +161,7 @@ func (l *Logger) RotateLog() error {
 	}
 
 	// Reopen a new log file
-	file, err := os.OpenFile(l.CurrentLogFile, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	file, err := os.OpenFile(l.CurrentLogFile, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0640)
 	if err != nil {
 		return err
 	}

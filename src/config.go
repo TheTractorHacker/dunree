@@ -174,7 +174,10 @@ func saveReverseProxyConfigFile(endpoint *dynamicproxy.ProxyEndpoint) (existed b
 	}
 
 	existed = utils.FileExists(filename)
-	return existed, os.WriteFile(filename, js, 0775)
+	if existed {
+		os.Chmod(filename, 0600) //a file written by an older version keeps its mode otherwise
+	}
+	return existed, os.WriteFile(filename, js, 0600) //holds password hashes and upstream credentials
 }
 
 func RemoveReverseProxyConfig(endpoint string) error {

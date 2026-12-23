@@ -162,3 +162,11 @@ func HandleUpdateLogConfig(configPath string, logger *Logger) http.HandlerFunc {
 		utils.SendOK(w)
 	}
 }
+
+// UseLimitedDefaults stores a size limit for a new installation that has no log settings yet
+func UseLimitedDefaults(configPath string) error {
+	if _, err := os.Stat(configPath); !os.IsNotExist(err) {
+		return err
+	}
+	return SaveLogConfig(configPath, &LogConfig{Enabled: true, MaxSize: "100M", MaxBackups: 10, Compress: true})
+}
