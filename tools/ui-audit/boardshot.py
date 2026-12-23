@@ -171,7 +171,7 @@ def cluster_mocks(pg, floatip=False, setup=False):
             d = r.json()
             if kind == "config":
                 d["exists"] = True
-                d["shared"].update({"enabled": True, "vip": "192.0.2.9", "prefix": 24, "main": "192.0.2.10"})
+                d["shared"].update({"enabled": True, "vip": "192.0.2.9", "prefix": 24, "main": "192.0.2.10", "dhcpChecked": True})
                 if not d["shared"].get("members"):   # a fresh instance has no saved members: give the fixture its two servers
                     d["shared"]["members"] = [{"label": "", "address": "", "priority": 0, "interfaceHint": "eth0"}, {"label": "", "address": "", "priority": 0, "interfaceHint": "eth0"}]
                 for m, (lab, ad) in zip((d["shared"].get("members") or []), (("proxy-a.lan", "192.0.2.10"), ("proxy-b.lan", "192.0.2.11"))):
@@ -195,6 +195,9 @@ def cluster_mocks(pg, floatip=False, setup=False):
     pg.route("**/api/cluster/vip/script*", lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps(scr)))
     pg.route("**/api/cluster/vip/config*", patched("config"))
     pg.route("**/api/cluster/vip/status*", patched("status"))
+    # the throw-away instance has no saved floating IP, so its real preflight would report that as a red "Fix this first" card
+    checks = [{"id": i, "level": "ok", "message": m} for i, m in (("settings", "The settings are valid."), ("member", "This node is proxy-a.lan."), ("health-config", "The health check can be used."), ("health", "Dunree answers its health check."))]
+    pg.route("**/api/cluster/vip/preflight*", lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps({"checks": checks, "blocked": False})))
 
 
 ACTIONS = {
@@ -300,6 +303,8 @@ def main():
                 dns_mocks(pg)
             if action in ("mock-cluster", "mock-floatip", "mock-floatip-setup"):
                 cluster_mocks(pg, floatip=action != "mock-cluster", setup=action == "mock-floatip-setup")
+            if action == "mock-floatip":   # the board's set-up is finished: the browser remembers the test and the router change
+                pg.add_init_script("(()=>{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return /^dunree\\.vip\\.(tested|fw)\\./.test(k)?'1':g.call(this,k)}})()")
             if action == "mock-certs":   # one failed order, with the real shape of /api/cert/overview, as the board shows
                 import json as _j
                 pg.route("**/api/cert/overview", lambda route: route.fulfill(status=200, content_type="application/json", body=_j.dumps({"Needing": ["git.lan", "grafana.lan"], "Failures": [{"Cert": "git.lan", "Domains": ["git.lan"], "CA": "Let's Encrypt", "When": 1766300000, "Reason": "It needs to open a page on your site to prove you own it. Open port 80 to this machine, or switch to DNS validation.", "Detail": "connection timed out"}]})))
