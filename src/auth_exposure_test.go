@@ -68,3 +68,13 @@ func TestAnonymousVisitorsLearnNeitherVersionNorAccountCount(t *testing.T) {
 		t.Errorf("anonymous info: %s", w.Body.String())
 	}
 }
+
+func TestPlainControlPanelIsWarnedAbout(t *testing.T) {
+	if plainAdminWarning(":8000") == "" || plainAdminWarning("127.0.0.1:8000") != "" {
+		t.Fatal("start-up warning")
+	}
+	page, err := webres.ReadFile("web/login.html")
+	if err != nil || !strings.Contains(string(page), `id="lgPlainHttp"`) {
+		t.Fatal("the login page does not warn", err)
+	}
+}

@@ -239,6 +239,7 @@
                 <button type="button" id="regsiterbtn" class="lg-btn registerOnly"><i class="checkmark icon"></i> Confirm</button>
                 <div id="endnote" role="status">You were signed out because your session ended. Please sign in again.</div>
                 <div id="errmsg" role="alert"></div>
+                <div id="lgPlainHttp" role="note" style="display:none; margin-top:1em; padding:.65em .9em; border:1px solid #d99a2b; border-radius:11px; text-align:left; font-size:.9em;">This connection is not encrypted, so others on the network could read your password. Turn on HTTPS for the control panel by starting Dunree with -webui_tls auto.</div>
             </form>
         </main>
         <div class="wavebase">
@@ -389,6 +390,11 @@
             }
         }
         updateYear();
+
+        //Warn, never block: plain HTTP from another computer sends the password in the clear
+        if (location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) < 0){
+            $("#lgPlainHttp").show();
+        }
 
         //Event handlers for buttons
         $("#loginbtn").on("click",function(){

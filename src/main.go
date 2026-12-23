@@ -347,6 +347,10 @@ func main() {
 		SystemWideLogger.Println(SYSTEM_NAME + " started. Visit control panel at http://" + *webUIPort)
 	}
 
+	if w := plainAdminWarning(*webUIPort); w != "" {
+		SystemWideLogger.Println(w)
+	}
+
 	listener, err := net.Listen("tcp", *webUIPort)
 	if err != nil {
 		log.Fatal(err)
@@ -375,4 +379,13 @@ func portOf(addr string) string {
 		return strings.TrimPrefix(addr, ":")
 	}
 	return port
+}
+
+// plainAdminWarning is the start-up warning for a control panel served over plain HTTP to other computers
+func plainAdminWarning(addr string) string {
+	if _, loopback := posture.ParseListenAddr(addr); loopback {
+		return ""
+	}
+	return "WARNING: the control panel answers over plain HTTP on " + addr + ", so passwords cross the network unencrypted. " +
+		"Start with -webui_tls auto, or limit it to this machine with -port=127.0.0.1:8000."
 }
