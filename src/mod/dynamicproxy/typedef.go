@@ -253,14 +253,16 @@ type AuthExceptionRule struct {
 // A Virtual Directory endpoint, provide a subset of ProxyEndpoint for better
 // program structure than directly using ProxyEndpoint
 type VirtualDirectoryEndpoint struct {
-	MatchingPath        string               //Matching prefix of the request path, also act as key
-	Domain              string               //Domain or IP to proxy to
-	RequireTLS          bool                 //Target domain require TLS
-	SkipCertValidations bool                 //Set to true to accept self signed certs
-	Disabled            bool                 //If the rule is enabled
-	H2C                 bool                 `json:",omitempty"` //Speak HTTP/2 over cleartext (prior knowledge) to a plain http:// target, for gRPC services behind a path (#201). Default off, ignored while RequireTLS is set
-	proxy               *dpcore.ReverseProxy `json:"-"`
-	parent              *ProxyEndpoint       `json:"-"`
+	MatchingPath        string //Matching prefix of the request path, also act as key
+	Domain              string //Domain or IP to proxy to
+	RequireTLS          bool   //Target domain require TLS
+	SkipCertValidations bool   //Set to true to accept self signed certs
+	Disabled            bool   //If the rule is enabled
+	//Accept WebSocket connections from pages of any origin. Off: only from the site itself
+	SkipWebSocketOriginCheck bool                 `json:",omitempty"`
+	H2C                      bool                 `json:",omitempty"` //Speak HTTP/2 over cleartext (prior knowledge) to a plain http:// target, for gRPC services behind a path (#201). Default off, ignored while RequireTLS is set
+	proxy                    *dpcore.ReverseProxy `json:"-"`
+	parent                   *ProxyEndpoint       `json:"-"`
 }
 
 // Rules and settings for header rewriting

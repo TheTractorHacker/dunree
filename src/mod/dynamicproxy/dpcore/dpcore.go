@@ -623,11 +623,13 @@ func (p *ReverseProxy) ProxyHTTP(rw http.ResponseWriter, req *http.Request, rrr 
 		}
 	}
 
+	//The backend's address is nobody's business, neither added here nor passed through
+	res.Header.Del("Zr-Origin-Location")
+
 	//Custom Location header rewriter functions
 	if res.Header.Get("Location") != "" {
 		locationRewrite := res.Header.Get("Location")
 		originLocation := res.Header.Get("Location")
-		res.Header.Set("zr-origin-location", originLocation)
 		decodedOriginLocation, err := url.PathUnescape(originLocation)
 		if err == nil {
 			originLocation = decodedOriginLocation

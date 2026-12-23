@@ -207,9 +207,10 @@ type ECHFacts struct {
 
 // ToolFacts: optional features that widen the attack surface
 type ToolFacts struct {
-	ForwardProxy bool
-	ForwardPort  int
-	WebSSHLoop   bool // -sshlb
+	ForwardProxy  bool
+	ForwardPort   int
+	WebSSHLoop    bool // -sshlb
+	SoftwareNamed bool // unknown hosts and backends are told which software this is
 
 	RestrictTools   bool // destination restriction for the diagnostic tools (mod/destguard)
 	AllowedBackends int  // entries of the allowed backend destinations list

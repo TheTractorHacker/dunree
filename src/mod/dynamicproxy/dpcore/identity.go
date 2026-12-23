@@ -22,6 +22,9 @@ import (
 // IdentityUserAgent is the User-Agent set on a proxied request whose client sent none.
 // compatVersion is the version of the inherited code base (3.3.6).
 func IdentityUserAgent(compatVersion string) string {
+	if wirecompat.HideIdentity() {
+		return ""
+	}
 	ua := "Dunree/" + brand.Version
 	if wirecompat.EmitLegacy() {
 		ua += " Zoraxy/" + compatVersion // legacy-compat
@@ -40,6 +43,9 @@ func IdentityProxyBy() string {
 
 // ForwardedServer is the X-Forwarded-Server value sent to upstreams.
 func ForwardedServer(hostUUID string) string {
+	if wirecompat.HideIdentity() {
+		return ""
+	}
 	if wirecompat.EmitLegacy() {
 		return "zoraxy-" + hostUUID // legacy-compat: upstreams compare the whole value or its prefix
 	}

@@ -175,6 +175,7 @@ func ReverseProxyAddVdir(w http.ResponseWriter, r *http.Request) {
 		SkipCertValidations: skipValid,
 		H2C:                 useH2C,
 	}
+	newVirtualDirectoryRouter.SkipWebSocketOriginCheck, _ = utils.PostBool(r, "skipWsOrigin")
 
 	//Add Virtual Directory Rule to this Proxy Endpoint
 	activatedProxyEndpoint, err := targetProxyEndpoint.AddVirtualDirectoryRule(&newVirtualDirectoryRouter)
@@ -330,6 +331,12 @@ func ReverseProxyEditVdir(w http.ResponseWriter, r *http.Request) {
 		SkipCertValidations: skipValid,
 		Disabled:            wasDisabled,
 		H2C:                 useH2C,
+	}
+	//A request without the parameter (older scripts) keeps what is stored
+	if skip, err := utils.PostBool(r, "skipWsOrigin"); err == nil {
+		newVdirRule.SkipWebSocketOriginCheck = skip
+	} else {
+		newVdirRule.SkipWebSocketOriginCheck = targetEndpoint.GetVirtualDirectoryRuleByMatchingPath(vdir).SkipWebSocketOriginCheck
 	}
 
 	targetEndpoint.RemoveVirtualDirectoryRuleByMatchingPath(vdir)

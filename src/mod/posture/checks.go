@@ -161,6 +161,20 @@ func builtinChecks() []Check {
 			},
 		},
 		{
+			ID: "exposure.software_name", Title: "Visitors and servers are not told which software this is", Category: CatExposure, Weight: 1,
+			Why:         "Unknown host names get a welcome or error page that names this software, and your servers receive its name, version and ID. Anyone probing the address learns what to attack.",
+			Remediation: Remediation{Label: "Open Listeners", Hint: "Listeners > Compatibility: turn on \"Do not tell visitors and servers which software this is\". Also check the Default Site: \"Not found page\" reveals the least."},
+			Run: func(f *Facts) Result {
+				if f.Tools == nil {
+					return unknown("the settings could not be read")
+				}
+				if f.Tools.SoftwareNamed {
+					return Result{Status: StatusWarn, Evidence: []string{"the name and version are sent to servers behind the proxy"}}
+				}
+				return na("the name and version are kept private")
+			},
+		},
+		{
 			ID: "exposure.dev_mode", Title: "Development mode is off", Category: CatExposure, Weight: 2,
 			Why:         "Development mode adds debugging details and disables caching; it is meant for testing, not for a public proxy.",
 			Remediation: Remediation{Label: "Open Ingress settings", Page: "globalsettings"},

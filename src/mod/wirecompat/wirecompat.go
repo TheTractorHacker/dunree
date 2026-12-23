@@ -50,6 +50,15 @@ func EmitLegacy() bool { return !legacyOff.Load() }
 // SetEmitLegacy switches the legacy names on output on or off. Input is not affected.
 func SetEmitLegacy(on bool) { legacyOff.Store(!on) }
 
+var hideIdentity atomic.Bool
+
+// HideIdentity reports whether the software name and version are kept from unknown hosts and backends
+// (on for new installations, the owner's choice otherwise)
+func HideIdentity() bool { return hideIdentity.Load() }
+
+// SetHideIdentity switches that on or off
+func SetHideIdentity(on bool) { hideIdentity.Store(on) }
+
 // Header returns the Dunree header name for a suffix: Header("Ref") = "X-Dunree-Ref"
 func Header(suffix string) string { return HeaderPrefix + suffix }
 

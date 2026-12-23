@@ -21,6 +21,7 @@ import (
 	"github.com/TheTractorHacker/dunree/mod/offline"
 	"github.com/TheTractorHacker/dunree/mod/posture"
 	"github.com/TheTractorHacker/dunree/mod/utils"
+	"github.com/TheTractorHacker/dunree/mod/wirecompat"
 )
 
 /*
@@ -186,7 +187,7 @@ func collectPostureFactsDNS(dns bool) *posture.Facts {
 	})
 
 	section("tool flags", func() {
-		t := &posture.ToolFacts{WebSSHLoop: *allowSshLoopback}
+		t := &posture.ToolFacts{WebSSHLoop: *allowSshLoopback, SoftwareNamed: !wirecompat.HideIdentity()}
 		if sysdb != nil {
 			en := false
 			sysdb.Read("fwdproxy", "enabled", &en)

@@ -83,11 +83,21 @@ func (ep *ProxyEndpoint) GetVirtualDirectoryHandlerFromRequestURI(requestURI str
 	//A switched off directory is skipped, so a shorter one that is on still takes the request.
 	var best *VirtualDirectoryEndpoint
 	for _, vdir := range ep.VirtualDirectories {
-		if !vdir.Disabled && strings.HasPrefix(requestURI, vdir.MatchingPath) && (best == nil || len(vdir.MatchingPath) > len(best.MatchingPath)) {
+		if !vdir.Disabled && underPath(requestURI, vdir.MatchingPath) && (best == nil || len(vdir.MatchingPath) > len(best.MatchingPath)) {
 			best = vdir
 		}
 	}
 	return best
+}
+
+// underPath reports whether requestURI is prefix itself or something below it: "/app" takes "/app",
+// "/app/x" and "/app?q", not "/apple"
+func underPath(requestURI string, prefix string) bool {
+	if !strings.HasPrefix(requestURI, prefix) {
+		return false
+	}
+	rest := requestURI[len(prefix):]
+	return rest == "" || strings.HasSuffix(prefix, "/") || rest[0] == '/' || rest[0] == '?'
 }
 
 // Get virtual directory handler by matching path (exact match required)

@@ -4,6 +4,26 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree (unreleased)
+
+**Security fixes: please update.** Most of these were present in earlier betas.
+
+## Security
+
+- **Built-in SSO: a sign-in for one site now works on that site only,** and a user's allowed hosts are checked on every request. In earlier versions a signed-in user's session for one site was accepted on other SSO sites, and backends received the SSO cookie. Visitors get a new site session on their next visit, without signing in again while their portal session lasts.
+- **Web terminal (Web SSH) is private to the admin interface.** Its helper listened on every network interface without a password while a terminal was open. Without `-sshlb`, the server's own addresses are refused however they are written.
+- **A rule whose upstream is another rule's name** now applies that rule's access lists, WAF, limits and password. If that rule uses SSO, OAuth2 or forward auth, the request is refused and the log says why.
+- Rules with a login drop identity headers sent by visitors, forward auth is given the host name in one spelling, `..` cannot leave a backend's base path, the backend address is no longer sent in a response header, folder paths check the origin of WebSocket connections, and a restricted SSO user cannot probe which hosts are protected.
+
+## Changes that may affect your setup
+
+- Folder paths match whole path segments: `/app` no longer takes `/apple`.
+- WebSocket connections to a folder path from another website are refused. There is a checkbox on the folder path to allow them.
+- An upstream written as a rule's name is only served by that rule on one of this proxy's own ports, and only for the exact rule name (not an alias or wildcard). Otherwise the request goes to that server over the network.
+- Forward auth: a port in the Host name is passed on only when it is the port the request arrived on.
+- Web terminal: connecting to this server's own network address now needs `-sshlb`, and a terminal that is not opened within a minute is closed.
+- New installations answer unknown host names with "404 Not Found" and do not tell backends the software name. Existing installations are unchanged; the Security Center points it out (Listeners > Compatibility).
+
 # Dunree v1.0.0-beta.19 (2026-12-23)
 
 **Security fix: please update.** The admin interface has been redesigned as well. Nothing you stored changes.

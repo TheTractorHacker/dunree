@@ -277,6 +277,13 @@ func initBaseline() {
 		recordBaseline("baseline.apply", "system", "", baseline.SourceFresh, res, "error", err.Error())
 		return
 	}
+	if fresh {
+		//Safer default for new installations only, existing ones keep what their servers are used to
+		//(Listeners > Compatibility, and a finding in the Security Center)
+		if err := setHideIdentity(true); err != nil {
+			SystemWideLogger.PrintAndLog("baseline", "Could not store the setting that keeps the software name private", err)
+		}
+	}
 	if !fresh {
 		SystemWideLogger.Println("Enterprise baseline: existing installation (" + why + "), nothing was changed. Security Center > Overview offers it with a preview.")
 		return

@@ -137,33 +137,6 @@ func (router *Router) rewriteURL(rooturl string, requestURL string) string {
 	return path
 }
 
-// upstreamHostSwap check if this loopback to one of the proxy rule in the system. If yes, do a shortcut target swap
-// this prevents unnecessary external DNS lookup and connection, return true if swapped and request is already handled
-// by the loopback handler. Only continue if return is false
-func (h *ProxyHandler) upstreamHostSwap(w http.ResponseWriter, r *http.Request, selectedUpstream *loadbalance.Upstream, currentTarget *ProxyEndpoint) bool {
-	if selectedUpstream.IsUnix() {
-		return false //unix socket upstreams never loop back to a hostname rule
-	}
-	upstreamHostname := selectedUpstream.OriginIpOrDomain
-	if strings.Contains(upstreamHostname, ":") {
-		upstreamHostname = strings.Split(upstreamHostname, ":")[0]
-	}
-	loopbackProxyEndpoint := h.Parent.GetProxyEndpointFromHostname(upstreamHostname)
-	if loopbackProxyEndpoint != nil && loopbackProxyEndpoint != currentTarget {
-		//This is a loopback request. Swap the target to the loopback target
-		//h.Parent.Option.Logger.PrintAndLog("proxy", "Detected a loopback request to self. Swap the target to "+loopbackProxyEndpoint.RootOrMatchingDomain, nil)
-		if loopbackProxyEndpoint.IsEnabled() {
-			h.hostRequest(w, r, loopbackProxyEndpoint)
-		} else {
-			//Endpoint disabled, return 521
-			serveProxyRequestError(w, r, 521, h.Parent, ErrorTemplateRPError)
-			h.Parent.logRequest(r, false, 521, "host-http", r.Host, upstreamHostname, currentTarget)
-		}
-		return true
-	}
-	return false
-}
-
 // Handle host request
 func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, target *ProxyEndpoint) {
 	armOps(r)
@@ -174,7 +147,7 @@ func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, targe
 		return
 	}
 	r.Header.Set("X-Forwarded-Host", r.Host)
-	r.Header.Set("X-Forwarded-Server", dpcore.ForwardedServer(h.Parent.Option.HostUUID))
+	setForwardedServer(r, h.Parent.Option.HostUUID)
 	reqHostname := r.Host
 
 	/* Load balancing */
@@ -199,6 +172,12 @@ func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, targe
 	/* Upstream Host Swap (use to detect loopback to self) */
 	if h.upstreamHostSwap(w, r, selectedUpstream, target) {
 		//Request handled by the loopback handler
+		return
+	}
+
+	if r.URL != nil && hasParentSegment(r.URL.Path) && anyHasBasePath(target.ActiveOrigins) {
+		refuseParentSegment(w)
+		h.Parent.logRequest(r, false, http.StatusBadRequest, "host-http", r.Host, selectedUpstream.OriginIpOrDomain, target)
 		return
 	}
 
@@ -354,8 +333,13 @@ func (h *ProxyHandler) vdirRequest(w http.ResponseWriter, r *http.Request, targe
 	}
 	rewriteURL := h.Parent.rewriteURL(target.MatchingPath, r.RequestURI)
 	r.URL, _ = url.Parse(rewriteURL)
+	if r.URL != nil && hasBasePath(target.Domain) && hasParentSegment(r.URL.Path) {
+		refuseParentSegment(w)
+		h.Parent.logRequest(r, false, http.StatusBadRequest, "vdir-http", r.Host, target.Domain, target.parent)
+		return
+	}
 	r.Header.Set("X-Forwarded-Host", r.Host)
-	r.Header.Set("X-Forwarded-Server", dpcore.ForwardedServer(h.Parent.Option.HostUUID))
+	setForwardedServer(r, h.Parent.Option.HostUUID)
 
 	if isWebSocketRequest(r) {
 		if target.parent.DisableWebSocket {
@@ -386,7 +370,7 @@ func (h *ProxyHandler) vdirRequest(w http.ResponseWriter, r *http.Request, targe
 		h.Parent.logRequest(r, true, 101, "vdir-websocket", r.Host, target.Domain, target.parent)
 		wspHandler := websocketproxy.NewProxy(u, websocketproxy.Options{
 			SkipTLSValidation:              target.SkipCertValidations,
-			SkipOriginCheck:                true,                                       //You should not use websocket via virtual directory. But keep this to true for compatibility
+			SkipOriginCheck:                target.SkipWebSocketOriginCheck,            //off: the same origin check as the rule itself
 			CopyAllHeaders:                 target.parent.EnableWebsocketCustomHeaders, //Left this as default to prevent nginx user setting / as vdir
 			UserDefinedHeaders:             target.parent.HeaderRewriteRules.UserDefinedHeaders,
 			Logger:                         h.Parent.Option.Logger,
@@ -686,4 +670,12 @@ func (router *Router) recordBlocked(r *http.Request, statusCode int, forwardType
 // loggedElsewhere reports request classes whose access-log line is written by the caller (or deliberately not at all)
 func loggedElsewhere(forwardType string) bool {
 	return strings.HasPrefix(forwardType, "auto-ban") || strings.HasPrefix(forwardType, "auth-")
+}
+
+// setForwardedServer names this proxy to the upstream, unless the install keeps that to itself
+func setForwardedServer(r *http.Request, hostUUID string) {
+	r.Header.Del("X-Forwarded-Server")
+	if value := dpcore.ForwardedServer(hostUUID); value != "" {
+		r.Header.Set("X-Forwarded-Server", value)
+	}
 }

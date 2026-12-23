@@ -239,6 +239,8 @@ func (w *WebsocketProxy) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 	}
 	if userAgent := req.Header.Get("User-Agent"); userAgent != "" {
 		requestHeader.Set("User-Agent", userAgent)
+	} else if wirecompat.HideIdentity() {
+		requestHeader.Set("User-Agent", "") //empty: the Go default is not sent either
 	} else {
 		requestHeader.Set("User-Agent", wirecompat.UserAgent("dunree-wsproxy/1.1", "zoraxy-wsproxy/1.1"))
 	}

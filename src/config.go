@@ -16,6 +16,7 @@ import (
 	"github.com/TheTractorHacker/dunree/mod/plugins/dunree_plugin/events"
 	"github.com/TheTractorHacker/dunree/mod/tlscert"
 	"github.com/TheTractorHacker/dunree/mod/utils"
+	"github.com/TheTractorHacker/dunree/mod/wirecompat"
 )
 
 /*
@@ -212,6 +213,10 @@ func GetDefaultRootConfig() (*dynamicproxy.ProxyEndpoint, error) {
 		},
 	}
 	rootProxyEndpointConfig.DefaultSiteOption = dynamicproxy.DefaultSite_InternalStaticWebServer
+	if wirecompat.HideIdentity() {
+		//New installations answer unknown host names with "not found", not with a welcome page
+		rootProxyEndpointConfig.DefaultSiteOption = dynamicproxy.DefaultSite_NotFoundPage
+	}
 	rootProxyEndpointConfig.DefaultSiteValue = ""
 
 	//Default settings

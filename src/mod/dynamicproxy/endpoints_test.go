@@ -42,7 +42,8 @@ func TestVirtualDirectoryLongestPrefixWins(t *testing.T) {
 		"/media/a.mp3":   "media",
 		"/media":         "root",
 		"/api":           "api",
-		"/apiary":        "api", //prefix match, not path segment match (unchanged behaviour)
+		"/apiary":        "root", //directories match whole path segments only
+		"/api?x=1":       "api",
 		"/api/v2":        "api2",
 		"/something/api": "root",
 	}

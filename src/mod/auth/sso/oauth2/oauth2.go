@@ -885,6 +885,23 @@ func (ar *OAuth2Router) ScrubIdentityHeaders(r *http.Request) {
 	ar.scrubAll(r)
 }
 
+// IdentityHeaderNames lists the headers any provider maps identity claims to
+func (ar *OAuth2Router) IdentityHeaderNames() []string {
+	if ar == nil {
+		return nil
+	}
+	ar.mu.RLock()
+	defer ar.mu.RUnlock()
+	names := []string{}
+	for _, ps := range ar.provs {
+		mappings, _ := ParseHeaderMappings(ps.config().OAuth2HeaderMappings)
+		for _, m := range mappings {
+			names = append(names, m.Header)
+		}
+	}
+	return names
+}
+
 func (ar *OAuth2Router) scrubAll(r *http.Request) {
 	ar.mu.RLock()
 	defer ar.mu.RUnlock()

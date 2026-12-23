@@ -112,7 +112,7 @@
             <p class="vd-hint vd-add__help" id="vdirExample" aria-live="polite"></p>
             <p class="vd-hint vd-add__help" id="vdirRootNote" hidden>Folder paths on the default site only work while the Default Site is set to "Welcome page" or "Pass on to a server".</p>
             <details id="advanceVdirRules" class="zx-disclosure">
-                <summary>More options: secure connection, gRPC</summary>
+                <summary>More options: secure connection, live connections, gRPC</summary>
                 <div class="zx-disclosure__body">
                     <label class="zxs-check">
                         <input type="checkbox" id="vdReqTls" onchange="syncVdirH2CState();">
@@ -121,6 +121,10 @@
                     <label class="zxs-check">
                         <input type="checkbox" id="vdSkipTLSValidation">
                         <span><b>Ignore certificate errors</b><small>For servers with a self-signed or expired certificate (not recommended)</small></span>
+                    </label>
+                    <label class="zxs-check">
+                        <input type="checkbox" id="vdSkipWsOrigin">
+                        <span><b>Let other websites open live connections</b><small>Live connections (WebSocket) are only accepted from pages of this site. Tick this only if an app on a different address has to connect to this folder.</small></span>
                     </label>
                     <label class="zxs-check" style="margin-bottom:0;">
                         <input type="checkbox" id="vdH2C" aria-describedby="vdH2CHelp">
@@ -355,7 +359,8 @@
             $("#vdReqTls").prop("checked", !!route.RequireTLS);
             $("#vdSkipTLSValidation").prop("checked", !!route.SkipCertValidations);
             $("#vdH2C").prop("checked", vdirUsesH2C(route));
-            document.getElementById("advanceVdirRules").open = !!(route.RequireTLS || route.SkipCertValidations || vdirUsesH2C(route));
+            $("#vdSkipWsOrigin").prop("checked", !!route.SkipWebSocketOriginCheck);
+            document.getElementById("advanceVdirRules").open = !!(route.RequireTLS || route.SkipCertValidations || route.SkipWebSocketOriginCheck || vdirUsesH2C(route));
         }else{
             if (wasEditing){ resetVdirForm(); }
             if (ep){ $("#hostDomainList").val(ep); }
@@ -476,6 +481,7 @@
                 "reqTLS":reqTLS,
                 "skipValid":skipTLSValidation,
                 "h2c": useH2C,
+                "skipWsOrigin": $("#vdSkipWsOrigin")[0].checked,
             },
             success: function(data){
                 if (data.error != undefined){
@@ -502,6 +508,7 @@
         $("#vdReqTls").prop("checked", false);
         $("#vdSkipTLSValidation").prop("checked", false);
         $("#vdH2C").prop("checked", false);
+        $("#vdSkipWsOrigin").prop("checked", false);
         syncVdirH2CState();
         updateVdirExample();
     }
@@ -575,7 +582,8 @@
                 "path":path,
                 "reqTLS":requireTLS,
                 "skipValid": skipValidation,
-                "h2c": useH2C
+                "h2c": useH2C,
+                "skipWsOrigin": $("#vdSkipWsOrigin")[0].checked
             },
             success: function(data){
                 if (data.error != undefined){

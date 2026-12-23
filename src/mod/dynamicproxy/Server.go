@@ -10,6 +10,7 @@ import (
 	"github.com/TheTractorHacker/dunree/mod/errorpages"
 	dunreePlugin "github.com/TheTractorHacker/dunree/mod/plugins/dunree_plugin"
 	"github.com/TheTractorHacker/dunree/mod/ruleset"
+	"github.com/TheTractorHacker/dunree/mod/wirecompat"
 )
 
 /*
@@ -245,6 +246,12 @@ func (h *ProxyHandler) handleRootRouting(w http.ResponseWriter, r *http.Request)
 	}
 }
 
+// The answer for unknown host names on installs that do not name their software
+const neutralNotFoundPage = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>404 Not Found</title></head>
+<body><h1>404 Not Found</h1></body></html>
+`
+
 // Serve 404 page with template if exists
 func (h *ProxyHandler) serve404PageWithTemplate(w http.ResponseWriter, r *http.Request) {
 	// The owner's "no such host" page, when one was saved and enabled (errorpages_hook.go); otherwise nothing changes
@@ -254,7 +261,9 @@ func (h *ProxyHandler) serve404PageWithTemplate(w http.ResponseWriter, r *http.R
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusNotFound)
 	template, err := os.ReadFile(filepath.Join(h.Parent.Option.WebDirectory, "templates/notfound.html"))
-	if err != nil {
+	if err != nil && wirecompat.HideIdentity() {
+		w.Write([]byte(neutralNotFoundPage))
+	} else if err != nil {
 		w.Write(localizedPage(r, page_hosterror))
 	} else {
 		w.Write(template)
@@ -297,6 +306,11 @@ Order: allowed peer set -> access (blacklist / whitelist) -> client cert -> path
 Returns true if the request has been fully handled (blocked or answered).
 */
 func (h *ProxyHandler) runEndpointChain(w http.ResponseWriter, r *http.Request, sep *ProxyEndpoint, domainOnly string) bool {
+	//A rule with a login never takes the visitor's word for who they are (exception paths included)
+	if requiresAuth(sep) && !swapState(r).identityScrubbed {
+		scrubClientIdentityHeaders(r, h.Parent.providerIdentityHeaders())
+	}
+
 	//Direct peer must be in the allowed set (upstream #761), checked before anything else
 	if h.enforcePeerSet(w, r, sep) {
 		return true

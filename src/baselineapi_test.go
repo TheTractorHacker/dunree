@@ -15,6 +15,7 @@ import (
 	"github.com/TheTractorHacker/dunree/mod/deployrole"
 	"github.com/TheTractorHacker/dunree/mod/dynamicproxy"
 	"github.com/TheTractorHacker/dunree/mod/secaudit"
+	"github.com/TheTractorHacker/dunree/mod/wirecompat"
 )
 
 func baselineSetup(t *testing.T, fresh bool) {
@@ -24,6 +25,8 @@ func baselineSetup(t *testing.T, fresh bool) {
 	oldProbe, oldMgr, oldCS := baselineProbe, baselineMgr, crowdsecMgr
 	crowdsecMgr = nil
 	t.Cleanup(func() { baselineProbe, baselineMgr, crowdsecMgr = oldProbe, oldMgr, oldCS })
+	oldHide := wirecompat.HideIdentity()
+	t.Cleanup(func() { wirecompat.SetHideIdentity(oldHide) })
 	baselineProbe = baseline.Probe{DBExisted: !fresh}
 	initBaseline()
 }

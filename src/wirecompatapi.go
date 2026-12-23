@@ -34,6 +34,10 @@ import (
 	The value is node-local: it is not part of the cluster settings sync.
 */
 
+// Table "settings": keep the software name from unknown hosts and backends (no key = off, as before;
+// the first start of a new installation turns it on, see initBaseline)
+const hideIdentityKey = "hideIdentity"
+
 const legacyEmitKey = "legacyEmit" //table "settings"; no key = the default (on)
 
 // initWireCompat loads the setting. It runs once at startup, before any listener serves.
@@ -45,6 +49,11 @@ func initWireCompat() {
 		}
 	}
 	wirecompat.SetEmitLegacy(on)
+	hide := false
+	if sysdb != nil && sysdb.KeyExists("settings", hideIdentityKey) {
+		sysdb.Read("settings", hideIdentityKey, &hide)
+	}
+	wirecompat.SetHideIdentity(hide)
 	if SystemWideLogger == nil {
 		return
 	}
@@ -58,6 +67,7 @@ func initWireCompat() {
 
 func RegisterWireCompatAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/compat/legacy", HandleLegacyNames)
+	authRouter.HandleFunc("/api/compat/identity", HandleHideIdentity)
 }
 
 // HandleLegacyNames reads (GET) or changes (POST enable=true|false) the setting
@@ -114,4 +124,38 @@ func pluginRuntimeConst() *dunree_plugin.RuntimeConstantValue {
 		ZoraxyUUID:       nodeUUID,          // legacy-compat
 		DevelopmentBuild: *development_build,
 	}
+}
+
+// setHideIdentity applies and stores the choice
+func setHideIdentity(hide bool) error {
+	if sysdb != nil {
+		if err := sysdb.Write("settings", hideIdentityKey, hide); err != nil {
+			return err
+		}
+	}
+	wirecompat.SetHideIdentity(hide)
+	return nil
+}
+
+// HandleHideIdentity reads (GET) or changes (POST hide=true|false) the setting
+func HandleHideIdentity(w http.ResponseWriter, r *http.Request) {
+	if !isStateChangingRequest(r) {
+		if r.URL.Query().Has("hide") {
+			http.Error(w, "405 - Method not allowed, use POST to change this setting", http.StatusMethodNotAllowed)
+			return
+		}
+		js, _ := json.Marshal(map[string]bool{"hidden": wirecompat.HideIdentity()})
+		utils.SendJSONResponse(w, string(js))
+		return
+	}
+	hide, err := utils.PostBool(r, "hide")
+	if err != nil {
+		utils.SendErrorResponse(w, "hide (true or false) is required")
+		return
+	}
+	if err := setHideIdentity(hide); err != nil {
+		utils.SendErrorResponse(w, "Unable to save the setting: "+err.Error())
+		return
+	}
+	utils.SendOK(w)
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -85,6 +86,8 @@ type AuthRouter struct {
 	outpostMu    sync.RWMutex
 	outpostProxy *httputil.ReverseProxy
 	outpostBase  *url.URL
+
+	droppedPorts sync.Map //port -> true, ports already mentioned in the log
 }
 
 // NewAuthRouter creates a new AuthRouter object
@@ -282,6 +285,12 @@ func (ar *AuthRouter) handleOptionsMethodNotAllowed(w http.ResponseWriter, r *ht
 
 // HandleAuthProviderRouting is the internal handler for Forward Auth authentication.
 func (ar *AuthRouter) HandleAuthProviderRouting(w http.ResponseWriter, r *http.Request) error {
+	//The auth server judges the host name routing used, not the spelling the client chose. The request
+	//gets its own Host back afterwards
+	sent := r.Host
+	r.Host = ar.canonicalHost(r)
+	defer func() { r.Host = sent }()
+
 	// Skip forward auth for SSO-ignored paths. These paths are served WITHOUT authentication
 	// (e.g. an auth provider callback subpath that must reach its own handler), so matching is
 	// hardened against path traversal / boundary tricks (see IsIgnoredPath).
@@ -410,6 +419,39 @@ func (ar *AuthRouter) handle500Error(w http.ResponseWriter, err error, message s
 
 func (ar *AuthRouter) logOptions() {
 	ar.options.Logger.PrintAndLog(LogTitle, fmt.Sprintf("Forward Authz Options -> Address: %s, Response Headers: %s, Response Client Headers: %s, Request Headers: %s, Request Included Cookies: %s, Request Excluded Cookies: %s, Request Include Body: %t, Use X-Original Headers: %t, Ignored Paths: %s, Outpost URL: %s, Start Redirect: %q, Preserve Host: %t", ar.options.Address, strings.Join(ar.options.ResponseHeaders, ";"), strings.Join(ar.options.ResponseClientHeaders, ";"), strings.Join(ar.options.RequestHeaders, ";"), strings.Join(ar.options.RequestIncludedCookies, ";"), strings.Join(ar.options.RequestExcludedCookies, ";"), ar.options.RequestIncludeBody, ar.options.UseXOriginalHeaders, strings.Join(ar.options.IgnoredPaths, ";"), ar.options.OutpostURL, ar.options.StartRedirect, ar.options.PreserveHost), nil)
+}
+
+// IdentityHeaderNames lists the identity headers the auth server is set up to send
+func (ar *AuthRouter) IdentityHeaderNames() []string {
+	if ar == nil || ar.options == nil {
+		return nil
+	}
+	return ar.options.ResponseHeaders
+}
+
+// canonicalHost is the request's host name in lower case without a trailing dot. A port stays only
+// when it is the one the request arrived on and not the default of the scheme
+func (ar *AuthRouter) canonicalHost(r *http.Request) string {
+	host, port, err := net.SplitHostPort(r.Host)
+	if err != nil {
+		host, port = strings.Trim(r.Host, "[]"), ""
+	}
+	host = utils.NormalizeHostname(host)
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]"
+	}
+	if port == "" || (port == "80" && scheme(r) == "http") || (port == "443" && scheme(r) == "https") {
+		return host
+	}
+	if local, ok := r.Context().Value(http.LocalAddrContextKey).(net.Addr); ok {
+		if _, listening, err := net.SplitHostPort(local.String()); err == nil && listening == port {
+			return host + ":" + port
+		}
+	}
+	if _, seen := ar.droppedPorts.LoadOrStore(port, true); !seen && ar.options != nil && ar.options.Logger != nil {
+		ar.options.Logger.PrintAndLog(LogTitle, "A request named port "+port+", which is not the port it arrived on; the auth server is told the host name without it", nil)
+	}
+	return host
 }
 
 // ScrubIdentityHeaders removes every identity header a client could have supplied (the headers the

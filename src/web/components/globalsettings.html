@@ -539,6 +539,11 @@
                 <small>On by default. Response and webhook headers are sent as X-Dunree-* and again as X-Zoraxy-*, and Prometheus metrics as dunree_* and again as zoraxy_*. Turn it off when nothing of yours reads the old names any more: monitors, webhook receivers, dashboards and alert rules. Old names that come in (request headers, /.zoraxy/ paths) are always accepted, and plugins always get both.</small></label>
             </div>
             <p class="zx-card__desc" id="legacyPathUse" style="display:none; margin:12px 0 0;" role="status"></p>
+            <div id="hideIdentity" class="ui toggle checkbox">
+                <input type="checkbox">
+                <label>Do not tell visitors and servers which software this is
+                <small>On for new installations. Unknown host names get a plain "404 Not Found" page, and your servers are not told the name, version or ID of this proxy (the X-Forwarded-Server header, and User-Agent when the visitor sent none). Leave it off if one of your servers reads these.</small></label>
+            </div>
         </div>
     </section>
     </div>
@@ -847,6 +852,16 @@
         });
     }
     initLegacyNames();
+
+    function initHideIdentity(){
+        $.get("/api/compat/identity", function(data){
+            if (!data || data.error != undefined){ return; }
+            setToggleStateSilently("#hideIdentity", data.hidden === true);
+            lsStage("#hideIdentity", t("Do not tell visitors and servers which software this is"), function(on){ return lsCall({url: "/api/compat/identity", data: {hide: on}}); });
+            if (window.listenersBar){ window.listenersBar.reset(); }
+        });
+    }
+    initHideIdentity();
 
     function initSanitiseClientIP(){
         $.get("/api/proxy/sanitiseClientIP", function(data){
