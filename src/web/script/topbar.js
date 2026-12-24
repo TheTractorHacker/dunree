@@ -143,7 +143,13 @@
             }
             more.setAttribute("aria-label", moreLabel);
         }
+        document.dispatchEvent(new CustomEvent("zx:status", { detail: ZxTopbar.status() }));   // the side menu (script/navstatus.js)
     }
+    // The last answers as they came: a part that could not be read is null, never the previous value
+    ZxTopbar.status = function () {
+        var raw = S.raw || {};
+        return { glance: raw.glance || null, proxy: raw.proxy || null, update: S.update };
+    };
 
     function go(tag, kind) {
         if (kind === "blocked") {
@@ -177,6 +183,7 @@
             lastAt = Date.now();
             var g = r[0], p = r[1];
             S.failed = !g && !p;
+            S.raw = { glance: g, proxy: p ? { Running: p.Running, Port: p.Option && p.Option.Port } : null };
             if (!S.failed) {
                 var prev = S.data || {};
                 S.data = { glance: g || prev.glance || null, proxy: p ? { Running: p.Running, Port: p.Option && p.Option.Port, UseTls: p.Option && p.Option.UseTls,

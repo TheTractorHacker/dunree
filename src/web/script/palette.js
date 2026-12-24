@@ -416,7 +416,19 @@
         list.textContent = "";
         rows = []; results = [];
         var groups = [];
-        if (!words.length) {
+        if (!words.length && onlyGroup === "plugins") {
+            // opened by "All plugins" in the side menu (more plugins than the column holds)
+            groups.push([N_("All plugins"), Array.prototype.map.call(document.querySelectorAll("#pluginMenu a.item[pluginid]"), function (a) {
+                var id = a.getAttribute("pluginid");
+                return { type: "page", key: "plugin:" + id, label: a.textContent.trim(), sub: "", icon: "puzzle piece", run: function () { a.click(); } };
+            })]);
+        } else if (!words.length && onlyGroup) {
+            // opened by "All tools" in the side menu: every page of that group
+            groups.push([N_("All tools"), (window.ZxNav ? ZxNav.tools(onlyGroup) : []).map(function (p) {
+                return { type: "page", key: "page:" + p.tag, label: p.label, sub: "", icon: p.icon,
+                    run: p.href ? function () { window.open(p.href, "_blank", "noopener"); } : function () { window.openTabById(p.tag); } };
+            })]);
+        } else if (!words.length) {
             var all = allItems(), byKey = {};
             all.forEach(function (i) { byKey[i.key] = i; });
             // pages opened lately (the sidebar's own "Recent" list is collapsed by default) come first, then earlier palette picks
@@ -492,9 +504,11 @@
         else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
     }
 
-    function open() {
+    var onlyGroup = "";
+    function open(opts) {
         if (!root) { build(); }
         if (!root.hidden) { input.focus(); return; }
+        onlyGroup = (opts && opts.group) || "";
         lastFocus = document.activeElement;
         root.hidden = false;
         document.body.classList.add("zx-palette-open");
