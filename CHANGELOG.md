@@ -4,9 +4,9 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
-# Dunree (unreleased)
+# Dunree v1.0.0-beta.20 (2026-12-24)
 
-**Security fixes: please update.** Most of these were present in earlier betas.
+**Security fixes: please update.** Most of these were present in earlier betas. The side menu is new as well.
 
 ## Security
 
@@ -22,6 +22,13 @@ This file has two parts. The first part is the Dunree version line, which starts
 - Third-party licence notices now list everything that is distributed.
 - Less processor time and memory per proxied request.
 - Two plugins started at the same moment can no longer be given the same port, which left one of them switched off.
+
+## Side menu
+
+- Each entry has its own icon tile, and entries that need attention carry a badge.
+- A block shows this server's health, with processor and memory meters.
+- "All tools" opens search, "All plugins" lists installed plugins, and the collapsed menu opens its groups as flyouts.
+- On short screens the graph, meters and server block make way for the menu entries.
 
 ## Changes that may affect your setup
 
