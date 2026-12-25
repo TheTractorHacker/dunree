@@ -309,11 +309,10 @@
     /* Read-only (viewer) accounts: the server answers 403 to these admin-only endpoints (mod/auth/router.go, viewerDeniedPrefixes and
        viewerDeniedExact). A page that asks for them anyway got a red toast and a console error on every visit, so once the role is known
        the request is answered with a 403 right here, without a network call, and no toast is shown for such an answer. Keep in step with router.go. */
-    var VIEWER_DENIED = ["/api/conf/export", "/api/conf/import", "/api/info/pprof", "/api/system/dbusage", "/api/users/", "/api/cluster/vip/", "/api/cluster/autolink/", "/api/cluster/dashboard", "/api/cluster/events", "/api/fleet/hub/", "/api/history/", "/api/security/audit/", "/api/deployrole/get", "/api/destguard/get", "/api/adminallow/get", "/api/abuse/config", "/api/securityheaders/", "/api/crowdsec/", "/api/dnscleanup/", "/api/security/overview", "/api/baseline/", "/api/netplan/", "/api/cert/download", "/api/ech/export", "/api/ech/fallbacks", "/api/zrok/logs", "/api/proxy/script/", "/web.ssh/", "/plugin.ui/"];
-    var VIEWER_DENIED_EXACT = ["/api/proxy/testupstream", "/api/tools/httptest", "/api/tools/tlsinspect", "/api/tools/portcheck", "/api/tools/portscan", "/api/tools/ipscan", "/api/tools/ping", "/api/tools/traceroute", "/api/tools/dns", "/api/tools/whois", "/api/sso/OAuth2/discovery", "/api/proxy/tlscheck", "/api/acme/wizard", "/api/ech/dnscheck"];
+    var VIEWER_DENIED = ["/api/conf/export", "/api/conf/import", "/api/info/pprof", "/api/system/dbusage", "/api/users/", "/api/cluster/vip/", "/api/cluster/autolink/", "/api/cluster/dashboard", "/api/cluster/events", "/api/fleet/hub/", "/api/history/", "/api/security/audit/", "/api/deployrole/get", "/api/destguard/get", "/api/adminallow/get", "/api/abuse/config", "/api/securityheaders/", "/api/crowdsec/", "/api/dnscleanup/", "/api/security/overview", "/api/baseline/", "/api/netplan/", "/api/cert/download", "/api/ech/export", "/api/ech/fallbacks", "/api/zrok/logs", "/api/proxy/script/", "/plugin.ui/"];
+    var VIEWER_DENIED_EXACT = ["/api/proxy/testupstream", "/api/tools/httptest", "/api/tools/tlsinspect", "/api/tools/portcheck", "/api/tools/webssh", "/api/tools/webssh/terminal", "/api/tools/portscan", "/api/tools/ipscan", "/api/tools/ping", "/api/tools/traceroute", "/api/tools/dns", "/api/tools/whois", "/api/sso/OAuth2/discovery", "/api/proxy/tlscheck", "/api/acme/wizard", "/api/ech/dnscheck"];
     function viewerDenied(url) {
         var u = String(url || "").split("?")[0], i = u.indexOf("/api/");
-        if (i < 0) { i = u.indexOf("/web.ssh/"); }
         if (i < 0) { i = u.indexOf("/plugin.ui/"); }
         if (i < 0) { return false; }
         u = u.slice(i);
