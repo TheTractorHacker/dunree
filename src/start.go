@@ -375,6 +375,7 @@ func startupSequence() {
 	//Create WebSSH Manager
 	webSshManager = sshprox.NewSSHProxyManager()
 	webSshManager.KnownHostsFile = filepath.Join(CONF_FOLDER, "webssh_known_hosts")
+	os.RemoveAll(filepath.Join(TMP_FOLDER, "gotty")) //helper program unpacked there by earlier versions
 
 	//Create TCP Proxy Manager
 	streamProxyManager, err = streamproxy.NewStreamProxy(&streamproxy.Options{

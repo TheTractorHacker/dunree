@@ -1427,7 +1427,7 @@ Report: `docs/triage/sweep-1.md|json`. Developer notes for the fixes on `fix/bug
 - **`-conf` is honoured by ACME and ZorxAuth**: `acme.ACMEHandler.CertStorePath` (set from `CONF_CERT_STORE` in `src/acme.go`, default `./conf/certs`)
   is the only place certificates, keys and `<name>.json` are read or written. `zorxauth.DefaultConfigFolder` (set in `start.go`) replaces the old
   hard-coded `./conf/sso/zorxauth`; saved options that still carry the legacy value follow it. Still hard-coded: `mod/update` migrations (`./conf`)
-  and a few `./tmp` paths (tlscert localhost cert, cert download zip, gotty).
+  and a few `./tmp` paths (tlscert localhost cert, cert download zip).
 - **Config backup** (`src/confbackup.go`): zip entries are always `conf/<relative path>` and `sys.db`, whatever `-conf` / `-dbpath` are. Restore validates
   every entry first (`zipRestoreTarget`, rejects anything outside `conf/`, `..`, absolute names), only then renames the live folder to `<conf>.old_<ts>`
   and extracts into `-conf` (`sys.db` into `-dbpath`). Archives made by older builds with the default `-conf` still restore.
@@ -2372,7 +2372,7 @@ Results appear under Security > Code scanning. To bump a pin: `gh api repos/gith
 
 * **Config migrations follow `-conf`.** `update.RunConfigUpdateInDir(confDir, from, to)` is the entry point; the old
   `RunConfigUpdate(from, to)` is a wrapper for `./conf`. All migrations (`v308`..`v335`), the `conf/version` file, the localhost
-  fallback certificate and cert export zip (`-tmp`, `tlscert.NewManagerWithTmp`) and the web SSH helper use the configured folders.
+  fallback certificate and cert export zip (`-tmp`, `tlscert.NewManagerWithTmp`) and the web terminal use the configured folders.
   The updater page no longer blocks "Update database" for a custom `-conf`. At start-up a warning is logged when a relative default
   folder (`./conf`, `./tmp`, `./log`, `./plugins`, `./www`) still exists while a different folder is configured (stray data from the old
   behaviour: check it and remove it by hand; Dunree never deletes it).
@@ -2777,3 +2777,15 @@ User-visible summary in `docs/ux/changes.md`; patterns in `docs/ux/components.md
 * AI audit: `aiassist_glue.go` passes `aiPosture` (reads the cached `posture.Engine.Overview(false)`, never previews or applies a fix) as `Deps.Posture`; `aiassist_posture_test.go` covers the mapping with a fake.
 * History hook: `ZxHistory.view` / `ZxHistory.savedToast`, `ZxUI.toast({action})`, `ZxUI.saveBar({historyObject})`.
 * Smoke: `tools/ui-smoke/consistency_smoke.py` (`--consistency-only`) covers Certificates sections, Related boxes, the Auto-ban save bar, the View history toast action, a hostile host name and the deep links of renamed pages.
+
+## Web terminal (`mod/sshprox`, `web/tools/sshconn.html`)
+
+The program is the SSH client (`golang.org/x/crypto/ssh`), the same on every platform. It starts no process and opens no port, so a system `ssh`, its configuration and `~/.ssh` play no part.
+
+- `POST /api/tools/webssh` (CSRF token, administrators only) checks the target and returns a one-time ticket. `GET /api/tools/webssh/terminal?id=` is the WebSocket: strict origin check (`csrfguard.Policy.SameOrigin`), the ticket works once, within 60 s, for the account that made it.
+- A terminal ends when the socket closes, the account is signed out (or stops being an administrator), nothing is sent for 30 minutes, or the program stops. At most 8 at a time. With sliding session expiry on, it still ends at the expiry the session had when it was opened.
+- Sign-in: password, the server's own questions (keyboard-interactive) or a private key file chosen in the page. Nothing is saved.
+- Host keys: `webssh_known_hosts` in the configuration folder. A new server is shown with its fingerprint; a changed key is refused before anything is sent.
+- Messages: binary = keystrokes and output, text = JSON (`terminal.go`). The server sends codes; the page owns the wording.
+- xterm.js is vendored in `web/script/xterm/`; to update it, replace the files from the npm packages and the versions and checksums in `VERSION.txt`, the row in `tools/notices/header.md`, then run `tools/notices/gen.py`.
+- Tests: `go test ./mod/sshprox/` (includes a run against `/usr/sbin/sshd` on a high loopback port when present) and `tools/ui-smoke/webterm_run.sh`.

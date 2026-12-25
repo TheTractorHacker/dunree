@@ -14,7 +14,7 @@ func TestThirdPartyNoticesNameEverythingDistributed(t *testing.T) {
 		t.Fatal(err)
 	}
 	notices := string(b)
-	for _, name := range []string{"jQuery", "Chart.js", "JSZip", "pako", "Semantic UI", "Font Awesome", "Lato", "AOS", "jsVectorMap", "xterm.js", "GoTTY", "hterm", "sapics/ip-location-db"} {
+	for _, name := range []string{"jQuery", "Chart.js", "JSZip", "pako", "Semantic UI", "Font Awesome", "Lato", "AOS", "jsVectorMap", "xterm.js", "sapics/ip-location-db"} {
 		if !strings.Contains(notices, name) {
 			t.Errorf("no notice for %s", name)
 		}

@@ -187,7 +187,6 @@
     #networktool .ntInline .zx-input { max-width: none; }
     #networktool .ntInline > .zx-btn { flex: 0 0 auto; }
     #networktool kbd { font-family: var(--zx-font-mono); font-size: 0.9em; padding: 1px 6px; border: 1px solid var(--zx-border-strong); border-bottom-width: 2px; border-radius: var(--zx-radius-sm); background: var(--zx-surface-2); color: var(--zx-text); }
-    #networktool #websshTool.ntOff .ntInline { opacity: 0.55; pointer-events: none; user-select: none; }
     #networktool .ntMdns { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); align-items: center; padding-top: var(--zx-space-2); }
     #networktool .ntMdns .ui.dropdown { flex: 1 1 16rem; max-width: 28rem; }
     #networktool .ntPanel > .zx-card > .zx-card__body > .zx-disclosure, #networktool #ntResult > div > .zx-disclosure { margin: var(--zx-space-4) 0 0; }
@@ -416,11 +415,6 @@
             <div class="ntPanel ntStack" id="ntPanel-ssh" hidden>
                 <section class="zx-card" id="websshTool" aria-label="Web SSH">
                     <div class="zx-card__body">
-                        <div id="websshOffNote" class="zx-callout zx-callout--warn" role="note" hidden>
-                            <span class="zx-callout__icon" aria-hidden="true"><i class="warning icon"></i></span>
-                            <div class="zx-callout__body"><span class="zx-callout__title">Web SSH is not available on this machine</span>
-                            The terminal bridge only runs on Linux hosts that have it bundled.</div>
-                        </div>
                         <div class="ntInline">
                             <div class="zx-field">
                                 <label class="zx-field__label" for="ssh_server">Host name or IP address</label>
@@ -428,13 +422,14 @@
                             </div>
                             <div class="zx-field ntInline__short">
                                 <label class="zx-field__label" for="ssh_port">Port</label>
-                                <input type="number" class="zx-input" id="ssh_port" placeholder="22" min="2" max="65533">
+                                <input type="number" class="zx-input" id="ssh_port" placeholder="22" min="1" max="65535">
                             </div>
                             <div class="zx-field">
                                 <label class="zx-field__label" for="ssh_username">User name</label>
                                 <input type="text" class="zx-input" id="ssh_username" placeholder="root" autocomplete="off" autocapitalize="off" spellcheck="false">
                             </div>
                             <button class="zx-btn zx-btn--primary" onclick="connectSSH();"><i class="terminal icon" aria-hidden="true"></i> Connect</button>
+                            <button class="zx-btn zx-btn--ghost" onclick="connectSSH(true);"><i class="key icon" aria-hidden="true"></i> Use a key file</button>
                         </div>
                         <p class="zx-help" style="margin-top: var(--zx-space-3);">The terminal opens in its own window and asks for the password there. Empty port and user name mean 22 and root. In the terminal, copy with <kbd>Ctrl</kbd> + <kbd>Insert</kbd> and paste with <kbd>Shift</kbd> + <kbd>Insert</kbd>.</p>
                     </div>
@@ -1339,19 +1334,8 @@ $("#dnsResponderHost").load("./components/dnsresponder.html");
 </script>
 
 <script>
-    //Check if web.ssh is supported
-    function checkWebSSHSupport(){
-        $.get("/api/tools/websshSupported", function(data){
-            if (data == false){
-                $("#websshTool").addClass("ntOff").find("button").prop("disabled", true);
-                $("#websshOffNote").prop("hidden", false);
-            }
-        })
-    }
-    checkWebSSHSupport();
-
     //Connect SSH using web.ssh tool
-    function connectSSH(){
+    function connectSSH(withKey){
         function validateForm() {
             var serverInput = document.getElementById("ssh_server");
             var portInput = document.getElementById("ssh_port");
@@ -1375,8 +1359,8 @@ $("#dnsResponderHost").load("./components/dnsresponder.html");
             }
 
             // Validate port input
-            if (isNaN(port) || port < 2 || port > 65533) {
-                msgbox(t("Port number must be a number between 2 and 65533"), false, 5000);
+            if (isNaN(port) || port < 1 || port > 65535) {
+                msgbox(t("Port number must be a number between 1 and 65535"), false, 5000);
                 portInput.focus();
                 isValid = false;
             }
@@ -1386,7 +1370,8 @@ $("#dnsResponderHost").load("./components/dnsresponder.html");
                 let settingPayload = {
                     server: server,
                     port: port,
-                    username: username
+                    username: username,
+                    key: withKey === true
                 }
 
                 let settings = encodeURIComponent(JSON.stringify(settingPayload));

@@ -20,7 +20,7 @@ const STATIC_PREFIX = ["/script/", "/img/", "/locales/", "/ui/"];
 const CACHE_FIRST_PREFIX = ["/img/"];
 const NETWORK_WAIT_MS = 4000;   // a slow link: a cached copy is used when the server has not answered after this long
 const STATIC_FILES = ["/main.css", "/darktheme.css"];
-const NEVER_PREFIX = ["/api/", "/plugin/", "/plugin.ui/", "/web.ssh/", "/api/v1/"];
+const NEVER_PREFIX = ["/api/", "/plugin/", "/plugin.ui/", "/api/v1/"];
 const STATIC_EXT = /\.(css|js|svg|png|webp|ico|woff2|json)$/i;
 
 // Decides whether the worker may answer a request from (and store it in) the cache. Exposed for the smoke test.

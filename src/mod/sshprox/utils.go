@@ -3,9 +3,7 @@ package sshprox
 import (
 	"errors"
 	"net"
-	"net/url"
 	"regexp"
-	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -13,63 +11,6 @@ import (
 
 	"github.com/TheTractorHacker/dunree/mod/destguard"
 )
-
-// Rewrite url based on proxy root (default site)
-func RewriteURL(rooturl string, requestURL string) (*url.URL, error) {
-	rewrittenURL := strings.TrimPrefix(requestURL, rooturl)
-	return url.Parse(rewrittenURL)
-}
-
-// Check if the current platform support web.ssh function
-func IsWebSSHSupported() bool {
-	// Windows uses wintty (pure Go implementation), always supported
-	if UseWinTTY {
-		return true
-	}
-
-	//Check if the binary exists in system/gotty/
-	binary := "gotty_" + runtime.GOOS + "_" + runtime.GOARCH
-
-	if runtime.GOOS == "windows" {
-		binary = binary + ".exe"
-	}
-
-	//Check if the target gotty terminal exists
-	f, err := gotty.Open("gotty/" + binary)
-	if err != nil {
-		return false
-	}
-
-	f.Close()
-	return true
-}
-
-// GetNextPort returns a free loopback port picked by the operating system, never one that a
-// running session already holds. StartingPort is the fallback when the system cannot be asked.
-func (m *Manager) GetNextPort() int {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	occupiedPort := make(map[int]bool)
-	for _, instance := range m.Instances {
-		occupiedPort[instance.AssignedPort] = true
-	}
-	for i := 0; i < 20; i++ {
-		ln, err := net.Listen("tcp", "127.0.0.1:0")
-		if err != nil {
-			break
-		}
-		port := ln.Addr().(*net.TCPAddr).Port
-		ln.Close()
-		if !occupiedPort[port] {
-			return port
-		}
-	}
-	nextPort := m.StartingPort
-	for occupiedPort[nextPort] {
-		nextPort++
-	}
-	return nextPort
-}
 
 // Check if a given domain and port is a valid ssh server
 func IsSSHConnectable(ipOrDomain string, port int) bool {
@@ -198,7 +139,7 @@ func localInterfaceIPs() []net.IP {
 }
 
 // ErrLocalTarget is returned for a web terminal target that is this machine while that is not allowed
-var ErrLocalTarget = errors.New("loopback web ssh connection is not enabled on this host")
+var ErrLocalTarget = errors.New("For safety, the web terminal does not connect to this server itself.")
 
 // PinRemoteTarget resolves host once and returns the address the terminal has to connect to, so
 // that the address that was checked is the address that is used. Every address the name resolves to

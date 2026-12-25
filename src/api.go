@@ -409,6 +409,7 @@ func RegisterNetworkUtilsAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/tools/tlsinspect", netutils.HandleTLSInspect)
 	authRouter.HandleFunc("/api/tools/httptest", netutils.HandleHTTPTest)
 	authRouter.HandleFunc("/api/tools/webssh", HandleCreateProxySession)
+	authRouter.HandleFunc("/api/tools/webssh/terminal", HandleWebSshTerminal) //WebSocket
 	authRouter.HandleFunc("/api/tools/websshSupported", HandleWebSshSupportCheck)
 	authRouter.HandleFunc("/api/tools/wol", HandleWakeOnLan)
 	authRouter.HandleFunc("/api/tools/fwdproxy/enable", forwardProxy.HandleToogle)

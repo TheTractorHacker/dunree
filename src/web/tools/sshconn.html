@@ -3,7 +3,7 @@
     <head>
         <meta name="zoraxy.csrf.Token" content="{{.csrfToken}}">
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1, maximum-scale=1"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <meta charset="UTF-8">
         <meta name="theme-color" content="#4b75ff">
         <!-- Dunree icons (brand/README.md). The files are in img/public/brand, readable without a login. -->
@@ -15,196 +15,352 @@
         <link rel="manifest" href="../img/public/brand/manifest.json">
         <title>Web SSH | Dunree</title>
         <link rel="stylesheet" href="../script/semantic/semantic.min.css">
+        <link rel="stylesheet" href="../fonts/inter.css">
+        <script src="../script/safestorage.js"></script>
+        <script src="../script/i18n.js"></script>
         <script src="../script/jquery-3.6.0.min.js"></script>
-        <script src="../script/semantic/semantic.min.js"></script>
-        <script src="../script/tablesort.js"></script>
         <link rel="stylesheet" href="../main.css">
         <script src="../script/utils.js"></script>
+        <link rel="stylesheet" href="../ui/zxui.css">
+        <link rel="stylesheet" href="../script/xterm/xterm.css">
+        <script src="../script/xterm/xterm.js"></script>
+        <script src="../script/xterm/addon-fit.js"></script>
         <style>
-            #loadingUI{
-                width: 100%;
-                height: 100%;
-                background-color: black;
-                position: fixed;
-                top: 0;
-                left: 0;
-                display:none;
-            }
-
-            #loadingUI div{
-                color: white;
-                font-family: monospace;
-            }
+            body.wt { margin: 0; background: var(--zx-bg); color: var(--zx-text); }
+            .wt-page { max-width: 620px; margin: 0 auto; padding: var(--zx-space-5) var(--zx-space-4); }
+            .wt-page .zx-card { margin-bottom: var(--zx-space-4); }
+            .wt-stack { display: flex; flex-direction: column; gap: var(--zx-space-3); }
+            .wt-actions { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); }
+            .wt-pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-family: var(--zx-font-mono); }
+            .wt-input { width: 100%; }
+            /* the terminal fills the window: its own scrollback is the only thing that scrolls */
+            body.wt--term { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+            #wtBar { display: flex; align-items: center; gap: var(--zx-space-3); padding: var(--zx-space-2) var(--zx-space-3); border-bottom: 1px solid var(--zx-border); background: var(--zx-surface); }
+            #wtTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--zx-font-mono); }
+            #wtTerm { flex: 1; min-height: 0; background: #16181d; padding: var(--zx-space-2); }
+            #wtTerm > div { height: 100%; }
+            [hidden] { display: none !important; }
         </style>
     </head>
-    <body>
+    <body class="wt">
         <link rel="stylesheet" href="../darktheme.css">
-        <script src="../script/safestorage.js"></script>
         <script src="../script/darktheme.js"></script>
-        <div id="loadingUI">
-            <div style="margin-top: 2em; margin-left: 2em; color: white;">
-                <i class="ui loading spinner icon"></i> <b>Creating virtual terminal session</b><br>
-                <div id="counter" style="color: white; margin-left: 1.9em;">Setting Up Environment</div>
-            </div>
-        </div>
-        <div id="connectionSettings">
-            <div class="ui container">
-                <br>
-                <div class="ui form">
-                    <div class="two fields">
-                    <div class="field">
-                        <label>Server Name or IP Address</label>
-                        <input type="text" name="server" placeholder="e.g. example.com or 192.168.1.1">
-                    </div>
-                    <div class="field">
-                        <label>Port Number</label>
-                        <input type="number" name="port" placeholder="e.g. 22 or 2022">
-                    </div>
-                        <div class="field">
-                            <label>Username</label>
-                            <input type="text" name="username" placeholder="root">
+
+        <!-- Where to connect -->
+        <main class="wt-page" id="wtConnect">
+            <section class="zx-card" aria-label="Web SSH">
+                <div class="zx-card__body">
+                    <form class="wt-stack" id="wtForm" novalidate>
+                        <div class="zx-field">
+                            <label class="zx-field__label" for="wtServer">Host name or IP address</label>
+                            <input type="text" class="zx-input zx-mono wt-input" id="wtServer" placeholder="192.168.1.10" autocomplete="off" spellcheck="false">
                         </div>
-                    </div>
+                        <div class="zx-field">
+                            <label class="zx-field__label" for="wtPort">Port</label>
+                            <input type="number" class="zx-input wt-input" id="wtPort" placeholder="22" min="1" max="65535">
+                        </div>
+                        <div class="zx-field">
+                            <label class="zx-field__label" for="wtUser">User name</label>
+                            <input type="text" class="zx-input wt-input" id="wtUser" placeholder="root" autocomplete="off" autocapitalize="off" spellcheck="false">
+                        </div>
+                        <details id="wtKeyBox">
+                            <summary>Sign in with a key file instead of a password</summary>
+                            <div class="wt-stack" style="margin-top: var(--zx-space-3);">
+                                <div class="zx-field">
+                                    <label class="zx-field__label" for="wtKey">Private key file</label>
+                                    <input type="file" id="wtKey">
+                                    <p class="zx-help">An OpenSSH or PEM private key. It is used for this connection only and is not saved.</p>
+                                </div>
+                                <div class="zx-field">
+                                    <label class="zx-field__label" for="wtPassphrase">Key passphrase, if it has one</label>
+                                    <input type="password" class="zx-input wt-input" id="wtPassphrase" autocomplete="off">
+                                </div>
+                            </div>
+                        </details>
+                        <div class="wt-actions">
+                            <button type="submit" class="zx-btn zx-btn--primary" id="wtGo">Connect</button>
+                            <button type="button" class="zx-btn zx-btn--secondary" onclick="window.close();">Close</button>
+                        </div>
+                    </form>
                 </div>
-                <div id="ui error message">
+            </section>
+        </main>
 
-                </div>
-
-                <div style="float: right;">
-                    <button class="ui basic button"  onclick="connectSSH()"><i class="ui blue exchange icon"></i> Connect</button>
-                    <button class="ui basic button" onclick="window.open('', '_self', ''); window.close();"><i class="ui red remove icon"></i> Close</button>
+        <!-- Progress, questions and why it ended -->
+        <main class="wt-page" id="wtTalk" hidden>
+            <div class="zx-callout zx-callout--warn" id="wtEnd" role="alert" hidden>
+                <div class="zx-callout__body">
+                    <span class="zx-callout__title" id="wtEndText"></span>
+                    <p class="wt-pre" id="wtEndDetail" data-i18n-skip></p>
                 </div>
             </div>
-            <br><br><br>
+            <section class="zx-card" id="wtWait" hidden><div class="zx-card__body" role="status">Connecting...</div></section>
+            <p class="wt-pre" id="wtBanner" data-i18n-skip hidden></p>
+            <section class="zx-card" id="wtHostKey" hidden>
+                <div class="zx-card__body wt-stack">
+                    <strong>First connection to this server</strong>
+                    <span>Check that this is the server you expect. Its fingerprint is:</span>
+                    <p class="wt-pre" id="wtFingerprint" data-i18n-skip></p>
+                    <span>Nothing is sent to the server until you accept. It will be remembered, and you will be warned if it ever changes.</span>
+                    <div class="wt-actions">
+                        <button type="button" class="zx-btn zx-btn--primary" id="wtTrust">Trust and continue</button>
+                        <button type="button" class="zx-btn zx-btn--secondary" id="wtDistrust">Cancel</button>
+                    </div>
+                </div>
+            </section>
+            <section class="zx-card" id="wtPrompt" hidden>
+                <div class="zx-card__body">
+                    <form class="wt-stack" id="wtAnswerForm">
+                        <p class="wt-pre" id="wtPromptText" data-i18n-skip></p>
+                        <div class="wt-stack" id="wtPromptFields"></div>
+                        <div class="wt-actions"><button type="submit" class="zx-btn zx-btn--primary">Continue</button></div>
+                    </form>
+                </div>
+            </section>
+            <div class="wt-actions" id="wtBack" hidden>
+                <button type="button" class="zx-btn zx-btn--primary" id="wtAgain">Connect again</button>
+                <button type="button" class="zx-btn zx-btn--secondary" onclick="window.close();">Close</button>
+            </div>
+        </main>
+
+        <!-- The terminal -->
+        <div id="wtBar" hidden>
+            <strong id="wtTitle" data-i18n-skip></strong>
+            <span class="zx-badge zx-badge--dot" id="wtState">Connected</span>
+            <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="wtDisconnect">Disconnect</button>
+            <button type="button" class="zx-btn zx-btn--primary zx-btn--sm" id="wtReconnect" hidden>Connect again</button>
         </div>
+        <div id="wtTerm" hidden data-i18n-skip></div>
+
         <script>
             /*
-                SSHCONN
+                Web terminal page. It asks the server for a one-time ticket (POST /api/tools/webssh), opens
+                the WebSocket with it and shows what the server sends (mod/sshprox/terminal.go).
 
-                This interface is designed to start a ssh connection instance
-                and brige the virtual terminal to the web front-end
-
-                Example Usage: 
-                let settingPayload = {
-                    server: "192.168.1.100",
-                    port: 2022,
-                    username: "pi"
-                }
-
-                let settings = encodeURIComponent(JSON.stringify(settingPayload));
-                window.open("sshconn.html#" + settings)
+                Other pages open it with the target in the address:
+                    sshconn.html#<encodeURIComponent(JSON.stringify({server, port, username}))>
             */
+            var socket = null, term = null, fit = null, ready = false, ended = false, keyText = "", passphrase = "";
 
-            if (window.location.hash.length > 1){
-                try{
-                    var c = JSON.parse(decodeURIComponent((window.location.hash.substr(1))));
-                    $('input[name="server"]').val(c.server);
-                    $('input[name="port"]').val(c.port);
-                    $('input[name="username"]').val(c.username);
-                    connectSSH();
-                }catch(ex){
-                    alert("invalid usage")
+            function show(id, on) { document.getElementById(id).hidden = !on; }
+
+            function endMessage(code) {
+                switch (code) {
+                    case "closed": return t("The session has ended.");
+                    case "signed_out": return t("You were signed out, so the terminal was closed.");
+                    case "idle": return t("The terminal was closed because nothing happened for a long time.");
+                    case "link": return t("This terminal link was already used or has expired. Please connect again.");
+                    case "timeout": return t("No answer in time. Please connect again.");
+                    case "unreachable": return t("The server could not be reached. Check the address and the port, and that SSH is switched on there.");
+                    case "auth": return t("The sign-in was refused. Check the user name and the password or key.");
+                    case "hostkey_changed": return t("The identity of this server has changed, so nothing was sent to it. Someone may be in the way. If the server was reinstalled, remove its line from the file below and connect again.");
+                    case "hostkey_refused": return t("You did not accept the server, so nothing was sent to it.");
+                    case "bad_key": return t("The key file could not be read. Check that it is a private key and that the passphrase is right.");
+                    case "lost": return t("The connection was lost.");
+                }
+                return t("The terminal could not be opened.");
+            }
+
+            function send(message) {
+                if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+            }
+
+            // the parts of the page: "connect" (form), "talk" (progress and questions), "term"
+            function view(name) {
+                show("wtConnect", name === "connect");
+                show("wtTalk", name === "talk");
+                show("wtBar", name === "term");
+                show("wtTerm", name === "term");
+                document.body.classList.toggle("wt--term", name === "term");
+            }
+
+            function talk(part) {
+                view("talk");
+                ["wtWait", "wtHostKey", "wtPrompt"].forEach(function (id) { show(id, id === part); });
+            }
+
+            function finished(code, detail) {
+                if (ended) return;
+                ended = true;
+                if (ready) {
+                    // keep the screen: the last lines often say why
+                    $("#wtState").removeClass("zx-badge--ok").addClass("zx-badge--warn").text(t("Disconnected"));
+                    term.write("\r\n\x1b[33m" + endMessage(code) + "\x1b[0m\r\n");
+                    term.options.disableStdin = true;
+                    show("wtDisconnect", false);
+                    show("wtReconnect", true);
+                    return;
+                }
+                talk("");
+                $("#wtEndText").text(endMessage(code));
+                $("#wtEndDetail").text(detail || "");
+                show("wtEnd", true);
+                show("wtBack", true);
+            }
+
+            function openTerminal() {
+                view("term");
+                if (term) term.dispose();
+                term = new Terminal({
+                    cursorBlink: true, fontSize: 14, scrollback: 5000,
+                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace',
+                    theme: { background: "#16181d" }
+                });
+                fit = new FitAddon.FitAddon();
+                term.loadAddon(fit);
+                var host = document.getElementById("wtTerm");
+                host.textContent = "";
+                host.appendChild(document.createElement("div"));
+                term.open(host.firstChild);
+                term.onResize(function (size) { send({ type: "resize", cols: size.cols, rows: size.rows }); });
+                term.onData(function (data) {
+                    var bytes = new TextEncoder().encode(data);
+                    for (var i = 0; i < bytes.length && socket.readyState === WebSocket.OPEN; i += 32768) {
+                        socket.send(bytes.subarray(i, i + 32768));
+                    }
+                });
+                // Ctrl+Insert copies the selection, Shift+Insert and Ctrl+Shift+V paste (the browser does the pasting)
+                term.attachCustomKeyEventHandler(function (e) {
+                    if (e.type === "keydown" && e.ctrlKey && (e.key === "Insert" || (e.shiftKey && e.key === "C")) && term.hasSelection()) {
+                        if (navigator.clipboard) navigator.clipboard.writeText(term.getSelection());
+                        else document.execCommand("copy");
+                        e.preventDefault();
+                        return false;
+                    }
+                    if ((e.shiftKey && e.key === "Insert") || (e.ctrlKey && e.shiftKey && e.key === "V")) return false;
+                    return true;
+                });
+                fit.fit();
+                send({ type: "resize", cols: term.cols, rows: term.rows });
+                term.focus();
+            }
+
+            function ask(message) {
+                var fields = $("#wtPromptFields").empty();
+                message.prompts.forEach(function (p, i) {
+                    var id = "wtAnswer" + i;
+                    var label = p.text.trim() === "Password:" ? t("Password") : p.text;
+                    fields.append($('<div class="zx-field" data-i18n-skip></div>').append(
+                        $('<label class="zx-field__label"></label>').attr("for", id).text(label),
+                        $('<input class="zx-input wt-input wt-answer" autocomplete="off">').attr({ id: id, type: p.echo ? "text" : "password" })));
+                });
+                $("#wtPromptText").text(message.text || "").prop("hidden", !message.text);
+                talk("wtPrompt");
+                fields.find("input").first().trigger("focus");
+            }
+
+            function onMessage(event) {
+                if (typeof event.data !== "string") {
+                    if (term) term.write(new Uint8Array(event.data));
+                    return;
+                }
+                var m = JSON.parse(event.data);
+                if (m.type === "target") {
+                    $("#wtTitle").text(m.title);
+                    document.title = m.title + " | Dunree";
+                } else if (m.type === "banner") {
+                    $("#wtBanner").text(m.text).prop("hidden", false);
+                } else if (m.type === "hostkey") {
+                    $("#wtFingerprint").text(m.keyType + " " + m.fingerprint);
+                    talk("wtHostKey");
+                } else if (m.type === "prompt") {
+                    ask(m);
+                } else if (m.type === "ready") {
+                    ready = true;
+                    openTerminal();
+                } else if (m.type === "end") {
+                    finished(m.code, m.detail);
                 }
             }
 
-            //Start the SSH connection process
-            function connectSSH() {
-                const serverValue = $('input[name="server"]').val().trim();
-                var portString = $('input[name="port"]').val().trim();
-                if (portString.trim() == ""){
-                    portString = "22";
-                }
-                const portValue = parseInt(portString, 10);
-                const username = $('input[name="username"]').val().trim();
-                if (username == ""){
-                    username = "root";
-                }
-                // Validate server name or IP address
-                const validServer = isValidServerNameOrIPAddress(serverValue);
-                
-                // Validate port number
-                const validPort = (portValue >= 1 && portValue <= 65535);
-                
-                if (validServer && validPort) {
-                    // Call doSomething function if both inputs are valid
-                    createSSHProxy(serverValue, portValue, username);
-                } else {
-                    // Display an error message if either input is invalid
-                    const errorLabel = $('<div>').addClass('ui red basic label');
-                    if (!validServer) {
-                        $('input[name="server"]').parent().addClass('error');
-                    } else{
-                        $('input[name="server"]').parent().removeClass('error');
-                    }
-                    
-                    if (!validPort) {
-                        $('input[name="port"]').parent().addClass('error');
-                    }else{
-                        $('input[name="port"]').parent().removeClass('error');
-                    }
-                }
+            function openSocket(ticket) {
+                var url = new URL("../api/tools/webssh/terminal?id=" + encodeURIComponent(ticket), window.location.href);
+                url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+                socket = new WebSocket(url.href);
+                socket.binaryType = "arraybuffer";
+                socket.onopen = function () {
+                    send({ type: "start", key: keyText, passphrase: passphrase });
+                };
+                socket.onmessage = onMessage;
+                socket.onclose = function () { finished("lost"); };
             }
 
-            function redirectWithCountdown(url) {
-                $("#loadingUI").show();
-                $("#connectionSettings").hide();
-                var count = 3;
-                var interval = setInterval(function() {
-                    $("#counter").html("ETA " + count + " seconds");
-                        count--;
-                        if (count === 0) {
-                        clearInterval(interval);
-                        window.location.href = url;
-                    }
-                }, 1000);
+            function problem(text) {
+                talk("");
+                ended = true;
+                $("#wtEndText").text(text);
+                $("#wtEndDetail").text("");
+                show("wtEnd", true);
+                show("wtBack", true);
             }
-                
 
-            //Try to ask the server side to create a ssh proxy object
-            function createSSHProxy(remoteAddr, remotePort, username){
-                //Request to create a ssh session instance
-                $.cjax({
-                    url: "/api/tools/webssh",
-                    data: {ipaddr: remoteAddr, port: remotePort, username:username},
-                    method: "POST",
-                    success: function(sessionToken){
-                        if (sessionToken.error != undefined){
-                            alert(sessionToken.error);
-                        }else{
-                            //Session created. Redirect to ssh terminal
-                            redirectWithCountdown("/web.ssh/" + sessionToken + "/");
+            function readKey() {
+                var file = document.getElementById("wtKey").files[0];
+                if (!file) return Promise.resolve("");
+                if (file.size > 65536) return Promise.reject(new Error("size"));
+                return file.text();
+            }
+
+            function connect() {
+                var server = $("#wtServer").val().trim();
+                var port = parseInt($("#wtPort").val().trim() || "22", 10);
+                var username = $("#wtUser").val().trim() || "root";
+                if (server === "" || !(port >= 1 && port <= 65535)) {
+                    $("#wtServer").trigger("focus");
+                    return;
+                }
+                if (socket) { socket.onmessage = socket.onclose = null; socket.close(); socket = null; }
+                ready = false; ended = false;
+                passphrase = $("#wtPassphrase").val();
+                show("wtEnd", false); show("wtBack", false);
+                $("#wtBanner").prop("hidden", true);
+                $("#wtState").removeClass("zx-badge--warn").addClass("zx-badge--ok").text(t("Connected"));
+                show("wtDisconnect", true); show("wtReconnect", false);
+                talk("wtWait");
+                readKey().then(function (key) {
+                    keyText = key;
+                    $.cjax({
+                        url: "/api/tools/webssh",
+                        method: "POST",
+                        data: { ipaddr: server, port: port, username: username },
+                        success: function (answer) {
+                            if (typeof answer !== "string") problem(t((answer && answer.error) || "The terminal could not be opened."));
+                            else openSocket(answer);
+                        },
+                        error: function (xhr) {
+                            problem(xhr.status === 403 ? t("Only an administrator can open a terminal. Reload this page if you are one.") : t("The terminal could not be opened."));
                         }
-                    },
-                    error: function(){
-
-                    }
-
-                })
+                    });
+                }, function () { problem(endMessage("bad_key")); });
             }
 
+            $("#wtForm").on("submit", function (e) { e.preventDefault(); connect(); });
+            $("#wtAnswerForm").on("submit", function (e) {
+                e.preventDefault();
+                var answers = $(this).find(".wt-answer").map(function () { return this.value; }).get();
+                $("#wtPromptFields").empty();
+                talk("wtWait");
+                send({ type: "answers", answers: answers });
+            });
+            $("#wtTrust").on("click", function () { talk("wtWait"); send({ type: "hostkey", accept: true }); });
+            $("#wtDistrust").on("click", function () { talk("wtWait"); send({ type: "hostkey", accept: false }); });
+            $("#wtDisconnect").on("click", function () { send({ type: "cancel" }); });
+            $("#wtAgain, #wtReconnect").on("click", function () {
+                show("wtEnd", false); show("wtBack", false);
+                view("connect");
+                $("#wtGo").trigger("focus");
+            });
+            $(window).on("resize", function () { if (fit && ready) fit.fit(); });
 
-            function isValidServerNameOrIPAddress(str) {
-                //loopback
-                if (str == "localhost"){
-                    return true;
-                }
-
-                // First, check if the string is a valid IP address
-                const ipAddressRegex = /^(\d{1,3}\.){3}\d{1,3}$/;
-                if (ipAddressRegex.test(str)) {
-                    return true;
-                }
-
-                // If the string is not an IP address, check if it is a valid domain name or server name
-                const serverNameRegex = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z]{2,})+$/;
-                if (serverNameRegex.test(str)) {
-                    return true;
-                }
-
-                
-
-                // If the string is neither an IP address nor a server name, return false
-                return false;
+            if (window.location.hash.length > 1) {
+                try {
+                    var c = JSON.parse(decodeURIComponent(window.location.hash.substr(1)));
+                    $("#wtServer").val(c.server);
+                    $("#wtPort").val(c.port);
+                    $("#wtUser").val(c.username);
+                    if (c.key) $("#wtKeyBox").prop("open", true);
+                    else connect();
+                } catch (ex) { view("connect"); }
             }
         </script>
     </body>

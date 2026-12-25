@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/TheTractorHacker/dunree/mod/auth"
-	"github.com/TheTractorHacker/dunree/mod/sshprox"
 	"github.com/gorilla/csrf"
 )
 
@@ -54,13 +53,13 @@ func FSHandler(handler http.Handler) http.Handler {
 			return
 		}
 
-		//Read-only (viewer) accounts must not reach plugin UIs or the web terminal
+		//Read-only (viewer) accounts must not reach plugin UIs
 		if !authAgent.RoleGuard(w, r) {
 			return
 		}
 
-		//Sliding session expiry (off by default): page loads count as activity, not plugin / terminal traffic
-		if requireAuth && !strings.HasPrefix(r.URL.Path, "/plugin.ui/") && !strings.HasPrefix(r.URL.Path, "/web.ssh/") && auth.IsActivityRequest(r) {
+		//Sliding session expiry (off by default): page loads count as activity, not plugin traffic
+		if requireAuth && !strings.HasPrefix(r.URL.Path, "/plugin.ui/") && auth.IsActivityRequest(r) {
 			authAgent.RefreshSession(w, r)
 		}
 
@@ -73,30 +72,6 @@ func FSHandler(handler http.Handler) http.Handler {
 				pluginID := parts[2]
 				pluginManager.HandlePluginUI(pluginID, w, r)
 			} else {
-				http.Error(w, "Invalid Usage", http.StatusInternalServerError)
-			}
-			return
-		}
-
-		//For WebSSH Routing
-		//Example URL Path: /web.ssh/{{instance_uuid}}/*
-		if strings.HasPrefix(r.URL.Path, "/web.ssh/") {
-			requestPath := r.URL.Path
-			parts := strings.Split(requestPath, "/")
-			if !strings.HasSuffix(requestPath, "/") && len(parts) == 3 {
-				http.Redirect(w, r, requestPath+"/", http.StatusTemporaryRedirect)
-				return
-			}
-			if len(parts) > 2 {
-				//Extract the instance ID from the request path
-				instanceUUID := parts[2]
-				//fmt.Println(instanceUUID)
-
-				//Rewrite the url so the proxy knows how to serve stuffs
-				r.URL, _ = sshprox.RewriteURL("/web.ssh/"+instanceUUID, r.RequestURI)
-				webSshManager.HandleHttpByInstanceId(instanceUUID, w, r)
-			} else {
-				//fmt.Println(parts)
 				http.Error(w, "Invalid Usage", http.StatusInternalServerError)
 			}
 			return

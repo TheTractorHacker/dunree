@@ -20,6 +20,20 @@ This file has two parts. The first part is the Dunree version line, which starts
 - **Existing installations do not change.** The Security Center warns about plain HTTP, and **System > Utilities > Security** has a guided switch, which can be undone.
 - An explicit `-webui_tls` start parameter always wins. Docker: the new `WEBUI_TLS` environment variable.
 
+## Web terminal
+
+The web terminal (Web SSH) is now part of Dunree. The bundled GoTTY helper programs are gone: Dunree connects to the server itself, without starting another program or opening another port, and no SSH program needs to be installed.
+
+- It works on every platform, including macOS on Apple silicon, FreeBSD, riscv64 and mipsle.
+- Before the first connection to a server you see its fingerprint and accept it. If the server's identity changes later, the connection is refused. Accepted servers are kept in `webssh_known_hosts` in the configuration folder.
+- You can sign in with a password, answer the server's extra questions (such as a one-time code), or choose a private key file.
+- A terminal closes when you sign out, or after 30 minutes without any activity. Up to 8 terminals can be open.
+
+## Changes that may affect your setup
+
+- SSH keys, `~/.ssh/config`, `~/.ssh/known_hosts` and the SSH agent of the account Dunree runs as are **no longer used**. Choose a key file in the terminal page instead. Servers you connected to before ask for their fingerprint to be accepted once more.
+- The `/web.ssh/` address no longer exists.
+
 # Dunree v1.0.0-beta.20 (2026-12-24)
 
 **Security fixes: please update.** Most of these were present in earlier betas. The side menu is new as well.
