@@ -72,10 +72,10 @@ This directory contains all the modular components that make up the Dunree rever
 - Supports HTTP CONNECT tunneling
 
 ### sshprox
-**Purpose**: SSH proxy and terminal access
-- Provides SSH-based proxy functionality
-- Includes embedded terminal access
-- Supports SSH tunneling
+**Purpose**: the web terminal (Web SSH) of the admin interface
+- The program is the SSH client itself (`golang.org/x/crypto/ssh`): no helper program, no extra port
+- Verifies host keys against `webssh_known_hosts` in the configuration folder
+- One-time tickets, idle timeout and a limit on open terminals
 
 ## Monitoring & Analytics
 

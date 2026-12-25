@@ -207,7 +207,7 @@ var (
 	blockLog           *blocklog.Log             //Bounded log of the requests Dunree rejected, and why
 	uptimeMonitor      *uptime.Monitor           //Uptime monitor service worker
 	mdnsScanner        *mdns.MDNSHost            //mDNS discovery services
-	webSshManager      *sshprox.Manager          //Web SSH connection service
+	webSshManager      *sshprox.Manager          //Web terminal (mod/sshprox)
 	streamProxyManager *streamproxy.Manager      //Stream Proxy Manager for TCP / UDP forwarding
 	acmeHandler        *acme.ACMEHandler         //Handler for ACME Certificate renew
 	acmeAutoRenewer    *acme.AutoRenewer         //Handler for ACME auto renew ticking

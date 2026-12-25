@@ -60,8 +60,7 @@ Used by `src/mod/dynamicproxy/waf/openapi.go`. All are pure Go and compatible wi
 
 ## Web interface libraries
 
-Shipped unchanged inside the program and served to the browser from `src/web/` and
-`src/mod/sshprox/wintty/assets/`. Licence texts are under "Licence texts for web files" below.
+Shipped unchanged inside the program and served to the browser from `src/web/`. Licence texts are under "Licence texts for web files" below.
 
 | Component | Version | Licence | Copyright |
 |---|---|---|---|
@@ -74,32 +73,10 @@ Shipped unchanged inside the program and served to the browser from `src/web/` a
 | Lato, the font of the Semantic UI theme (`web/script/semantic/fonts/`) | - | SIL OFL 1.1 | Lukasz Dziedzic |
 | AOS, animate on scroll (`web/script/aos.js`, `aos.css`) | - | MIT | Michal Sajnog |
 | jsVectorMap and its world map (`web/script/jsvectormap/`) | - | MIT | Mustafa Omar |
-| xterm.js with the fit and web-links add-ons (Windows web terminal) | - | MIT | The xterm.js authors; SourceLair; Christopher Jeffrey |
+| xterm.js with the fit add-on, the web terminal (`web/script/xterm/`, versions and checksums in its `VERSION.txt`) | 6.0.0 (fit 0.11.0) | MIT | The xterm.js authors; SourceLair Private Company; Christopher Jeffrey |
 
-The files of AOS, jsVectorMap and xterm.js carry no licence header. Their entries follow the licence each
-project publishes.
-
-## Web terminal helper (GoTTY)
-
-Linux, macOS and FreeBSD builds embed prebuilt programs of GoTTY (`src/mod/sshprox/gotty/`), MIT, Copyright
-(c) 2015-2017 Iwasaki Yudai (text: `src/mod/sshprox/gotty/LICENSE`, also embedded). They were built with Go
-1.15.3 (BSD-3-Clause, the Go Authors) and contain these modules, at the versions recorded in the binaries:
-
-| Module | Licence |
-|---|---|
-| github.com/codegangsta/cli | MIT |
-| github.com/elazarl/go-bindata-assetfs | BSD-2-Clause |
-| github.com/fatih/structs | MIT |
-| github.com/gorilla/websocket | BSD-2-Clause |
-| github.com/hashicorp/go-multierror | MPL-2.0, source at https://github.com/hashicorp/go-multierror |
-| github.com/kr/pty | MIT |
-| github.com/NYTimes/gziphandler | Apache-2.0 |
-| github.com/pkg/errors | BSD-2-Clause |
-| github.com/yudai/hcl | MPL-2.0, source at https://github.com/yudai/hcl |
-
-GoTTY's own web page bundles hterm (BSD-3-Clause, The Chromium OS Authors) and xterm.js (MIT). The licence
-texts of modules GoTTY shares with Dunree are among the Go licence texts below; those of the others are still
-to be collected from their sources.
+The files of AOS and jsVectorMap carry no licence header. Their entries follow the licence each
+project publishes. The licence files of xterm.js are kept next to it (`web/script/xterm/LICENSE*`).
 
 ## Data
 

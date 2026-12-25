@@ -65,7 +65,6 @@ var viewerDeniedPrefixes = []string{
 	"/api/ech/fallbacks",     //names probed by clients and scanners
 	"/api/zrok/logs",         //zrok tunnel output (share tokens, URLs)
 	"/api/proxy/script/",     //Lua script source (may hold secrets); editing is admin only
-	"/web.ssh/",              //terminal
 	"/plugin.ui/",            //plugin UIs can mutate
 }
 
@@ -77,20 +76,22 @@ method. Matched exactly (not as a prefix) so that neighbours such as /api/tools/
 and /api/tools/netcalc stay readable.
 */
 var viewerDeniedExact = map[string]bool{
-	"/api/proxy/testupstream":   true, //TCP dial + TLS handshake + HTTP GET to any host:port
-	"/api/tools/portcheck":      true, //TCP connect to any host:port
-	"/api/tools/httptest":       true, //HTTP request to any URL (allowmetadata lifts the metadata guard)
-	"/api/tools/tlsinspect":     true, //TLS handshake to any host:port (allowmetadata as above)
-	"/api/tools/portscan":       true, //port scan of any address
-	"/api/tools/ipscan":         true, //host discovery over a range
-	"/api/tools/ping":           true,
-	"/api/tools/traceroute":     true,
-	"/api/tools/dns":            true, //lookup through any resolver
-	"/api/tools/whois":          true,
-	"/api/sso/OAuth2/discovery": true, //HTTP GET to any issuer / well-known URL taken from the query string
-	"/api/proxy/tlscheck":       true, //HTTP HEAD and TLS handshake to any host the caller names (site editor helper)
-	"/api/acme/wizard":          true, //step 3 resolves and connects to any domain the caller names
-	"/api/ech/dnscheck":         true, //DNS query to any resolver address the caller names
+	"/api/proxy/testupstream":    true, //TCP dial + TLS handshake + HTTP GET to any host:port
+	"/api/tools/portcheck":       true, //TCP connect to any host:port
+	"/api/tools/webssh":          true, //web terminal to any host
+	"/api/tools/webssh/terminal": true, //its WebSocket (a GET)
+	"/api/tools/httptest":        true, //HTTP request to any URL (allowmetadata lifts the metadata guard)
+	"/api/tools/tlsinspect":      true, //TLS handshake to any host:port (allowmetadata as above)
+	"/api/tools/portscan":        true, //port scan of any address
+	"/api/tools/ipscan":          true, //host discovery over a range
+	"/api/tools/ping":            true,
+	"/api/tools/traceroute":      true,
+	"/api/tools/dns":             true, //lookup through any resolver
+	"/api/tools/whois":           true,
+	"/api/sso/OAuth2/discovery":  true, //HTTP GET to any issuer / well-known URL taken from the query string
+	"/api/proxy/tlscheck":        true, //HTTP HEAD and TLS handshake to any host the caller names (site editor helper)
+	"/api/acme/wizard":           true, //step 3 resolves and connects to any domain the caller names
+	"/api/ech/dnscheck":          true, //DNS query to any resolver address the caller names
 }
 
 /*
@@ -101,6 +102,7 @@ their input through utils.PostPara / PostBool / PostInt are protected by those h
 already and do not need to be listed here.
 */
 var writeOnlyEndpoints = map[string]bool{
+	"/api/tools/webssh":            true, //makes the one-time secret of a web terminal
 	"/api/acme/obtainCert":         true, //may switch on the port 80 listener and restart the proxy
 	"/api/trustedproxy/reset":      true, //replace the trusted proxy list with the defaults
 	"/api/acme/autoRenew/renewNow": true, //run the certificate renewal now

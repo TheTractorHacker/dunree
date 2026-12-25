@@ -160,7 +160,7 @@ Build `dunree.exe` (`GOOS=windows GOARCH=amd64 go build -o dunree.exe .`), put i
 dunree.exe -port=:8000
 ```
 
-Web SSH, limits for plugins and the in-app updater are for Linux only.
+Limits for plugins and the in-app updater are for Linux only.
 
 ### macOS and FreeBSD
 

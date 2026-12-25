@@ -462,3 +462,41 @@ func TestRefusalLogIsOneLine(t *testing.T) {
 		t.Errorf("want one single-line log entry, got %d %q", resp.StatusCode, s.logs)
 	}
 }
+
+// The check for WebSockets (a GET, which the library does not look at)
+func TestSameOrigin(t *testing.T) {
+	p := &Policy{TrustedOrigins: []string{"https://listed.example"}}
+	for _, c := range []struct {
+		origin, host, forwarded, proto string
+		want                           bool
+	}{
+		{"http://admin.lan:8000", "admin.lan:8000", "", "", true},
+		{"https://Admin.lan", "admin.lan:443", "", "https", true},
+		{"https://admin.example", "admin.example", "", "", true}, //TLS ended in front
+		{"https://public.example", "10.0.0.5:8000", "public.example", "", true},
+		{"https://listed.example", "10.0.0.5:8000", "", "", true},
+		{"http://listed.example", "10.0.0.5:8000", "", "", false},
+		{"http://admin.lan", "admin.lan", "", "https", false},
+		{"https://evil.example", "admin.lan:8000", "", "", false},
+		{"http://admin.lan:9000", "admin.lan:8000", "", "", false},
+		{"", "admin.lan", "", "", false},
+		{"null", "admin.lan", "", "", false},
+	} {
+		r := httptest.NewRequest("GET", "/ws", nil)
+		r.Host = c.host
+		for k, v := range map[string]string{"Origin": c.origin, "X-Forwarded-Host": c.forwarded, "X-Forwarded-Proto": c.proto} {
+			if v != "" {
+				r.Header.Set(k, v)
+			}
+		}
+		if got := p.SameOrigin(r); got != c.want {
+			t.Errorf("%+v: %v", c, got)
+		}
+	}
+	r := httptest.NewRequest("GET", "/ws", nil)
+	r.Header.Set("Origin", "https://public.example")
+	r.Header.Set("X-Forwarded-Host", "public.example")
+	if (&Policy{Strict: true}).SameOrigin(r) {
+		t.Error("strict mode must ignore X-Forwarded-Host")
+	}
+}

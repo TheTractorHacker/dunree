@@ -235,6 +235,26 @@ func (p *Policy) trusted(origin *url.URL) bool {
 	return false
 }
 
+// SameOrigin says whether r comes from a page of the admin interface itself. It is for requests the
+// library does not check: opening a WebSocket is a GET, and a browser sends the cookies of the admin
+// interface with it whatever page asked. The Origin header, which a browser always sends then, has to
+// name the address the request arrived for (or a trusted origin, or the forwarded host), and not be an
+// http page of an https admin interface.
+func (p *Policy) SameOrigin(r *http.Request) bool {
+	u, err := url.Parse(r.Header.Get("Origin"))
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return false
+	}
+	if u.Scheme == "http" && (r.TLS != nil || strings.EqualFold(firstValue(r.Header.Get("X-Forwarded-Proto")), "https")) {
+		return false
+	}
+	if sameHost(u.Scheme, u.Host, r.Host) || p.trusted(u) {
+		return true
+	}
+	fwd := firstValue(r.Header.Get("X-Forwarded-Host"))
+	return !p.Strict && fwd != "" && sameHost(u.Scheme, u.Host, fwd)
+}
+
 // firstValue is the first entry of a forwarding header (the one the outermost proxy wrote).
 func firstValue(v string) string {
 	if i := strings.IndexByte(v, ','); i >= 0 {

@@ -28,7 +28,7 @@ EXTRA = os.path.join(os.path.dirname(__file__), "extra_keys.txt")
 
 SKIP_JS = {"aos.js", "chart.js", "countryCode.js", "useragent.js", "i18n.js", "tablesort.js", "perfkit.js",
            "jquery-3.6.0.min.js", "jszip.min.js"}
-SKIP_DIRS = {"semantic", "jsvectormap", "datepicker", "locales", "img"}
+SKIP_DIRS = {"semantic", "jsvectormap", "datepicker", "locales", "img", "xterm"}
 SKIP_HTML = {"apidocs.html"}
 # files whose strings count towards "core" coverage
 CORE = ["index.html", "login.html", "components/status.html", "components/httprp.html", "components/security.html",

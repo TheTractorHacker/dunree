@@ -25,6 +25,9 @@ var (
 	csrfStrict         = flag.Bool("csrf_strict", false, "Management web interface: also require an Origin or Referer header from scripts over HTTPS and ignore X-Forwarded-Host when checking where a request comes from (off by default so that existing scripts and reverse proxy setups keep working)")
 )
 
+// adminOriginPolicy is the policy in use, for the checks made outside the CSRF middleware (webssh.go)
+var adminOriginPolicy = &csrfguard.Policy{}
+
 // adminCSRFPolicy builds the origin policy of the admin interface from the two switches. A list that
 // cannot be read stops the start: a silently ignored entry would lock the administrator out later.
 func adminCSRFPolicy() *csrfguard.Policy {
@@ -35,7 +38,8 @@ func adminCSRFPolicy() *csrfguard.Policy {
 	if len(trusted) > 0 || *csrfStrict {
 		adminCSRFLog("admin interface: requests are also accepted from pages at %v (-csrf_trusted_origins); strict origin check: %v", trusted, *csrfStrict)
 	}
-	return &csrfguard.Policy{TrustedOrigins: trusted, Strict: *csrfStrict, FlagName: "csrf_trusted_origins", Logf: adminCSRFLog}
+	adminOriginPolicy = &csrfguard.Policy{TrustedOrigins: trusted, Strict: *csrfStrict, FlagName: "csrf_trusted_origins", Logf: adminCSRFLog}
+	return adminOriginPolicy
 }
 
 func adminCSRFLog(format string, a ...any) {

@@ -14,6 +14,7 @@ func TestViewerCannotUseProbingTools(t *testing.T) {
 		"/api/proxy/testupstream", "/api/tools/httptest", "/api/tools/tlsinspect", "/api/tools/portscan",
 		"/api/tools/ipscan", "/api/tools/ping", "/api/tools/traceroute", "/api/tools/dns", "/api/tools/whois",
 		"/api/sso/OAuth2/discovery", "/api/proxy/tlscheck", "/api/acme/wizard", "/api/ech/dnscheck",
+		"/api/tools/webssh/terminal", //web terminal
 	}
 	for _, p := range probes {
 		for _, m := range []string{"GET", "HEAD", "OPTIONS", "POST"} {
@@ -26,6 +27,9 @@ func TestViewerCannotUseProbingTools(t *testing.T) {
 		}
 	}
 	//Exact match only: read-only neighbours stay available to viewers
+	if ViewerAllowed("POST", "/api/tools/webssh") {
+		t.Error("a viewer may open a web terminal")
+	}
 	for _, p := range []string{"/api/tools/dnsresponder", "/api/tools/netcalc", "/api/tools/websshSupported", "/api/proxy/list", "/api/sso/OAuth2/providers", "/"} {
 		if !ViewerAllowed("GET", p) {
 			t.Errorf("a viewer can no longer GET %s", p)

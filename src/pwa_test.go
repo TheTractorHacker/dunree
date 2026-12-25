@@ -127,7 +127,7 @@ func TestPWAServiceWorkerBuildToken(t *testing.T) {
 func TestPWAServiceWorkerRules(t *testing.T) {
 	src := brandRead(t, "web", "sw.js")
 	for _, must := range []string{
-		`"/api/"`, `"/plugin/"`, `"/plugin.ui/"`, `"/web.ssh/"`, `"/api/v1/"`, // never handled
+		`"/api/"`, `"/plugin/"`, `"/plugin.ui/"`, `"/api/v1/"`, // never handled
 		`req.method !== "GET"`, `has("range")`, `has("authorization")`, // method and headers pass through
 		`response.redirected`, `text/html`, `no-store`, `response.type !== "basic"`, // never store a redirect, a page or no-store
 		`req.mode === "navigate"`, `OFFLINE`,

@@ -497,3 +497,6 @@ Connections that use a name no proxy rule or certificate knows are refused. A si
 turn it on under Certificates when you know nothing connects by IP address or an unlisted name
 refused
 shown the default certificate
+For safety, the web terminal does not connect to this server itself.
+Too many terminals are open. Close one and try again.
+No SSH server answered at {0}. Check the address and the port.
