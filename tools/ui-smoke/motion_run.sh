@@ -11,7 +11,7 @@ pid=""
 trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 (cd "$root/src" && go build -o "$tmp/dunree" .)
 mkdir -p "$tmp/i"; ln -s "$root/src/web" "$tmp/i/web"
-(cd "$tmp/i" && exec ../dunree -noauth -noauth_unsafe_ok -plugin_isolate_new_installs=false -dev -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+(cd "$tmp/i" && exec ../dunree -webui_tls=off -noauth -noauth_unsafe_ok -plugin_isolate_new_installs=false -dev -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
 pid=$!
 for _ in $(seq 60); do curl -s -o /dev/null "http://127.0.0.1:$PORT/login.html" && break; sleep 0.5; done
 "$PY" "$here/motion_smoke.py" --url "http://127.0.0.1:$PORT" ${OUT:+--out "$OUT"} "$@"

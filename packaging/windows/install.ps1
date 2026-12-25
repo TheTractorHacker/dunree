@@ -157,5 +157,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "The Dunree service did not start (exit code $LASTEXITCODE). See the service.log file in the log folder of the data folder."
 }
 Write-Host ''
-Write-Host 'Dunree is running. Open http://localhost:8000 on this machine to create the admin account.'
+Write-Host 'Dunree is running. Open https://localhost:8000 on this machine to create the admin account.'
+Write-Host 'The browser warns once about the certificate Dunree made itself: choose Advanced, then continue.'
+Write-Host '(An installation that was upgraded keeps the address it had before.)'
 Write-Host 'The data folder and the log file are shown by: dunree.exe service status'

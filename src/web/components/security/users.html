@@ -34,7 +34,7 @@
             </div>
         </div>
         <ul class="sx-rows" id="usrRows"><li class="zx-empty zx-empty--inline"><p class="zx-empty__text">Loading...</p></li></ul>
-        <p class="sx-note" id="usrResetNote">The last enabled admin cannot be removed, disabled or made a viewer. Locked out? Start Dunree once with the reset option (<code>-reset_ac</code>).</p>
+        <p class="sx-note" id="usrResetNote">The last enabled admin cannot be removed, disabled or made a viewer. Locked out of two-step sign-in? Stop Dunree and run it once with <code>-reset_2fa=yourname</code>. Forgotten password? Start it once with <code>-reset_ac</code>, which removes all accounts.</p>
     </div>
 </section>
 
@@ -87,6 +87,7 @@
     #usrRows .usr-panel .usr-set { display: flex; gap: var(--zx-space-2); }
     #usrRows .usr-panel .usr-set input { flex: 1 1 auto; min-width: 0; height: var(--zx-control-h); padding: 0 var(--zx-space-3); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-md); background: var(--zx-surface); color: var(--zx-text); }
     #usrRows .usr-panel .usr-set input:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
+    #usrRows .usr-panel .usr-2fa { grid-column: 1 / -1; }
     #usrRows .usr-panel .usr-danger { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--zx-space-2) var(--zx-space-3); padding-top: var(--zx-space-1); }
     #usrRows .usr-panel .usr-danger .zx-help { margin: 0; flex: 1 1 12rem; }
     @media (max-width: 640px) { #usrRows .usr-panel { grid-template-columns: minmax(0, 1fr); } }
@@ -96,7 +97,7 @@
     function esc(s) { return $("<div>").text(s == null ? "" : String(s)).html().split('"').join("&quot;").split("'").join("&#39;"); }
     function err(m) { $("#usrMsg").text(m).show(); }
     var audit = [], auditShown = 10, openUser = null;
-    var EVENTS = { login: N_("Signed in"), "login-failed": N_("Sign-in failed"), login_failed: N_("Sign-in failed"), logout: N_("Signed out"), create: N_("Account created"), "delete": N_("Account deleted"), setPassword: N_("Password changed"), rename: N_("Account renamed"), setRole: N_("Role changed"), disable: N_("Account disabled"), enable: N_("Account enabled") };
+    var EVENTS = { login: N_("Signed in"), "login-failed": N_("Sign-in failed"), login_failed: N_("Sign-in failed"), logout: N_("Signed out"), create: N_("Account created"), "delete": N_("Account deleted"), setPassword: N_("Password changed"), rename: N_("Account renamed"), setRole: N_("Role changed"), disable: N_("Account disabled"), enable: N_("Account enabled"), "2fa.enabled": N_("Two-step sign-in turned on"), "2fa.disabled": N_("Two-step sign-in turned off"), "user.reset2fa": N_("Two-step sign-in reset"), "2fa.recovery_used": N_("Recovery code used"), "2fa.recovery_new": N_("New recovery codes"), "login.2fa.failed": N_("Wrong sign-in code") };
     function N_(s) { return s; }
     function evName(e) { return EVENTS[e] ? t(EVENTS[e]) : String(e || "").replace(/[._-]+/g, " ").replace(/^./, function (c) { return c.toUpperCase(); }); }
     function renderAudit() {
@@ -118,11 +119,12 @@
                 var n = esc(u.Username), isAdmin = u.Role === "admin", lastAdmin = isAdmin && !u.Disabled && admins <= 1, open = openUser === u.Username;
                 h += '<li class="sx-row' + (u.Disabled ? " is-disabled" : "") + '" data-user="' + n + '"><span class="usr-av" aria-hidden="true">' + esc(u.Username.charAt(0)) + "</span>" +
                     '<div class="sx-row__main"><span class="sx-row__title">' + n + " " + (u.Disabled ? '<span class="zx-badge zx-badge--dot">' + esc(t("Disabled")) + "</span>" : '<span class="zx-badge zx-badge--dot zx-badge--ok">' + esc(t("Active")) + "</span>") + "</span>" +
-                    '<span class="sx-row__sub">' + esc(isAdmin ? t("Admin: can change everything") : t("Viewer: read-only")) + (lastAdmin ? " · " + esc(t("the only admin")) : "") + "</span></div>" +
+                    '<span class="sx-row__sub">' + esc(isAdmin ? t("Admin: can change everything") : t("Viewer: read-only")) + (lastAdmin ? " · " + esc(t("the only admin")) : "") + " · " + esc(u.TwoFactor ? t("two-step sign-in on") : t("password only")) + "</span></div>" +
                     '<div class="sx-row__end"><button type="button" class="zx-btn zx-btn--secondary zx-btn--sm usrManage" aria-expanded="' + open + '">' + esc(t("Manage")) + "</button></div>" +
                     '<div class="usr-panel"' + (open ? "" : " hidden") + ">" +
                     '<div><label>' + esc(t("New password")) + '</label><div class="usr-set"><input type="password" class="usrPw" autocomplete="new-password" placeholder="' + esc(t("8 or more characters")) + '" aria-label="' + esc(t("New password for {0}").replace("{0}", u.Username)) + '"><button type="button" class="zx-btn zx-btn--secondary usrA" data-a="setPassword" data-u="' + n + '">' + esc(t("Set password")) + "</button></div></div>" +
                     '<div><label>' + esc(t("New username")) + '</label><div class="usr-set"><input type="text" class="usrName" autocomplete="off" placeholder="' + n + '" aria-label="' + esc(t("New username for {0}").replace("{0}", u.Username)) + '"><button type="button" class="zx-btn zx-btn--secondary usrA" data-a="rename" data-u="' + n + '">' + esc(t("Rename")) + "</button></div></div>" +
+                    '' + (u.TwoFactor ? '<div class="usr-2fa"><label>' + esc(t("Lost phone: reset two-step sign-in")) + '</label><div class="usr-set"><input type="password" class="usrMyPw" autocomplete="current-password" placeholder="' + esc(t("Your own password")) + '" aria-label="' + esc(t("Your own password")) + '"><button type="button" class="zx-btn zx-btn--secondary usrA" data-a="reset2fa" data-u="' + n + '">' + esc(t("Reset")) + "</button></div></div>" : "") +
                     '<div class="usr-danger"><button type="button" class="zx-btn zx-btn--secondary usrA" data-a="setRole" data-r="' + (isAdmin ? "viewer" : "admin") + '" data-u="' + n + '"' + (lastAdmin ? " disabled" : "") + ">" + esc(isAdmin ? t("Make viewer") : t("Make admin")) + "</button>" +
                     '<button type="button" class="zx-btn zx-btn--secondary usrA" data-a="' + (u.Disabled ? "enable" : "disable") + '" data-u="' + n + '"' + (lastAdmin ? " disabled" : "") + ">" + esc(u.Disabled ? t("Enable") : t("Disable")) + "</button>" +
                     '<button type="button" class="zx-btn zx-btn--secondary sx-del usrA" data-a="delete" data-u="' + n + '"' + (lastAdmin ? " disabled" : "") + ">" + esc(t("Delete")) + "</button>" +
@@ -167,6 +169,11 @@
         var a = $(this).attr("data-a"), u = $(this).attr("data-u"), d = { action: a, username: u }, li = $(this).closest("li");
         if (a === "setPassword") { d.password = li.find(".usrPw").val(); if (!d.password) { li.find(".usrPw").trigger("focus"); return; } }
         if (a === "rename") { d.newUsername = $.trim(li.find(".usrName").val()); if (!d.newUsername) { li.find(".usrName").trigger("focus"); return; } }
+        if (a === "reset2fa") {
+            d.myPassword = li.find(".usrMyPw").val(); if (!d.myPassword) { li.find(".usrMyPw").trigger("focus"); return; }
+            ZxUI.confirm({ title: t("Reset two-step sign-in for {0}?").replace("{0}", u), message: t("The account is signed out and then signs in with its password only, until its owner sets two-step sign-in up again."), confirmLabel: t("Reset"), danger: true }).then(function (ok) { if (ok) { act(d); } });
+            return;
+        }
         if (a === "setRole") { d.role = $(this).attr("data-r"); }
         if (a === "delete") {
             ZxUI.confirm({ title: t("Delete the account {0}?").replace("{0}", u), message: t("The account is signed out and can no longer sign in. This cannot be undone."), confirmLabel: t("Delete account"), danger: true }).then(function (ok) { if (ok) { act(d); } });

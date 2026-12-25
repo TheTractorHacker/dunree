@@ -23,7 +23,9 @@ Install as a service (recommended)
   Program:  C:\Program Files\Dunree\dunree.exe
   Data:     C:\ProgramData\Dunree          (conf, sys.db, log, plugins)
   Log:      C:\ProgramData\Dunree\log\service.log
-  Then open http://localhost:8000 to create the admin account.
+  Then open https://localhost:8000 to create the admin account.
+  The browser warns once about the certificate Dunree made itself: choose Advanced, then continue.
+  An upgraded installation keeps the address it had before.
 
   Options:  Get-Help .\install.ps1 -Full
 

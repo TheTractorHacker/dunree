@@ -86,7 +86,7 @@ func TestServiceFlagsAgainstRealFlagSet(t *testing.T) {
 			arg = "-" + f.Name
 		}
 		_, err := checkServiceFlags([]string{arg}, knownFlag)
-		exits := map[string]bool{"version": true, "doctor": true, "reset_ac": true, "compact-db": true, "update_geoip": true, "updater_watchdog": true, "cluster_gen_secret": true, "service_dir": true}
+		exits := map[string]bool{"version": true, "doctor": true, "reset_ac": true, "reset_2fa": true, "compact-db": true, "update_geoip": true, "updater_watchdog": true, "cluster_gen_secret": true, "service_dir": true}
 		if exits[f.Name] {
 			if err == nil {
 				t.Errorf("-%s must be refused as a service flag", f.Name)
@@ -101,7 +101,7 @@ func TestServiceFlagsAgainstRealFlagSet(t *testing.T) {
 	if len(pass) < 20 {
 		t.Fatalf("only %d flags seen: the test is not looking at the real flag set", len(pass))
 	}
-	for _, name := range []string{"version", "doctor", "reset_ac", "compact-db", "update_geoip", "updater_watchdog", "cluster_gen_secret", "service_dir", "port", "conf", "dbpath", "log", "plugin"} {
+	for _, name := range []string{"version", "doctor", "reset_ac", "reset_2fa", "compact-db", "update_geoip", "updater_watchdog", "cluster_gen_secret", "service_dir", "port", "conf", "dbpath", "log", "plugin"} {
 		if flag.Lookup(name) == nil {
 			t.Errorf("flag -%s no longer exists: update checkServiceFlags and the packaging files", name)
 		}

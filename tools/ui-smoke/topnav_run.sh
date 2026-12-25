@@ -16,9 +16,9 @@ for kind in na au; do
   mkdir -p "$tmp/$kind"
   ln -s "$root/src/web" "$tmp/$kind/web"
 done
-(cd "$tmp/na" && exec ../dunree -noauth -noauth_unsafe_ok -plugin_isolate_new_installs=false -dev -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+(cd "$tmp/na" && exec ../dunree -webui_tls=off -noauth -noauth_unsafe_ok -plugin_isolate_new_installs=false -dev -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
 pids="$pids $!"
-(cd "$tmp/au" && exec ../dunree -dev -default_inbound_port "$((APORT+1))" -port ":$APORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+(cd "$tmp/au" && exec ../dunree -webui_tls=off -dev -default_inbound_port "$((APORT+1))" -port ":$APORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
 pids="$pids $!"
 for p in $PORT $APORT; do
   for _ in $(seq 60); do curl -s -o /dev/null "http://127.0.0.1:$p/login.html" && break; sleep 0.5; done

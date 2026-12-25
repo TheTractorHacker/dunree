@@ -176,7 +176,7 @@ func checkServiceFlags(args []string, known func(string) (bool, bool)) ([]string
 			return nil, fmt.Errorf("unknown Dunree flag -%s (see dunree -h)", name)
 		case name == "service_dir":
 			return nil, errors.New("use --dir before \"--\" instead of -service_dir")
-		case name == "version" || name == "doctor" || name == "reset_ac" || name == "compact-db" || name == "update_geoip" || name == "updater_watchdog" || name == "cluster_gen_secret":
+		case name == "version" || name == "doctor" || name == "reset_ac" || name == "reset_2fa" || name == "compact-db" || name == "update_geoip" || name == "updater_watchdog" || name == "cluster_gen_secret":
 			return nil, fmt.Errorf("-%s makes Dunree exit at once and cannot be a service flag", name)
 		case !hasValue && !isBool:
 			return nil, fmt.Errorf("-%s needs a value: write -%s=value", name, name)

@@ -24,6 +24,16 @@
         #utilsPage .ut-attn__text { flex: 1 1 16rem; min-width: 0; }
         #utilsPage .ut-attn__text b { display: block; }
         #utilsPage .ut-pwform { margin: 0; }
+        #utilsPage .as-buttons { display: flex; flex-wrap: wrap; gap: var(--zx-space-2); margin-top: var(--zx-space-3); }
+        #utilsPage .as-qr { display: block; width: 240px; max-width: 100%; height: auto; padding: 8px; background: #fff; border-radius: var(--zx-radius-md); border: 1px solid var(--zx-border); margin-bottom: var(--zx-space-3); image-rendering: pixelated; }
+        #utilsPage .as-key { font-family: monospace; font-size: 1.1rem; overflow-wrap: anywhere; user-select: all; }
+        #utilsPage .as-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--zx-space-2); list-style: none; padding: 0; margin: var(--zx-space-3) 0; font-family: monospace; font-size: 1.05rem; user-select: all; }
+        #utilsPage .as-check { display: flex; align-items: center; gap: var(--zx-space-2); margin: var(--zx-space-3) 0; font-weight: 700; cursor: pointer; }
+        #utilsPage .as-list { padding-left: 1.3em; }
+        #utilsPage .as-list li { margin-bottom: var(--zx-space-2); overflow-wrap: anywhere; }
+        #utilsPage .as-more { margin-top: var(--zx-space-4); }
+        #utilsPage .as-more summary { cursor: pointer; font-weight: 700; }
+        #utilsPage #asTfBody .zx-callout { margin-bottom: var(--zx-space-3); }
         @media (max-width: 600px) { #utilsPage .sy-jump { flex-wrap: wrap; } #utilsPage .sy-jump .sy-row__main { flex: 1 1 60%; } #utilsPage .sy-jump .zx-badge { order: 3; margin-left: calc(36px + var(--zx-space-3)); } }
     </style>
     <header class="zx-page-header">
@@ -162,6 +172,27 @@
                         <button type="submit" class="zx-btn zx-btn--primary" id="utPwBtn"><i class="key icon" aria-hidden="true"></i> Update password</button>
                     </div>
                     </form>
+                </section>
+                <section class="zx-card selfauthOnly" id="asTwoFactor" aria-labelledby="asTfTitle">
+                    <div class="zx-card__head">
+                        <h3 class="zx-card__title" id="asTfTitle">Two-step sign-in <span id="asTfBadge"></span></h3>
+                        <p class="zx-card__desc">Protects your own account with a code from your phone. Each account and each server is set up separately.</p>
+                    </div>
+                    <div class="zx-card__body">
+                        <div id="asTfBody"><p>Loading...</p></div>
+                        <details class="as-more">
+                            <summary>Lost your phone, and what else changes</summary>
+                            <p class="zx-help">Sign in with one of your recovery codes instead of the app code. Another admin can also reset your two-step sign-in in Security Center, Admin accounts. If nobody can sign in, stop Dunree on the server and run it once with <code>-reset_2fa=yourname</code> in the folder it runs in, then start it again.</p>
+                            <p class="zx-help">API tokens keep working without a code, so revoke any you do not recognise. WebDAV no longer accepts this account's password: give WebDAV its own credentials under Static Web Server.</p>
+                        </details>
+                    </div>
+                </section>
+                <section class="zx-card" id="asHttps" aria-labelledby="asWebTitle" hidden>
+                    <div class="zx-card__head">
+                        <h3 class="zx-card__title" id="asWebTitle">Secure connection (HTTPS) <span id="asWebBadge"></span></h3>
+                        <p class="zx-card__desc">How this control panel itself is reached. Your proxy rules and their certificates are not affected.</p>
+                    </div>
+                    <div class="zx-card__body" id="asWebBody"></div>
                 </section>
                 <section class="zx-card">
                     <div class="zx-card__head">
@@ -520,6 +551,7 @@
         </div>
     </div>
 </div>
+<script src="script/accountsecurity.js"></script>
 <script>
     /*
         Sections: static panes, one visible. ZxUtils.go(name) opens one from anywhere.
@@ -668,6 +700,7 @@
     // The first opening reads everything once; after that a section reads its own part again when it opens.
     var utLoadedOnce = false;
     function utRefresh(name){
+        if (name === "security" && window.ZxAccountSecurity){ ZxAccountSecurity.refresh(); }
         if (!utLoadedOnce){
             utLoadedOnce = true;
             utLoadUpdater(); utLoadSessions(); utLoadTokens();

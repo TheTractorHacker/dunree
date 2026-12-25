@@ -120,7 +120,7 @@ The pictures show a throw-away instance with demo data: sites under `example.com
 
 Dunree is one program file. It keeps its data in the folder it is started from: `conf/` (configuration and certificates), `sys.db` (database), `log/`, `www/` and `plugins/`. Always start it from the same folder, or give the paths with `-conf`, `-dbpath` and so on.
 
-After the start, open `http://<address of the server>:8000` and create the administrator account. From another machine you need the one-time setup token that Dunree prints to the console and the log at its first start.
+After the start, open `https://<address of the server>:8000` and create the administrator account. A new installation serves the admin interface over HTTPS with a certificate it makes itself, so the browser warns once: choose Advanced, then continue. An installation upgraded from an earlier version keeps plain HTTP until you switch it (System > Utilities > Security) or set `-webui_tls`. From another machine you need the one-time setup token that Dunree prints to the console and the log at its first start.
 
 Ports: `8000` for the admin interface (change with `-port`), `80` and `443` for your sites. Do not make port 8000 reachable from the internet.
 
@@ -183,6 +183,8 @@ Keep the configuration in a volume, publish ports 80, 443 (TCP and UDP) and 8000
 | Option | Meaning |
 |---|---|
 | `-port :8000` | address and port of the admin interface |
+| `-webui_tls auto` | HTTPS for the admin interface (`auto`, `off` or `custom`). Without the flag: `auto` for a new installation, `off` for an existing one, or what was chosen in the interface |
+| `-reset_2fa <user>` | locked out of two-step sign-in: switch it off for that account and exit (stop Dunree first) |
 | `-conf ./conf`, `-dbpath ./sys.db`, `-log ./log` | where configuration, database and logs are kept |
 | `-webui_tls auto` | HTTPS for the admin interface with a self-signed certificate (`custom` for your own) |
 | `-csrf_trusted_origins host[:port],...` | extra addresses from which the admin interface may be used, for a reverse proxy in front of it that replaces the Host header (empty by default; see DEVELOPMENT.md) |

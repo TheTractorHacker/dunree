@@ -28,6 +28,8 @@ services:
       - "443:443/udp"  # HTTP/3 (QUIC) - only needed if QUIC is enabled in Global Settings
       # Admin interface. Published on this machine only; put a proxy rule or an SSH tunnel in
       # front of it, or change to "8000:8000" to reach it from the network.
+      # A new installation serves it over https (own certificate): a proxy rule must use https and skip certificate
+      # checks, or set WEBUI_TLS: "off" under environment.
       - "127.0.0.1:8000:8000"
     volumes:
       - ${DUNREE_CONFIG_DIR:-./dunree/config}:/opt/dunree/config/

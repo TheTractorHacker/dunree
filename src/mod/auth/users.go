@@ -49,6 +49,8 @@ type UserInfo struct {
 	Username string
 	Role     string
 	Disabled bool
+	//TwoFactor: signing in needs a code of an authenticator app as well (twofactor.go)
+	TwoFactor bool
 }
 
 type userState struct {
@@ -156,7 +158,7 @@ func (a *AuthAgent) ListUserInfo() []UserInfo {
 	out := []UserInfo{}
 	for _, n := range a.ListUsers() {
 		st := a.loadState(n)
-		out = append(out, UserInfo{Username: n, Role: st.role, Disabled: st.disabled})
+		out = append(out, UserInfo{Username: n, Role: st.role, Disabled: st.disabled, TwoFactor: a.TwoFactorEnabled(n)})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Username < out[j].Username })
 	return out
@@ -306,6 +308,14 @@ func (a *AuthAgent) RenameUser(oldName, newName string) error {
 		a.Database.Write("auth", "disabled/"+newName, true)
 	}
 	a.Database.Write("auth", "sessver/"+newName, st.ver+1)
+	//two-step sign-in moves with the account: losing it here would switch it off
+	if rec, err := a.readTwoFactor(oldName); err == nil {
+		if err := a.Database.Write("auth", twoFactorPrefix+newName, rec); err != nil {
+			a.UnregisterUser(newName)
+			return err
+		}
+	}
+	a.removeTwoFactor(oldName)
 	a.Database.Delete("auth", "passhash/"+oldName)
 	a.Database.Delete("auth", "email/"+oldName)
 	a.Database.Delete("auth", "role/"+oldName)
@@ -425,7 +435,7 @@ func (a *AuthAgent) HandleUserList(w http.ResponseWriter, r *http.Request) {
 	utils.SendJSONResponse(w, string(js))
 }
 
-// HandleUserAction handles POST action=create|delete|disable|enable|setRole|setPassword|rename
+// HandleUserAction handles POST action=create|delete|disable|enable|setRole|setPassword|rename|reset2fa
 func (a *AuthAgent) HandleUserAction(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -467,7 +477,29 @@ func (a *AuthAgent) HandleUserAction(w http.ResponseWriter, r *http.Request) {
 		err = a.SetRole(target, role)
 	case "setPassword":
 		pw, _ := utils.PostPara(r, "password")
-		err = a.SetPassword(target, pw)
+		if target == actor && a.TwoFactorEnabled(actor) {
+			//this path does not ask for the current password, which guards switching two-step sign-in off
+			err = errors.New("to change your own password use System > Utilities > Security")
+		} else {
+			err = a.SetPassword(target, pw)
+		}
+	case "reset2fa":
+		//another admin lost the phone and the recovery codes. The acting admin types their own password again
+		pw, _ := utils.PostPara(r, "myPassword")
+		switch {
+		case target == actor:
+			err = errors.New("switch your own two-step sign-in off under System > Utilities > Security")
+		case !a.UserExists(target):
+			err = errors.New("no such user")
+		case !a.TwoFactorEnabled(target):
+			err = errTwoFactorOff
+		default:
+			if err = a.confirmPasswordAt(r, pw, "2fa.reset", a.timeNow()); err == nil {
+				if err = a.removeTwoFactor(target); err == nil {
+					a.bumpSession(target)
+				}
+			}
+		}
 	case "rename":
 		newName, _ := utils.PostPara(r, "newUsername")
 		detail = "to=" + newName

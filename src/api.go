@@ -461,6 +461,13 @@ func RegisterPluginAPIs(authRouter *auth.RouterDef) {
 func RegisterAuthAPIs(requireAuth bool, targetMux *http.ServeMux) {
 	targetMux.HandleFunc("/api/auth/login", notifyLoginWrap(authAgent.HandleLogin))
 	targetMux.HandleFunc("/api/auth/logout", authAgent.HandleLogout)
+	//Two-step sign-in (mod/auth/twofactor.go). Not on the admin-only router: viewers protect their own account too
+	targetMux.HandleFunc("/api/auth/login/2fa", notifyLoginWrap(authAgent.HandleTwoFactorLogin))
+	targetMux.HandleFunc("/api/auth/2fa/status", authAgent.HandleTwoFactorStatus)
+	targetMux.HandleFunc("/api/auth/2fa/begin", authAgent.HandleTwoFactorBegin)
+	targetMux.HandleFunc("/api/auth/2fa/enable", authAgent.HandleTwoFactorEnable)
+	targetMux.HandleFunc("/api/auth/2fa/disable", authAgent.HandleTwoFactorDisable)
+	targetMux.HandleFunc("/api/auth/2fa/recovery", authAgent.HandleTwoFactorRecovery)
 	targetMux.HandleFunc("/api/auth/checkLogin", func(w http.ResponseWriter, r *http.Request) {
 		if requireAuth {
 			authAgent.CheckLogin(w, r)
@@ -599,6 +606,8 @@ func initAPIs(targetMux *http.ServeMux) {
 	authRouter.HandleFunc("/api/webui/trust", HandleWebUITrust) //"Make this app installable": what the card shows (webuitrust.go)
 	authRouter.HandleFunc("/api/webui/ca/replace", HandleWebUICAReplace)
 	authRouter.HandleFunc("/api/webui/ca", HandleWebUICA) //the public CA certificate only, never the key
+	authRouter.HandleFunc("/api/webui/https", HandleWebUIHTTPS) //HTTPS for this interface as a setting (webuihttps_api.go)
+	authRouter.HandleFunc("/api/webui/https/set", HandleWebUIHTTPSSet)
 	authRouter.HandleFunc("/api/info/geoip", HandleGeoIpLookup)
 	authRouter.HandleFunc("/api/info/ipcheck", HandleIpAccessCheck)
 	authRouter.HandleFunc("/api/info/myaddress", HandleMyAddress) //phone home: "this is your own address" (phonehome_api.go)

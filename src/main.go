@@ -163,6 +163,14 @@ func main() {
 	if *compactDatabase {
 		os.Exit(runCompactDatabase(*path_database, *databaseBackend, os.Stdout, os.Stderr))
 	}
+	if *reset2FA != "" {
+		if err := auth.ResetTwoFactor(databaseBackend, path_database, *reset2FA); err != nil {
+			fmt.Fprintln(os.Stderr, "Dunree: "+err.Error())
+			os.Exit(1)
+		}
+		fmt.Println("Two-step sign-in is now off for " + *reset2FA + ". Start Dunree, sign in with the password, and switch it on again.")
+		os.Exit(0)
+	}
 	if *reset_account {
 		//Reset admin account by removing all users from the system
 		auth.ResetAccount(databaseBackend, path_database)
@@ -178,6 +186,9 @@ func main() {
 		fmt.Println("Malformed -port (listening address) paramter. Do you mean -port=:" + *webUIPort + "?")
 		os.Exit(0)
 	}
+
+	//-webui_tls wins; without it the stored choice, HTTPS for a new installation, plain HTTP for an existing one
+	resolveWebUITLS() //webuihttps_api.go
 
 	switch *webUITLSMode {
 	case webuitls.ModeOff, webuitls.ModeAuto, webuitls.ModeCustom:
@@ -387,5 +398,5 @@ func plainAdminWarning(addr string) string {
 		return ""
 	}
 	return "WARNING: the control panel answers over plain HTTP on " + addr + ", so passwords cross the network unencrypted. " +
-		"Start with -webui_tls auto, or limit it to this machine with -port=127.0.0.1:8000."
+		"Turn HTTPS on under System > Utilities > Security (or start with -webui_tls auto), or limit it to this machine with -port=127.0.0.1:8000."
 }

@@ -40,12 +40,14 @@ type DeployFacts struct {
 
 // AdminFacts: the management interface
 type AdminFacts struct {
-	AuthRequired  bool   // false with -noauth
-	TLSMode       string // off | auto | custom
-	ListenAddr    string // the -port value, e.g. ":8000" or "127.0.0.1:8000"
-	AllInterfaces bool   // bound to every interface
-	Loopback      bool   // bound to a loopback address only
-	AllowList     int    // entries of the admin listener allow-list (0 = none, no restriction)
+	AuthRequired  bool     // false with -noauth
+	TLSMode       string   // off | auto | custom
+	ListenAddr    string   // the -port value, e.g. ":8000" or "127.0.0.1:8000"
+	AllInterfaces bool     // bound to every interface
+	Loopback      bool     // bound to a loopback address only
+	AllowList     int      // entries of the admin listener allow-list (0 = none, no restriction)
+	Admins        int      // enabled admin accounts
+	NoTwoFactor   []string // enabled admin accounts that sign in with a password only
 }
 
 // RuleFacts: one proxy rule (host rule) or the default site

@@ -12,7 +12,7 @@ pid=""
 trap '[ -n "$pid" ] && kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 (cd "$root/src" && go build -o "$tmp/dunree" .)
 ln -s "$root/src/web" "$tmp/web"
-(cd "$tmp" && exec ./dunree -dev -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+(cd "$tmp" && exec ./dunree -webui_tls=off -dev -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
 pid=$!
 for _ in $(seq 60); do curl -fs "http://127.0.0.1:$PORT/login.html" >/dev/null && break; sleep 0.5; done
 "$PY" "$here/${SMOKE:-session_smoke.py}" --url "http://127.0.0.1:$PORT" ${OUT:+--out "$OUT"} "$@"

@@ -206,8 +206,9 @@ jobs:
           "$RUNNER_TEMP/dist/dunree_darwin_$(go env GOARCH)" -version
           "$RUNNER_TEMP/dist/dunree_darwin_$(go env GOARCH)" -port=127.0.0.1:18002 -mdns=false -default_inbound_enabled=false -offline=true >out.log 2>&1 &
           pid=$!
-          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:18002/ && break; sleep 1; done
-          curl -s -o /dev/null http://127.0.0.1:18002/ || { cat out.log; exit 1; }
+          # a new installation serves the admin page over HTTPS with its own certificate
+          for i in $(seq 1 30); do curl -ks -o /dev/null https://127.0.0.1:18002/ && break; sleep 1; done
+          curl -ks -o /dev/null https://127.0.0.1:18002/ || { cat out.log; exit 1; }
           kill -TERM "$pid"
           wait "$pid" || { echo "exit code $? after SIGTERM"; cat out.log; exit 1; }
 
@@ -251,8 +252,8 @@ jobs:
       - name: Container starts and answers
         run: |
           docker run -d --name dunree-ci -p 127.0.0.1:18003:8000 -e MDNS=false dunree:ci
-          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:18003/ && break; sleep 1; done
-          curl -s -o /dev/null http://127.0.0.1:18003/ || { docker logs dunree-ci; exit 1; }
+          for i in $(seq 1 30); do curl -ks -o /dev/null https://127.0.0.1:18003/ && break; sleep 1; done
+          curl -ks -o /dev/null https://127.0.0.1:18003/ || { docker logs dunree-ci; exit 1; }
           docker exec dunree-ci sh -c 'test -x /usr/local/bin/dunree && test -d /opt/zoraxy/config && test -f /usr/share/doc/dunree/NOTICE'
           docker stop -t 30 dunree-ci
 

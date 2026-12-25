@@ -4,6 +4,22 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree (unreleased)
+
+## Two-step sign-in for admin accounts
+
+- Each account can require a code from an authenticator app as well as the password: **System > Utilities > Security**. The setup is guided, the QR code is drawn by Dunree itself, and you get ten one-time recovery codes. It is off until you switch it on; the Security Center recommends it.
+- The password alone creates no session, a code works once, and wrong codes count on the same brake as wrong passwords. Switching it on or off signs your other sessions out; switching it off or making new recovery codes asks for your password.
+- Lost phone: use a recovery code, let another admin reset it (Security Center > Admin accounts), or stop Dunree and run `dunree -reset_2fa=<user>` on the server.
+- It is set per server (not copied by cluster or Fleet sync). API tokens keep working without a code.
+- **Changed:** WebDAV with the admin accounts now refuses accounts with two-step sign-in, read-only accounts and disabled accounts, and counts wrong passwords. Use WebDAV's own credentials instead.
+
+## HTTPS for the admin interface
+
+- **New installations** serve the admin interface over HTTPS with a certificate Dunree makes itself: open `https://<server>:8000` and accept the browser's warning once. `http://` is redirected.
+- **Existing installations do not change.** The Security Center warns about plain HTTP, and **System > Utilities > Security** has a guided switch, which can be undone.
+- An explicit `-webui_tls` start parameter always wins. Docker: the new `WEBUI_TLS` environment variable.
+
 # Dunree v1.0.0-beta.20 (2026-12-24)
 
 **Security fixes: please update.** Most of these were present in earlier betas. The side menu is new as well.

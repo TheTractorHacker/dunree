@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/TheTractorHacker/dunree/mod/confpack"
+	"github.com/TheTractorHacker/dunree/mod/webuitls"
 )
 
 // Probe is what is looked at, before this start touches anything, to decide whether this is a new install.
@@ -35,6 +36,11 @@ func CaptureProbe(dbPath, confDir string) Probe {
 				return filepath.SkipAll //a folder that does not exist yet has nothing in it
 			}
 			return err
+		}
+		//the admin HTTPS choice is written by the very first start before anything else (mod/webuitls/setting.go):
+		//a first start that stopped right there must still count as new
+		if d.Name() == webuitls.SettingFileName {
+			return nil
 		}
 		if d.Type().IsRegular() || d.Type()&fs.ModeSymlink != 0 {
 			p.ConfFiles++

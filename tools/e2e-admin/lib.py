@@ -160,7 +160,7 @@ class Instance:
         return f"{'https' if self.tls else 'http'}://127.0.0.1:{self.port}"
 
     def start(self, wait=True):
-        args = [self.bin, "-port", f":{self.port}", "-conf", "./conf", "-dbpath", "./sys.db", "-mdns=false",
+        args = [self.bin, "-webui_tls=off", "-port", f":{self.port}", "-conf", "./conf", "-dbpath", "./sys.db", "-mdns=false",
                 "-fastgeoip=false", "-dev"] + (["-noauth", "-noauth_unsafe_ok", "-plugin_isolate_new_installs=false"] if self.noauth else []) + self.flags
         env = dict(os.environ, **self.env)
         self.log = open(os.path.join(self.dir, "dunree.log"), "ab")

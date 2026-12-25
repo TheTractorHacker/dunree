@@ -47,7 +47,7 @@ try {
     Step 'status before install' 4 @('service', 'status')
     Step 'unknown action is a usage error' 2 @('service', 'bogus')
     Step 'unknown flag is refused at install' 2 @('service', 'install', '--', '-no_such_flag=1')
-    Step 'install' 0 @('service', 'install', '--dir', $data, '--manual', '--', "-port=127.0.0.1:$Port", '-mdns=false', '-default_inbound_enabled=false', '-offline=true')
+    Step 'install' 0 @('service', 'install', '--dir', $data, '--manual', '--', "-port=127.0.0.1:$Port", '-webui_tls=off', '-mdns=false', '-default_inbound_enabled=false', '-offline=true')
     Step 'second install is refused' 1 @('service', 'install')
     Step 'status after install' 3 @('service', 'status')
 

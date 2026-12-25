@@ -62,7 +62,7 @@ func (wd *WebDAVServer) basicAuthMiddleware(next http.Handler) http.Handler {
 			}
 		} else {
 			// Use global admin credentials
-			if !ok || !wd.authAgent.ValidateUsernameAndPassword(username, password) {
+			if !ok || !wd.authAgent.CheckPasswordOnlyAccess(r, username, password) {
 				w.Header().Set("WWW-Authenticate", `Basic realm="Dunree WebDAV"`)
 				w.Header().Set("Dav", "1, 2")
 				http.Error(w, "Unauthorized", http.StatusUnauthorized)

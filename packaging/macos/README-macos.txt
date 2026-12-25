@@ -15,7 +15,8 @@ Contents of this folder
 Try it
 
   mkdir ~/dunree && cp dunree ~/dunree/ && cd ~/dunree && ./dunree
-  Open http://localhost:8000. Stop with Ctrl+C. The data stays in ~/dunree.
+  Open https://localhost:8000. The browser warns once about the certificate Dunree made itself: choose Advanced, then continue.
+  An upgraded installation keeps the address it had before. Stop with Ctrl+C. The data stays in ~/dunree.
   The program is not signed with an Apple developer certificate. If macOS refuses to
   start a downloaded copy:  xattr -d com.apple.quarantine ./dunree
 
