@@ -58,7 +58,7 @@ type wallDef struct {
 
 // wallDefs lists the eight tiles in display order
 var wallDefs = []wallDef{
-	{key: "login", title: "Admin login", sub: "Who can open this panel", ids: []string{"admin.auth", "admin.tls", "admin.bind"}, page: "seccenter", anchor: "users"},
+	{key: "login", title: "Admin login", sub: "Who can open this panel", ids: []string{"admin.auth", "admin.tls", "admin.2fa", "admin.bind"}, page: "seccenter", anchor: "users"},
 	{key: "https", title: "HTTPS", sub: "Encrypted, valid connections", ids: []string{"tls.enabled", "tls.https_redirect", "tls.hsts", "cert.expiry", "cert.coverage"}, page: "cert"},
 	{key: "waf", title: "Firewall", sub: "Looks inside requests for attacks", ids: []string{"waf.active", "waf.blocking", "web.exploit_filter"}, page: "waf"},
 	{key: "crowdsec", title: "CrowdSec", sub: "Shared list of known bad addresses", crowdsec: true, page: "seccenter", anchor: "crowdsec"},

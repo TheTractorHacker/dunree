@@ -13,7 +13,9 @@ Install (as root)
   service dunree start
 
   Data: /var/db/dunree (conf, sys.db, log, plugins)     Output: /var/log/dunree.log
-  Open http://<this machine>:8000 to create the admin account.
+  Open https://<this machine>:8000 to create the admin account.
+  The browser warns once about the certificate Dunree made itself: choose Advanced, then continue.
+  An upgraded installation keeps the address it had before.
 
 Settings in /etc/rc.conf (all optional)
 

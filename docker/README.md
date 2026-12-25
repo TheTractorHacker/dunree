@@ -28,7 +28,7 @@ If you are attempting to access your service from outside your network, make sur
 
 In the examples below, make sure to update `/path/to/dunree/config/`. If a path is not provided, an anonymous Docker volume will be created instead to prevent data loss, but it is recommended to store the data at a defined host location or a named Docker volume.
 
-Once set up, open the admin interface at `http://<host-ip>:8000` to configure Dunree. Change the port in the URL if you changed the management port. The examples publish port 8000 on the host only (`127.0.0.1:8000:8000`, as `packaging/container/compose.yaml` does); use `8000:8000` to reach the admin page from the network.
+Once set up, open the admin interface at `https://<host-ip>:8000` (a new installation uses a certificate Dunree makes itself, so the browser warns once; a volume from an earlier version keeps `http://`). Set the `WEBUI_TLS` env to `off`, `auto` or `custom` to choose yourself. To unlock an account with two-step sign-in, stop the container and run `docker run --rm -v <your config folder>:/opt/dunree/config -w /opt/dunree/config --entrypoint dunree <image> -reset_2fa=<user>`. Open it to configure Dunree. Change the port in the URL if you changed the management port. The examples publish port 8000 on the host only (`127.0.0.1:8000:8000`, as `packaging/container/compose.yaml` does); use `8000:8000` to reach the admin page from the network.
 
 ### Docker Run
 
@@ -146,6 +146,7 @@ Legacy (not recommended): to restore the previous behaviour, add the mount back 
 | `PORT` | `8000` (Integer) | Management web interface listening port |
 | `SSHLB` | `false` (Boolean) | Allow loopback web ssh connection (DANGER). |
 | `TZ` | `Etc/UTC` (String) | Define timezone using [standard tzdata values](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). |
+| `WEBUI_TLS` | unset (String) | HTTPS for the admin page: `auto`, `off` or `custom`. Unset: `auto` for a new installation, `off` for a config volume from an earlier version. |
 | `UPDATE_GEOIP` | `false` (Boolean) | Download the latest GeoIP data and exit. |
 | `VERSION` | `false` (Boolean) | Show version of this server. |
 | `WEBROOT` | `./www` (String) | Static web server root folder. Only allow change in start parameters. |

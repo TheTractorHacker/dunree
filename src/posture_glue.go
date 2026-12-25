@@ -185,6 +185,9 @@ func collectPostureFactsDNS(dns bool) *posture.Facts {
 	section("admin settings", func() {
 		all, loop := posture.ParseListenAddr(*webUIPort)
 		f.Admin = &posture.AdminFacts{AuthRequired: requireAuth, TLSMode: *webUITLSMode, ListenAddr: *webUIPort, AllInterfaces: all, Loopback: loop, AllowList: len(adminAllowMgr.Settings().CIDRs)}
+		if authAgent != nil {
+			f.Admin.NoTwoFactor, f.Admin.Admins = authAgent.AdminsWithoutTwoFactor()
+		}
 	})
 
 	section("tool flags", func() {

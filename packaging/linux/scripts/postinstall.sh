@@ -21,7 +21,8 @@ if [ "$upgrade" = no ]; then
   echo "Dunree is installed but not started."
   echo "  Flags:  /etc/default/dunree      Data: /var/lib/dunree"
   echo "  Start:  systemctl enable --now dunree"
-  echo "  Then open http://<this machine>:8000 to create the admin account."
+  echo "  Then open https://<this machine>:8000 to create the admin account."
+  echo "  The browser warns once about the certificate Dunree made itself: choose Advanced, then continue."
   if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet zoraxy.service 2>/dev/null; then
     echo "  NOTE: zoraxy.service is running on this machine. Do not start both: see tools/install/migrate-from-zoraxy.sh."
   fi

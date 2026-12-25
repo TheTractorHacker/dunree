@@ -477,7 +477,7 @@
         if (r.href) { window.open(r.href, "_blank"); return; }
         if (!r.page || typeof openTabById !== "function") return;
         openTabById(r.page);
-        if (r.anchor) setTimeout(function(){ $("#" + r.page).find('[data-tab="' + r.anchor + '"],[data-sec="' + r.anchor + '"]').first().trigger("click"); }, 450);
+        if (r.anchor) setTimeout(function(){ $("#" + r.page).find('[data-tab="' + r.anchor + '"],[data-sec="' + r.anchor + '"],[data-zx-section="' + r.anchor + '"]').first().trigger("click"); }, 450);
     }
 
     /* ---- preview / apply dialog ---- */
@@ -560,7 +560,7 @@
         var page = this.id === "soGoBlocked" ? "status" : $(this).attr("data-page"), anchor = $(this).attr("data-anchor");
         if (typeof openTabById !== "function") return;
         openTabById(page);
-        if (anchor) setTimeout(function(){ $("#" + page).find('[data-tab="' + anchor + '"],[data-sec="' + anchor + '"]').first().trigger("click"); }, 450);
+        if (anchor) setTimeout(function(){ $("#" + page).find('[data-tab="' + anchor + '"],[data-sec="' + anchor + '"],[data-zx-section="' + anchor + '"]').first().trigger("click"); }, 450);
     });
     $("#secOvPage").on("click", ".soCatHead", function(){ var c = $(this).closest(".soCat"), n = c.attr("data-cat"); S.openCats[n] = !c.hasClass("open"); c.toggleClass("open"); $(this).attr("aria-expanded", S.openCats[n]); });
     $("#secOvPage").on("click", ".soRowHead", function(){ var r = $(this).closest(".soRow"), id = r.attr("data-id"); S.openRows[id] = !r.hasClass("open"); r.toggleClass("open"); $(this).attr("aria-expanded", S.openRows[id]); });

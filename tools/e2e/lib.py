@@ -149,7 +149,7 @@ class Dunree:
 
     # lifecycle
     def start(self, wait_proxy=True):
-        args = [BIN, "-dev", "-port", ":%d" % self.admin, "-conf", "./conf", "-dbpath", "./sys.db",
+        args = [BIN, "-dev", "-webui_tls=off", "-port", ":%d" % self.admin, "-conf", "./conf", "-dbpath", "./sys.db",
                 "-default_inbound_port", str(self.proxy), "-default_inbound_enabled=true",
                 "-mdns=false", "-enablelog=false"]
         if self.noauth:

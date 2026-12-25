@@ -83,4 +83,6 @@ echo "Dunree is installed in $dir."
 if [ "$start" != yes ]; then
   echo "Start it with: systemctl enable --now dunree"
 fi
-echo "Then open http://<this machine>:8000 to create the admin account."
+echo "Then open https://<this machine>:8000 to create the admin account."
+echo "The browser warns once about the certificate Dunree made itself: choose Advanced, then continue."
+echo "(An installation that was upgraded keeps the address it had before.)"

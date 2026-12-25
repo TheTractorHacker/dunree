@@ -21,6 +21,7 @@ import (
 	"github.com/TheTractorHacker/dunree/mod/dnscleanup"
 	"github.com/TheTractorHacker/dunree/mod/secaudit"
 	"github.com/TheTractorHacker/dunree/mod/utils"
+	"github.com/TheTractorHacker/dunree/mod/webuitls"
 )
 
 /*
@@ -50,7 +51,14 @@ func skipFullExport(rel string) bool {
 	return aiassist.IsSecretFile(rel) || // the AI assistant key and its install key
 		crowdsec.IsSecretFile(rel) || // the CrowdSec bouncer API key and its install key
 		dnscleanup.IsSecretFile(rel) || // the DNS cleanup API token and its install key
-		isAuditFile(rel) // per install: an export would copy addresses and user names out and an import must not replace it
+		isPerInstallFile(rel)
+}
+
+// isPerInstallFile matches what belongs to this server only: the audit logs (an export would copy addresses and
+// user names out) and the HTTPS choice of its admin page (another server's backup must not change how this one
+// is reached). Left out of an export and kept by an import.
+func isPerInstallFile(rel string) bool {
+	return isAuditFile(rel) || rel == webuitls.SettingFileName
 }
 
 // writeConfigZip writes the config folder (and optionally the system database) as a full backup archive
@@ -135,7 +143,7 @@ func openUploadedArchive(w http.ResponseWriter, r *http.Request) (a *confpack.Ar
 }
 
 func importPlanOptions() confpack.PlanOptions {
-	return confpack.PlanOptions{ConfDir: CONF_FOLDER, DBPath: *path_database, Preserve: isAuditFile}
+	return confpack.PlanOptions{ConfDir: CONF_FOLDER, DBPath: *path_database, Preserve: isPerInstallFile}
 }
 
 // ImportCheckConfigZip is the dry run: nothing is changed, the answer says what an import would do

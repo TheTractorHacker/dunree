@@ -207,7 +207,7 @@ def csrf_switches():
     # a list that cannot be read stops the start instead of being ignored
     d = tempfile.mkdtemp(prefix="e2e-csrfbad-")
     try:
-        r = subprocess.run([lib.BIN, "-port", f":{alloc_port()}", "-conf", "./conf", "-dbpath", "./sys.db", "-mdns=false", "-fastgeoip=false",
+        r = subprocess.run([lib.BIN, "-webui_tls=off", "-port", f":{alloc_port()}", "-conf", "./conf", "-dbpath", "./sys.db", "-mdns=false", "-fastgeoip=false",
                             "-noauth", "-noauth_unsafe_ok", "-plugin_isolate_new_installs=false", "-csrf_trusted_origins=*.example.com"], cwd=d, capture_output=True, text=True, timeout=60)
         check(r.returncode != 0 and "-csrf_trusted_origins" in (r.stdout + r.stderr) and "wildcard" in (r.stdout + r.stderr),
               f"bad list: rc={r.returncode} {(r.stdout + r.stderr)[-300:]!r}")

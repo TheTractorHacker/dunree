@@ -45,6 +45,8 @@ type AuthAgent struct {
 
 	sessConf sessionConf      //session lifetime settings, see session_settings.go
 	nowFn    func() time.Time //test hook, nil = time.Now
+
+	two twoFactorState //two-step sign-in, see twofactor.go
 }
 
 type AuthEndpoints struct {
@@ -172,6 +174,11 @@ func (a *AuthAgent) HandleLogin(w http.ResponseWriter, r *http.Request) {
 	//The database contain this user information. Check its password if it is correct
 	if passwordCorrect && !a.loginAllowed(username) {
 		passwordCorrect, rejectionReason = false, "This account is disabled"
+	}
+	if passwordCorrect && a.TwoFactorEnabled(username) {
+		//The password alone creates no session and does not reset the login brake, see twofactor.go
+		sendJSON(w, map[string]interface{}{"twoFactor": true, "challenge": a.newChallenge(username, rememberme)})
+		return
 	}
 	if passwordCorrect {
 		//Password correct
@@ -456,6 +463,7 @@ func (a *AuthAgent) UnregisterUser(username string) error {
 	//OK! Remove the user from the database
 	a.Database.Delete("auth", "passhash/"+username)
 	a.Database.Delete("auth", "email/"+username)
+	a.removeTwoFactor(username)
 	a.invalidate(username)
 	return nil
 }
@@ -527,6 +535,7 @@ func (a *AuthAgent) CreateUserAccount(newusername string, password string, email
 	}
 
 	defer a.invalidate(newusername)
+	a.removeTwoFactor(newusername) //a new account never inherits an old record
 	key := newusername
 	hashedPassword := HashPassword(password)
 	err := a.Database.Write("auth", "passhash/"+key, hashedPassword)

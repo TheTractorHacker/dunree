@@ -2,7 +2,7 @@
 
 Dunree can be installed like an app on a phone, a tablet or a computer (it opens in its own window, starts fast and says "Can't reach Dunree" when the network is off). A browser only offers this for a page whose certificate it **trusts**. Dunree makes its own certificate, so you tell each device **once** that it can trust it. This page shows how.
 
-You need the Dunree page to run on HTTPS with `-webui_tls auto` (the default of the install scripts). Everything here uses internal addresses only (for example `https://10.0.0.11:8000`). No public name, no Let's Encrypt, no DNS.
+You need the Dunree page to run on HTTPS with `-webui_tls auto` (the default for a new installation; an upgraded one can switch it on under System > Utilities > Security). Everything here uses internal addresses only (for example `https://10.0.0.11:8000`). No public name, no Let's Encrypt, no DNS.
 
 ## The short version
 <!-- topic: short -->

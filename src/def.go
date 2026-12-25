@@ -80,7 +80,7 @@ const (
 var (
 	webUIPort                  = flag.String("port", ":8000", "Management web interface listening port")
 	databaseBackend            = flag.String("db", "auto", "Database backend to use (leveldb, boltdb, auto) Note that fsdb will be used on unsupported platforms like RISCV")
-	webUITLSMode               = flag.String("webui_tls", "off", "HTTPS for the management web interface: off (default, plain HTTP), auto (self-signed certificate generated into <conf>/webui/), custom (use your own <conf>/webui/webui.crt and webui.key)")
+	webUITLSMode               = flag.String("webui_tls", "off", "HTTPS for the management web interface: off (plain HTTP), auto (certificate generated into <conf>/webui/), custom (use your own <conf>/webui/webui.crt and webui.key). Without this flag: auto for a new installation, off for an existing one, or what was chosen in the admin interface")
 	webUIHSTS                  = flag.Bool("webui_hsts", false, "Send HSTS header on the management web interface when -webui_tls is enabled (off by default, not recommended with self-signed certificates)")
 	noauth                     = flag.Bool("noauth", false, "Disable authentication for management interface (refused unless -port is 127.0.0.1/localhost, or the admin allow-list is on, or -noauth_unsafe_ok is given)")
 	noauthUnsafeOK             = flag.Bool("noauth_unsafe_ok", false, "Let -noauth start on a management port that other machines can reach (DANGER: anyone who can reach the port is the administrator)")
@@ -149,6 +149,7 @@ var (
 	updateRepo        = flag.String("update_repo", updater.DefaultRepo, "GitHub repository (owner/name) the Update page fetches releases from")
 	updaterWatchdog   = flag.String("updater_watchdog", "", "Internal: run the post-update rollback watchdog for the given pending-update marker and exit")
 	reset_account     = flag.Bool("reset_ac", false, "Reset admin account username and password to default and exit")
+	reset2FA          = flag.String("reset_2fa", "", "Recovery: switch two-step sign-in off for this admin account and exit (stop Dunree first; the password stays)")
 	compactDatabase   = flag.Bool("compact-db", false, "Compact the BoltDB database file given by -dbpath offline (stop Dunree first), keep a timestamped backup next to it and exit")
 )
 

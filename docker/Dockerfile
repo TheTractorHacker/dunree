@@ -99,6 +99,8 @@ ENV RUN_AS="dunree"
 ENV SSHLB="false"
 ENV UPDATE_GEOIP="false"
 ENV VERSION="false"
+# empty: a new installation serves the admin page over https, an existing config volume keeps what it had
+ENV WEBUI_TLS=""
 ENV WEBROOT="./www"
 
 VOLUME [ "/opt/dunree/config/" ]

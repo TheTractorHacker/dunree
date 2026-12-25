@@ -51,7 +51,7 @@ func builtinChecks() []Check {
 		{
 			ID: "admin.tls", Title: "Admin interface is served over HTTPS", Category: CatExposure, Weight: 6,
 			Why:         "Over plain HTTP the admin password and session cookie cross the network readable by anyone on the path.",
-			Remediation: Remediation{Label: "Start with -webui_tls=auto", Hint: "Start Dunree with -webui_tls=auto (self-signed) or -webui_tls=custom and your own certificate."},
+			Remediation: Remediation{Label: "Turn on HTTPS", Page: "utils", Anchor: "security", Hint: "System > Utilities > Security has a guided switch. A -webui_tls start parameter, if there is one, wins over it."},
 			Run: func(f *Facts) Result {
 				a := f.Admin
 				if a == nil {
@@ -59,11 +59,29 @@ func builtinChecks() []Check {
 				}
 				switch {
 				case a.TLSMode == "auto" || a.TLSMode == "custom":
-					return Result{Status: StatusOK, Evidence: []string{"-webui_tls=" + a.TLSMode + ": the admin interface is served over HTTPS"}}
+					return Result{Status: StatusOK, Evidence: []string{"the admin interface is served over HTTPS (mode " + a.TLSMode + ")"}}
 				case a.Loopback:
 					return Result{Status: StatusOK, Evidence: []string{"plain HTTP, but the admin interface listens on " + a.ListenAddr + " (this machine only)"}}
 				}
-				return Result{Status: StatusFail, Evidence: []string{"-webui_tls is off and the admin interface listens on " + a.ListenAddr + ": logins are sent in clear text to anyone who can reach it"}}
+				return Result{Status: StatusFail, Evidence: []string{"HTTPS is off and the admin interface listens on " + a.ListenAddr + ": logins are sent in clear text to anyone who can reach it"}}
+			},
+		},
+		{
+			ID: "admin.2fa", Title: "Admin accounts use two-step sign-in", Category: CatExposure, Weight: 4,
+			Why:         "With two-step sign-in a stolen or guessed password is not enough: signing in also needs a code from the owner's phone.",
+			Remediation: Remediation{Label: "Set up two-step sign-in", Page: "utils", Anchor: "security", Hint: "Each admin switches it on for their own account under System > Utilities > Security."},
+			Run: func(f *Facts) Result {
+				a := f.Admin
+				if a == nil {
+					return unknown("the admin accounts could not be read")
+				}
+				if !a.AuthRequired || a.Admins == 0 {
+					return na("this admin interface does not use Dunree accounts")
+				}
+				if len(a.NoTwoFactor) == 0 {
+					return Result{Status: StatusOK, Evidence: []string{"every enabled admin account asks for a code as well as the password"}}
+				}
+				return Result{Status: StatusWarn, Off: len(a.NoTwoFactor) == a.Admins, Evidence: []string{"signing in with only a password: " + listNames(a.NoTwoFactor, 8)}}
 			},
 		},
 		{

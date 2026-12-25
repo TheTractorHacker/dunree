@@ -14,7 +14,7 @@ fail=0
 ok()   { echo "  ok   $*"; }
 bad()  { echo "  FAIL $*"; fail=1; }
 start() { # start DIR PORT
-  (cd "$1" && exec ./dunree -noauth -noauth_unsafe_ok -dev -default_inbound_port "$(($2+5))" -port ":$2" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+  (cd "$1" && exec ./dunree -webui_tls=off -noauth -noauth_unsafe_ok -dev -default_inbound_port "$(($2+5))" -port ":$2" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
   pid=$!
   for _ in $(seq 80); do curl -fs "http://127.0.0.1:$2/api/plugins/settings" >/dev/null 2>&1 && break; sleep 0.5; done
 }

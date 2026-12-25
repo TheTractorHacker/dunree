@@ -262,7 +262,7 @@ class Instance:
         self.url = "http://127.0.0.1:%d" % port
         self.dir = os.path.join(base, name)
         os.makedirs(os.path.join(self.dir, "conf"), exist_ok=True)
-        self.args = [binary, "-offline", "-mdns=false", "-port", "127.0.0.1:%d" % port, "-default_inbound_port", str(proxy_port),
+        self.args = [binary, "-webui_tls=off", "-offline", "-mdns=false", "-port", "127.0.0.1:%d" % port, "-default_inbound_port", str(proxy_port),
                      "-conf", "./conf", "-dbpath", "./sys.db"] + (["-noauth", "-noauth_unsafe_ok", "-plugin_isolate_new_installs=false"] if noauth else []) + list(extra)
         self.proc = None
 

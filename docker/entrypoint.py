@@ -187,6 +187,10 @@ def start_dunree(drop=None):
     f"-webroot={ getenv('WEBROOT', './www') }",
   ]
 
+  # Only passed when set: without it a new installation uses https for the admin page, an existing one keeps what it had
+  if getenv("WEBUI_TLS", ""):
+    dunree_args.append(f"-webui_tls={ getenv('WEBUI_TLS') }")
+
   dunree_proc = popen(dunree_args, drop)
 
 def main():
