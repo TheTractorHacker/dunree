@@ -139,18 +139,19 @@ with sync_playwright() as p:
     t2.goto(args.url + "/tools/sshconn.html")
     t2.fill("#wtServer", "127.0.0.1"); t2.fill("#wtPort", args.ssh_port); t2.fill("#wtUser", getpass.getuser())
     t2.click("#wtGo")
-    for _ in range(3):
-        t2.wait_for_selector("#wtPrompt", state="visible", timeout=15000)
+    either = """() => ['wtPrompt', 'wtEnd'].some(i => { const e = document.getElementById(i); return e && e.offsetParent !== null; })"""
+    asked = 0
+    for _ in range(4):
+        t2.wait_for_function(either, timeout=30000)
+        if t2.is_visible("#wtEnd"):
+            break
+        asked += 1
         t2.screenshot(path=f"{args.out}/4-password-phone.png", full_page=True)
         t2.fill("#wtAnswer0", "not-the-password")
         t2.click("#wtAnswerForm button")
         t2.wait_for_timeout(300)
-        if t2.is_visible("#wtEnd"):
-            break
-        t2.wait_for_selector("#wtPrompt, #wtEnd", state="visible", timeout=30000)
-        if t2.is_visible("#wtEnd"):
-            break
     t2.wait_for_selector("#wtEnd", state="visible", timeout=30000)
+    check(asked > 0, "the password is asked for")
     check("refused" in t2.inner_text("#wtEndText"), "a wrong password is explained", t2.inner_text("#wtEndText"))
     check(t2.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), "phone: no sideways scroll")
     t2.screenshot(path=f"{args.out}/5-refused-phone.png", full_page=True)

@@ -387,6 +387,40 @@ func TestWrongPasswordIsRefused(t *testing.T) {
 	b.end(endAuth)
 }
 
+// The two other ways a server says no: it hangs up after too many tries, or it offers "keyboard-interactive" and
+// refuses it without asking anything (OpenSSH without PAM). Both are a refused sign-in, not an unknown error.
+func TestOtherWaysOfRefusingASignIn(t *testing.T) {
+	for name, configure := range map[string]func(*ssh.ServerConfig, *fakeSSH){
+		"too many tries": func(cfg *ssh.ServerConfig, _ *fakeSSH) {
+			cfg.MaxAuthTries = 1
+			cfg.PasswordCallback = refusePassword
+		},
+		"no question": func(cfg *ssh.ServerConfig, _ *fakeSSH) {
+			cfg.PasswordCallback = refusePassword
+			cfg.KeyboardInteractiveCallback = func(ssh.ConnMetadata, ssh.KeyboardInteractiveChallenge) (*ssh.Permissions, error) {
+				return nil, errors.New("no")
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			host, _ := newSigner(t)
+			f := startSSH(t, host, configure)
+			b := startAdmin(t, testManager(t)).open(t, target(f))
+			b.signIn("wrong")
+			end := b.next()
+			for end.Type == "prompt" { //how often it asks again depends on the server
+				b.send(clientMessage{Type: "answers", Answers: []string{"wrong"}})
+				end = b.next()
+			}
+			if end.Type != "end" || end.Code != endAuth || end.Detail != "" {
+				t.Errorf("got %+v, want a refused sign-in without library wording", end)
+			}
+		})
+	}
+}
+
+func refusePassword(ssh.ConnMetadata, []byte) (*ssh.Permissions, error) { return nil, errors.New("no") }
+
 func TestServerQuestionsReachTheBrowser(t *testing.T) {
 	host, _ := newSigner(t)
 	f := startSSH(t, host, func(cfg *ssh.ServerConfig, _ *fakeSSH) {

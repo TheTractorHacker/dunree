@@ -28,7 +28,7 @@ EOF2
 /usr/sbin/sshd -D -f "$tmp/sshd_config" -E "$tmp/sshd.log" &
 sshd=$!
 # -sshlb: the server to connect to is on this machine
-(cd "$tmp" && exec ./dunree -dev -sshlb -default_inbound_port "$((PORT+1))" -port ":$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
+(cd "$tmp" && exec ./dunree -dev -sshlb -webui_tls off -default_inbound_port "$((PORT+1))" -port "127.0.0.1:$PORT" -conf ./conf -dbpath ./sys.db >>dunree.log 2>&1) &
 pid=$!
 for _ in $(seq 60); do curl -fs "http://127.0.0.1:$PORT/login.html" >/dev/null && break; sleep 0.5; done
 "$PY" "$here/webterm_smoke.py" --url "http://127.0.0.1:$PORT" --ssh-port "$((PORT+2))" --key "$tmp/user_key" ${OUT:+--out "$OUT"} "$@"

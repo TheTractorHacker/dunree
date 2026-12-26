@@ -88,10 +88,11 @@ type session struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 
-	writeMu sync.Mutex
-	replies chan clientMessage //start, hostkey, answers
-	input   chan []byte        //keystrokes
-	last    atomic.Int64       //time of the last traffic (unix nanoseconds)
+	writeMu  sync.Mutex
+	replies  chan clientMessage //start, hostkey, answers
+	input    chan []byte        //keystrokes
+	last     atomic.Int64       //time of the last traffic (unix nanoseconds)
+	answered atomic.Bool        //a password or another answer was given to the server
 
 	mu         sync.Mutex
 	cols, rows int
@@ -399,7 +400,7 @@ func (s *session) run(target Target) {
 		case strings.Contains(err.Error(), "no common algorithm for host key") && len(config.HostKeyAlgorithms) > 0:
 			//the server has no key of a type on record any more
 			s.note(endHostChanged, hostChangedDetail(file, name))
-		case trusted && strings.Contains(err.Error(), "unable to authenticate"):
+		case trusted && signInRefused(err):
 			s.note(endAuth, "")
 		default:
 			s.note(endFailed, err.Error())
@@ -413,6 +414,21 @@ func (s *session) run(target Target) {
 	if err := s.shellOn(client); err != nil && s.ctx.Err() == nil {
 		s.note(endFailed, err.Error())
 	}
+}
+
+// signInRefused tells whether a handshake that got past the host key failed because the server did not let the user in.
+// The SSH library has no error type for this and words it in three ways.
+func signInRefused(err error) bool {
+	for _, text := range []string{
+		"unable to authenticate",                   //every method was tried
+		"too many authentication failures",         //the server hung up (OpenSSH MaxAuthTries)
+		"unexpected message type 51 (expected 60)", //"keyboard-interactive" refused without asking anything
+	} {
+		if strings.Contains(strings.ToLower(err.Error()), text) {
+			return true
+		}
+	}
+	return false
 }
 
 func hostChangedDetail(file, name string) string {
