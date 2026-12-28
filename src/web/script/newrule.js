@@ -36,7 +36,25 @@
         "#newRuleModal .nrTestRes.ok{ color:#21ba45; }",
         "#newRuleModal .nrTestRes.warn{ color:#b58105; }",
         "#newRuleModal .nrTestRes.bad{ color:#db2828; }",
-        "#newRuleModal #nrCert{ width:100%; box-sizing:border-box; max-width:100%; text-overflow:ellipsis; }",
+        /* the certificate list: the select keeps the value, the button and list are what is seen. The list opens in the dialog's own
+           flow, so it never becomes a scroll box inside the dialog */
+        "#newRuleModal #nrCert{ position:absolute !important; width:1px !important; height:1px; padding:0; margin:0; border:0; overflow:hidden; clip-path:inset(50%); opacity:0; }",
+        "#newRuleModal .nrSel, #newRuleModal .nrOpt{ display:flex; align-items:center; gap:0.8em; width:100%; box-sizing:border-box; text-align:left; font:inherit; color:var(--zx-text); cursor:pointer; }",
+        "#newRuleModal .nrSel{ padding:0.6em 0.9em; min-height:52px; background:var(--zx-surface); border:1px solid var(--zx-border-strong); border-radius:var(--zx-radius-md); }",
+        "#newRuleModal .nrSel[aria-expanded=true]{ border-color:var(--zx-focus); box-shadow:var(--zx-focus-ring); }",
+        "#newRuleModal .nrSel > i.icon{ margin:0; color:var(--zx-text-muted); }",
+        "#newRuleModal .nrOptText{ flex:1; min-width:0; display:block; }",
+        "#newRuleModal .nrOptName{ display:flex; flex-wrap:wrap; align-items:center; gap:0.2em 0.5em; font-weight:600; overflow-wrap:anywhere; }",
+        "#newRuleModal .nrOptSub{ display:block; font-size:0.85em; color:var(--zx-text-muted); overflow-wrap:anywhere; line-height:1.35; }",
+        "#newRuleModal .nrList{ margin-top:0.35em; padding:0.3em; background:var(--zx-surface); border:1px solid var(--zx-border); border-radius:var(--zx-radius-lg); }",
+        "#newRuleModal .nrList[hidden]{ display:none; }",
+        "#newRuleModal .nrGroup{ padding:0.7em 0.7em 0.25em; font-size:0.78em; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:var(--zx-text-muted); overflow-wrap:anywhere; }",
+        "#newRuleModal .nrOpt{ padding:0.5em 0.7em; background:none; border:0; border-radius:var(--zx-radius-sm); }",
+        "#newRuleModal .nrOpt:hover, #newRuleModal .nrOpt:focus-visible{ background:var(--zx-surface-2); }",
+        "#newRuleModal .nrOpt:focus-visible{ outline:2px solid var(--zx-focus); outline-offset:-2px; }",
+        "#newRuleModal .nrOpt[aria-selected=true]{ background:var(--zx-primary-soft); color:var(--zx-primary-soft-text); }",
+        "#newRuleModal .nrOpt > i.icon{ margin:0; visibility:hidden; color:var(--zx-primary); }",
+        "#newRuleModal .nrOpt[aria-selected=true] > i.icon{ visibility:visible; }",
         "#newRuleModal .nrCertHint > div{ margin-top:0.2em; }",
         "#newRuleModal .nrCertHint a{ color:#4b75ff; text-decoration:underline; }",
         "#newRuleModal .nrCertHint .warn{ color:#b58105; }",
@@ -83,8 +101,10 @@
         '<input type="text" id="nrDomain" placeholder="app.example.com" autocapitalize="off" spellcheck="false">' +
         '<span class="nrHint">Use <code>*.example.com</code> for a wildcard. Separate extra hostnames (aliases) with commas.</span>' +
         '<div class="nrErr" id="nrDomainErr"></div></div>' +
-        '<div class="field" id="nrFCert"><label for="nrCert">HTTPS certificate</label>' +
-        '<select id="nrCert" aria-describedby="nrCertHint"><option value="">Automatic (match by hostname)</option></select>' +
+        '<div class="field" id="nrFCert"><label for="nrCertBtn">HTTPS certificate</label>' +
+        '<select id="nrCert" tabindex="-1" aria-hidden="true"><option value="">Automatic (match by hostname)</option></select>' +
+        '<button type="button" class="nrSel" id="nrCertBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="nrCertList" aria-describedby="nrCertHint"></button>' +
+        '<div class="nrList" id="nrCertList" role="listbox" aria-label="HTTPS certificate" hidden></div>' +
         '<div class="nrHint nrCertHint" id="nrCertHint" role="status" aria-live="polite"></div></div>' +
         '<div class="field" id="nrFUp"><label for="nrUpstream">Upstream (where the app runs)</label>' +
         '<div class="nrUpRow"><div class="ui input"><input type="text" id="nrUpstream" placeholder="192.168.1.20:8080" autocapitalize="off" spellcheck="false"></div>' +
@@ -140,7 +160,9 @@
         $f("nrUtm").on("change", function () { $f("nrUtmUri").prop("disabled", !this.checked); });
 
         $f("nrDomain").on("input", function () { validateDomain(false); scheduleCertPaint(); });
-        $f("nrCert").on("change", paintCertHint);
+        $f("nrCert").on("change", function () { paintCertHint(); paintCertPicker(); });
+        wireCertPicker();
+        paintCertPicker();
         // an empty Domain is reported on Create, not on blur: the extra line moved the controls under a click in progress
         $f("nrDomain").on("blur", function () { cleanDomain(); validateDomain($f("nrDomain").val().trim() !== ""); });
         $f("nrUpstream").on("input", function () { validateUpstream(false); scheduleTest(900); });
@@ -293,6 +315,74 @@
         $s.html(h);
         $s.val(certById(cur) || (cur && st.refusedCert === cur) ? cur : "");
         paintCertHint();
+        paintCertPicker();
+    }
+
+    /* ---------------------------------------------- the visible certificate list */
+    function certName(name) { return String(name).replace(/^_\./, "*."); }
+    function certBadge(cls, text) { return '<span class="zx-badge zx-badge--' + cls + '">' + esc(text) + "</span>"; }
+    // what one choice says: a name with badges, and one line about it
+    function certText(value) {
+        var c = value ? certById(value) : null, badges = "", sub = [], name;
+        if (!value) {
+            name = t("Automatic (match by hostname)");
+            sub.push(t("Dunree serves the certificate that matches the hostname."));
+        } else if (!c) {
+            name = tf("{0} (not available)", certName(value));
+        } else {
+            name = certName(c.name);
+            if (c.fallback) { badges += certBadge("info", t("Default")); }
+            if (c.days < 0) { badges += certBadge("danger", t("Expired")); }
+            else if (c.days <= 30) { badges += certBadge("warn", tf("{0} days left", c.days)); }
+            if (c.names.length) { sub.push(c.names.length > 3 ? tf("{0} and {1} more", c.names.slice(0, 3).join(", "), c.names.length - 3) : c.names.join(", ")); }
+            if (c.expire && c.days >= 0) { sub.push(tf("expires {0}", c.expire)); }
+        }
+        return '<span class="nrOptText"><span class="nrOptName">' + esc(name) + badges + '</span><span class="nrOptSub">' + esc(sub.join(" \u00b7 ")) + "</span></span>";
+    }
+    function paintCertPicker() {
+        var $s = $f("nrCert"), cur = $s.val() || "", h = "";
+        function row(o) {
+            return '<button type="button" class="nrOpt" role="option" tabindex="-1" data-value="' + esc(o.value) + '" aria-selected="' + (o.value === cur) + '">' +
+                certText(o.value) + '<i class="checkmark icon" aria-hidden="true"></i></button>';
+        }
+        $s.children().each(function () {
+            if (this.tagName !== "OPTGROUP") { h += row(this); return; }
+            h += '<div class="nrGroup" role="presentation">' + esc(this.label) + "</div>";
+            $(this).children().each(function () { h += row(this); });
+        });
+        $f("nrCertBtn").html(certText(cur) + '<i class="chevron down icon" aria-hidden="true"></i>');
+        var focused = document.activeElement && $.contains($f("nrCertList")[0], document.activeElement) ? document.activeElement.getAttribute("data-value") : null;
+        $f("nrCertList").html(h);
+        if (focused !== null) { $f("nrCertList").find(".nrOpt").filter(function () { return this.getAttribute("data-value") === focused; }).trigger("focus"); }
+    }
+    function openCertList(open) {
+        $f("nrCertList").prop("hidden", !open);
+        $f("nrCertBtn").attr("aria-expanded", String(open)).find("> i.icon").attr("class", "chevron " + (open ? "up" : "down") + " icon");
+        if (open) { $f("nrCertList").find('[aria-selected="true"]').trigger("focus"); }
+        $m.modal("refresh");
+    }
+    function wireCertPicker() {
+        $f("nrCertBtn").on("click", function () { openCertList($f("nrCertList").prop("hidden")); })
+            .on("keydown", function (e) { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); openCertList(true); } });
+        $f("nrCertList").on("click", ".nrOpt", function () {
+            $f("nrCert").val(this.getAttribute("data-value")).trigger("change");
+            openCertList(false);
+            $f("nrCertBtn").trigger("focus");
+        }).on("keydown", ".nrOpt", function (e) {
+            var $all = $f("nrCertList").find(".nrOpt"), i = $all.index(this), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: $all.length - 1 }[e.key];
+            if (to !== undefined) { e.preventDefault(); $all.eq(Math.max(0, Math.min($all.length - 1, to))).trigger("focus"); }
+        });
+        // Escape closes the list, not the whole dialog (which listens for the key's release); leaving the field closes it too
+        var escaped = false;
+        $f("nrFCert").on("keydown keyup", function (e) {
+            if (e.key !== "Escape") { return; }
+            if (e.type === "keydown") { escaped = !$f("nrCertList").prop("hidden"); }
+            if (!escaped) { return; }
+            e.preventDefault(); e.stopPropagation();
+            if (e.type === "keydown") { openCertList(false); $f("nrCertBtn").trigger("focus"); }
+        }).on("focusout", function (e) {
+            if (e.relatedTarget && !$.contains(this, e.relatedTarget) && !$f("nrCertList").prop("hidden")) { openCertList(false); }
+        });
     }
     function scheduleCertPaint() {
         clearTimeout(st.certTimer);
@@ -594,6 +684,8 @@
         syncTlsUi();
         $f("nrRateNum").prop("disabled", !$f("nrRate").is(":checked"));
         $f("nrUtmUri").prop("disabled", !$f("nrUtm").is(":checked"));
+        $f("nrCertList").prop("hidden", true); $f("nrCertBtn").attr("aria-expanded", "false");
+        paintCertPicker();
         loadTemplates(); loadExisting(); loadAccessRules(); loadCerts();
         $m.find(".ui.checkbox").checkbox();
         $m.modal("show");

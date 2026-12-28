@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -208,6 +209,7 @@ func (m *Manager) HandleListDomains(w http.ResponseWriter, r *http.Request) {
 	}
 
 	certnameToDomainMap := map[string]string{}
+	namesByCert := map[string][]string{} //every name of every certificate: two certificates may share a name
 	for _, filename := range filenames {
 		if filename.IsDir() {
 			continue
@@ -223,27 +225,19 @@ func (m *Manager) HandleListDomains(w http.ResponseWriter, r *http.Request) {
 			// Cert loaded. Check its expiry time
 			if cert := firstCertificate(certBtyes); cert != nil {
 				certname := strings.TrimSuffix(filepath.Base(certFilepath), filepath.Ext(certFilepath))
-				for _, dnsName := range cert.DNSNames {
-					certnameToDomainMap[dnsName] = certname
+				for _, name := range append(slices.Clone(cert.DNSNames), cert.Subject.CommonName) {
+					certnameToDomainMap[name] = certname
+					if name != "" && !slices.Contains(namesByCert[certname], name) {
+						namesByCert[certname] = append(namesByCert[certname], name)
+					}
 				}
-				certnameToDomainMap[cert.Subject.CommonName] = certname
 			}
 		}
 	}
 
 	requireCompact, _ := utils.GetBool(r, "compact")
 	if requireCompact {
-		result := make(map[string][]string)
-
-		for key, value := range certnameToDomainMap {
-			if _, ok := result[value]; !ok {
-				result[value] = make([]string, 0)
-			}
-
-			result[value] = append(result[value], key)
-		}
-
-		js, _ := json.Marshal(result)
+		js, _ := json.Marshal(namesByCert)
 		utils.SendJSONResponse(w, string(js))
 		return
 	}

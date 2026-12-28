@@ -4,7 +4,14 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
-# Dunree (unreleased)
+# Dunree v1.0.0-beta.21 (2026-12-28)
+
+Two-step sign-in and HTTPS for the admin interface, a new built-in web terminal, and a clearer certificate list.
+
+## Certificate list in the New proxy rule dialog
+
+- Each certificate shows what it covers, when it expires, and whether it is the default or about to expire. The ones that work for your address come first, and wildcard certificates are written `*.example.com`.
+- Fixed: when two certificates covered the same name, one was listed as not covering it and drew a warning.
 
 ## Two-step sign-in for admin accounts
 

@@ -114,6 +114,36 @@ def newrule_cert_ui(pg, ctx):
         if upload(n, crt, key) != [200, 200]:
             fail("newrule-cert", f"could not upload {n}")
     open_dialog()
+    # the visible list: the same choices as the select, keyboard, Escape keeps the dialog open
+    pg.fill("#nrDomain", NRC_HOST)
+    pg.wait_for_timeout(600)
+    pg.click("#nrCertBtn")
+    listed = js("[...document.querySelectorAll('#nrCertList .nrOpt')].map(o => o.getAttribute('data-value'))")
+    if sorted(listed) != sorted([""] + NRC_CERTS):
+        fail("newrule-cert", f"the list shows other choices than the field: {listed}")
+    shot("newrule-cert-list-light.png")
+    theme(True)
+    shot("newrule-cert-list-dark.png")
+    theme(False)
+    pg.set_viewport_size({"width": 390, "height": 800})
+    pg.wait_for_timeout(400)
+    shot("newrule-cert-list-390.png")
+    if js("[...document.querySelectorAll('#nrCertList, #nrCertList *')].some(e => /auto|scroll/.test(getComputedStyle(e).overflowY))"):
+        fail("newrule-cert", "the certificate list must not be a scroll box")
+    pg.set_viewport_size({"width": 1366, "height": 1000})
+    pg.locator("#nrCertList .nrOpt[aria-selected=true]").focus()
+    pg.keyboard.press("ArrowDown")
+    pg.keyboard.press("Enter")
+    if js("document.getElementById('nrCert').value") != listed[1] or not js("document.getElementById('nrCertList').hidden"):
+        fail("newrule-cert", "arrow and Enter must choose the next certificate and close the list")
+    pg.keyboard.press("Enter")
+    pg.keyboard.press("Escape")
+    pg.wait_for_timeout(400)
+    if not js("document.getElementById('nrCertList').hidden") or not pg.is_visible("#newRuleModal"):
+        fail("newrule-cert", "Escape must close the list and leave the dialog open")
+    pg.select_option("#nrCert", "")
+    pg.fill("#nrDomain", "")
+    pg.wait_for_timeout(600)
     opts = options()
     if [o[0] for o in opts] != [""] + NRC_CERTS:
         fail("newrule-cert", f"the field must list Automatic and every certificate, got {opts}")
