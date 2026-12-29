@@ -616,6 +616,8 @@ def _cluster_dash_body(pg, L):
     pg.click("#cdEvents [data-cd-act=events_less]")
 
     current["page"] = "cluster-dash/stale"
+    # this step aborts the dashboard request on purpose; the page's own poll may land in it, and the browser logs that
+    allow.append(re.compile(r"cluster-dash/stale\] (requestfailed|console\.error): .*api/cluster/dashboard"))
     cur["fail"] = True
     pg.evaluate("ClusterDash.setFails(2)")
     if not visible("#cdStale") or "lost contact with Dunree on this server" not in text("#cdStale"):
