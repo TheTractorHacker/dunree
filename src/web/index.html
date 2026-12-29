@@ -420,9 +420,10 @@
                         if (sub.length > 1) { window.__zxSubRoute = {tab: sub[0], sub: sub[1]}; }
                         openTabById(sub[0]);
                     }
+                    window.zxNavSettled = true;
                 }else{
                     //Fresh (not yet set up) instances land on Quick Start, everyone else on Status
-                    initQuickStartState(function(show){ openTabById(show ? "qstart" : zxLandingTab()); });
+                    initQuickStartState(function(show){ openTabById(show ? "qstart" : zxLandingTab()); window.zxNavSettled = true; });
                 }
                 if (window.location.hash.length > 1) { initQuickStartState(); }
                 $(".ui.dropdown").dropdown();

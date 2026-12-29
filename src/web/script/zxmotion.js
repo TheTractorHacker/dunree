@@ -159,7 +159,8 @@
 
     /* ----------------------------------------------------------------------------- a menu group opens and closes */
     function rawEl(x) { return x && x.jquery ? x[0] : x; }
-    // The side menu moves only in answer to the person: while the first page loads, groups open and close at once.
+    // While the first page is still loading the side menu does not animate: groups take their final state at once
+    // (index.html sets window.zxNavSettled when the landing page is open). A click or key press ends that early.
     var acted = false;
     ["pointerdown", "keydown"].forEach(function (ev) { document.addEventListener(ev, function () { acted = true; }, true); });
 
@@ -174,7 +175,7 @@
             el.style.display = "";
             if (getComputedStyle(el).display === "none") { el.style.display = "block"; }
         } else if (el.style.display === "none" || getComputedStyle(el).display === "none") { finish(); return; }
-        if (reduced() || !el.animate || (menu && !acted)) { finish(); return; }
+        if (reduced() || !el.animate || (menu && !acted && !window.zxNavSettled)) { finish(); return; }
         var h = el.scrollHeight;
         el.style.overflow = "hidden";
         var frames = open ? [{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }] : [{ height: el.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0 }];
