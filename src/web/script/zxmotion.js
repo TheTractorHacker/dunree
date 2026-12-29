@@ -159,17 +159,22 @@
 
     /* ----------------------------------------------------------------------------- a menu group opens and closes */
     function rawEl(x) { return x && x.jquery ? x[0] : x; }
+    // The side menu moves only in answer to the person: while the first page loads, groups open and close at once.
+    var acted = false;
+    ["pointerdown", "keydown"].forEach(function (ev) { document.addEventListener(ev, function () { acted = true; }, true); });
+
     function slide(target, open, done) {
         var el = rawEl(target);
         if (!el) { return; }
         if (el.__zxAnim) { try { el.__zxAnim.cancel(); } catch (e) {} el.__zxAnim = null; }
         el.style.overflow = "";
-        function finish() { el.__zxAnim = null; el.style.overflow = ""; if (!open) { el.style.display = "none"; } if (done) { done(); } if (ZxMotion.nav) { ZxMotion.nav.update(true); } }
+        var menu = !!(el.classList && el.classList.contains("menugroup-items"));
+        function finish() { el.__zxAnim = null; el.style.overflow = ""; if (!open) { el.style.display = "none"; } if (done) { done(); } if (ZxMotion.nav) { ZxMotion.nav.update(true); } if (menu && window.ZxNav) { ZxNav.syncAria(); } }
         if (open) {
             el.style.display = "";
             if (getComputedStyle(el).display === "none") { el.style.display = "block"; }
         } else if (el.style.display === "none" || getComputedStyle(el).display === "none") { finish(); return; }
-        if (reduced() || !el.animate) { finish(); return; }
+        if (reduced() || !el.animate || (menu && !acted)) { finish(); return; }
         var h = el.scrollHeight;
         el.style.overflow = "hidden";
         var frames = open ? [{ height: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }] : [{ height: el.offsetHeight + "px", opacity: 1 }, { height: "0px", opacity: 0 }];

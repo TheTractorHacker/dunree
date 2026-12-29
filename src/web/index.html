@@ -91,9 +91,9 @@
                         <img class="menugroup-icon theme-icon-light" src="img/icons/recent_black.svg" alt="Recent">
                         <img class="menugroup-icon theme-icon-dark" src="img/icons/recent_white.svg" alt="Recent">
                         <span style="flex:1; margin-left:0.35em;">Recent</span>
-                        <i class="chevron down icon menugroup-chevron" id="chevron-recent"></i>
+                        <i class="chevron down icon menugroup-chevron collapsed" id="chevron-recent"></i>
                     </div>
-                    <div id="group-recent">
+                    <div id="group-recent" style="display:none;">
                         <div class="recent-empty-hint">No recent items</div>
                     </div>
                     <div class="ui divider recent-section-divider"></div>
@@ -868,17 +868,13 @@
                 if (window.ZxNav) { ZxNav.syncAria(); setTimeout(ZxNav.syncAria, 220); }
             }
 
+            // The page groups are already drawn right for the page being opened (script/nav.js), and opening it sets
+            // the saved state. Only "Recent" keeps its own state from the last visit.
             function initMenuGroupStates() {
-                var states = getMenuGroupStates();
-                // Discover all group containers from DOM (includes recent + all menugroup-items)
-                $('#mainmenu [id^="group-"]').each(function() {
-                    var gid = $(this).attr('id').slice('group-'.length);
-                    var open = states[gid] !== undefined ? states[gid] : !!MENU_GROUP_DEFAULT_OPEN[gid];
-                    if (open === false) {
-                        $(this).hide();
-                        $('#chevron-' + gid).addClass('collapsed');
-                    }
-                });
+                if (getMenuGroupStates().recent === true) {
+                    $('#group-recent').show();
+                    $('#chevron-recent').removeClass('collapsed');
+                }
                 if (window.ZxNav) { ZxNav.syncAria(); }
             }
 

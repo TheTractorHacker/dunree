@@ -4,6 +4,14 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.22 (unreleased)
+
+## Fixes
+
+- Dark theme: dialogs (for example the update confirmation) were white with light text and could not be read.
+- The side menu no longer opens every group and then closes them while the page loads.
+- Settings: the "Make this app installable" card has its side padding again.
+
 # Dunree v1.0.0-beta.21 (2026-12-28)
 
 Two-step sign-in and HTTPS for the admin interface, a new built-in web terminal, and a clearer certificate list.

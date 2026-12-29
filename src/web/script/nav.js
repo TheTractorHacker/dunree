@@ -147,24 +147,35 @@
         return "<a class=\"item" + (it.dev ? " nav-dev" : "") + (it.more ? " nav-more" : "") + "\"" + attrs + "><i class=\"simplistic " + esc(it.icon) + " icon\"></i> " + esc(it.label) + "</a>";
     }
 
-    function groupHtml(g) {
+    // The group of the page this load is about to open. The menu is drawn with only that group open from the first
+    // frame: the pages load later, and drawing every group open and closing it then made the menu jump.
+    function startGroup() {
+        var tag = window.location.hash.slice(1).split("?")[0].split("/")[0];
+        if (!tag) {
+            try { tag = window.localStorage.getItem("startPage") === "status" ? "status" : "home"; } catch (e) { tag = "home"; }
+        }
+        return byTag[tag] ? byTag[tag].group.id : "";
+    }
+
+    function groupHtml(g, open) {
         var items = g.items.map(function (it) { return itemHtml(g, it); }).join("");
         if (!items) { return ""; }
         if (g.items.some(function (it) { return it.more; })) {
             items += "<div class=\"nav-all\" role=\"button\" tabindex=\"0\" aria-haspopup=\"dialog\" data-group=\"" + esc(g.id) + "\" data-n=\"" + tools(g.id).length + "\"><span>" + esc(N_("All tools")) + "</span></div>";
         }
         return "<div class=\"menugroup-container\" data-group=\"" + esc(g.id) + "\">" +
-            "<div class=\"menugroup-header\" role=\"button\" tabindex=\"0\" aria-expanded=\"true\" aria-controls=\"group-" + esc(g.id) + "\" data-group=\"" + esc(g.id) + "\">" +
+            "<div class=\"menugroup-header\" role=\"button\" tabindex=\"0\" aria-expanded=\"" + (open ? "true" : "false") + "\" aria-controls=\"group-" + esc(g.id) + "\" data-group=\"" + esc(g.id) + "\">" +
             "<i class=\"" + esc(g.icon) + " icon menugroup-icon-i\" aria-hidden=\"true\"></i><span>" + esc(g.label) + "</span>" +
-            "<i class=\"chevron down icon menugroup-chevron\" id=\"chevron-" + esc(g.id) + "\" aria-hidden=\"true\"></i></div>" +
-            "<div class=\"menugroup-items\" id=\"group-" + esc(g.id) + "\" role=\"group\" aria-label=\"" + esc(g.label) + "\">" + items + "</div></div>";
+            "<i class=\"chevron down icon menugroup-chevron" + (open ? "" : " collapsed") + "\" id=\"chevron-" + esc(g.id) + "\" aria-hidden=\"true\"></i></div>" +
+            "<div class=\"menugroup-items\" id=\"group-" + esc(g.id) + "\" role=\"group\" aria-label=\"" + esc(g.label) + "\"" + (open ? "" : " style=\"display:none;\"") + ">" + items + "</div></div>";
     }
 
     function render() {
         var host = document.getElementById("navTree");
         if (!host) { return; }
         var html = TOP.map(function (it) { return itemHtml({ id: "" }, it); }).join("");
-        NAV.forEach(function (g) { html += groupHtml(g); });
+        var start = startGroup();
+        NAV.forEach(function (g) { html += groupHtml(g, g.id === start); });
         host.innerHTML = html;
     }
     render();

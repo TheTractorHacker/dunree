@@ -359,3 +359,13 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 .hrp-glance__turn { margin-top: 8px; }
 
 @media (min-width:1300px) { table.ptTable td.ptName { min-width: 15rem; } table.ptTable .zxp-prot { flex-wrap: nowrap; white-space: nowrap; } table.ptTable td.ptProt { white-space: nowrap; } }
+
+/* Fomantic dialogs in the dark theme. Semantic UI draws them white while darktheme.css turns their text light, which left it unreadable. */
+body.darkTheme .ui.modal:not(.basic),
+body.darkTheme .ui.modal:not(.basic) > .header,
+body.darkTheme .ui.modal:not(.basic) > .content { background: var(--zx-surface); color: var(--zx-text); }
+body.darkTheme .ui.modal:not(.basic) > .header { border-bottom: 1px solid var(--zx-border); }
+body.darkTheme .ui.modal:not(.basic) > .actions { background: var(--zx-surface-2); border-top: 1px solid var(--zx-border); }
+body.darkTheme .ui.modal:not(.basic) > .close { color: var(--zx-text-muted); }
+body.darkTheme .ui.modal:not(.basic) .ui.form :is(.field > label, .checkbox label, .grouped.fields > label) { color: var(--zx-text); }
+body.darkTheme .ui.modal:not(.basic) > .actions > .ui.button:not(.primary):not(.positive):not(.negative):not(.red):not(.green):not(.zx-btn):not(.basic) { background: var(--zx-surface-3); color: var(--zx-text); }
