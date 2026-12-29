@@ -4,7 +4,27 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
-# Dunree v1.0.0-beta.22 (unreleased)
+# Dunree v1.0.0-beta.22 (2026-12-29)
+
+Rate limits that can slow visitors down instead of refusing them, more room for signed-in visitors, and three interface fixes.
+
+## Slow down instead of refusing
+
+- A site's rate limit now has a choice for visitors over the limit: **Refuse it (error 429)**, as before, or **Slow it down and let it through**. Slowing down suits apps that sync in bursts, such as a phone that was offline.
+- A request waits at most 10 seconds, and at most 200 requests of one visitor are held. Anything beyond that still gets a 429.
+- Existing sites keep refusing until you change them.
+
+## Signed-in visitors
+
+- Under a site's rate limit you can list the addresses in your app that only answer someone who is signed in. A visitor who gets such an answer is trusted on that site for 12 hours: ten times the limit, and rate limit, "forbidden" and "not found" answers do not count toward an automatic ban.
+- Failed sign-ins and firewall blocks still count. Five refused sign-ins within a minute end the trust.
+- Only list addresses that refuse a stranger. With nothing listed, nobody is trusted.
+- Everyone behind the same internet connection shares the trust. It is kept in memory, so it starts fresh after a restart, and each server of a cluster learns it separately.
+
+## App presets
+
+- New: **Immich** and **Location tracking**.
+- **Nextcloud** and **Home Assistant** now set a rate limit that slows down, with their sign-in addresses. Applying a preset never replaces a stricter limit you already have. Sites you set up earlier do not change.
 
 ## Fixes
 

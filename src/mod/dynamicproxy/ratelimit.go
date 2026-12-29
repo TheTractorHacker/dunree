@@ -27,6 +27,12 @@ const (
 	rateLimitMaxBuckets    = 200000 //Hard cap on tracked (endpoint, ip) pairs
 	rateLimitSweepInterval = 10 * time.Second
 	burstPersistEvery      = 6 //write the burst analytics to the database every minute
+
+	//"Slow down" mode: a request over the limit waits for its turn instead of being refused
+	RateLimitModeSlow    = "slow"
+	rateSlowMaxWait      = 10 * time.Second //a longer wait would look like a hang: refuse instead
+	rateSlowMaxPerClient = 200              //requests of one visitor held at the same time
+	rateSlowMaxWaiting   = 4000             //requests held by the whole proxy
 )
 
 type tokenBucket struct {
@@ -35,6 +41,8 @@ type tokenBucket struct {
 	last   time.Time
 	rate   float64
 	burst  float64
+
+	waiting int //requests of this client being held in "slow down" mode (tokens is negative by about that many)
 
 	//Lifetime request counters of this bucket, updated under mu (no extra lock or lookup on the request path).
 	//Read by the Status page "Tune" sampler through ClientCounters.
@@ -91,6 +99,8 @@ type RequestCountPerIpTable struct {
 	size  atomic.Int64
 	now   func() time.Time //Test seam, nil means time.Now
 	burst burstSet         //burst analytics of the host level limits (ratelimit_burst.go)
+
+	waiting atomic.Int64 //requests held in "slow down" mode, all sites together
 }
 
 func (t *RequestCountPerIpTable) clock() time.Time {
@@ -107,19 +117,48 @@ func bucketKey(endpointID string, ip string) string {
 // Allow consumes one token from the (endpoint, ip) bucket. It returns false
 // when the bucket is empty. burst <= 0 means burst = rate.
 func (t *RequestCountPerIpTable) Allow(endpointID string, ip string, rate int64, burst int64) bool {
-	return t.allow(endpointID, ip, rate, burst, false, false)
+	_, ok := t.take(endpointID, ip, rateRequest{rate: rate, burst: burst})
+	return ok
 }
 
 // AllowObserved is Allow for the host level limit of a site: it also feeds the burst analytics
 func (t *RequestCountPerIpTable) AllowObserved(endpointID string, ip string, rate int64, burst int64, dryRun bool) bool {
-	return t.allow(endpointID, ip, rate, burst, true, dryRun)
+	_, ok := t.take(endpointID, ip, rateRequest{rate: rate, burst: burst, observe: true, dryRun: dryRun})
+	return ok
 }
 
-func (t *RequestCountPerIpTable) allow(endpointID string, ip string, rate int64, burst int64, observe bool, dryRun bool) bool {
+// rateRequest is one request asking the limiter for a token
+type rateRequest struct {
+	rate, burst int64 //the site's limit
+	factor      int64 //raises the limit of this visitor (signed in), 0 or 1 = as the site
+	observe     bool  //feed the burst analytics of the site
+	dryRun      bool
+	slow        bool //hold the request until a token is there, instead of refusing it
+}
+
+// done ends the wait of a held request. abandoned gives the token back (the visitor went away).
+func (t *RequestCountPerIpTable) done(endpointID string, ip string, abandoned bool) {
+	t.waiting.Add(-1)
+	if v, ok := t.table.Load(bucketKey(endpointID, ip)); ok {
+		b := v.(*tokenBucket)
+		b.mu.Lock()
+		if b.waiting > 0 {
+			b.waiting--
+		}
+		if abandoned {
+			b.tokens++
+		}
+		b.mu.Unlock()
+	}
+}
+
+// take consumes one token. wait > 0 (slow mode only) means: hold the request that long, then call done.
+func (t *RequestCountPerIpTable) take(endpointID string, ip string, q rateRequest) (wait time.Duration, ok bool) {
+	rate, burst, observe, dryRun := q.rate, q.burst, q.observe, q.dryRun
 	if rate <= 0 {
 		//Misconfigured limit (the API rejects this). Keep the historic
 		//behaviour of blocking everything
-		return false
+		return 0, false
 	}
 	if burst <= 0 {
 		burst = rate
@@ -133,8 +172,13 @@ func (t *RequestCountPerIpTable) allow(endpointID string, ip string, rate int64,
 		}
 	}
 
-	v, ok := t.table.Load(key)
-	if !ok {
+	//The analytics above show the site's own limit; this visitor's bucket may get more
+	if q.factor > 1 {
+		rate, burst = rate*q.factor, burst*q.factor
+	}
+
+	v, found := t.table.Load(key)
+	if !found {
 		if t.size.Load() >= rateLimitMaxBuckets {
 			t.Sweep()
 			if t.size.Load() >= rateLimitMaxBuckets {
@@ -172,7 +216,21 @@ func (t *RequestCountPerIpTable) allow(endpointID string, ip string, rate int64,
 	if b.tokens >= 1 {
 		b.tokens--
 		b.allowed++
-		return true
+		return 0, true
+	}
+	//Slow mode: book the next free token and tell the caller how long until it is there.
+	//The overflow bucket is shared by strangers, nobody queues on it.
+	if q.slow && !dryRun && key == bucketKey(endpointID, ip) && b.waiting < rateSlowMaxPerClient {
+		wait = time.Duration((1 - b.tokens) / b.rate * float64(time.Second))
+		if wait <= rateSlowMaxWait {
+			if t.waiting.Add(1) <= rateSlowMaxWaiting {
+				b.tokens--
+				b.waiting++
+				b.allowed++
+				return wait, true
+			}
+			t.waiting.Add(-1)
+		}
 	}
 	b.denied++
 	if site != nil {
@@ -180,7 +238,7 @@ func (t *RequestCountPerIpTable) allow(endpointID string, ip string, rate int64,
 		site.deny(slot, dryRun, b.deniedSlot != slot, ip, sec)
 		b.deniedSlot = slot
 	}
-	return false
+	return 0, false
 }
 
 // ClientCounters calls visit for every tracked client bucket of the given endpoints (rule root / matching
@@ -218,7 +276,7 @@ func (t *RequestCountPerIpTable) Sweep() {
 		if refill < time.Second {
 			refill = time.Second
 		}
-		idle := now.Sub(b.last) >= refill
+		idle := b.waiting == 0 && now.Sub(b.last) >= refill
 		if idle && b.site != nil && b.slotReqs > 0 {
 			if b.slot >= now.Unix()/burstSlotSec {
 				idle = false //its slot is still open: keep the bucket so the visitor is not counted twice
@@ -259,7 +317,7 @@ func (t *RequestCountPerIpTable) Clear() {
 
 func (h *ProxyHandler) handleRateLimitRouting(w http.ResponseWriter, r *http.Request, pe *ProxyEndpoint) error {
 	err := h.Parent.handleRateLimit(w, r, pe)
-	if err != nil {
+	if err != nil && !errors.Is(err, errRateAbandoned) {
 		h.Parent.logRequestDetail(r, false, 429, "ratelimit", r.URL.Hostname(), "", pe, h.Parent.rateLimitDetail(pe))
 	}
 	return err
@@ -276,6 +334,9 @@ func (router *Router) rateLimitDetail(pe *ProxyEndpoint) string {
 	}
 	return d
 }
+
+// errRateAbandoned: the visitor went away while the request was being held
+var errRateAbandoned = errors.New("visitor left while waiting for the rate limit")
 
 func (router *Router) handleRateLimit(w http.ResponseWriter, r *http.Request, pe *ProxyEndpoint) error {
 	//Resolve the client IP using the same trusted proxy gated logic as the access
@@ -301,7 +362,24 @@ func (router *Router) handleRateLimit(w http.ResponseWriter, r *http.Request, pe
 	}
 
 	//Each endpoint gets its own bucket per client IP
-	if !router.rateLimitCounter.AllowObserved(pe.RootOrMatchingDomain, ip, pe.RateLimit, pe.RateLimitBurst, pe.RateLimitDryRun) {
+	q := rateRequest{rate: pe.RateLimit, burst: pe.RateLimitBurst, observe: true, dryRun: pe.RateLimitDryRun, slow: pe.RateLimitMode == RateLimitModeSlow}
+	if len(pe.RateLimitTrustPaths) > 0 && router.signedInVisitor(pe.RootOrMatchingDomain, ip) {
+		q.factor = RateTrustFactor
+	}
+	wait, ok := router.rateLimitCounter.take(pe.RootOrMatchingDomain, ip, q)
+	if ok && wait > 0 {
+		timer := time.NewTimer(wait)
+		defer timer.Stop()
+		select {
+		case <-timer.C:
+			router.rateLimitCounter.done(pe.RootOrMatchingDomain, ip, false)
+		case <-r.Context().Done():
+			router.rateLimitCounter.done(pe.RootOrMatchingDomain, ip, true)
+			return errRateAbandoned
+		}
+		return nil
+	}
+	if !ok {
 		if pe.RateLimitDryRun {
 			//Dry run: the bucket has already counted this request as denied (shown on the Status page, Tune);
 			//nothing is blocked, logged as blocked or counted as rate limited
@@ -337,6 +415,7 @@ func (r *Router) startRateLimterCounterResetTicker() error {
 			case <-counterResetTicker.C:
 				r.flushBurst(ticks%burstPersistEvery == burstPersistEvery-1) //finish the slots that ended before idle buckets are swept
 				r.rateLimitCounter.Sweep()
+				r.rateTrust.sweep(r.rateLimitCounter.clock())
 				ticks++
 			}
 		}

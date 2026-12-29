@@ -40,6 +40,8 @@ type RuleTemplate struct {
 	WAFProfile       *string                     `json:",omitempty"`
 	RateLimit        *int64                      `json:",omitempty"` //Requests per second, 0 turns the limit off
 	RateLimitBurst   *int64                      `json:",omitempty"`
+	RateLimitMode    *string                     `json:",omitempty"` //"" refuse, "slow" hold requests over the limit
+	RateLimitTrust   []string                    `json:",omitempty"` //Sign-in paths of the app (ratelimit_trust.go), added to the rule's list
 	RateLimitExempt  *RateLimitExempt            `json:",omitempty"` //Paths and streams that skip the rate limit (never visitors: a template is not about one visitor), added to the rule's list
 	Tags             []string                    `json:",omitempty"` //Added to the rule's tags
 	BlockExploits    *bool                       `json:",omitempty"`
@@ -112,6 +114,12 @@ func (t *RuleTemplate) Validate() error {
 	}
 	if t.RateLimitBurst != nil && (*t.RateLimitBurst < 0 || *t.RateLimitBurst > 10000000) {
 		return errors.New("invalid rate limit burst")
+	}
+	if t.RateLimitMode != nil && *t.RateLimitMode != "" && *t.RateLimitMode != RateLimitModeSlow {
+		return errors.New("rate limit mode must be empty or slow")
+	}
+	if _, err := NormalizeRateTrustPaths(t.RateLimitTrust); err != nil {
+		return err
 	}
 	if t.RateLimitExempt != nil {
 		if len(t.RateLimitExempt.Entries) > 0 || t.RateLimitExempt.Secret != "" {
@@ -243,6 +251,21 @@ func ApplyRuleTemplateIn(ep *ProxyEndpoint, t *RuleTemplate, inheritedWAF string
 		add("Rate limit burst", fmt.Sprint(ep.RateLimitBurst), fmt.Sprint(*t.RateLimitBurst))
 		ep.RateLimitBurst = *t.RateLimitBurst
 	}
+	//Both make the limit softer, so with NoDowngrade they only come along when the template's limit itself applied
+	if t.RateLimitMode != nil && *t.RateLimitMode != ep.RateLimitMode && (!t.NoDowngrade || rateApplied) {
+		add("When over the limit", rateModeString(ep.RateLimitMode), rateModeString(*t.RateLimitMode))
+		ep.RateLimitMode = *t.RateLimitMode
+	}
+	if len(t.RateLimitTrust) > 0 && (!t.NoDowngrade || rateApplied) {
+		merged, err := NormalizeRateTrustPaths(append(append([]string{}, ep.RateLimitTrustPaths...), t.RateLimitTrust...))
+		if err != nil {
+			return nil, err
+		}
+		if strings.Join(merged, " ") != strings.Join(ep.RateLimitTrustPaths, " ") {
+			add("Signed-in paths", strings.Join(ep.RateLimitTrustPaths, " "), strings.Join(merged, " "))
+			ep.RateLimitTrustPaths = merged
+		}
+	}
 	if t.RateLimitExempt != nil {
 		merged, err := MergeRateLimitExempt(ep.RateLimitExempt, t.RateLimitExempt, time.Now())
 		if err != nil {
@@ -325,6 +348,13 @@ func rateString(ep *ProxyEndpoint) string {
 }
 
 // exemptSummary is a one line description of an exemption list for the template preview
+func rateModeString(m string) string {
+	if m == RateLimitModeSlow {
+		return "slow down"
+	}
+	return "refuse"
+}
+
 func exemptSummary(e *RateLimitExempt) string {
 	if e.IsEmpty() {
 		return "none"

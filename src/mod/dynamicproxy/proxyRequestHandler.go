@@ -146,6 +146,7 @@ func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, targe
 		h.Parent.logRequest(r, false, http.StatusRequestEntityTooLarge, "host-http", r.Host, "", target)
 		return
 	}
+	signIn := h.Parent.watchSignIn(r, target) //before the headers of the request are rewritten
 	r.Header.Set("X-Forwarded-Host", r.Host)
 	setForwardedServer(r, h.Parent.Option.HostUUID)
 	reqHostname := r.Host
@@ -272,6 +273,7 @@ func (h *ProxyHandler) hostRequest(w http.ResponseWriter, r *http.Request, targe
 		return //already logged as an error; falling through counted every failed request a second time, as a success
 	}
 
+	signIn(statusCode) //only an answer of the app itself counts
 	h.Parent.logRequest(r, true, statusCode, "host-http", reqHostname, upstreamHostname, target)
 }
 

@@ -1090,6 +1090,21 @@
                             </div>
                             <button type="button" class="zx-helpbtn" data-help="rate-limiting#burst" aria-label="What does burst mean?">?</button>
                             </div>
+                            <div class="hrp-ratefield hrp-localrow">
+                            <label>When a visitor goes over the limit<br>
+                            <small>Slowing down suits apps that sync in bursts. Refusing suits login pages.</small></label>
+                            <select class="RateLimitMode hrp-select" aria-label="When a visitor goes over the limit">
+                                <option value="">Refuse it (error 429)</option>
+                                <option value="slow">Slow it down and let it through</option>
+                            </select>
+                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#slow-down" aria-label="What does slowing down do?">?</button>
+                            </div>
+                            <div class="hrp-ratefield hrp-localrow">
+                            <label>Signed-in visitors get more room<br>
+                            <small>Addresses in your app that refuse anyone who is not signed in, one per line. Empty: nobody gets more.</small></label>
+                            <textarea class="RateLimitTrustPaths hrp-select" rows="3" spellcheck="false" placeholder="/api/users/me" aria-label="Addresses that need a sign-in"></textarea>
+                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#signed-in" aria-label="How does Dunree know who is signed in?">?</button>
+                            </div>
                             <div class="hrp-dryrow">
                             <div class="ui checkbox">
                                 <input type="checkbox" class="RateLimitDryRun">
@@ -1793,6 +1808,8 @@
         let rateLimitBurst = $(editor).find(".RateLimitBurst").val();
         let rateLimitDryRun = $(editor).find(".RateLimitDryRun")[0].checked;
         let rateLimitLocal = $(editor).find(".RateLimitLocal").val() || "";
+        let rateLimitMode = $(editor).find(".RateLimitMode").val() || "";
+        let rateLimitTrust = $(editor).find(".RateLimitTrustPaths").val() || "";
         let bypassGlobalTLS = $(editor).find(".BypassGlobalTLS")[0].checked;
         let enableConnectSupport = $(editor).find(".EnableConnectSupport")[0].checked;
         let enableUpgradeForwarding = $(editor).find(".EnableUpgradeForwarding")[0].checked;
@@ -1876,6 +1893,8 @@
                 "rateburst": rateLimitBurst,
                 "ratedry": rateLimitDryRun,
                 "ratelocal": rateLimitLocal,
+                "ratemode": rateLimitMode,
+                "ratetrust": rateLimitTrust,
                 "captcha": requireCaptcha,
                 "captchaProvider": captchaProvider,
                 "captchaFriendlyEndpoint": $(editor).find(".friendlyEndpointSelect").val() || "global",
@@ -2684,6 +2703,14 @@
         // own network: follow the global setting, never limit, or limit like everybody else
         editor.find(".RateLimitLocal").off("change").val(subd.RateLimitLocal || "").on("change", function() {
             subd.RateLimitLocal = this.value;
+            hrpEdited(uuid, this);
+        });
+        editor.find(".RateLimitMode").off("change").val(subd.RateLimitMode || "").on("change", function() {
+            subd.RateLimitMode = this.value;
+            hrpEdited(uuid, this);
+        });
+        editor.find(".RateLimitTrustPaths").off("change").val((subd.RateLimitTrustPaths || []).join("\n")).on("change", function() {
+            subd.RateLimitTrustPaths = this.value.split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
             hrpEdited(uuid, this);
         });
         // the dry run only means something while the limit itself is on

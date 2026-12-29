@@ -108,6 +108,7 @@
     width: 100%; min-height: var(--zx-control-h); padding: 0 var(--zx-space-3); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-md);
     background: var(--zx-surface); color: var(--zx-text); font: inherit;
 }
+#httprpEditModal textarea.hrp-select { height: auto; min-height: 5.5em; resize: vertical; font-family: var(--zx-font-mono); }
 #httprpEditModal .hrp-select:focus-visible { outline: none; box-shadow: var(--zx-focus-ring); }
 #httprpEditModal .hrp-certstatus { display: flex; flex-direction: column; gap: var(--zx-space-2); align-items: flex-start; }
 #httprpEditModal .hrp-certstatus__text { color: var(--zx-text); }
@@ -230,3 +231,8 @@
 #httprpEditModal .hrp-up__state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
 #httprpEditModal .hrp-up__state.is-up { color: var(--zx-ok-text, #1b7a43); }
 #httprpEditModal .hrp-up__state.is-down { color: var(--zx-danger-text, #b3261e); }
+
+/* rate limit choices with an explanation: the control sits under its text, the panel is too narrow for two columns */
+#httprpEditModal .hrp-ratefield.hrp-localrow { flex-wrap: wrap; margin-top: var(--zx-space-3); }
+#httprpEditModal .hrp-ratefield.hrp-localrow > label { flex: 1 0 100%; }
+#httprpEditModal .hrp-ratefield.hrp-localrow > .hrp-select { flex: 1 1 0; min-width: 0; width: auto; max-width: none; }

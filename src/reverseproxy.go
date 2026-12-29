@@ -1234,6 +1234,24 @@ func ReverseProxyHandleEditEndpoint(w http.ResponseWriter, r *http.Request) {
 	newProxyEndpoint.RateLimit = proxyRateLimit
 	newProxyEndpoint.RateLimitDryRun = postBoolOr(r, "ratedry", cur.RateLimitDryRun)
 	newProxyEndpoint.RateLimitLocal = cur.RateLimitLocal
+	if mv, merr := utils.PostPara(r, "ratemode"); merr == nil || formHas(r, "ratemode") {
+		switch mv = strings.TrimSpace(mv); mv {
+		case "", dynamicproxy.RateLimitModeSlow:
+			newProxyEndpoint.RateLimitMode = mv
+		default:
+			utils.SendErrorResponse(w, "ratemode must be empty (refuse) or slow")
+			return
+		}
+	}
+	if formHas(r, "ratetrust") {
+		tv, _ := utils.PostPara(r, "ratetrust")
+		paths, perr := dynamicproxy.NormalizeRateTrustPaths(strings.FieldsFunc(tv, func(c rune) bool { return c == '\n' || c == '\r' || c == ',' }))
+		if perr != nil {
+			utils.SendErrorResponse(w, perr.Error())
+			return
+		}
+		newProxyEndpoint.RateLimitTrustPaths = paths
+	}
 	if lv, lerr := utils.PostPara(r, "ratelocal"); lerr == nil {
 		switch lv = strings.TrimSpace(lv); lv {
 		case "", dynamicproxy.RateLocalSkip, dynamicproxy.RateLocalLimit:
