@@ -56,6 +56,27 @@ A dry run counts the requests that **would** have been refused, but lets every r
 
 Example: turn on a limit of 30 with a dry run. After a day the Burst traffic panel says "would have refused 1,200 requests". That tells you the limit is too low for your site, and you have not hurt a single visitor finding out. When the numbers look right, turn the dry run off.
 
+## Slow down instead of refusing
+<!-- topic: slow-down -->
+
+With **Refuse it** (the usual choice) a request over the limit gets a 429 straight away. With **Slow it down** Dunree holds the request until the visitor's allowance has room again, then sends it on. The visitor sees a slower page and no error.
+
+Use it for apps that send a flood on purpose: a phone that was offline and now syncs its photos, files or map points. Keep **Refuse it** for login and admin pages.
+
+A request waits at most 10 seconds, and Dunree holds at most 200 requests of one visitor. Anything beyond that still gets a 429.
+
+## Signed-in visitors
+<!-- topic: signed-in -->
+
+Dunree cannot check your app's login, but your app can. List the addresses inside your app that only answer someone who is signed in, for example `/api/users/me`. When a visitor's request there carries a sign-in and the app answers with success, Dunree trusts that visitor's address on this site for 12 hours: ten times the limit, and refused or missing pages do not count toward an automatic ban.
+
+- **Only list addresses that refuse a stranger.** To check one, open it in a private browser window. You should get an error or a sign-in page, not the content. A public address would let anyone earn the trust.
+- Five refused sign-ins within a minute end the trust.
+- Everyone behind the same internet connection shares it, which is why the limit is raised and not removed.
+- With nothing listed, nobody is trusted.
+
+The app presets for Nextcloud, Immich and Home Assistant fill the list in for you.
+
 ## What does a 429 mean?
 <!-- topic: 429 -->
 
