@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 	"time"
 
@@ -95,7 +96,7 @@ func TestSignInTrust(t *testing.T) {
 	pe.RateLimitMode = ""
 	pe.RateLimitTrustPaths = []string{"/api/users/me", "/dav/"}
 	answer := func(r *http.Request, status int) { router.watchSignIn(r, pe)(status) }
-	trusted := func() bool { return router.signedInVisitor(pe.RootOrMatchingDomain, "198.51.100.7") }
+	trusted := func() bool { return router.signedInVisitor(pe, "198.51.100.7") }
 
 	//nothing but an accepted sign-in on a listed path earns trust
 	answer(signInRequest("/", "session=x"), 200)
@@ -121,16 +122,23 @@ func TestSignInTrust(t *testing.T) {
 	if ok < RateTrustFactor || ok > RateTrustFactor+1 {
 		t.Errorf("a trusted visitor got %d requests through", ok)
 	}
-	if !router.banExcused(abuse.KindRateLimited, pe.RootOrMatchingDomain, "198.51.100.7") || !router.banExcused(abuse.KindNotFound, pe.RootOrMatchingDomain, "198.51.100.7") {
+	if !router.banExcused(abuse.KindRateLimited, pe, "198.51.100.7") || !router.banExcused(abuse.KindNotFound, pe, "198.51.100.7") {
 		t.Error("a trusted visitor's refusals count toward a ban")
 	}
 	for _, k := range []abuse.Kind{abuse.KindUnauthorized, abuse.KindWAF, abuse.KindExploit, abuse.KindLoginFail} {
-		if router.banExcused(k, pe.RootOrMatchingDomain, "198.51.100.7") {
+		if router.banExcused(k, pe, "198.51.100.7") {
 			t.Errorf("%s must still count", k)
 		}
 	}
-	if router.banExcused(abuse.KindRateLimited, "other.example.com", "198.51.100.7") {
+	if router.banExcused(abuse.KindRateLimited, &ProxyEndpoint{RootOrMatchingDomain: "other.example.com", RequireRateLimit: true, RateLimitTrustPaths: pe.RateLimitTrustPaths}, "198.51.100.7") {
 		t.Error("trust must not cross sites")
+	}
+	//changing the sign-in paths ends trust earned under the old ones
+	for _, paths := range [][]string{nil, {"/other"}} {
+		changed := &ProxyEndpoint{RootOrMatchingDomain: pe.RootOrMatchingDomain, RequireRateLimit: true, RateLimitTrustPaths: paths}
+		if router.banExcused(abuse.KindNotFound, changed, "198.51.100.7") {
+			t.Errorf("still excused with paths %v", paths)
+		}
 	}
 	for i := 0; i < rateTrustFailLimit; i++ {
 		answer(signInRequest("/x", "session=x"), 401)
@@ -149,5 +157,43 @@ func TestSignInPathsAreChecked(t *testing.T) {
 	got, err := NormalizeRateTrustPaths([]string{" /api/x ", "", "/api/x"})
 	if err != nil || len(got) != 1 {
 		t.Errorf("got %v %v", got, err)
+	}
+}
+
+func TestShareLinksEarnNoTrust(t *testing.T) {
+	router := newTestRateLimitRouter(t, false)
+	pe := slowSite(1, 1)
+	pe.RateLimitTrustPaths = []string{"/api/assets", "/remote.php/dav/"}
+	for _, target := range []string{"/api/assets/1?key=abc", "/api/assets/1?slug=abc", "/remote.php/dav/public-calendars/abc"} {
+		r := httptest.NewRequest(http.MethodGet, "https://app.example.com"+target, nil)
+		r.RemoteAddr = "198.51.100.7:1234"
+		r.Header.Set("Cookie", "a=1")
+		router.watchSignIn(r, pe)(200)
+		if router.signedInVisitor(pe, "198.51.100.7") {
+			t.Fatalf("%s earned trust", target)
+		}
+	}
+}
+
+func TestHoldQueueIsShared(t *testing.T) {
+	var tb RequestCountPerIpTable
+	n := 0
+	for i := 0; i < rateSlowMaxPerClient+10; i++ {
+		if tb.hold("a", "2001:db8::"+strconv.Itoa(i+1)) {
+			n++
+		}
+	}
+	if n != rateSlowMaxPerClient {
+		t.Errorf("one /64 holds %d places", n)
+	}
+	for i := 0; i < rateSlowMaxPerSite; i++ {
+		tb.hold("a", "2001:db8:"+strconv.Itoa(i+1)+"::1")
+	}
+	if tb.held["a"] != rateSlowMaxPerSite || !tb.hold("b", "198.51.100.7") {
+		t.Errorf("one site holds %d places or blocks another", tb.held["a"])
+	}
+	tb.done("b", "198.51.100.7")
+	if len(tb.held) == 0 || tb.held["b"] != 0 {
+		t.Errorf("counters not released: %d", tb.held["b"])
 	}
 }

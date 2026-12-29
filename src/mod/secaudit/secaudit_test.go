@@ -153,6 +153,8 @@ func TestClassifyEvents(t *testing.T) {
 		{"/api/apitoken/revoke", nil, "apitoken.revoke"},
 		{"/api/apitoken/delete", nil, "apitoken.delete"},
 		{"/api/conf/import", nil, "config.import"},
+		{"/api/tools/webssh", nil, "terminal"},
+		{"/api/webui/https/set", nil, "webui.https.set"},
 		{"/api/conf/export", nil, "config.export"},
 		{"/api/history/restore", nil, "config.history.restore"},
 		{"/api/proxy/upstream/add", map[string]string{"cabundle": "x"}, "upstream.tls.change"},

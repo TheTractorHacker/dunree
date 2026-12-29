@@ -160,6 +160,21 @@ with sync_playwright() as p:
     t2.screenshot(path=f"{args.out}/6-form-dark-phone.png", full_page=True)
     t2.evaluate("localStorage.setItem('theme', 'light')")
 
+    # ---- a link alone never connects; a window that Dunree opened does
+    link = pg.evaluate("""a => location.origin + '/tools/sshconn.html#' + encodeURIComponent(JSON.stringify(a))""",
+                       {"server": "127.0.0.1", "port": args.ssh_port, "username": getpass.getuser(), "key": False})
+    t3 = ctx.new_page()
+    t3.goto(link)
+    t3.wait_for_timeout(1500)
+    check(t3.is_visible("#wtGo") and t3.input_value("#wtServer") == "127.0.0.1", "a link only fills in the form")
+    t3.close()
+    with ctx.expect_page() as opened:
+        pg.evaluate("u => { window.open(u, 'own'); }", link)
+    t4 = opened.value
+    t4.wait_for_selector("#wtAnswer0", state="visible", timeout=30000)
+    check(t4.inner_text("#wtTarget").endswith("@127.0.0.1:" + args.ssh_port), "the password question names the server", t4.inner_text("#wtTarget"))
+    t4.close()
+
     # ---- signing out closes the open terminal
     pg.evaluate("""() => $.cjax({url: '/api/auth/logout', method: 'POST'})""")
     t.wait_for_selector("#wtReconnect", state="visible", timeout=15000)

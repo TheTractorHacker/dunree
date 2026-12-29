@@ -29,7 +29,10 @@
     "RateLimit": 50,
     "RateLimitBurst": 400,
     "RateLimitMode": "slow",
-    "RateLimitTrust": ["/remote.php/dav/", "/ocs/v2.php/cloud/user"],
+    "RateLimitTrust": ["/remote.php/dav/files/",
+      "/remote.php/dav/calendars/",
+      "/remote.php/dav/addressbooks/",
+      "/remote.php/dav/principals/", "/ocs/v2.php/cloud/user"],
   "UptimeMonitor": true,
   "Tags": [
    "nextcloud",
@@ -57,10 +60,7 @@
     "RateLimitMode": "slow",
     "RateLimitTrust": [
       "/api/users/me",
-      "/api/assets",
-      "/api/sync/",
-      "/api/albums",
-      "/api/timeline/"
+      "/api/sync/"
     ],
     "UptimeMonitor": true,
     "Tags": [

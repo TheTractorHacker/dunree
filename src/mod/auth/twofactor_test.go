@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -203,6 +204,33 @@ func TestTwoFactorCountsOnTheLoginBrake(t *testing.T) {
 	res, cookie, body := rig.do(rig.a.HandleLogin, nil, url.Values{"username": {"root"}, "password": {"password-1"}})
 	if cookie != nil || res["error"] != TooManyLoginsMessage {
 		t.Fatal("no brake after wrong codes: " + body)
+	}
+}
+
+// Codes sent all at once are counted like codes sent one after another
+func TestTwoFactorParallelGuesses(t *testing.T) {
+	rig := newTFRig(t)
+	_, secret, _ := rig.enable()
+	rig.a.limit = loginLimiter{}
+	bad := rig.wrongCode(secret)
+	var tokens []string
+	for i := 0; i < 40; i++ {
+		tokens = append(tokens, rig.password())
+	}
+	var wg sync.WaitGroup
+	for _, ch := range tokens {
+		wg.Add(1)
+		go func(ch string) {
+			defer wg.Done()
+			rig.second(ch, bad)
+		}(ch)
+	}
+	wg.Wait()
+	rig.a.limit.mu.Lock()
+	n := len(rig.a.limit.users["root"].failures)
+	rig.a.limit.mu.Unlock()
+	if n > loginIPFailures {
+		t.Errorf("%d codes were checked, the brake allows %d", n, loginIPFailures)
 	}
 }
 

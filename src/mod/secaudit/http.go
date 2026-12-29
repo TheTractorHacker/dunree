@@ -64,6 +64,8 @@ var routes = []route{
 	{"/api/pathrule/", "pathrule"},
 	{"/api/zrok/", "tunnel"},
 	{"/api/v1/", "restapi"},
+	{"/api/tools/webssh", "terminal"},
+	{"/api/webui/", "webui"},
 }
 
 // skip are read-only helpers that happen to use POST: they change nothing.
@@ -150,7 +152,7 @@ func paramMentions(params map[string]string, keys []string) bool {
 	return false
 }
 
-var targetFields = []string{"rootname", "ep", "domain", "host", "hostname", "name", "id", "uuid", "username", "ip", "cidr", "filename", "origin", "profile", "role"}
+var targetFields = []string{"rootname", "ep", "domain", "host", "hostname", "ipaddr", "name", "id", "uuid", "username", "ip", "cidr", "filename", "origin", "profile", "role"}
 
 // Target picks the object a request is about.
 func Target(params map[string]string) string {

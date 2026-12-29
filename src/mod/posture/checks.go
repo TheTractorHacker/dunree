@@ -81,7 +81,7 @@ func builtinChecks() []Check {
 				if len(a.NoTwoFactor) == 0 {
 					return Result{Status: StatusOK, Evidence: []string{"every enabled admin account asks for a code as well as the password"}}
 				}
-				return Result{Status: StatusWarn, Off: len(a.NoTwoFactor) == a.Admins, Evidence: []string{"signing in with only a password: " + listNames(a.NoTwoFactor, 8)}}
+				return Result{Status: StatusWarn, Off: len(a.NoTwoFactor) == a.Admins, Evidence: []string{fmt.Sprintf("%d of %d admin %s in with only a password", len(a.NoTwoFactor), a.Admins, plural(a.Admins, "account signs", "accounts sign"))}}
 			},
 		},
 		{

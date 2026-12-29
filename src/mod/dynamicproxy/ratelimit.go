@@ -7,6 +7,7 @@ import (
 	"github.com/TheTractorHacker/dunree/mod/errorpages"
 	"github.com/TheTractorHacker/dunree/mod/metrics"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -32,6 +33,7 @@ const (
 	RateLimitModeSlow    = "slow"
 	rateSlowMaxWait      = 10 * time.Second //a longer wait would look like a hang: refuse instead
 	rateSlowMaxPerClient = 200              //requests of one visitor held at the same time
+	rateSlowMaxPerSite   = 1000             //one site cannot fill the queue of the others
 	rateSlowMaxWaiting   = 4000             //requests held by the whole proxy
 )
 
@@ -101,6 +103,8 @@ type RequestCountPerIpTable struct {
 	burst burstSet         //burst analytics of the host level limits (ratelimit_burst.go)
 
 	waiting atomic.Int64 //requests held in "slow down" mode, all sites together
+	holdMu  sync.Mutex
+	held    map[string]int //the same per site and per site and client network
 }
 
 func (t *RequestCountPerIpTable) clock() time.Time {
@@ -136,17 +140,50 @@ type rateRequest struct {
 	slow        bool //hold the request until a token is there, instead of refusing it
 }
 
-// done ends the wait of a held request. abandoned gives the token back (the visitor went away).
-func (t *RequestCountPerIpTable) done(endpointID string, ip string, abandoned bool) {
+// holdKeys names the counters of a held request. An IPv6 client is its /64: one subscriber has that many addresses.
+func holdKeys(endpointID, ip string) (site, client string) {
+	if a, err := netip.ParseAddr(ip); err == nil && a.Is6() && !a.Is4In6() {
+		if p, err := a.WithZone("").Prefix(64); err == nil {
+			ip = p.String()
+		}
+	}
+	return endpointID, endpointID + "|" + ip
+}
+
+// hold reserves a place in the queue. One visitor, and one site, can only take a part of it.
+func (t *RequestCountPerIpTable) hold(endpointID, ip string) bool {
+	site, client := holdKeys(endpointID, ip)
+	t.holdMu.Lock()
+	defer t.holdMu.Unlock()
+	if t.waiting.Load() >= rateSlowMaxWaiting || t.held[site] >= rateSlowMaxPerSite || t.held[client] >= rateSlowMaxPerClient {
+		return false
+	}
+	if t.held == nil {
+		t.held = map[string]int{}
+	}
+	t.held[site]++
+	t.held[client]++
+	t.waiting.Add(1)
+	return true
+}
+
+// done ends the wait of a held request. The token stays spent also when the visitor went away:
+// giving it back would let cancelled requests be booked again into one late moment.
+func (t *RequestCountPerIpTable) done(endpointID string, ip string) {
+	site, client := holdKeys(endpointID, ip)
+	t.holdMu.Lock()
+	for _, k := range []string{site, client} {
+		if t.held[k]--; t.held[k] <= 0 {
+			delete(t.held, k)
+		}
+	}
 	t.waiting.Add(-1)
+	t.holdMu.Unlock()
 	if v, ok := t.table.Load(bucketKey(endpointID, ip)); ok {
 		b := v.(*tokenBucket)
 		b.mu.Lock()
 		if b.waiting > 0 {
 			b.waiting--
-		}
-		if abandoned {
-			b.tokens++
 		}
 		b.mu.Unlock()
 	}
@@ -220,16 +257,13 @@ func (t *RequestCountPerIpTable) take(endpointID string, ip string, q rateReques
 	}
 	//Slow mode: book the next free token and tell the caller how long until it is there.
 	//The overflow bucket is shared by strangers, nobody queues on it.
-	if q.slow && !dryRun && key == bucketKey(endpointID, ip) && b.waiting < rateSlowMaxPerClient {
+	if q.slow && !dryRun && key == bucketKey(endpointID, ip) {
 		wait = time.Duration((1 - b.tokens) / b.rate * float64(time.Second))
-		if wait <= rateSlowMaxWait {
-			if t.waiting.Add(1) <= rateSlowMaxWaiting {
-				b.tokens--
-				b.waiting++
-				b.allowed++
-				return wait, true
-			}
-			t.waiting.Add(-1)
+		if wait <= rateSlowMaxWait && t.hold(endpointID, ip) {
+			b.tokens--
+			b.waiting++
+			b.allowed++
+			return wait, true
 		}
 	}
 	b.denied++
@@ -363,7 +397,7 @@ func (router *Router) handleRateLimit(w http.ResponseWriter, r *http.Request, pe
 
 	//Each endpoint gets its own bucket per client IP
 	q := rateRequest{rate: pe.RateLimit, burst: pe.RateLimitBurst, observe: true, dryRun: pe.RateLimitDryRun, slow: pe.RateLimitMode == RateLimitModeSlow}
-	if len(pe.RateLimitTrustPaths) > 0 && router.signedInVisitor(pe.RootOrMatchingDomain, ip) {
+	if router.signedInVisitor(pe, ip) {
 		q.factor = RateTrustFactor
 	}
 	wait, ok := router.rateLimitCounter.take(pe.RootOrMatchingDomain, ip, q)
@@ -372,9 +406,9 @@ func (router *Router) handleRateLimit(w http.ResponseWriter, r *http.Request, pe
 		defer timer.Stop()
 		select {
 		case <-timer.C:
-			router.rateLimitCounter.done(pe.RootOrMatchingDomain, ip, false)
+			router.rateLimitCounter.done(pe.RootOrMatchingDomain, ip)
 		case <-r.Context().Done():
-			router.rateLimitCounter.done(pe.RootOrMatchingDomain, ip, true)
+			router.rateLimitCounter.done(pe.RootOrMatchingDomain, ip)
 			return errRateAbandoned
 		}
 		return nil

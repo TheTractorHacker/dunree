@@ -309,11 +309,13 @@ func (a *AuthAgent) RenameUser(oldName, newName string) error {
 	}
 	a.Database.Write("auth", "sessver/"+newName, st.ver+1)
 	//two-step sign-in moves with the account: losing it here would switch it off
-	if rec, err := a.readTwoFactor(oldName); err == nil {
-		if err := a.Database.Write("auth", twoFactorPrefix+newName, rec); err != nil {
-			a.UnregisterUser(newName)
-			return err
-		}
+	rec, err := a.readTwoFactor(oldName)
+	if err == nil {
+		err = a.Database.Write("auth", twoFactorPrefix+newName, rec)
+	}
+	if err != nil && !errors.Is(err, errTwoFactorOff) {
+		a.UnregisterUser(newName)
+		return err
 	}
 	a.removeTwoFactor(oldName)
 	a.Database.Delete("auth", "passhash/"+oldName)

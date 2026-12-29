@@ -38,6 +38,7 @@ const (
 )
 
 type trustedVisitor struct {
+	paths     string //the sign-in paths the trust was earned under: it ends when the owner changes them
 	until     time.Time
 	fails     int
 	failSince time.Time
@@ -49,7 +50,7 @@ type trustTable struct {
 	m  map[string]*trustedVisitor
 }
 
-func (t *trustTable) grant(key string, now time.Time) {
+func (t *trustTable) grant(key, paths string, now time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.m == nil {
@@ -63,7 +64,7 @@ func (t *trustTable) grant(key string, now time.Time) {
 		v = &trustedVisitor{}
 		t.m[key] = v
 	}
-	v.until = now.Add(RateTrustTTL)
+	v.paths, v.until = paths, now.Add(RateTrustTTL)
 }
 
 func (t *trustTable) refused(key string, now time.Time) {
@@ -82,11 +83,11 @@ func (t *trustTable) refused(key string, now time.Time) {
 	}
 }
 
-func (t *trustTable) trusted(key string, now time.Time) bool {
+func (t *trustTable) trusted(key, paths string, now time.Time) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	v := t.m[key]
-	return v != nil && now.Before(v.until)
+	return v != nil && v.paths == paths && now.Before(v.until)
 }
 
 func (t *trustTable) sweep(now time.Time) {
@@ -140,6 +141,21 @@ func carriesSignIn(r *http.Request) bool {
 	return false
 }
 
+// sharedLink reports a request that can succeed without an account: a public share link or a
+// public part of the app. Such an answer proves nothing about who sent it.
+func sharedLink(r *http.Request) bool {
+	if r.Header.Get("X-Immich-Share-Key") != "" || r.Header.Get("X-Immich-Share-Slug") != "" {
+		return true
+	}
+	for k := range r.URL.Query() {
+		switch strings.ToLower(k) {
+		case "key", "slug", "token", "share", "sharetoken":
+			return true
+		}
+	}
+	return strings.Contains(strings.ToLower(r.URL.Path), "/public")
+}
+
 // watchSignIn is called before a request is forwarded. The returned function takes the
 // status the app answered with. It costs one length check on sites without sign-in paths.
 func (router *Router) watchSignIn(r *http.Request, pe *ProxyEndpoint) func(status int) {
@@ -153,28 +169,32 @@ func (router *Router) watchSignIn(r *http.Request, pe *ProxyEndpoint) func(statu
 	key := bucketKey(pe.RootOrMatchingDomain, ip)
 	//Decided now: the request is rewritten while it is forwarded
 	proof := r.Method != http.MethodOptions && r.URL != nil && !hasParentSegment(r.URL.Path) &&
-		signInPathMatches(pe.RateLimitTrustPaths, r.URL.Path) && carriesSignIn(r)
+		signInPathMatches(pe.RateLimitTrustPaths, r.URL.Path) && !sharedLink(r) && carriesSignIn(r)
+	paths := strings.Join(pe.RateLimitTrustPaths, "\n")
 	return func(status int) {
 		switch {
 		case status == http.StatusUnauthorized || status == http.StatusForbidden:
 			router.rateTrust.refused(key, router.rateLimitCounter.clock())
 		case proof && status >= 200 && status < 300:
-			router.rateTrust.grant(key, router.rateLimitCounter.clock())
+			router.rateTrust.grant(key, paths, router.rateLimitCounter.clock())
 		}
 	}
 }
 
-// signedInVisitor reports whether the address is currently trusted on the site
-func (router *Router) signedInVisitor(site, ip string) bool {
-	return router.rateTrust.trusted(bucketKey(site, ip), router.rateLimitCounter.clock())
+// signedInVisitor reports whether the address is currently trusted on the site, as it is set up now
+func (router *Router) signedInVisitor(pe *ProxyEndpoint, ip string) bool {
+	if pe == nil || !pe.RequireRateLimit || len(pe.RateLimitTrustPaths) == 0 {
+		return false
+	}
+	return router.rateTrust.trusted(bucketKey(pe.RootOrMatchingDomain, ip), strings.Join(pe.RateLimitTrustPaths, "\n"), router.rateLimitCounter.clock())
 }
 
 // banExcused: refusals that a signed-in visitor's app causes by itself (a sync flood, a missing file, one stale link)
 // do not count toward an automatic ban. Failed sign-ins, firewall and exploit blocks always count.
-func (router *Router) banExcused(kind abuse.Kind, site, ip string) bool {
+func (router *Router) banExcused(kind abuse.Kind, pe *ProxyEndpoint, ip string) bool {
 	switch kind {
 	case abuse.KindRateLimited, abuse.KindNotFound, abuse.KindForbidden:
-		return site != "" && router.signedInVisitor(site, ip)
+		return router.signedInVisitor(pe, ip)
 	}
 	return false
 }

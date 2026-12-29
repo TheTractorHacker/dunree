@@ -95,6 +95,8 @@
                 </div>
             </div>
             <section class="zx-card" id="wtWait" hidden><div class="zx-card__body" role="status">Connecting...</div></section>
+            <!-- which server is asking, above its fingerprint and password questions -->
+            <p class="wt-pre"><strong id="wtTarget" data-i18n-skip hidden></strong></p>
             <p class="wt-pre" id="wtBanner" data-i18n-skip hidden></p>
             <section class="zx-card" id="wtHostKey" hidden>
                 <div class="zx-card__body wt-stack">
@@ -257,6 +259,7 @@
                 var m = JSON.parse(event.data);
                 if (m.type === "target") {
                     $("#wtTitle").text(m.title);
+                    $("#wtTarget").text(m.title).prop("hidden", false);
                     document.title = m.title + " | Dunree";
                 } else if (m.type === "banner") {
                     $("#wtBanner").text(m.text).prop("hidden", false);
@@ -314,6 +317,7 @@
                 passphrase = $("#wtPassphrase").val();
                 show("wtEnd", false); show("wtBack", false);
                 $("#wtBanner").prop("hidden", true);
+                $("#wtTarget").prop("hidden", true);
                 $("#wtState").removeClass("zx-badge--warn").addClass("zx-badge--ok").text(t("Connected"));
                 show("wtDisconnect", true); show("wtReconnect", false);
                 talk("wtWait");
@@ -352,6 +356,13 @@
             });
             $(window).on("resize", function () { if (fit && ready) fit.fit(); });
 
+            // A link alone must not open a connection: only a window that Dunree itself opened connects
+            // at once. Anything else fills in the form and waits for the Connect button.
+            function openedByDunree() {
+                try { return !!window.opener && window.opener.location.origin === window.location.origin; }
+                catch (ex) { return false; }
+            }
+
             if (window.location.hash.length > 1) {
                 try {
                     var c = JSON.parse(decodeURIComponent(window.location.hash.substr(1)));
@@ -359,7 +370,7 @@
                     $("#wtPort").val(c.port);
                     $("#wtUser").val(c.username);
                     if (c.key) $("#wtKeyBox").prop("open", true);
-                    else connect();
+                    else if (openedByDunree()) connect();
                 } catch (ex) { view("connect"); }
             }
         </script>

@@ -90,6 +90,7 @@ type pendingSetup struct {
 
 type twoFactorState struct {
 	mu         sync.Mutex //also serialises the read-check-write of the records (replay, single use)
+	gate       sync.Mutex //held while one code is checked and counted
 	challenges map[string]*loginChallenge
 	setups     map[string]pendingSetup
 	codeFails  map[string][]time.Time
@@ -319,8 +320,12 @@ func (a *AuthAgent) HandleTwoFactorLogin(w http.ResponseWriter, r *http.Request)
 		r.PostForm.Set("username", c.user)
 	}
 	addr := loginAddress(r)
+	//One code at a time, from the check of the brake to the record of a failure: codes sent in
+	//parallel would otherwise all pass the check before the first failure is counted
+	a.two.gate.Lock()
 	now := a.timeNow()
 	if !a.limit.allow(c.user, addr, now) {
+		a.two.gate.Unlock()
 		utils.SendErrorResponse(w, TooManyLoginsMessage)
 		return
 	}
@@ -329,6 +334,9 @@ func (a *AuthAgent) HandleTwoFactorLogin(w http.ResponseWriter, r *http.Request)
 	if !good {
 		a.limit.failed(c.user, addr, true, now)
 		a.codeFailed(c.user, now)
+	}
+	a.two.gate.Unlock()
+	if !good {
 		a.Audit(c.user, "login.2fa.failed", c.user, clientAddr(r), "")
 		if a.Logger != nil {
 			a.Logger.PrintAndLog("auth", logName(c.user)+" second sign-in step rejected", nil)

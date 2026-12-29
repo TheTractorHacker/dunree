@@ -4,6 +4,24 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.23 (2026-12-29)
+
+Security fixes from a review of beta.21 and beta.22. Updating is recommended.
+
+## Sign-in and admin
+
+- Two-step sign-in codes are checked one at a time, so codes sent in parallel cannot get past the limit on wrong codes.
+- Web terminal: a link now only fills in the form, and you press Connect yourself. The fingerprint and password questions name the server that is asking.
+- The audit log records when a web terminal is opened and when HTTPS for the control panel is changed.
+- The security overview, including its AI review and the read-only API, gives the number of admins without two-step sign-in, not their names.
+- Renaming a user stops with an error if their two-step settings cannot be read, instead of dropping them.
+
+## Rate limits
+
+- Signed-in visitors: public share links no longer earn trust, and changing or removing the sign-in addresses ends trust already given.
+- **Immich** and **Nextcloud** presets list fewer sign-in addresses. A site that already uses one keeps its list: apply the preset again to shorten it.
+- Slow down: a request the visitor cancels still counts, so cancelled requests cannot add up to a burst. One site can hold at most 1,000 requests, and an IPv6 network counts as one visitor.
+
 # Dunree v1.0.0-beta.22 (2026-12-29)
 
 Rate limits that can slow visitors down instead of refusing them, more room for signed-in visitors, and three interface fixes.

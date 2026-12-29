@@ -140,7 +140,7 @@ func (router *Router) abuseBegin(w http.ResponseWriter, r *http.Request, sep *Pr
 				kind = abuse.KindRateLimited
 			}
 		}
-		if kind == "" || router.banExcused(kind, scope, clientIP) {
+		if kind == "" || router.banExcused(kind, sep, clientIP) {
 			return
 		}
 		if b := ab.Report(clientIP, scope, kind, scope); b != nil {
