@@ -40,6 +40,8 @@ func (ep *ProxyEndpoint) EditCopy() *ProxyEndpoint {
 	cp.RateLimitBurst = ep.RateLimitBurst
 	cp.RateLimitLocal = ep.RateLimitLocal
 	cp.RateLimitDryRun = ep.RateLimitDryRun
+	cp.RateLimitMode = ep.RateLimitMode
+	cp.RateLimitTrustPaths = ep.RateLimitTrustPaths
 	cp.RateLimitExempt = ep.RateLimitExempt
 	cp.RequireCaptcha = ep.RequireCaptcha
 	cp.CaptchaConfig = ep.CaptchaConfig

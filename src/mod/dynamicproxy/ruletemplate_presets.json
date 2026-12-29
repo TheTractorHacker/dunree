@@ -23,9 +23,13 @@
  {
   "Name": "Nextcloud",
   "Category": "app",
-  "Description": "WebSocket on, WAF in detection mode, uptime monitor on /status.php",
+  "Description": "Rate limit that slows down sync floods, more room for signed-in devices, WebSocket on, WAF in detection mode, uptime monitor on /status.php",
   "Note": "A starting point, review it before use. WebDAV and large uploads pass through unchanged. In Nextcloud add this proxy to trusted_proxies and the domain to trusted_domains in config.php, and set overwriteprotocol to https.",
   "NoDowngrade": true,
+    "RateLimit": 50,
+    "RateLimitBurst": 400,
+    "RateLimitMode": "slow",
+    "RateLimitTrust": ["/remote.php/dav/", "/ocs/v2.php/cloud/user"],
   "UptimeMonitor": true,
   "Tags": [
    "nextcloud",
@@ -43,11 +47,57 @@
   ]
  },
  {
+    "Name": "Immich",
+    "Category": "app",
+    "Description": "Rate limit that slows down photo backups, more room for signed-in devices, WebSocket on, WAF in detection mode, uptime monitor on /api/server/ping",
+    "Note": "A starting point, review it before use. Raise the upload size limit of the rule if large videos fail. The WAF only logs until you switch it to Block.",
+    "NoDowngrade": true,
+    "RateLimit": 50,
+    "RateLimitBurst": 500,
+    "RateLimitMode": "slow",
+    "RateLimitTrust": [
+      "/api/users/me",
+      "/api/assets",
+      "/api/sync/",
+      "/api/albums",
+      "/api/timeline/"
+    ],
+    "UptimeMonitor": true,
+    "Tags": [
+      "immich",
+      "photos"
+    ],
+    "DisableWebSocket": false,
+    "WAFSource": "detection_only",
+    "UptimeMonitorURI": "/api/server/ping"
+  },
+  {
+    "Name": "Location tracking",
+    "Category": "app",
+    "Description": "Rate limit that slows down the flood a phone sends after being offline, WebSocket on, WAF in detection mode",
+    "Note": "A starting point, review it before use. Works for self-hosted family location apps. To give signed-in phones more room, add a path of your app that refuses anyone who is not signed in, under Signed-in visitors.",
+    "NoDowngrade": true,
+    "RateLimit": 20,
+    "RateLimitBurst": 600,
+    "RateLimitMode": "slow",
+    "UptimeMonitor": true,
+    "Tags": [
+      "location"
+    ],
+    "DisableWebSocket": false,
+    "WAFSource": "detection_only",
+    "UptimeMonitorURI": "/"
+  },
+  {
   "Name": "Home Assistant",
   "Category": "app",
-  "Description": "WebSocket on (required for the live UI), WAF in detection mode, uptime monitor",
+  "Description": "Rate limit that slows down reconnect floods, more room for signed-in devices, WebSocket on, WAF in detection mode, uptime monitor",
   "Note": "A starting point, review it before use. Home Assistant refuses proxied requests until http: in configuration.yaml has use_x_forwarded_for: true and this proxy listed under trusted_proxies.",
   "NoDowngrade": true,
+    "RateLimit": 30,
+    "RateLimitBurst": 300,
+    "RateLimitMode": "slow",
+    "RateLimitTrust": ["/api/states", "/api/config", "/api/services", "/api/history"],
   "UptimeMonitor": true,
   "Tags": [
    "homeassistant",

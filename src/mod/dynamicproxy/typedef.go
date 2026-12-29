@@ -179,6 +179,7 @@ type Router struct {
 	rateLimterStop   chan bool                                                     //Stop channel for rate limiter
 	pluginRouteHook  func(http.ResponseWriter, *http.Request, *ProxyEndpoint) bool //test seam, nil in production
 	rateLimitCounter RequestCountPerIpTable                                        //Request counter for rate limter
+	rateTrust        trustTable                                                    //Visitors an app has accepted a sign-in from (ratelimit_trust.go)
 	localRate        localRateState                                                //"own network skips the limits" (locallimit.go)
 
 	captchaSessionStore *captcha.SessionStore //CAPTCHA session store for tracking verified sessions
@@ -382,6 +383,10 @@ type ProxyEndpoint struct {
 	RateLimitBurst   int64  // Max burst size in requests, 0 = same as RateLimit
 	RateLimitLocal   string // "" = follow the global option, "skip" or "limit": do visitors on the own network skip this site's limits (locallimit.go)
 	RateLimitDryRun  bool   // Dry run: count the requests the limit would reject but let them through (nothing is blocked)
+
+	RateLimitMode string // what happens over the limit: "" = refuse with 429, "slow" = hold the request for its turn
+	//Paths of the app that only answer a signed-in visitor (ratelimit_trust.go). Empty = nobody is trusted
+	RateLimitTrustPaths []string `json:",omitempty"`
 
 	//Visitors, paths and streams that never get rate limited (ratelimit_exempt.go), nil = nobody
 	RateLimitExempt *RateLimitExempt `json:",omitempty"`
