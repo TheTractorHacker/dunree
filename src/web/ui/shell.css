@@ -74,6 +74,17 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
     #mainmenu a.item > i.icon, #mainmenu .menugroup-icon-i, #mainmenu .menugroup-chevron, #mainmenu .menugroup-header > img { display: none !important; }
     /* hover is an outline, the current page is a filled block: side by side they never read as one shape */
     #mainmenu a.item:not(.active):not([aria-current="page"]):hover { background: transparent; box-shadow: inset 0 0 0 1px var(--zx-border-strong); color: var(--zx-text); }
+    #mainmenu .nav-section { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--zx-text-muted); margin: 10px 0 2px; padding: 8px 12px 0; border-top: 1px solid var(--zx-border); align-self: stretch; text-align: left; }
+    #mainmenu #navTree > .nav-section:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+    #mainmenu #navTree:not(.nav-show-extra) .nav-extra { display: none; }
+    #mainmenu .nav-moretools { align-self: stretch; text-align: left; padding: 8px 12px; margin-top: 8px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--zx-text-muted); }
+    @media (max-height: 800px) and (min-width: 749px) {   /* short screens: the menu still fits without scrolling */
+        #mainmenu .nav-section { margin-top: 3px; padding-top: 4px; }
+        #mainmenu .nav-moretools { margin-top: 2px; padding-top: 4px; padding-bottom: 4px; }
+    }
+    #mainmenu .nav-moretools:hover { background: var(--zx-surface-2); color: var(--zx-text); }
+    body.zx-rail #mainmenu .nav-section, body.zx-rail #mainmenu .nav-moretools { display: none; }
+    body.zx-rail #mainmenu #navTree .nav-extra { display: block; }
     #mainmenu .menugroup-header { display: block; font-weight: 600; font-size: 14px; color: var(--zx-text); cursor: pointer; }
     #mainmenu .menugroup-header span { display: inline; overflow-wrap: normal; }
     #mainmenu .menugroup-header:hover { background: var(--zx-surface-2); color: var(--zx-text); }
@@ -123,55 +134,17 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 @media (max-width: 748px) { .zx-stat__value { font-size: 26px; } .zx-stat { padding: 12px 14px; } }
 
 /* ----------------------------------------------------------------------------- site editor as a full page under the top bar */
-#httprpEditDarkenLayer { background: var(--zx-surface); backdrop-filter: none; }
+#httprpEditDarkenLayer { background: var(--zx-bg); backdrop-filter: none; }
 #httprpEditModal {
     left: 0; right: 0; top: var(--zx-topbar-h); bottom: 0; transform: none; width: auto; height: auto; max-width: none;
-    background: var(--zx-surface); border: 0; border-radius: 0; box-shadow: none;
+    background: var(--zx-bg); border: 0; border-radius: 0; box-shadow: none;
 }
-/* header, tabs and settings share one centred column, so wide screens do not stretch the fields from edge to edge */
-#httprpEditModal { --hrp-side: max(20px, calc((100% - 1080px) / 2)); }
-#httprpEditModal .hrp-head { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; padding: 16px var(--hrp-side) 0; border-bottom: 0; background: var(--zx-surface); align-items: center; }
-#httprpEditModal .hrp-head__main { display: flex; gap: 12px; align-items: center; min-width: 0; grid-column: 1; }
-#httprpEditModal .hrp-head__tools { display: contents; }
-#httprpEditModal .hrp-head__text { min-width: 0; }
-#httprpEditModal .hrp-tag { width: 34px; height: 34px; border-radius: 10px; background: var(--zx-primary-soft); color: var(--zx-primary); font-weight: 700; font-size: 12.5px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-#httprpEditModal .hrp-title { font-size: 16px; line-height: 1.25; font-weight: 600; }
-#httprpEditModal .hrp-title__pre { display: none; }
-#httprpEditModal .hrp-title__host { margin: 0; font: inherit; color: var(--zx-text); }
-#httprpEditModal .hrp-addr { font: 400 12px var(--zx-font-mono); color: var(--zx-text-muted); overflow-wrap: anywhere; }
-#httprpEditModal .httpProxyEditClosePC, #httprpEditModal .httpProxyEditCloseMobile { grid-column: 2; grid-row: 1; }
-#httprpEditModal #hrpMode { grid-column: 1; grid-row: 2; justify-self: start; }
-#httprpEditModal #hrpPresetBtn { grid-column: 2; grid-row: 2; }
-/* five tabs, always (Easy shows the easy cards of the open tab, Advanced all of them) */
+/* header, tabs and settings share one centred column, so wide screens do not stretch the fields from edge to edge (ui/siteeditor.css) */
 #httprpEditModal .hrp-body { flex-direction: column; }
-#httprpEditModal[data-mode="easy"] .hrp-nav, #httprpEditModal .hrp-nav { display: flex !important; flex: 0 0 auto; flex-direction: row; gap: 0; padding: 0 var(--hrp-side); background: var(--zx-surface); border-right: 0; border-bottom: 1px solid var(--zx-border); overflow-x: auto; overflow-y: hidden; }
-#httprpEditModal .hrp-nav__item { width: auto; min-height: 0; padding: 12px 14px; border-radius: 0; font-size: 14px; font-weight: 500; color: var(--zx-text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
-#httprpEditModal .hrp-nav__item i.icon { display: none; }
-#httprpEditModal .hrp-nav__item:hover { background: transparent; color: var(--zx-text); }
-#httprpEditModal .hrp-nav__item[aria-selected="true"] { background: transparent; color: var(--zx-primary); font-weight: 600; border-bottom-color: var(--zx-primary); }
-#httprpEditModal[data-mode="easy"] .hrp-sec { display: none; }
-#httprpEditModal[data-mode="easy"] .hrp-sec.is-active { display: block; }
-#httprpEditModal[data-mode="easy"] .hrp-sec__head { display: block; }
-#httprpEditModal .hrp-main { padding: 20px var(--hrp-side); background: var(--zx-surface); }
 #httprpEditModal .hrp-sec__title { font-size: 16px; font-weight: 600; }
 @media (max-width: 748px), (max-height: 500px) and (pointer: coarse) { #httprpEditModal { top: 0; } }
 /* Security tab: protections at a glance */
-#httprpEditModal .hrp-glance { border: 0; padding: 0; background: transparent; box-shadow: none; }
-.hrp-glance__count { font-size: 14px; color: var(--zx-text-muted); } .hrp-glance__count b { font-size: 20px; color: var(--zx-text); }
-.hrp-glance__bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0 8px; }
-.hrp-glance__seg { height: 5px; border-radius: 3px; background: var(--zx-surface-3); } .hrp-glance__seg.is-on { background: var(--zx-ok-solid); } .hrp-glance__seg.is-part { background: #d99a1f; }
-.hrp-glance__row { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--zx-border); }
-.hrp-glance__name { font-weight: 600; font-size: 14px; } .hrp-glance__desc { color: var(--zx-text-muted); font-size: 13px; margin-top: 2px; }
-.hrp-glance__sw { flex: none; width: 38px; height: 22px; border-radius: 999px; border: 0; background: var(--zx-border-strong); position: relative; cursor: pointer; padding: 0; opacity: .85; }
-.hrp-glance__sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
-.hrp-glance__sw.on { background: var(--zx-primary); opacity: 1; } .hrp-glance__sw.on::after { left: 19px; }
-.hrp-glance__sw:focus-visible { outline: 2px solid var(--zx-focus); outline-offset: 2px; }
-.hrp-glance__danger { margin-top: 18px; padding: 14px 16px; border-radius: 10px; background: var(--zx-danger-bg); border: 1px solid var(--zx-danger-line); color: var(--zx-danger-text); }
-.hrp-glance__danger p { margin: 2px 0 10px; }
-@media (prefers-reduced-motion: reduce) { .hrp-glance__sw::after { transition: none; } }
 /* the glance replaces the Protection card; its Detect / Block choice stays one click away behind the disclosure under the glance */
-#hrpSec-security:not(.hrp-sec-more) [data-hrp-card="protection"] { display: none !important; }
-#httprpEditModal .hrp-danger { border: 0; background: transparent; padding: 0; }
 
 /* ----------------------------------------------------------------------------- Update page (board 8) */
 .up-hero__icon { display: none !important; }
@@ -243,21 +216,13 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 #httprpPage .ptSearch { width: 300px; flex: 0 1 300px; }
 
 /* site editor: state pill, footer save bar, Easy/Advanced and presets inside the Advanced tab */
-#httprpEditModal .hrp-state { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--zx-ok-bg); color: var(--zx-ok-text); border: 1px solid var(--zx-ok-line); white-space: nowrap; }
+#httprpEditModal .hrp-state { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--zx-ok-bg); color: var(--zx-ok-text); border: 1px solid var(--zx-ok-line); white-space: nowrap; }
 #httprpEditModal .hrp-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--zx-ok-solid); }
 #httprpEditModal .hrp-state.is-off { background: var(--zx-neutral-bg); color: var(--zx-neutral-text); border-color: var(--zx-neutral-line); }
 #httprpEditModal .hrp-state.is-off::before { background: var(--zx-text-faint); }
 #httprpEditModal .hrp-state.is-bad { background: var(--zx-danger-bg); color: var(--zx-danger-text); border-color: var(--zx-danger-line); }
 #httprpEditModal .hrp-state.is-bad::before { background: var(--zx-danger-solid); }
-#httprpEditModal .hrp-head { grid-template-columns: 1fr auto; }
 #httprpEditModal .hrp-advtools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 16px; }
-#httprpEditModal .hrp-advtools #hrpMode, #httprpEditModal .hrp-advtools #hrpPresetBtn { grid-column: auto; grid-row: auto; }
-#httprpEditModal .zx-savebar-slot { position: sticky; bottom: -20px; margin: 0 -20px -20px; padding: 0; pointer-events: auto; }
-#httprpEditModal .zx-savebar { border-radius: 0; border: 0; border-top: 1px solid var(--zx-border); box-shadow: none; background: var(--zx-surface); padding: 14px 20px; margin: 0; }
-#httprpEditModal .zx-savebar__count { font-weight: 400; font-size: 13px; color: var(--zx-text-muted); }
-#httprpEditModal .zx-savebar__what { white-space: normal; }
-#httprpEditModal .zx-savebar .zx-btn { min-height: 36px; }
-#httprpEditModal .zx-savebar .zx-btn--ghost { border-color: #cfd3da; background: var(--zx-surface); }
 #httprpPage .zxs-seg { flex-wrap: wrap; max-width: 100%; }
 @media (max-width: 640px) { #httprpPage .zxs-seg { min-width: 0 !important; flex: 1 1 100%; } #httprpPage .zxs-seg > button { flex: 1 1 auto; } }
 
@@ -283,9 +248,6 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 }
 
 /* editor Security tab as on the board: the glance and the danger zone; the access rule and the certificate picker open on request */
-#hrpSec-security:not(.hrp-sec-more) [data-hrp-card="accesseasy"], #hrpSec-security:not(.hrp-sec-more) [data-hrp-card="certeasy"] { display: none; }
-#httprpEditModal .hrp-secmore { margin: 0 0 var(--zx-space-4, 16px); }
-#httprpEditModal[data-mode="advanced"] .hrp-secmore { display: none; }
 @media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
     #httprpEditDarkenLayer { background: transparent; backdrop-filter: none; }   /* the board draws no dim behind the drawer */
 }
@@ -300,7 +262,6 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 }
 
 /* phone: the editor's cards use the width (the Headers card holds a page that needs 320px) */
-@media (max-width: 748px) { #httprpEditModal .hrp-main { padding: 10px; } #httprpEditModal .zx-savebar-slot { bottom: 0; margin: 0 -10px -10px; } #httprpEditModal .zx-savebar { padding-left: 14px; padding-right: 14px; } }
 
 /* the select box column is as wide as its padding and the box need */
 @media (min-width: 749px) and (not ((max-height: 500px) and (pointer: coarse))) {
@@ -357,8 +318,6 @@ body.darkTheme .zx-btn { --_bd: #3a424f; }
 
 /* Site editor, Security tab: only what the board shows (the list of five switches and the danger zone) */
 #hrpSec-security > .hrp-sec__head { display: none !important; }
-.hrp-glance__sel { margin-top: 6px; max-width: 14rem; }
-.hrp-glance__turn { margin-top: 8px; }
 
 @media (min-width:1300px) { table.ptTable td.ptName { min-width: 15rem; } table.ptTable .zxp-prot { flex-wrap: nowrap; white-space: nowrap; } table.ptTable td.ptProt { white-space: nowrap; } }
 

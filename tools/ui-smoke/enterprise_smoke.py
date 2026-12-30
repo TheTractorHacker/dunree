@@ -305,7 +305,6 @@ def enterprise_ui(pg, ctx):
             js("""h => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => { initHttpProxyRuleEditorModal(l.filter(x => x.RootOrMatchingDomain === h)[0]); })""", EN_HOST)
             pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=10000)
             pg.wait_for_timeout(1000)
-            js("HrpEditor.setMode('advanced')")
             pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=limits]")
             pg.wait_for_timeout(400)
             js("""() => { const c = document.querySelector("#httprpEditModal [data-hrp-card='limits']"); if (c) c.scrollIntoView({block: 'center'}); }""")
@@ -325,7 +324,7 @@ def enterprise_ui(pg, ctx):
         type_into("#httprpEditModal .RequestTimeout", "30")
         type_into("#httprpEditModal .UpstreamDialTimeout", "5")
         shot("enterprise-editor-limits-light.png")
-        pg.click("#httprpEditModal [data-zx-save]")
+        pg.click("#httprpEditModal [data-zx-save]"); pg.click("#httprpEditModal [data-hrp-apply]")   # review, then apply
         pg.wait_for_function("document.querySelector('#httprpEditModal .zx-savebar').classList.contains('is-success') || document.querySelector('#httprpEditModal .zx-savebar').hidden", timeout=8000)
         pg.wait_for_timeout(600)
         r = rule()
@@ -337,7 +336,7 @@ def enterprise_ui(pg, ctx):
             fail("limits", "the limits did not show after reopening the editor")
         # out of range: the server refuses, the bar says so, the stored value stays
         type_into("#httprpEditModal .RequestTimeout", "999999")
-        pg.click("#httprpEditModal [data-zx-save]")
+        pg.click("#httprpEditModal [data-zx-save]"); pg.click("#httprpEditModal [data-hrp-apply]")   # review, then apply
         pg.wait_for_function("document.querySelector('#httprpEditModal .zx-savebar').classList.contains('is-error') || /invalid request limit|between 0/.test(document.body.innerText)", timeout=8000)
         if rule().get("RequestTimeout") != 30:
             fail("limits", "an out-of-range timeout changed the stored value")

@@ -146,7 +146,7 @@ def errorpages_ui(pg, ctx):
     if cfg.get("Enabled") or cfg.get("Active") or cfg.get("Pages") or cfg.get("Hosts"):
         fail("errorpages", f"not off by default: {cfg}")
     crumbs = pg.inner_text("#errorPagesPage .zx-page-header__crumbs")
-    if "Sites" not in crumbs or "Error pages" not in crumbs:
+    if "Proxy" not in crumbs or "Error Pages" not in crumbs:
         fail("errorpages", f"breadcrumb: {crumbs!r}")
     # header: no Related menu (plain links in the page), the master switch (label, the switch is the only state indicator), History, More actions; the reset is not a header button
     if pg.query_selector_all("#errorPagesPage .zx-page-header .zx-badge"):

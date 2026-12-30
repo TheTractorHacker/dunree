@@ -5,7 +5,7 @@ Over the years a domain collects DNS records nobody needs any more: a test site,
 ## Where to find it
 <!-- topic: where -->
 
-Open **Advanced**, then **DNS Cleanup**. Press **Ctrl+K** and type **DNS** to jump there.
+Open **Network**, then **DNS Cleanup** (press **More tools** in the menu if you do not see it). Press **Ctrl+K** and type **DNS** to jump there.
 
 ![The DNS Cleanup page](img/dns-cleanup.png)
 

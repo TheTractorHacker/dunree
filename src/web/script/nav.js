@@ -31,15 +31,15 @@
     function N_(s) { return s; }
 
     var NAV = [
-        { id: "sites", label: N_("Sites"), icon: "sitemap", items: [
+        { id: "sites", label: N_("Proxy"), icon: "sitemap", items: [
             { tag: "qstart", label: N_("Quick Start"), icon: "magic", id: "qstartNavItem", hidden: true, kw: "setup wizard first run tour getting started" },
             { tag: "httprp", label: N_("HTTP Proxy"), icon: "sitemap", kw: "reverse proxy hosts domains upstream rules websites" },
-            { tag: "setroot", label: N_("Default Site"), icon: "home", kw: "fallback catch all root unknown host" },
-            { tag: "errorpages", label: N_("Error pages"), icon: "exclamation triangle", kw: "403 404 429 502 503 forbidden blocked not found custom template branding logo theme maintenance" },
-            { tag: "redirectset", label: N_("Redirection"), icon: "level up alternate", kw: "redirect 301 302 forward" },
-            { tag: "vdir", label: N_("Folders (paths)"), icon: "folder", kw: "virtual directory vdir path prefix subpath" },
             { tag: "streamproxy", label: N_("Stream Proxy"), icon: "exchange", kw: "tcp udp port forward stream" },
-            { tag: "webserv", label: N_("Static Web Server"), icon: "globe", kw: "static files webdav web server hosting" },
+            { tag: "redirectset", label: N_("Redirects"), icon: "level up alternate", kw: "redirection redirect 301 302 forward" },
+            { tag: "webserv", label: N_("Static Sites"), icon: "globe", kw: "static web server static files webdav web server hosting" },
+            { tag: "setroot", label: N_("Default Site"), icon: "home", kw: "fallback catch all root unknown host" },
+            { tag: "errorpages", label: N_("Error Pages"), icon: "exclamation triangle", kw: "403 404 429 502 503 forbidden blocked not found custom template branding logo theme maintenance" },
+            { tag: "vdir", label: N_("Path Routing"), icon: "folder", kw: "folders virtual directory vdir path prefix subpath" },
             { tag: "rules", label: N_("Advanced: new rule form"), icon: "plus square", hidden: true, kw: "advanced rule form create proxy rule manual" }
         ] },
         { id: "security", label: N_("Security"), icon: "shield alternate", items: [
@@ -55,49 +55,49 @@
             { tag: "cert", label: N_("TLS / SSL"), icon: "lock", kw: "ssl https certificate pem upload sni expire fallback" },
             { tag: "acme", label: N_("ACME Client"), icon: "asterisk", kw: "lets encrypt letsencrypt auto renew certificate authority dns challenge zerossl" }
         ] },
-        { id: "traffic", label: N_("Traffic"), icon: "chart line", items: [
+        { id: "traffic", label: N_("Observability"), icon: "chart line", items: [
             { tag: "status", label: N_("Status"), icon: "info circle", kw: "dashboard home health overview summary live details" },
             { tag: "stats", label: N_("Statistics"), icon: "chart bar", kw: "analytics requests graphs countries top" },
             { tag: "visitors", label: N_("Visitors"), icon: "users", kw: "clients ips who visited logs" },
             { tag: "utm", label: N_("Uptime Monitor"), icon: "time", kw: "health check up down monitor ping availability" }
         ] },
-        { id: "settings", label: N_("Settings"), icon: "cog", items: [
+        { id: "network", extra: true, section: N_("Infrastructure"), label: N_("Network"), icon: "random", items: [
+            { tag: "globalsettings", label: N_("Listeners"), icon: "arrow alternate circle right", kw: "ingress port 443 80 listen tls http3 quic timeouts proxy protocol bind" },
+            { tag: "trustproxy", label: N_("Trusted Proxies"), icon: "handshake", kw: "cdn cloudflare x-forwarded-for real ip proxy list" },
+            { tag: "iface", label: N_("Network Interfaces"), icon: "wifi", kw: "adapters nic addresses ip" },
+            { tag: "networktool", label: N_("Network Tools"), icon: "terminal", kw: "ping traceroute whois port scan mdns wake on lan wol ssh" },
+            { tag: "zrok", label: N_("Tunnels (zrok)"), icon: "plug", kw: "tunnel zrok openziti share expose" },
+            { tag: "ech", label: N_("Encrypted Client Hello"), icon: "user secret", kw: "ech privacy sni encrypt" },
+            { tag: "dnscleanup", label: N_("DNS Cleanup"), icon: "eraser", kw: "dns records cloudflare delete remove trash archive restore unused old cname a record zone clean up" }
+        ] },
+        { id: "ha", extra: true, label: N_("Servers"), icon: "server", items: [
+            { tag: "cluster", label: N_("Cluster / HA"), icon: "server", kw: "high availability primary follower failover replicate" },
+            { tag: "floatingip", label: N_("Floating IP"), icon: "random", kw: "vip keepalived vrrp virtual ip failover address backup main server" },
+            { tag: "fleet", label: N_("Fleet"), icon: "cubes", kw: "hub nodes central management groups rollout sync" }
+        ] },
+        { id: "settings", section: N_("Administration"), label: N_("System"), icon: "cog", items: [
             { tag: "settings", label: N_("Settings"), icon: "cog", kw: "language interface locale error pages preferences" },
             { tag: "updater", label: N_("Update"), icon: "download", kw: "upgrade version release rollback" },
             { tag: "history", label: N_("History"), icon: "history", kw: "undo revert restore versions changes diff rollback snapshot backup" },
-            { tag: "utils", label: N_("Utilities"), icon: "paperclip", kw: "password change backup restore logs geoip cidr tools" }
-        ] },
-        { id: "network", advanced: true, label: N_("Network"), icon: "random", items: [
-            { tag: "globalsettings", label: N_("Listeners"), icon: "arrow alternate circle right", kw: "ingress port 443 80 listen tls http3 quic timeouts proxy protocol bind" },
-            { tag: "trustproxy", label: N_("Trusted Proxies"), icon: "handshake", kw: "cdn cloudflare x-forwarded-for real ip proxy list" },
-            { tag: "zrok", label: N_("Tunnels (zrok)"), icon: "plug", kw: "tunnel zrok openziti share expose" },
-            { tag: "ech", label: N_("Encrypted Client Hello"), icon: "user secret", kw: "ech privacy sni encrypt" },
-            { tag: "iface", label: N_("Network Interfaces"), icon: "wifi", kw: "adapters nic addresses ip" },
-            { tag: "networktool", label: N_("Network Tools"), icon: "terminal", kw: "ping traceroute whois port scan mdns wake on lan wol ssh" },
-            { tag: "dnscleanup", label: N_("DNS Cleanup"), icon: "eraser", kw: "dns records cloudflare delete remove trash archive restore unused old cname a record zone clean up" }
-        ] },
-        { id: "ha", advanced: true, label: N_("Fleet & HA"), icon: "server", items: [
-            { tag: "fleet", label: N_("Fleet"), icon: "cubes", kw: "hub nodes central management groups rollout sync" },
-            { tag: "cluster", label: N_("Cluster / HA"), icon: "server", kw: "high availability primary follower failover replicate" },
-            { tag: "floatingip", label: N_("Floating IP"), icon: "random", kw: "vip keepalived vrrp virtual ip failover address backup main server" }
-        ] },
-        { id: "plugins", advanced: true, label: N_("Plugins"), icon: "puzzle piece", items: [
+            { tag: "utils", label: N_("Utilities"), icon: "paperclip", kw: "password change backup restore logs geoip cidr tools" },
             { tag: "plugins", label: N_("Plugins"), icon: "puzzle piece", kw: "extensions addons plugins" },
-            { tag: "appstore", label: N_("Add-ons"), icon: "shopping bag", kw: "app store apps plugin store marketplace addon addons" }
-        ] },
-        { id: "system", advanced: true, label: N_("System"), icon: "wrench", items: [
+            { tag: "appstore", label: N_("Add-ons"), icon: "shopping bag", kw: "app store apps plugin store marketplace addon addons" },
             { tag: "aiassist", label: N_("AI assistant"), icon: "lightbulb outline", kw: "claude llm model explain suggest rules ai assistant anthropic ollama" },
-            { tag: "apitokens", label: N_("API Tokens"), icon: "key", kw: "api key automation bearer" },
             { tag: "kit", label: N_("UI kit"), icon: "paint brush", dev: true, href: "ui/kit.html", kw: "components design tokens styleguide" }
         ] },
-        { id: "help", advanced: true, label: N_("Help"), icon: "question circle outline", items: [
+        { id: "access", extra: true, label: N_("Access Management"), icon: "key", items: [
+            { tag: "accounts", label: N_("Admin accounts"), icon: "users", go: { page: "seccenter", pre: "#secTabs .item[data-sec='users']", at: "#secTabs .item[data-sec='users']" } },
+            { tag: "twostep", label: N_("Two-step sign-in"), icon: "mobile alternate", go: { page: "utils", at: "#asTwoFactor" } },
+            { tag: "apitokens", label: N_("API Tokens"), icon: "key", kw: "api key automation bearer" }
+        ] },
+        { id: "help", section: N_("Help"), label: N_("Help"), icon: "question circle outline", items: [
             { tag: "help", label: N_("Guides"), icon: "book", kw: "help guide how to explain burst rate limit 429 what does mean documentation manual faq" },
             { tag: "helpapi", label: N_("API"), icon: "code", kw: "api docs documentation rest curl token openapi swagger developer script automation" }
         ] }
     ];
 
     // Home (the phone page) sits above the groups: it is not part of a group, but it breadcrumbs and searches as "Overview > Home"
-    var TOP = [{ tag: "home", label: N_("Home"), icon: "home", kw: "phone start summary sites blocked update install" }];
+    var TOP = [{ tag: "home", label: N_("Overview"), icon: "home", kw: "home phone start summary sites blocked update install" }];
 
     // The five places of the bottom bar (phones). "More" opens the whole menu as a sheet.
     var BOTTOM = [
@@ -108,30 +108,13 @@
         { key: "more", label: N_("More"), icon: "bars", action: "more" }
     ];
 
-    // The boards draw Advanced as ONE flat list (no nested accordions): fold every advanced group into one.
-    (function () {
-        var flat = { id: "advanced", label: N_("Advanced"), icon: "sliders horizontal", items: [] }, out = [], at = -1;
-        NAV.forEach(function (g) {
-            if (g.advanced) { if (at < 0) { at = out.length; out.push(flat); } flat.items = flat.items.concat(g.items); } else { out.push(g); }
-        });
-        // the column lists the main pages; "All tools" opens the search with every one of them, so nothing has to scroll
-        var first = ["globalsettings", "trustproxy", "iface", "networktool", "fleet", "cluster", "plugins"];
-        flat.items.sort(function (a, b) {
-            var ia = first.indexOf(a.tag), ib = first.indexOf(b.tag);
-            return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-        });
-        flat.items.forEach(function (it) { if (first.indexOf(it.tag) < 0) { it.more = true; } });
-        NAV.length = 0;
-        out.forEach(function (g) { NAV.push(g); });
-    })();
-
     var devMode = false;      // set by the /api/info/x answer
     var byTag = {};
 
     function index() {
         byTag = {};
         TOP.forEach(function (it) { byTag[it.tag] = { group: { id: "home", label: N_("Overview") }, item: it }; });
-        NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.tag) { byTag[it.tag] = { group: g, item: it }; } }); });
+        NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.tag && !it.go) { byTag[it.tag] = { group: g, item: it }; } }); });
     }
     index();
 
@@ -142,9 +125,10 @@
         var tg = g.id ? " tab_group=\"" + esc(g.id) + "\"" : "";
         var attrs = it.tag && !it.href ? " tag=\"" + esc(it.tag) + "\"" + tg + " href=\"#" + esc(it.tag) + "\"" : "";
         if (it.href) { attrs = " data-nav-tag=\"" + esc(it.tag) + "\" tab_group=\"" + esc(g.id) + "\" href=\"" + esc(it.href) + "\" target=\"_blank\" rel=\"noopener\""; }
+        if (it.go) { attrs = " data-go=\"" + esc(it.tag) + "\" href=\"#" + esc(it.go.page) + "\""; }
         if (it.id) { attrs += " id=\"" + esc(it.id) + "\""; }
         if (it.hidden || (it.dev && !devMode)) { attrs += " style=\"display:none;\""; }
-        return "<a class=\"item" + (it.dev ? " nav-dev" : "") + (it.more ? " nav-more" : "") + "\"" + attrs + "><i class=\"simplistic " + esc(it.icon) + " icon\"></i> " + esc(it.label) + "</a>";
+        return "<a class=\"item" + (it.dev ? " nav-dev" : "") + "\"" + attrs + "><i class=\"simplistic " + esc(it.icon) + " icon\"></i> " + esc(it.label) + "</a>";
     }
 
     // The group of the page this load is about to open. The menu is drawn with only that group open from the first
@@ -160,9 +144,6 @@
     function groupHtml(g, open) {
         var items = g.items.map(function (it) { return itemHtml(g, it); }).join("");
         if (!items) { return ""; }
-        if (g.items.some(function (it) { return it.more; })) {
-            items += "<div class=\"nav-all\" role=\"button\" tabindex=\"0\" aria-haspopup=\"dialog\" data-group=\"" + esc(g.id) + "\" data-n=\"" + tools(g.id).length + "\"><span>" + esc(N_("All tools")) + "</span></div>";
-        }
         return "<div class=\"menugroup-container\" data-group=\"" + esc(g.id) + "\">" +
             "<div class=\"menugroup-header\" role=\"button\" tabindex=\"0\" aria-expanded=\"" + (open ? "true" : "false") + "\" aria-controls=\"group-" + esc(g.id) + "\" data-group=\"" + esc(g.id) + "\">" +
             "<i class=\"" + esc(g.icon) + " icon menugroup-icon-i\" aria-hidden=\"true\"></i><span>" + esc(g.label) + "</span>" +
@@ -170,39 +151,49 @@
             "<div class=\"menugroup-items\" id=\"group-" + esc(g.id) + "\" role=\"group\" aria-label=\"" + esc(g.label) + "\"" + (open ? "" : " style=\"display:none;\"") + ">" + items + "</div></div>";
     }
 
+    function sectionHtml(label) { return "<div class=\"nav-section\">" + esc(label) + "</div>"; }
+    // "More tools": the groups marked extra stay out of the short menu until asked for
+    function moreOn() { try { return window.localStorage.getItem("dunree_menu_more") === "1"; } catch (e) { return false; } }
+    function setMore(on) {
+        var host = document.getElementById("navTree");
+        if (!host) { return; }
+        host.classList.toggle("nav-show-extra", on);
+        var b = host.querySelector(".nav-moretools");
+        if (b) { b.setAttribute("aria-expanded", on ? "true" : "false"); b.textContent = on ? N_("Fewer tools") : N_("More tools"); }
+    }
     function render() {
         var host = document.getElementById("navTree");
         if (!host) { return; }
-        var html = TOP.map(function (it) { return itemHtml({ id: "" }, it); }).join("");
-        var start = startGroup();
-        NAV.forEach(function (g) { html += groupHtml(g, g.id === start); });
+        var html = sectionHtml(N_("Workspace")) + TOP.map(function (it) { return itemHtml({ id: "" }, it); }).join("");
+        var start = startGroup(), startExtra = false;
+        NAV.forEach(function (g) {
+            var block = (g.section ? sectionHtml(g.section) : "") + groupHtml(g, g.id === start);
+            if (g.extra) { block = "<div class=\"nav-extra\">" + block + "</div>"; if (g.id === start) { startExtra = true; } }
+            html += block;
+        });
+        html += "<div class=\"nav-moretools\" role=\"button\" tabindex=\"0\"></div>";
         host.innerHTML = html;
+        setMore(startExtra || moreOn());
     }
     render();
-    (function () {   // "All tools": the search, listing every page of the group
+    (function () {
         var host = document.getElementById("navTree");
         if (!host) { return; }
-        function all(t) {
-            if (!window.ZxPalette) { return; }
-            closeMore();
-            // in a flyout the row is gone once the search opens: start from the group's tile, so closing the search returns there
-            var fly = t.closest(".menugroup-container.is-fly");
-            if (fly) { fly.querySelector(".menugroup-header").focus(); }
-            ZxPalette.open({ group: t.getAttribute("data-group") });
+        function toggle() {
+            var on = !host.classList.contains("nav-show-extra");
+            try { window.localStorage.setItem("dunree_menu_more", on ? "1" : "0"); } catch (e) { /* kept for this page only */ }
+            setMore(on);
         }
-        host.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest(".nav-all"); if (t) { e.preventDefault(); all(t); } });
-        host.addEventListener("keydown", function (e) { var t = e.target.closest && e.target.closest(".nav-all"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); all(t); } });
-    })();
-
-    // every page of one menu group, the links that open in a new tab included
-    function tools(groupId) {
-        var out = [];
-        NAV.forEach(function (g) {
-            if (g.id !== groupId) { return; }
-            g.items.forEach(function (it) { if (it.tag && !it.hidden && !(it.dev && !devMode)) { out.push({ tag: it.tag, label: it.label, group: g.label, icon: it.icon, href: it.href || "" }); } });
+        host.addEventListener("click", function (e) {
+            var t = e.target.closest && e.target.closest(".nav-moretools, a.item[data-go]");
+            if (!t) { return; }
+            e.preventDefault();
+            if (t.classList.contains("nav-moretools")) { toggle(); return; }
+            var tag = t.getAttribute("data-go");
+            NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.tag === tag && window.ZxPalette) { closeMore(); ZxPalette.goSetting(it.go); } }); });
         });
-        return out;
-    }
+        host.addEventListener("keydown", function (e) { if (e.target.classList.contains("nav-moretools") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggle(); } });
+    })();
 
     /* ---------------------------------------------------------------- lookups */
     function crumbsFor(tag) {
@@ -243,7 +234,7 @@
             var name = btn && btn.length ? btn.text().replace(/\s+/g, " ").trim() : "";
             list[1].label = name || N_("Plugin");
         }
-        if ((tag === "home" || tag === "settings") && list.length > 1) { list = list.slice(0, 1); }   // the board shows just "Overview" above the title
+        if (list.length > 1 && list[0].label === list[1].label) { list = list.slice(0, 1); }   // Overview is its own group: one crumb above the title
         var html = crumbsHtml(list);
         var s = ensureStrip();
         var slot = document.querySelector("#" + tag + " [data-zx-crumbs]");   // a page that renders its own page header
@@ -277,7 +268,7 @@
     function visibleFocusables() {
         var menu = document.getElementById("mainmenu");
         if (!menu) { return []; }
-        return Array.prototype.filter.call(menu.querySelectorAll(".menugroup-header, a.item[tag], a.item[href], .nav-all, .recent-section-header, .recent-item, #navFilterInput"), function (n) {
+        return Array.prototype.filter.call(menu.querySelectorAll(".menugroup-header, a.item[tag], a.item[href], .nav-moretools, .recent-section-header, .recent-item, #navFilterInput"), function (n) {
             return n.offsetParent !== null && !n.classList.contains("navHidden");
         });
     }
@@ -332,7 +323,6 @@
         if (!!dev === devMode) { return; }
         devMode = !!dev;
         document.querySelectorAll("#navTree .nav-dev").forEach(function (a) { a.style.display = devMode ? "" : "none"; });
-        document.querySelectorAll("#navTree .nav-all").forEach(function (a) { a.setAttribute("data-n", tools(a.getAttribute("data-group")).length); });
     }
 
 
@@ -462,10 +452,9 @@
         pages: function () {
             var out = [];
             TOP.forEach(function (it) { out.push({ tag: it.tag, label: it.label, group: it.label, groupId: "home", icon: it.icon, kw: it.kw || "" }); });
-            NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.tag && !it.href && !(it.dev && !devMode)) { out.push({ tag: it.tag, label: it.label, group: g.label, groupId: g.id, icon: it.icon, kw: it.kw || "" }); } }); });
+            NAV.forEach(function (g) { g.items.forEach(function (it) { if (it.tag && !it.href && !(it.dev && !devMode)) { out.push({ tag: it.tag, label: it.label, group: g.label, groupId: g.id, icon: it.icon, kw: it.kw || "", go: it.go || null }); } }); });
             return out;
         },
-        tools: tools,
         groupIds: function () { return NAV.map(function (g) { return g.id; }); },
         onOpen: onOpen,
         openMore: openMore, closeMore: closeMore, markBottom: markBottom, setBadge: setBadge, isPhone: isPhone,

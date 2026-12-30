@@ -89,7 +89,7 @@ def desktop(b, url, out):
     check(pg.evaluate("[...document.querySelectorAll('#mainmenu #navTree > a.item')].every(a => a.title)"), "icons carry tooltips in the rail")
     pg.hover("#mainmenu .menugroup-header[data-group=sites]"); pg.wait_for_timeout(200)
     check(pg.evaluate("(() => { const g = document.getElementById('group-sites'); return g.offsetParent !== null || getComputedStyle(g).position === 'fixed' && getComputedStyle(g).display === 'flex'; })()")
-          and pg.get_attribute("#group-sites", "aria-label") == "Sites", "a group tile names its pages in a flyout")
+          and pg.get_attribute("#group-sites", "aria-label") == "Proxy", "a group tile names its pages in a flyout")
     pg.mouse.move(900, 500); pg.wait_for_timeout(400)
     # the group of the open page is marked on its tile (the pages themselves are in the flyout)
     check(pg.evaluate("(() => { const i = document.querySelector('.menugroup-container:has(a.item.active) > .menugroup-header > i.menugroup-icon-i'), o = document.querySelector('.menugroup-header[data-group=certs] > i.menugroup-icon-i'); return getComputedStyle(i).backgroundColor !== getComputedStyle(o).backgroundColor; })()"),

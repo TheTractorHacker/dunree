@@ -580,7 +580,7 @@ def phone_navigation(br, new_phone, open_home, shot, glance_route, pg, post):
         p.click("#zxBottomNav [data-key=more]")
         p.wait_for_timeout(300)
         tags = p.evaluate("ZxNav.pages().map(x => x.tag)")
-        missing = [t for t in tags if p.locator('#mainmenu a.item[tag="%s"]' % t).count() == 0]
+        missing = [t for t in tags if p.locator('#mainmenu a.item[tag="%s"], #mainmenu a.item[data-go="%s"]' % (t, t)).count() == 0]
         if missing:
             fail("phone-more", "pages missing from the More sheet: %s" % missing)
         p.fill("#navFilterInput", "cert")
@@ -698,7 +698,6 @@ def phone_navigation(br, new_phone, open_home, shot, glance_route, pg, post):
             # a change shows the Save bar inside the screen
             # a real tap, as a person does it: the editor stops re-reading late loaded values once the user touches a control
             # (a scripted element.click() has no pointer events, so a late ajax answer could re-baseline and swallow the change)
-            p.evaluate("HrpEditor.setMode('advanced')")   # the Load balancing card shows in Easy mode only once it has non-default settings
             p.click("#httprpEditModal #hrpTab-upstreams")
             p.wait_for_timeout(300)
             p.locator('#httprpEditModal .ui.checkbox:has(input[name$="UseStickySession"])').click()

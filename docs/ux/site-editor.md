@@ -1,13 +1,13 @@
-# Site editor: five sections, Easy / Advanced, one Save, app presets
+# Site editor: sections, one Save, app presets
 
 Phase 4 of the redesign in [audit-2026-11.md](audit-2026-11.md) (section 4). The proxy rule editor (the dialog opened from the
-HTTP Proxy table) used to have 11 tabs organised by technology. It now has **five sections organised by task**, an
-**Easy / Advanced switch**, **one save model** and **app presets**. No control was removed and no API call or validation changed.
+HTTP Proxy table) used to have 11 tabs organised by technology. It now has **sections organised by task**, **one save model** (with a
+review step) and **app presets**. No control was removed and no API call or validation changed.
 
 | Part | File |
 |---|---|
 | Markup (sections, cards, every control) | `src/web/components/httprp.html` |
-| Editor logic: modes, sections, Save bar, Protection, focus | `src/web/script/siteeditor.js` (`window.HrpEditor`) |
+| Editor logic: sections, Save bar, focus | `src/web/script/siteeditor.js` (`window.HrpEditor`) |
 | Layout and preset styles | `src/web/ui/siteeditor.css` |
 | Preset dialog and preview helpers | `src/web/script/apppresets.js` (`window.ZxPresets`) |
 | New proxy rule dialog ("Start from an app preset") | `src/web/script/newrule.js` |
@@ -18,18 +18,15 @@ HTTP Proxy table) used to have 11 tabs organised by technology. It now has **fiv
 
 | Section | Cards (`data-hrp-card`) |
 |---|---|
-| **General** | `host` (hostname, rename), `alias`, `tags` |
-| **Upstreams** | `upstream` (destinations, each with its state and answer time from the uptime monitor), `lb` (sticky sessions), `health` (uptime monitor, health-check URI), `uptimeopts` (healthy status codes), `vdirs` (path routes) |
-| **Security** | `protection` (Easy only), `accesseasy` (Easy only), `accessrule`, `auth`, `hardenedheaders`, `captcha`, `exploits`, `waf`, `wafresp`, `wafapi`, `wafevents`, and the HTTPS certificate: `certeasy` (Easy only), `certs` (certificate per hostname, SNI, legacy matching, auto HTTPS, get certificate) |
-| **Limits** | `ratelimit` (rate limit, burst, own-network option), `limits` (request size and timeouts), `wsopts` (WebSocket timing) |
-| **Advanced** | `websocket`, `headers` (header rewrite rules), `pathrules` (path rules, error pages, responses, CORS), `ports` (extra listening ports), `plainhttp`, `clientcerts`, `compat`, `forwarding`, `logging`, `scripts` |
+| **Overview** | `ovgeneral` (name, backend address, group), `ovprot` (protection table) |
+| **Upstreams** | `upstream` (destinations), `lb`, `health`, `uptimeopts` |
+| **Routing** | `alias`, `vdirs` (path routes), `pathrules`; the `host` card is kept hidden because older code binds to it |
+| **Security** | `accessrule`, `auth`, `hardenedheaders`, `captcha`, `exploits`, `waf`, `wafresp`, `wafapi`, `wafevents`, `certs` |
+| **Limits** | `ratelimit`, `limits` (request size and timeouts), `wsopts` |
+| **Advanced** | `websocket`, `headers`, `ports`, `plainhttp`, `clientcerts`, `compat`, `forwarding`, `logging`, `scripts`, `danger` (remove this site) |
 
-Since beta.18 the sections follow the concept board (General, Upstreams, Security, Limits, Advanced); the earlier Routing and TLS
-sections were folded into Upstreams, Security and Advanced. The old names `routing` and `tls` (and every old tab name) still open the
-right section through `HrpEditor.show()`.
-
-Mapping table, old tab to new place (every selector of the old editor is in `tools/ui-smoke/siteeditor_inventory.json` with its
-section and card; 126 controls):
+Mapping table, old tab to new place, **as first built**. The section of each control today is in
+`tools/ui-smoke/siteeditor_inventory.json`; the table above lists the current cards.
 
 | Old tab | Controls | New section | Card |
 |---|---|---|---|
@@ -71,29 +68,24 @@ section that holds their controls. Cards keep the old name in their `rpcfg` attr
 
 **The test.** `site_editor_ui` loads `siteeditor_inventory.json` (generated from the old markup by
 `siteeditor_inventory.py`), checks that every selector matches exactly one element of the new editor, that it sits in the
-recorded section, and that its card is shown when the section is open in Advanced mode. The three retired "Apply" buttons
+recorded section, and that its card is shown when its section is open. The three retired "Apply" buttons
 of the WAF block (`.wafSourceSaveBtn`, `.wafChallengeSaveBtn`, `.wafSaveBtn`) are kept in the DOM, hidden
 (`data-hrp-retired`), because the Save bar calls the same code; they are the only controls not required to be visible.
 
-## 2. Easy and Advanced
+## 2. Overview and Review changes (beta.25, replaces Easy / Advanced)
 
-The switch is at the top of the dialog (`#hrpMode`, a kit segmented control) and is remembered per browser
-(`localStorage` key `dunree_site_editor_mode`; default Easy).
+The Easy / Advanced switch is gone. Every site opens on the **Overview** tab, and the tabs are Overview, Upstreams, Routing,
+Security, Limits, Advanced. Old section names still work: `general`, `downstream` and `tags` open Overview, `alias` and
+`vdirs` open Routing.
 
-* **Easy** shows one column with the cards that carry `data-easy`: hostname, destinations, WebSocket on/off, **Header rewrite rules** (always shown: adding a header is a common task, and a rule without any custom header used to look as if the section was missing), **Protection**,
-  **Access rule** (a plain picker), **HTTPS certificate** (status), and a "Show advanced settings" link. The section navigation is hidden.
-* **Protection** is one select: Off / Detect only / Block (plus "Follow the global policy"), with a one-line explanation. It is
-  the WAF source of the rule and uses the existing API (`POST /api/waf/endpoint/set`). It mirrors the source select of the WAF
-  card; a rule that uses a profile or a custom setup shows that value ("change it in Advanced") instead of hiding it.
-* **Advanced** shows one section at a time with the vertical navigation (`role=tablist`, arrow keys, Home / End).
-* **Never hide a non-default setting.** Cards have `data-hrp-nd="key"`; `nonDefaults(rule)` in `siteeditor.js` lists the keys
-  whose setting is not at its default (aliases, tags, sticky sessions, health-check changes, WebSocket timing, path routes,
-  headers, extra ports, path rules / ops, authentication, rate limit, CAPTCHA, exploit blocking, WAF profile / custom /
-  exclusions / response / API, TLS options, plain HTTP, client certificates, compatibility flags, CONNECT / upgrade, healthy
-  status codes, logging switches, scripts). In Easy mode those cards are shown too and a note, **"This rule has advanced
-  settings"**, lists them with an "Open in Advanced" button each.
-
-To add a setting: put its markup in a card, give the card `data-hrp-nd` and add one line to `nonDefaults`.
+* **Overview** (`src/web/script/siteoverview.js`, `window.HrpOverview`): four live cards (backend reachability through
+  `/api/proxy/testupstream`, certificate, requests and errors through `GET /api/stats/site24`), the three fields people change
+  most (name, backend address, group = tags), a protection table with a **Change** link per row, and **Test this site**.
+  A number Dunree cannot measure is not shown as zero: the card says why.
+* **Review changes**: the save bar's `review` hook shows Before / After for every change, checks that the backend answers and
+  that the certificate matches a new name, and only **Apply** saves.
+* "The app has its own sign-in page" is a note from the owner (`AppHasOwnSignIn`, `POST /api/proxy/appSignIn`). Dunree does
+  not check it and it changes nothing about who gets in.
 
 ## 3. Save model (decision D2)
 
@@ -104,7 +96,7 @@ One model for the whole editor: **explicit Save**.
 * Save runs the same calls as before, in this order, only for the groups that changed: `POST /api/proxy/edit`
   (`saveProxyInlineEdit`, the whole form), `POST /api/proxy/setTlsConfig` (`saveTlsConfigs`), `POST /api/cert/setPreferredCertificate`
   (one per changed hostname), `POST /api/waf/endpoint/set` (source, profile, challenge band) or `POST /api/waf/set` (custom WAF),
-  `POST /api/access/attach` (access rule of Easy mode). Validation messages are unchanged; a failure keeps the bar and the edits.
+  `POST /api/access/attach` (access rule). Validation messages are unchanged; a failure keeps the bar and the edits.
 * **Inherently live** switches keep instant save, with a toast ("Saved. This switch takes effect at once."): the two logging
   switches. They are in their own card, marked `data-hrp-live`, and only save at once when nothing else is pending (otherwise
   they are collected like any field).
@@ -181,9 +173,7 @@ unsaved edits (they would be overwritten). Presets are read only in the template
 ## 6. Verified, and not
 
 Verified by the browser smoke (`tools/ui-smoke/smoke.py --site-editor-only`, also part of the full run): the inventory, legacy
-tab names, aria and keyboard, focus in and out, Tab trap, Easy / Advanced and its memory, the non-default note and forced
-cards, the save bar (collect, no early save, count, refuse to close, discard, save, live switch, TLS options, no false prompt),
-Protection through the WAF source API, preset preview / apply / idempotence / no-downgrade, the New rule dialog, a hostile host
+tab names, aria and keyboard, focus in and out, Tab trap, the Overview and Review changes, the save bar (collect, no early save, count, refuse to close, discard, save, live switch, TLS options, no false prompt), preset preview / apply / idempotence / no-downgrade, the New rule dialog, a hostile host
 name and tag, and screenshots in light, dark and 390px.
 
 Not verified: real screen readers, real touch devices, Firefox / Safari, the old Save-on-change behaviour of the embedded

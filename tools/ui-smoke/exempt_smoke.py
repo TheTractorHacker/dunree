@@ -110,7 +110,6 @@ def exempt_ui(pg, ctx):
         js("""x => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => { initHttpProxyRuleEditorModal(l.filter(e => e.RootOrMatchingDomain === x)[0]); })""", EX_HOST)
         pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=10000)
         pg.wait_for_timeout(900)
-        js("HrpEditor.setMode('advanced')")
         pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=limits]")
         pg.wait_for_timeout(700)
 

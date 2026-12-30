@@ -65,6 +65,7 @@ CHECK_JS = r"""
 }
 """
 
+ARRIVED_JS = "s => { const e = document.querySelector(s); return !!e && (e.offsetParent !== null || e.classList.contains('active')); }"
 allow = [re.compile(a) for a in args.allow] + [re.compile(r"favicon"), re.compile(r"ERR_(NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|CONNECTION|ABORTED|BLOCKED_BY)")]
 findings = []
 
@@ -158,6 +159,8 @@ try:
                     if theme == "light" and pg.evaluate("document.body.classList.contains('darkTheme')"):
                         pg.evaluate("toggleTheme()"); pg.wait_for_timeout(300)
                     pages = pg.evaluate("ZxNav.pages().map(p => p.tag)")
+                    # menu shortcuts have no container of their own: they open a section of another page
+                    shortcuts = pg.evaluate("Object.fromEntries(ZxNav.pages().filter(p => p.go).map(p => [p.tag, p.go]))")
                     if not (role == "admin" and w == 1366 and theme == "light"):
                         pass
                     else:
@@ -170,12 +173,21 @@ try:
                     for tag in tags:
                         cur["page"] = tag
                         try:
-                            pg.goto(inst.url + "/#" + tag); pg.evaluate("t => openTabById(t)", tag)
+                            go = shortcuts.get(tag)
+                            if go:   # as a click on the menu entry does it
+                                pg.goto(inst.url + "/#home"); pg.wait_for_timeout(700)
+                                pg.evaluate("t => document.querySelector('a.item[data-go=\"' + t + '\"]').click()", tag)
+                                pg.wait_for_timeout(1500)
+                            else:
+                                pg.goto(inst.url + "/#" + tag); pg.evaluate("t => openTabById(t)", tag)
                             pg.wait_for_timeout(1500)
                             try: pg.wait_for_load_state("networkidle", timeout=4000)
                             except Exception: pass
-                            if not pg.evaluate("t => { const e = document.getElementById(t); return !!e && e.offsetParent !== null; }", tag):
+                            shown = go["page"] if go else tag
+                            if not pg.evaluate("t => { const e = document.getElementById(t); return !!e && e.offsetParent !== null; }", shown):
                                 bad(role, w, theme, tag, "not-shown", "the page container is not visible after opening it"); continue
+                            if go and go.get("at") and not pg.evaluate(ARRIVED_JS, go["at"]):
+                                bad(role, w, theme, tag, "not-shown", "the menu shortcut did not bring up " + go["at"]); continue
                             if args.probe: print("  PROBE", tag, pg.evaluate(args.probe), flush=True)
                             r = pg.evaluate(CHECK_JS)
                             if r["hscroll"] > 1: bad(role, w, theme, tag, "hscroll", f"page scrolls sideways by {r['hscroll']}px; " + "; ".join(r["wide"]))
@@ -184,11 +196,22 @@ try:
                             for e in r["clipped"][:5]: bad(role, w, theme, tag, "clipped", e)
                             for e in pg.evaluate(NESTED_JS): bad(role, w, theme, tag, "nested-scroll", e)
                             if w >= 749:   # the navigation column must fit its window: no scrollbar inside the menu
-                                nv = pg.evaluate("(() => { const t = document.querySelector('.toolbar'); const m = document.getElementById('mainmenu'); if (!t) return 0; const o = t.scrollHeight - t.clientHeight; const o2 = m ? m.scrollHeight - m.clientHeight : 0; return Math.max(o, o2); })()")
+                                nv = pg.evaluate("(() => { const t = document.querySelector('.toolbar'); const m = document.getElementById('mainmenu'); if (!t) return 0; const o = t.scrollHeight - t.clientHeight; const o2 = m && getComputedStyle(m).overflowY !== 'visible' ? m.scrollHeight - m.clientHeight : 0; return Math.max(o, o2); })()")
                                 if nv > 1: bad(role, w, theme, tag, "nav-overflow", f"the navigation column is {nv}px taller than its window (it would scroll inside)")
                             pg.screenshot(path=os.path.join(d, tag + ".png"), full_page=True)
                         except Exception as ex:
                             bad(role, w, theme, tag, "crash", str(ex).splitlines()[0][:200])
+                    # Ctrl K must open a menu shortcut too
+                    for tag, go in (shortcuts.items() if theme == "light" and not args.tags or set(args.tags.split(",")) & set(shortcuts) else []):
+                        cur["page"] = "palette/" + tag
+                        try:
+                            pg.goto(inst.url + "/#home"); pg.wait_for_timeout(1200)
+                            label = pg.evaluate("t => ZxNav.pages().find(p => p.tag === t).label", tag)
+                            pg.keyboard.press("Control+k"); pg.wait_for_timeout(400)
+                            pg.keyboard.type(label); pg.wait_for_timeout(400); pg.keyboard.press("Enter"); pg.wait_for_timeout(2000)
+                            if not pg.evaluate(ARRIVED_JS, go["at"]): bad(role, w, theme, "palette", "ctrl-k", "Ctrl K + '" + label + "' did not bring up " + go["at"])
+                        except Exception as ex:
+                            bad(role, w, theme, "palette/" + tag, "crash", str(ex).splitlines()[0][:200])
                     cur["page"] = "palette/recent"
                     if theme == "light":
                         try:

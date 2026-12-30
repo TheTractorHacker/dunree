@@ -7,7 +7,7 @@ You need the Dunree page to run on HTTPS with `-webui_tls auto` (the default for
 ## Where to find it
 <!-- topic: where -->
 
-Open **Settings**, then **Settings**.
+Open **System**, then **Settings**.
 
 ![The Settings page](img/install-app.png)
 

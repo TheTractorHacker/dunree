@@ -5,7 +5,7 @@ NetBird (an open-source WireGuard mesh VPN), and apps like it, keep a connection
 ## Where to find it
 <!-- topic: where -->
 
-Open **Sites**, then **HTTP Proxy**, press **Edit** next to the site and choose the **Limits** tab.
+Open **Proxy**, then **HTTP Proxy**, press **Edit** next to the site and choose the **Limits** tab.
 
 ![The Limits tab of a site with the Rate limit box](img/rate-limit.png)
 

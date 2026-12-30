@@ -64,6 +64,7 @@ func (ep *ProxyEndpoint) EditCopy() *ProxyEndpoint {
 	cp.RequestTimeout = ep.RequestTimeout
 	cp.UpstreamDialTimeout = ep.UpstreamDialTimeout
 	cp.SanitiseClientIPHeaders = ep.SanitiseClientIPHeaders
+	cp.AppHasOwnSignIn = ep.AppHasOwnSignIn
 	cp.AccessFilterUUID = ep.AccessFilterUUID
 	cp.ClientCert = ep.ClientCert
 	cp.PathRules = ep.PathRules

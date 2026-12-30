@@ -319,73 +319,56 @@
 
 <!-- Modal for editing a HTTP Proxy Rule. Layout: docs/ux/site-editor.md. Logic: script/siteeditor.js -->
 <div id="httprpEditModalWrapper">
-    <div id="httprpEditModal" editing-host="" role="dialog" aria-modal="true" aria-labelledby="hrpTitle" data-mode="easy">
+    <div id="httprpEditModal" editing-host="" role="dialog" aria-modal="true" aria-labelledby="hrpTitle">
         <header class="hrp-head">
             <div class="hrp-head__main">
-                <span class="hrp-tag" id="hrpTag" aria-hidden="true"></span><div class="hrp-head__text"><h2 id="hrpTitle" class="hrp-title" tabindex="-1"><span class="hrp-title__pre">Edit site </span><span class="hrp-title__host" id="hrpTitleHost"></span></h2><div class="hrp-addr" id="hrpAddr"></div></div><span class="hrp-state" id="hrpState" role="status"></span>
+                <div class="hrp-head__text"><h2 id="hrpTitle" class="hrp-title" tabindex="-1"><span class="hrp-title__host" id="hrpTitleHost"></span></h2><div class="hrp-addr" id="hrpAddr"></div></div><span class="hrp-state" id="hrpState" role="status"></span>
             </div>
             <div class="hrp-head__tools">
-                <div class="zx-segmented" id="hrpMode" aria-label="Editor mode">
-                    <button type="button" class="zx-segmented__item" data-value="easy" aria-checked="true">Easy</button>
-                    <button type="button" class="zx-segmented__item" data-value="advanced" aria-checked="false">Advanced</button>
-                </div>
-                <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm" id="hrpPresetBtn"><i class="magic icon"></i> Apply preset</button>
-                <button type="button" class="zx-btn zx-btn--secondary zx-btn--sm httpProxyEditClosePC" onclick="closeHttpRuleEditor();">Close</button>
+                <button type="button" class="zx-btn zx-btn--secondary" id="hrpTest">Test this site</button>
+                <button type="button" class="zx-btn zx-btn--secondary" id="hrpToggle">Turn off</button>
+                <button type="button" class="zx-btn zx-btn--secondary httpProxyEditClosePC" onclick="closeHttpRuleEditor();">Close</button>
                 <button type="button" class="zx-btn zx-btn--secondary zx-btn--icon httpProxyEditCloseMobile" aria-label="Close" onclick="closeHttpRuleEditor();"><i class="times icon"></i></button>
             </div>
         </header>
         <div class="hrp-body">
-            <div class="hrp-nav" id="hrpNav" role="tablist" aria-label="Site settings sections" aria-orientation="vertical">
-                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item active" cfgpage="general" id="hrpTab-general" aria-controls="hrpSec-general" aria-selected="true"><i class="home icon"></i><span class="editorSideMenuText">General</span></button>
-                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="upstreams" id="hrpTab-upstreams" aria-controls="hrpSec-upstreams" aria-selected="false" tabindex="-1"><i class="server icon"></i><span class="editorSideMenuText">Upstreams</span></button>
-                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="security" id="hrpTab-security" aria-controls="hrpSec-security" aria-selected="false" tabindex="-1"><i class="shield alternate icon"></i><span class="editorSideMenuText">Security</span></button>
-                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="limits" id="hrpTab-limits" aria-controls="hrpSec-limits" aria-selected="false" tabindex="-1"><i class="tachometer alternate icon"></i><span class="editorSideMenuText">Limits</span></button>
-                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="advanced" id="hrpTab-advanced" aria-controls="hrpSec-advanced" aria-selected="false" tabindex="-1"><i class="cogs icon"></i><span class="editorSideMenuText">Advanced</span></button>
+            <div class="hrp-nav" id="hrpNav" role="tablist" aria-label="Site settings sections">
+                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item active" cfgpage="overview" id="hrpTab-overview" aria-controls="hrpSec-overview" aria-selected="true"><span class="editorSideMenuText">Overview</span></button>
+                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="upstreams" id="hrpTab-upstreams" aria-controls="hrpSec-upstreams" aria-selected="false" tabindex="-1"><span class="editorSideMenuText">Upstreams</span></button>
+                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="routing" id="hrpTab-routing" aria-controls="hrpSec-routing" aria-selected="false" tabindex="-1"><span class="editorSideMenuText">Routing</span></button>
+                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="security" id="hrpTab-security" aria-controls="hrpSec-security" aria-selected="false" tabindex="-1"><span class="editorSideMenuText">Security</span></button>
+                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="limits" id="hrpTab-limits" aria-controls="hrpSec-limits" aria-selected="false" tabindex="-1"><span class="editorSideMenuText">Limits</span></button>
+                <button type="button" role="tab" class="hrp-nav__item hrpedit_menu_item" cfgpage="advanced" id="hrpTab-advanced" aria-controls="hrpSec-advanced" aria-selected="false" tabindex="-1"><span class="editorSideMenuText">Advanced</span></button>
             </div>
             <div class="hrp-main" id="httprpEditModalContentWindow">
-                <div class="zx-callout zx-callout--info hrp-advnote" id="hrpAdvNote" role="note" hidden>
-                    <span class="zx-callout__icon"><i class="info circle icon"></i></span>
-                    <div class="zx-callout__body"><span class="zx-callout__title">This rule has advanced settings</span>
-                        <span id="hrpAdvNoteText"></span>
-                        <ul id="hrpAdvNoteList" class="hrp-advnote__list"></ul>
-                    </div>
-                </div>
                 <div class="hrp-sections">
-<div class="hrp-sec" id="hrpSec-general" data-hrp-sec="general" role="tabpanel" aria-labelledby="hrpTab-general" tabindex="-1">
-<div class="hrp-sec__head"><h3 class="hrp-sec__title">General</h3><p class="hrp-sec__desc">The site and its names.</p></div>
-<section class="zx-card hrp-card" data-hrp-card="host" rpcfg="downstream" data-easy aria-labelledby="hrpc-host">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-host">Hostname</h3></div>
-<p class="zx-card__desc">The address visitors type. Rename it here; aliases are other names for the same site.</p>
+<div class="hrp-sec is-active" id="hrpSec-overview" data-hrp-sec="overview" role="tabpanel" aria-labelledby="hrpTab-overview" tabindex="-1">
+<div class="hrp-stats">
+<div class="hrp-stat" id="hrpStatBackend"><div class="hrp-stat__label">Backend</div><div class="hrp-stat__value"></div><div class="hrp-stat__sub"></div></div>
+<div class="hrp-stat" id="hrpStatCert"><div class="hrp-stat__label">Certificate</div><div class="hrp-stat__value"></div><div class="hrp-stat__sub"></div></div>
+<div class="hrp-stat" id="hrpStatReq"><div class="hrp-stat__label">Requests, last 24 h</div><div class="hrp-stat__value"></div><div class="hrp-stat__sub"></div></div>
+<div class="hrp-stat" id="hrpStatErr"><div class="hrp-stat__label">Errors, last 24 h</div><div class="hrp-stat__value"></div><div class="hrp-stat__sub"></div></div>
+</div>
+<div class="hrp-ovcols">
+<section class="zx-card hrp-card" data-hrp-card="ovgeneral" aria-labelledby="hrpc-ovgeneral">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ovgeneral">General</h3></div>
 <div class="zx-card__body">
-                            <div class="zx-field-actions downstream_primary_hostname_edit_input">
-                                <input type="text" class="zx-input" placeholder="new.example.com" aria-labelledby="hrpc-host" autocomplete="off" autocapitalize="off" spellcheck="false">
-                                <button type="button" class="zx-btn zx-btn--primary saveDownstreamHostnameBtn" disabled><i class="save icon" aria-hidden="true"></i> Save name</button>
-                                <button type="button" class="zx-btn zx-btn--secondary cancelDownstreamHostnameBtn" disabled>Discard</button>
-                            </div>
-                            <p class="zx-help hrp-hostopen"><a class="downstream_primary_hostname" target="_blank" rel="noopener noreferrer"><i class="external alternate icon" aria-hidden="true"></i><span>Open the site in a new tab</span></a></p>
-                            <div class="downstream_alias_hostname">
-
-                            </div>
+<div class="hrp-ovfield"><label for="hrpOvName">Site name</label><input type="text" class="zx-input" id="hrpOvName" name="hrpOvName" data-hrp-save="ovname" data-zx-label="site name" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<div class="hrp-ovfield"><label for="hrpOvBackend">Backend address</label><input type="text" class="zx-input" id="hrpOvBackend" name="hrpOvBackend" data-hrp-save="ovbackend" data-zx-label="backend address" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="zx-help" id="hrpOvBackendHelp"></p></div>
+<div class="hrp-ovfield"><label for="hrpOvGroup">Group</label><input type="text" class="zx-input" id="hrpOvGroup" name="hrpOvGroup" data-hrp-save="ovgroup" data-zx-label="group" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="alias" rpcfg="alias" data-hrp-nd="alias" aria-labelledby="hrpc-alias">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-alias">Aliases</h3></div>
-<p class="zx-card__desc">Extra host names that open this same site. This editor saves by itself.</p>
-<div class="zx-card__body">
-<iframe src="" class="wrapper_frame" style="height:22em" title="Aliases"></iframe>
+<section class="zx-card hrp-card" data-hrp-card="ovprot" aria-labelledby="hrpc-ovprot">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ovprot">Protection</h3></div>
+<div class="zx-card__body hrp-tablewrap">
+<table class="hrp-prot"><thead><tr><th scope="col">Control</th><th scope="col">State</th><th scope="col">Set by</th><th scope="col"><span class="hrp-vh">Action</span></th></tr></thead><tbody id="hrpProtRows"></tbody></table>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="tags" rpcfg="tags" data-hrp-nd="tags" aria-labelledby="hrpc-tags">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-tags">Tags</h3></div>
-<p class="zx-card__desc">Labels to group and filter sites. This editor saves by itself.</p>
-<div class="zx-card__body">
-<iframe src="" class="wrapper_frame" style="height:18em" title="Tags"></iframe>
 </div>
-</section>
 </div>
 <div class="hrp-sec" id="hrpSec-upstreams" data-hrp-sec="upstreams" role="tabpanel" aria-labelledby="hrpTab-upstreams" tabindex="-1">
 <div class="hrp-sec__head"><h3 class="hrp-sec__title">Upstreams</h3><p class="hrp-sec__desc">Which servers answer for this site, and whether they are up.</p></div>
-<section class="zx-card hrp-card" data-hrp-card="upstream" rpcfg="upstream" data-easy aria-labelledby="hrpc-upstream">
+<section class="zx-card hrp-card" data-hrp-card="upstream" rpcfg="upstream" aria-labelledby="hrpc-upstream">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-upstream">Destinations</h3></div>
 <p class="zx-card__desc">The servers this site forwards to. Add several to share the load.</p>
 <div class="zx-card__body">
@@ -395,7 +378,7 @@
                             <button class="ui basic compact button editUpstreamButton" style="margin-left: 0; margin-top: 1em;"><i class="server icon"></i> Edit destinations</button>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="lb" rpcfg="upstream" data-hrp-nd="lb" aria-labelledby="hrpc-lb">
+<section class="zx-card hrp-card" data-hrp-card="lb" rpcfg="upstream" aria-labelledby="hrpc-lb">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-lb">Load balancing</h3></div>
 <p class="zx-card__desc">Applies when there is more than one destination.</p>
 <div class="zx-card__body">
@@ -406,7 +389,7 @@
                             </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="health" rpcfg="upstream" data-hrp-nd="health" aria-labelledby="hrpc-health">
+<section class="zx-card hrp-card" data-hrp-card="health" rpcfg="upstream" aria-labelledby="hrpc-health">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-health">Health check</h3></div>
 <p class="zx-card__desc">Dunree checks the destinations and stops sending visitors to one that is down.</p>
 <div class="zx-card__body">
@@ -423,7 +406,7 @@
                             <small style="color:var(--zx-text-muted);">Path added to the destination address for the check, for example <code>/healthz</code>. Leave empty to use <code>/</code>.</small>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="uptimeopts" rpcfg="upstream" data-hrp-nd="uptimeopts" aria-labelledby="hrpc-uptimeopts">
+<section class="zx-card hrp-card" data-hrp-card="uptimeopts" rpcfg="upstream" aria-labelledby="hrpc-uptimeopts">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-uptimeopts">Uptime monitor options</h3></div>
 <p class="zx-card__desc">What counts as a healthy answer.</p>
 <div class="zx-card__body">
@@ -434,7 +417,17 @@
                             <small style="color:var(--zx-text-muted);">Codes like <code>401</code>, ranges like <code>200-399</code>, classes like <code>2xx</code> or <code>any</code>, comma separated. Leave empty to use the global setting on the Uptime Monitor page.</small>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="vdirs" rpcfg="vdirs" data-hrp-nd="vdirs" aria-labelledby="hrpc-vdirs">
+</div>
+<div class="hrp-sec" id="hrpSec-routing" data-hrp-sec="routing" role="tabpanel" aria-labelledby="hrpTab-routing" tabindex="-1">
+<div class="hrp-sec__head"><h3 class="hrp-sec__title">Routing</h3><p class="hrp-sec__desc">Other names for this site, and where its paths go.</p></div>
+<section class="zx-card hrp-card" data-hrp-card="alias" rpcfg="alias" aria-labelledby="hrpc-alias">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-alias">Aliases</h3></div>
+<p class="zx-card__desc">Extra host names that open this same site. This editor saves by itself.</p>
+<div class="zx-card__body">
+<iframe src="" class="wrapper_frame" style="height:22em" title="Aliases"></iframe>
+</div>
+</section>
+<section class="zx-card hrp-card" data-hrp-card="vdirs" rpcfg="vdirs" aria-labelledby="hrpc-vdirs">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-vdirs">Path routes</h3></div>
 <p class="zx-card__desc">Send part of the site (for example /api) to a different server.</p>
 <div class="zx-card__body">
@@ -447,50 +440,48 @@
                             </button>
 </div>
 </section>
+<section class="zx-card hrp-card" data-hrp-card="pathrules" aria-labelledby="hrpc-pathrules">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-pathrules">Path rules, error pages and responses</h3></div>
+<p class="zx-card__desc">Rules that apply to part of the site, custom error pages, fixed responses, CORS and bandwidth limits.</p>
+<div class="zx-card__body">
+<div class="hrp-btnrow">
+                            <button class="ui basic compact small button editPathRulesBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="road icon"></i> Path rules</button>
+                            <button class="ui basic compact small button editOpsBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="magic icon"></i> Error pages, fixed responses, CORS and bandwidth</button>
+</div>
+</div>
+</section>
+<div hidden>
+<section class="zx-card hrp-card" data-hrp-card="host" rpcfg="downstream" aria-labelledby="hrpc-host">
+<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-host">Hostname</h3></div>
+<p class="zx-card__desc">The address visitors type. Rename it here; aliases are other names for the same site.</p>
+<div class="zx-card__body">
+                            <div class="zx-field-actions downstream_primary_hostname_edit_input">
+                                <input type="text" class="zx-input" placeholder="new.example.com" aria-labelledby="hrpc-host" autocomplete="off" autocapitalize="off" spellcheck="false">
+                                <button type="button" class="zx-btn zx-btn--primary saveDownstreamHostnameBtn" disabled><i class="save icon" aria-hidden="true"></i> Save name</button>
+                                <button type="button" class="zx-btn zx-btn--secondary cancelDownstreamHostnameBtn" disabled>Discard</button>
+                            </div>
+                            <p class="zx-help hrp-hostopen"><a class="downstream_primary_hostname" target="_blank" rel="noopener noreferrer"><i class="external alternate icon" aria-hidden="true"></i><span>Open the site in a new tab</span></a></p>
+                            <div class="downstream_alias_hostname">
+
+                            </div>
+</div>
+</section>
+</div>
 </div>
 <div class="hrp-sec" id="hrpSec-security" data-hrp-sec="security" role="tabpanel" aria-labelledby="hrpTab-security" tabindex="-1">
 <div class="hrp-sec__head"><h3 class="hrp-sec__title">Security</h3><p class="hrp-sec__desc">Who gets in, what is blocked and how the site is encrypted.</p></div>
-<section class="zx-card hrp-card hrp-glance" data-hrp-card="protglance" data-easy data-hrp-easyonly aria-labelledby="hrpGlanceTitle">
-<div id="hrpGlance" class="hrp-glance__body"></div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="protection" data-easy data-hrp-easyonly aria-labelledby="hrpc-protection">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-protection">Protection</h3></div>
-<p class="zx-card__desc">A firewall that looks at each request before it reaches your app.</p>
-<div class="zx-card__body">
-<div class="zx-field">
-<label class="zx-field__label" for="hrpProt">Web application firewall</label>
-<select id="hrpProt" class="hrp-select" data-zx-ignore>
-<option value="off">Off</option>
-<option value="detection_only">Detect only</option>
-<option value="block">Block</option>
-<option value="inherit">Follow the global policy</option>
-</select>
-<p class="zx-help" id="hrpProtHelp" role="status"></p>
-</div>
-</div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="accesseasy" data-easy data-hrp-easyonly aria-labelledby="hrpc-accesseasy">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-accesseasy">Access rule</h3></div>
-<p class="zx-card__desc">Who may reach this site: everyone, or only the addresses and countries of an access rule.</p>
-<div class="zx-card__body">
-<div class="zx-field">
-<label class="zx-field__label" for="hrpAccess">Access rule</label>
-<select id="hrpAccess" class="hrp-select" data-hrp-save="access"></select>
-<p class="zx-help">Manage the rules on the Access Rules page.</p>
-</div>
-</div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="accessrule" rpcfg="accessrule" data-hrp-nd="access" aria-labelledby="hrpc-accessrule">
+<section class="zx-card hrp-card" data-hrp-card="accessrule" rpcfg="accessrule" aria-labelledby="hrpc-accessrule">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-accessrule">Access rule</h3></div>
 <p class="zx-card__desc">Pick which access rule (allow list, block list, countries) applies to this site. Picking saves at once.</p>
 <div class="zx-card__body">
 <iframe src="" class="wrapper_frame" style="height:24em" title="Access rule"></iframe>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="auth" rpcfg="security" data-hrp-nd="auth" aria-labelledby="hrpc-auth">
+<section class="zx-card hrp-card" data-hrp-card="auth" rpcfg="security" aria-labelledby="hrpc-auth">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-auth">Authentication</h3></div>
 <p class="zx-card__desc">Ask visitors to log in before they reach the site.</p>
 <div class="zx-card__body">
+<div class="ui checkbox"><input type="checkbox" id="hrpOwnSignIn" name="hrpOwnSignIn" data-hrp-save="appsignin" data-zx-label="app has its own sign-in"><label for="hrpOwnSignIn">The app has its own sign-in page<small>Recorded as your word for it. Dunree does not check it, and it changes nothing about who gets in.</small></label></div>
                             <div class="grouped fields authProviderPicker">
                                 <!-- Auth Providers -->
                                 <label><b>Sign-in method</b></label>
@@ -555,14 +546,14 @@
 </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="hardenedheaders" rpcfg="security" data-hrp-nd="hardenedheaders" aria-labelledby="hrpc-hardenedheaders">
+<section class="zx-card hrp-card" data-hrp-card="hardenedheaders" rpcfg="security" aria-labelledby="hrpc-hardenedheaders">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-hardenedheaders">Hardened security headers</h3></div>
 <p class="zx-card__desc">Optional preset of browser hardening headers (HSTS, nosniff, referrer, framing, permissions). Off by default. This editor saves by itself and shows the headers that will be sent.</p>
 <div class="zx-card__body">
 <iframe src="" class="wrapper_frame" style="height:34em" title="Hardened security headers"></iframe>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="captcha" rpcfg="security" data-hrp-nd="captcha" aria-labelledby="hrpc-captcha">
+<section class="zx-card hrp-card" data-hrp-card="captcha" rpcfg="security" aria-labelledby="hrpc-captcha">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-captcha">CAPTCHA challenge</h3></div>
 <p class="zx-card__desc">Make visitors prove they are human.</p>
 <div class="zx-card__body">
@@ -810,7 +801,7 @@
                             </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="exploits" rpcfg="security" data-hrp-nd="exploits" aria-labelledby="hrpc-exploits">
+<section class="zx-card hrp-card" data-hrp-card="exploits" rpcfg="security" aria-labelledby="hrpc-exploits">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-exploits">Exploit and crawler blocking</h3></div>
 <p class="zx-card__desc">Stop common attack patterns and known bots.</p>
 <div class="zx-card__body">
@@ -849,7 +840,7 @@
                             </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="waf" rpcfg="waf" data-hrp-nd="waf" aria-labelledby="hrpc-waf">
+<section class="zx-card hrp-card" data-hrp-card="waf" rpcfg="waf" aria-labelledby="hrpc-waf">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-waf">Web application firewall (this site)</h3></div>
 <p class="zx-card__desc">Where this site takes its firewall settings from, with the challenge band and exclusions.</p>
 <div class="zx-card__body">
@@ -964,7 +955,7 @@
                         </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="wafresp" data-hrp-nd="wafresp" aria-labelledby="hrpc-wafresp">
+<section class="zx-card hrp-card" data-hrp-card="wafresp" aria-labelledby="hrpc-wafresp">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-wafresp">Response protection</h3></div>
 <p class="zx-card__desc">Looks for leaked errors and secrets in what the server sends back. Saved with its own button.</p>
 <div class="zx-card__body">
@@ -980,7 +971,7 @@
                         </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="wafapi" data-hrp-nd="wafapi" aria-labelledby="hrpc-wafapi">
+<section class="zx-card hrp-card" data-hrp-card="wafapi" aria-labelledby="hrpc-wafapi">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-wafapi">API protection</h3></div>
 <p class="zx-card__desc">Limits and allow-lists for JSON, XML and form requests. Saved with its own button.</p>
 <div class="zx-card__body">
@@ -1008,14 +999,7 @@
                         </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="certeasy" data-easy data-hrp-easyonly aria-labelledby="hrpc-certeasy">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-certeasy">HTTPS certificate</h3></div>
-<p class="zx-card__desc">The certificate visitors receive for this hostname.</p>
-<div class="zx-card__body">
-<div id="hrpCertStatus" class="hrp-certstatus" role="status" aria-live="polite">Checking the certificate...</div>
-</div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="certs" rpcfg="ssl" data-hrp-nd="tls" aria-labelledby="hrpc-certs">
+<section class="zx-card hrp-card" data-hrp-card="certs" rpcfg="ssl" aria-labelledby="hrpc-certs">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-certs">Certificate for each hostname</h3></div>
 <p class="zx-card__desc">Which certificate Dunree serves when a visitor asks for each of these names.</p>
 <div class="zx-card__body">
@@ -1065,18 +1049,18 @@
 </div>
 <div class="hrp-sec" id="hrpSec-limits" data-hrp-sec="limits" role="tabpanel" aria-labelledby="hrpTab-limits" tabindex="-1">
 <div class="hrp-sec__head"><h3 class="hrp-sec__title">Limits</h3><p class="hrp-sec__desc">How much each visitor may ask for, and how long requests may take.</p></div>
-<section class="zx-card hrp-card" data-hrp-card="ratelimit" rpcfg="security" data-hrp-nd="ratelimit" data-easy aria-labelledby="hrpc-ratelimit">
+<section class="zx-card hrp-card" data-hrp-card="ratelimit" rpcfg="security" aria-labelledby="hrpc-ratelimit">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ratelimit">Rate limit <button type="button" class="zx-helpbtn" data-help="rate-limiting#rate-limit" aria-label="What is a rate limit?">?</button></h3></div>
 <p class="zx-card__desc">Slow down visitors that send too many requests.</p>
 <div class="zx-card__body">
                             <div class="ui checkbox" style="margin-top: 0.4em;">
-                                <input type="checkbox" class="RequireRateLimit">
+                                <input type="checkbox" data-zx-label="rate limit" class="RequireRateLimit">
                                 <label>Limit requests<br>
                                 <small>Turn on a rate limit for this site</small></label>
                             </div><br>
                             <div class="hrp-ratefield">
                             <div class="ui small right labeled fluid input" style="margin-top: 0.4em;">
-                                <input type="number" class="RateLimit" value="0" min="1" aria-label="Requests per second per IP">
+                                <input type="number" data-zx-label="requests per second" class="RateLimit" value="0" min="1" aria-label="Requests per second per IP">
                                 <label class="ui basic label">
                                     requests per second per IP
                                 </label>
@@ -1099,13 +1083,11 @@
                                 <option value="">Refuse it (error 429)</option>
                                 <option value="slow">Slow it down and let it through</option>
                             </select>
-                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#slow-down" aria-label="What does slowing down do?">?</button>
                             </div>
                             <div class="hrp-ratefield hrp-localrow">
                             <label>Signed-in visitors get more room<br>
                             <small>Addresses in your app that refuse anyone who is not signed in, one per line. Empty: nobody gets more.</small></label>
                             <textarea class="RateLimitTrustPaths hrp-select" rows="3" spellcheck="false" placeholder="/api/users/me" aria-label="Addresses that need a sign-in"></textarea>
-                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#signed-in" aria-label="How does Dunree know who is signed in?">?</button>
                             </div>
                             <div class="hrp-dryrow">
                             <div class="ui checkbox">
@@ -1123,13 +1105,12 @@
                                 <option value="skip">Never limit them on this site</option>
                                 <option value="limit">Limit them like everybody else</option>
                             </select>
-                            <button type="button" class="zx-helpbtn" data-help="rate-limiting#own-network" aria-label="What is my own network?">?</button>
                             </div>
                             <div class="hrp-burstpanel" data-hrp-burst></div>
                             <div class="hrp-burstpanel" data-hrp-exempt></div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="limits" rpcfg="upstream" data-hrp-nd="limits" aria-labelledby="hrpc-limits">
+<section class="zx-card hrp-card" data-hrp-card="limits" rpcfg="upstream" aria-labelledby="hrpc-limits">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-limits">Request limits and timeouts</h3></div>
 <p class="zx-card__desc">Cap upload size and waiting time for this site. 0 means no limit (the default).</p>
 <div class="zx-card__body">
@@ -1159,7 +1140,7 @@
                             </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="wsopts" rpcfg="websocket" data-hrp-nd="wsopts" aria-labelledby="hrpc-wsopts">
+<section class="zx-card hrp-card" data-hrp-card="wsopts" rpcfg="websocket" aria-labelledby="hrpc-wsopts">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-wsopts">WebSocket timing</h3></div>
 <p class="zx-card__desc">How long an idle live connection may stay open.</p>
 <div class="zx-card__body">
@@ -1180,7 +1161,7 @@
 </div>
 <div class="hrp-sec" id="hrpSec-advanced" data-hrp-sec="advanced" role="tabpanel" aria-labelledby="hrpTab-advanced" tabindex="-1">
 <div class="hrp-sec__head"><h3 class="hrp-sec__title">Advanced</h3><p class="hrp-sec__desc">Compatibility options and rarely used switches.</p></div>
-<section class="zx-card hrp-card" data-hrp-card="websocket" rpcfg="websocket" data-easy aria-labelledby="hrpc-websocket">
+<section class="zx-card hrp-card" data-hrp-card="websocket" rpcfg="websocket" aria-labelledby="hrpc-websocket">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-websocket">WebSocket</h3></div>
 <p class="zx-card__desc">Live connections (chat, dashboards, remote desktops) are forwarded automatically. Turn this off only to refuse them.</p>
 <div class="zx-card__body">
@@ -1191,24 +1172,14 @@
                             </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="headers" rpcfg="headers" data-easy data-hrp-nd="headers" aria-labelledby="hrpc-headers">
+<section class="zx-card hrp-card" data-hrp-card="headers" rpcfg="headers" aria-labelledby="hrpc-headers">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-headers">Header rewrite rules</h3></div>
 <p class="zx-card__desc">Add, change or remove request and response headers. This editor saves by itself.</p>
 <div class="zx-card__body">
 <iframe src="" class="wrapper_frame" style="height:34em" title="Header rewrite rules"></iframe>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="pathrules" data-hrp-nd="ops" aria-labelledby="hrpc-pathrules">
-<div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-pathrules">Path rules, error pages and responses</h3></div>
-<p class="zx-card__desc">Rules that apply to part of the site, custom error pages, fixed responses, CORS and bandwidth limits.</p>
-<div class="zx-card__body">
-<div class="hrp-btnrow">
-                            <button class="ui basic compact small button editPathRulesBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="road icon"></i> Path rules</button>
-                            <button class="ui basic compact small button editOpsBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="magic icon"></i> Error pages, fixed responses, CORS and bandwidth</button>
-</div>
-</div>
-</section>
-<section class="zx-card hrp-card" data-hrp-card="ports" data-hrp-nd="ports" aria-labelledby="hrpc-ports">
+<section class="zx-card hrp-card" data-hrp-card="ports" aria-labelledby="hrpc-ports">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ports">Extra listening ports</h3></div>
 <p class="zx-card__desc">Also answer on these ports, for example :8080 or 192.168.1.1:8080. Added and removed at once.</p>
 <div class="zx-card__body">
@@ -1221,7 +1192,7 @@
                             </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="plainhttp" rpcfg="downstream" data-hrp-nd="plainhttp" aria-labelledby="hrpc-plainhttp">
+<section class="zx-card hrp-card" data-hrp-card="plainhttp" rpcfg="downstream" aria-labelledby="hrpc-plainhttp">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-plainhttp">Plain HTTP</h3></div>
 <p class="zx-card__desc">Normally visitors are sent to HTTPS.</p>
 <div class="zx-card__body">
@@ -1232,7 +1203,7 @@
                                 </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="clientcerts" data-hrp-nd="net" aria-labelledby="hrpc-clientcerts">
+<section class="zx-card hrp-card" data-hrp-card="clientcerts" aria-labelledby="hrpc-clientcerts">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-clientcerts">Client certificates, peers and secondary TLS</h3></div>
 <p class="zx-card__desc">Require visitors to present a certificate, limit which addresses may connect, secure the extra ports.</p>
 <div class="zx-card__body">
@@ -1241,7 +1212,7 @@
 </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="compat" rpcfg="upstream" data-hrp-nd="compat" aria-labelledby="hrpc-compat">
+<section class="zx-card hrp-card" data-hrp-card="compat" rpcfg="upstream" aria-labelledby="hrpc-compat">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-compat">Compatibility</h3></div>
 <p class="zx-card__desc">Workarounds for old or unusual servers.</p>
 <div class="zx-card__body">
@@ -1264,7 +1235,7 @@
                             </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="forwarding" rpcfg="downstream" data-hrp-nd="forwarding" aria-labelledby="hrpc-forwarding">
+<section class="zx-card hrp-card" data-hrp-card="forwarding" rpcfg="downstream" aria-labelledby="hrpc-forwarding">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-forwarding">Tunnels and protocol upgrades</h3></div>
 <p class="zx-card__desc">Only turn these on when an app needs them.</p>
 <div class="zx-card__body">
@@ -1280,7 +1251,7 @@
                                             </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="logging" rpcfg="downstream" data-hrp-nd="logging" aria-labelledby="hrpc-logging">
+<section class="zx-card hrp-card" data-hrp-card="logging" rpcfg="downstream" aria-labelledby="hrpc-logging">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-logging">Logging and statistics</h3></div>
 <p class="zx-card__desc">These two switches take effect at once.</p>
 <div class="zx-card__body">
@@ -1297,7 +1268,7 @@
                                 </div>
 </div>
 </section>
-<section class="zx-card hrp-card" data-hrp-card="scripts" data-hrp-nd="scripts" aria-labelledby="hrpc-scripts">
+<section class="zx-card hrp-card" data-hrp-card="scripts" aria-labelledby="hrpc-scripts">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-scripts">Scripts and scale to zero</h3></div>
 <p class="zx-card__desc">Run a Lua script for requests, or wake the app up on demand.</p>
 <div class="zx-card__body">
@@ -1306,6 +1277,10 @@
                             <button class="ui basic compact small button editSablierBtn" style="margin-left: 0.4em; margin-top: 0.4em;"><i class="ui blue power off icon"></i> Sablier (scale to zero)</button>
 </div>
 </div>
+</section>
+<section class="zx-card hrp-card hrp-danger" data-hrp-card="danger">
+<b>Danger zone</b><p>Remove this site. Visitors get your default site instead.</p>
+<button type="button" class="zx-btn zx-btn--danger-outline zx-btn--sm" id="hrpRemove">Remove this site</button>
 </section>
 </div>
                 </div>

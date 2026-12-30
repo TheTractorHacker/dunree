@@ -4,6 +4,36 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.25 (2026-12-30)
+
+A site now opens on an overview, saving shows you what will change, and the side menu is shorter.
+
+## Site editor
+
+- A new **Overview** tab shows on one page where the site sends visitors, whether it answers, its recent traffic and which protections are on and where each comes from.
+- **Review changes**: before a change to a site is saved, you see what was and what will be, and press **Apply**.
+- The tabs are now Overview, Upstreams, Routing, Security, Limits and Advanced. The overview replaces Easy mode. **Remove this site** is at the bottom of Advanced.
+
+## Side menu
+
+- Pages are grouped as Proxy, Security, Certificates, Observability, System and Help. Network, Servers and Access Management are under **More tools**.
+- Renamed: the **Sites** group is now **Proxy**, **Folders (paths)** is **Path Routing**, **Redirection** is **Redirects** and **Static Web Server** is **Static Sites**.
+- **Ctrl+K** finds pages under their new names.
+
+## Looks
+
+- Number boxes are short, with the unit written after them.
+- The site editor uses the same switches as the rest of Dunree.
+- Fewer "?" buttons where the explanation is already on the page, and more room in the rate limit defaults window.
+- The guides use the new menu names and have new screenshots.
+
+## Known limits
+
+- With **More tools** open, the side menu can scroll on a short screen.
+- The counts of refused requests and server errors on the overview start when you update. Earlier ones were not recorded.
+- Over plain HTTP and HTTPS together, the HTTPS setting shows as covering all sites.
+- The overview changes the backend address only for a site with one backend. With several, use the Upstreams tab.
+
 # Dunree v1.0.0-beta.24 (2026-12-30)
 
 Rate limits that are easier to set and to find, a full-page site editor, and guides with screenshots.

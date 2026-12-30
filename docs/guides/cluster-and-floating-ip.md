@@ -5,7 +5,7 @@ Three words that come up together when you want your sites to stay online if one
 ## Where to find it
 <!-- topic: where -->
 
-The cluster is under **Advanced**, then **Cluster / HA**. The floating IP is under **Advanced**, then **Floating IP**.
+The cluster is under **Servers**, then **Cluster / HA**. The floating IP is under **Servers**, then **Floating IP**. If you do not see **Servers** in the menu, press **More tools**.
 
 ![The Cluster / HA page](img/cluster.png)
 

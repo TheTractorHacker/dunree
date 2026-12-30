@@ -1055,3 +1055,10 @@ a.zx-btn, a.zx-btn:hover, a.zx-btn:focus, a.zx-btn:active, a.zx-btn:visited, a.z
     select.zx-select option:hover, select.hrp-select option:hover, select.zx-select option:focus, select.hrp-select option:focus { background: var(--zx-row-hover); }
     select.zx-select option:checked, select.hrp-select option:checked { background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); font-weight: 600; }
 }
+
+/* ---- a number with its unit: a short box, then plain text (no grey bar) ---- */
+html body .ui.right.labeled.input:has(> input[type="number"]) { display: flex; align-items: center; }
+html body .ui.right.labeled.input > input[type="number"] { flex: 0 0 8.5em !important; width: 8.5em !important; min-width: 0; border-radius: var(--zx-radius-sm) !important; border-right-width: 1px !important; }
+html body .ui.ui.ui.right.labeled.input > input[type="number"] + .ui.basic.label, html body .ui.ui.ui.right.labeled.input > input[type="number"] + .label { flex: 0 1 auto; background: transparent !important; background-color: transparent !important; border: 0 !important; box-shadow: none !important; color: var(--zx-text-muted) !important; font-weight: 400; white-space: normal; }
+.zx-ratedef > p.zx-help:last-child { margin-bottom: var(--zx-space-4); }
+.zx-ratedef > .zx-field:first-of-type { margin-top: var(--zx-space-3); }

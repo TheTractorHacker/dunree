@@ -5,7 +5,7 @@ The **Burst traffic** panel shows what your visitors really send to a site, so y
 ## Where to find it
 <!-- topic: where -->
 
-1. Open **Sites**, then **HTTP Proxy**, and press **Edit** next to the site.
+1. Open **Proxy**, then **HTTP Proxy**, and press **Edit** next to the site.
 2. Choose the **Limits** tab. The panel is below the **Rate limit** numbers.
 
 ![The Limits tab of a site with the Rate limit box](img/rate-limit.png)

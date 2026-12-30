@@ -5,7 +5,7 @@ A game server, like a Minecraft world you run for friends, is not a web site. Pl
 ## Where to find it
 <!-- topic: where -->
 
-Open **Sites**, then **Stream Proxy**, and press **Add a game server**.
+Open **Proxy**, then **Stream Proxy**, and press **Add a game server**.
 
 ![The Stream Proxy page with the Add a game server button](img/game-servers.png)
 

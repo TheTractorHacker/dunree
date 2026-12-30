@@ -4,18 +4,16 @@
     Logic of the proxy rule editor (markup: components/httprp.html, styles: ui/siteeditor.css,
     design notes and the old tab -> new section table: docs/ux/site-editor.md).
 
-      * five sections (General, Routing, Security, TLS, Advanced) and an Easy / Advanced switch
-        that is remembered per browser; Easy shows a few cards, Advanced one section at a time
-      * a card whose setting is not at its default is shown in Easy mode too, and listed in a note
-      * one save model: a Save bar (ZxUI.saveBar) collects the edits of the whole editor; only the
-        inherently live switches (logging) save at once, with a toast
+      * six tabs (Overview, Upstreams, Routing, Security, Limits, Advanced), one at a time; the Overview tab
+        and the review screen are in script/siteoverview.js
+      * one save model: a bar (ZxUI.saveBar) collects the edits of the whole editor and shows them for review
+        before anything is applied; only the inherently live switches (logging) save at once, with a toast
       * focus management, Escape, Tab trap, aria for the section navigation
-      * the "Protection" control and the access rule picker of Easy mode
 
     httprp.html calls the hooks below (populating, populated, show, opened, closing, closed, edited,
     settled). Nothing here changes an API call: the Save bar calls the same functions and endpoints
     the controls used before (saveProxyInlineEdit, saveTlsConfigs, /api/waf/endpoint/set, /api/waf/set,
-    /api/access/attach, /api/cert/setPreferredCertificate).
+    /api/cert/setPreferredCertificate). The Overview fields use the upstream, tag and host name endpoints.
 */
 (function () {
     "use strict";
@@ -29,13 +27,12 @@
             s.replace(/\{(\d+)\}/g, function (m, n) { return a[+n] !== undefined ? a[+n] : m; });
     }
 
-    var MODE_KEY = "dunree_site_editor_mode";
-    var SECTIONS = ["general", "upstreams", "security", "limits", "advanced"];
+    var SECTIONS = ["overview", "upstreams", "routing", "security", "limits", "advanced"];
     // old tab names (cfgpage / rpcfg) -> section
-    var LEGACY = { downstream: "general", upstream: "upstreams", alias: "general", tags: "general", vdirs: "upstreams", websocket: "advanced",
+    var LEGACY = { general: "overview", downstream: "overview", upstream: "upstreams", alias: "routing", tags: "overview", vdirs: "routing", websocket: "advanced",
         headers: "advanced", accessrule: "security", security: "security", waf: "security", ssl: "security", routing: "advanced", tls: "security" };
-    var st = { inited: false, bar: null, subd: null, mode: "easy", section: "general", touched: false, opener: null, pending: null,
-        accessSeq: 0, certSeq: 0, settleTimer: null, nd: [] };
+    var st = { inited: false, bar: null, subd: null, section: "overview", touched: false, opener: null, pending: null,
+        certSeq: 0, settleTimer: null };
 
     /*
         Fomantic turns a <select class="ui dropdown"> into a <div class="ui dropdown"> that carries the classes and holds
@@ -64,8 +61,6 @@
 
     function $m() { return $("#httprpEditModal"); }
     function visible() { return $("#httprpEditModalWrapper").is(":visible"); }
-    function storeGet() { try { return zxStore.get(MODE_KEY); } catch (e) { return null; } }
-    function storeSet(v) { try { zxStore.set(MODE_KEY, v); } catch (e) { /* storage blocked */ } }
 
     /* ------------------------------------------------------------------ init */
     // Controls without a name or id get a stable one so the dirty tracker keys do not depend on their position,
@@ -106,8 +101,14 @@
         $root.find(".wafSourceSaveBtn, .wafChallengeSaveBtn, .wafSaveBtn").attr({ "data-hrp-retired": "", "aria-hidden": "true", tabindex: "-1" });
         prepareControls();
 
-        st.mode = storeGet() === "advanced" ? "advanced" : "easy";
-        ZxUI.segmented("#hrpMode", { onChange: function (v) { setMode(v, true); } });
+        $("#hrpTest").on("click", function () { HrpOverview.test(); });
+        $("#hrpToggle").on("click", toggleSite);
+        $root.on("click", ".hrp-prot__change", function () {
+            var card = $(this).attr("data-card");
+            showSection($(this).attr("data-sec"));
+            var c = $m().find("[data-hrp-card='" + card + "']")[0];
+            if (c) { c.scrollIntoView({ block: "start" }); $(c).find("input, select, button").filter(":visible").first().trigger("focus"); }
+        });
 
         // section navigation (kept class name and cfgpage attribute of the old side menu)
         var $nav = $root.find(".hrpedit_menu_item");
@@ -122,27 +123,7 @@
             e.preventDefault();
             $nav.eq(j).trigger("focus").trigger("click");
         });
-        $("#hrpShowAdv").on("click", function () { setMode("advanced", true); $m().find(".hrpedit_menu_item.active").trigger("focus"); });
-        $("#hrpPresetBtn").on("click", function () { if (window.ZxPresets) { ZxPresets.openForRule(st.subd, { dirty: isDirty() }); } });
-        $("#hrpAdvNoteList").on("click", "button[data-sec]", function () { setMode("advanced", true); showSection($(this).attr("data-sec")); });
-
-        // Protection (Easy) mirrors the WAF source select of the Security section, the single source of truth
-        $("#hrpProt").on("change", function () {
-            var v = this.value;
-            var $src = $root.find(".wafSource");
-            if (hrpSel.el($src).find("option[value='" + v + "']").length) { hrpSel.set($src, v); }
-            syncProt();
-            if (st.bar) { st.bar.tracker.commit([]); } //refresh the bar: the mirrored select changed by script
-        });
-        $root.on("change", ".wafSource", syncProt);
-
-        // the iframe access picker (Advanced) saves at once; keep the Easy picker in step
-        var orig = window.updateAccessRuleNameUnderHost;
-        window.updateAccessRuleNameUnderHost = function (ep, id) {
-            if (typeof orig === "function") { orig.apply(this, arguments); }
-            if (st.subd && ep === st.subd.RootOrMatchingDomain) { st.subd.AccessFilterUUID = id; $("#hrpAccess").val(id); rebaseAccess(); }
-        };
-
+        $root.on("click", "#hrpPresetBtn", function () { if (window.ZxPresets) { ZxPresets.openForRule(st.subd, { dirty: isDirty() }); } });
         // a real user edit stops the automatic re-baselining after late loaded fields
         var main = $root.find(".hrp-main")[0];
         ["input", "change"].forEach(function (n) {   // a value typed or picked by the browser itself (autofill, voice input, a switch driven by assistive tech)
@@ -151,7 +132,7 @@
         ["pointerdown", "keydown"].forEach(function (n) {
             main.addEventListener(n, function (e) {
                 if (e.key === "Tab") { return; }
-                if ($(e.target).closest("input, select, textarea, .ui.dropdown, .ui.checkbox, label, #hrpGlance [data-glance], #hrpGlance [data-glance-waf]").length) { st.touched = true; }
+                if ($(e.target).closest("input, select, textarea, .ui.dropdown, .ui.checkbox, label").length) { st.touched = true; }
             }, true);
         });
         $(document).on("ajaxStop.hrpeditor", function () {
@@ -170,38 +151,23 @@
 
         st.bar = ZxUI.saveBar({
             id: "proxy-editor", form: $root.find(".hrp-main"), mount: $root.find(".hrp-main"), ignore: "[data-zx-ignore]",
-            saveLabel: t("Save changes"), countFmt: t("{0} change not saved"), countFmtMany: t("{0} changes not saved"), noteText: t("Saving does not restart anything."), onSave: save, onDiscard: afterDiscard
+            saveLabel: t("Review changes"), countFmt: t("{0} change not applied"), countFmtMany: t("{0} changes not applied"), review: function (ctx) { return HrpOverview.review(ctx.changes); }, onSave: save
         });
         window.HrpEditor.bar = st.bar;
-        var $tools = $("<div class=\"hrp-advtools\"></div>").append($("#hrpMode"), $("#hrpPresetBtn"));
+        var $tools = $("<div class=\"hrp-advtools\"></div>").append($("<button type=\"button\" class=\"zx-btn zx-btn--secondary zx-btn--sm\" id=\"hrpPresetBtn\"><i class=\"magic icon\"></i> </button>").append(document.createTextNode(t("Apply preset"))));
         $("#hrpSec-advanced .hrp-sec__head").after($tools);
-        applyMode();
-    }
-
-    /* ------------------------------------------------------------------ mode and sections */
-    function setMode(mode, remember) {
-        st.mode = mode === "advanced" ? "advanced" : "easy";
-        if (remember) { storeSet(st.mode); }
-        applyMode();
-    }
-
-    function applyMode() {
-        var adv = st.mode === "advanced";
-        $m().attr("data-mode", st.mode);
-        $("#hrpMode .zx-segmented__item").each(function () {
-            var on = $(this).attr("data-value") === st.mode;
-            this.setAttribute("aria-checked", on ? "true" : "false");
-            this.tabIndex = on ? 0 : -1;
+        $("#hrpRemove").on("click", function () {
+            var host = st.subd && st.subd.RootOrMatchingDomain;
+            if (host && window.ProxyTable) { ProxyTable.deleteRule(host); }
         });
         showSection(st.section, true);
-        updateNote();
     }
 
+    /* ------------------------------------------------------------------ sections */
     function showSection(name, quiet) {
         if (!name) { return; }
-        var sec = SECTIONS.indexOf(name) >= 0 ? name : (LEGACY[name] || "general");
+        var sec = SECTIONS.indexOf(name) >= 0 ? name : (LEGACY[name] || "overview");
         st.section = sec;
-        if (sec === "security") { setTimeout(function () { renderGlance(); ensureSecMore(); }, 0); }
         $m().find(".hrp-sec").each(function () { $(this).toggleClass("is-active", $(this).attr("data-hrp-sec") === sec); });
         $m().find(".hrpedit_menu_item").each(function () {
             var on = $(this).attr("cfgpage") === sec;
@@ -214,176 +180,38 @@
         }
     }
 
-    // Open a settings area by its old tab name or a section name. Jumps to Advanced when the area is not part of Easy.
+    // Open a settings area by its old tab name or a section name
     function show(name, opts) {
         init();
-        var sec = SECTIONS.indexOf(name) >= 0 ? name : (LEGACY[name] || "general");
-        if (opts && opts.mode) { setMode(opts.mode, false); }
+        var sec = SECTIONS.indexOf(name) >= 0 ? name : (LEGACY[name] || "overview");
         showSection(sec, !(opts && opts.reset === false) ? false : true);
-        if (opts && opts.advanced && st.mode !== "advanced") { setMode("advanced", false); }
     }
 
-    /* ------------------------------------------------------------------ non default settings */
-    function nonEmpty(o) {
-        if (!o || typeof o !== "object") { return !!o; }
-        return Object.keys(o).some(function (k) {
-            var v = o[k];
-            if (Array.isArray(v)) { return v.length > 0; }
-            if (v && typeof v === "object") { return nonEmpty(v); }
-            return !!v;
-        });
-    }
-
-    // Which cards hold a setting that is not at its default. Keys are the data-hrp-nd of the cards.
-    function nonDefaults(s) {
-        var out = [];
-        function add(key, label, sec) { out.push({ key: key, label: label, sec: sec }); }
-        var ap = s.AuthenticationProvider || {}, hr = s.HeaderRewriteRules || {}, to = s.TlsOptions;
-        var n;
-        if ((n = (s.MatchingDomainAlias || []).length)) { add("alias", tf("Aliases ({0})", n), "general"); }
-        if ((n = (s.Tags || []).length)) { add("tags", tf("Tags ({0})", n), "general"); }
-        if (s.UseStickySession) { add("lb", t("Sticky sessions"), "upstreams"); }
-        if (s.DisableUptimeMonitor || s.UptimeMonitorURI) { add("health", t("Health check"), "upstreams"); }
-        if (s.WebsocketTimeout > 0 || s.EnableTimeoutRefreshOnActivity) { add("wsopts", t("WebSocket timing"), "limits"); }
-        if ((n = (s.VirtualDirectories || []).length)) { add("vdirs", tf("Path routes ({0})", n), "upstreams"); }
-        if ((hr.UserDefinedHeaders || []).length || hr.HSTSMaxAge > 0 || hr.EnablePermissionPolicyHeader) { add("headers", t("Header rewrite rules"), "advanced"); }
-        if ((n = (s.ListeningPorts || []).length)) { add("ports", tf("Extra listening ports ({0})", n), "advanced"); }
-        if (s.Ops || (s.PathRules || []).length || (s.HeaderRules || []).length) { add("ops", t("Path rules, error pages and responses"), "advanced"); }
-        if (ap.AuthMethod) { add("auth", t("Authentication"), "security"); }
-        if (s.RequireRateLimit) { add("ratelimit", t("Rate limit"), "limits"); }
-        if (hr.HardenedHeaders && hr.HardenedHeaders.Enabled) { add("hardenedheaders", t("Hardened security headers"), "security"); }
-        if (s.RequireCaptcha) { add("captcha", t("CAPTCHA challenge"), "security"); }
-        if (s.BlockCommonExploits || s.BlockAICrawlers || s.MitigationAction || (s.BotAllowUA || []).length) { add("exploits", t("Exploit and crawler blocking"), "security"); }
-        var source = s.WAFSource || (s.WAF ? "custom" : "inherit");
-        if (source === "profile" || source === "custom" || nonEmpty(s.WAFExtra)) { add("waf", t("Firewall settings"), "security"); }
-        if (nonEmpty((s.WAF || {}).Response) || nonEmpty((s.WAFExtra || {}).Response)) { add("wafresp", t("Response protection"), "security"); }
-        if (nonEmpty(s.WAFAPI)) { add("wafapi", t("API protection"), "security"); }
-        if (to && (to.DisableSNI || to.DisableLegacyCertificateMatching || to.EnableAutoHTTPS)) { add("tls", t("TLS options"), "security"); }
-        if (s.BypassGlobalTLS) { add("plainhttp", t("Plain HTTP allowed"), "advanced"); }
-        if (s.ClientCert || (s.AllowedPeerCIDRs || []).length || s.SecondaryPortsTLS || s.BotPolicy) { add("net", t("Client certificates, peers and secondary TLS"), "advanced"); }
-        if (s.DisableChunkedTransferEncoding || s.ForceHTTP11 || s.SanitiseClientIPHeaders) { add("compat", t("Compatibility"), "advanced"); }
-        if (s.MaxRequestBodyBytes || s.RequestTimeout || s.UpstreamDialTimeout) { add("limits", t("Request limits and timeouts"), "limits"); }
-        if (s.EnableConnectSupport || s.EnableUpgradeForwarding) { add("forwarding", t("Tunnels and protocol upgrades"), "advanced"); }
-        if (s.UptimeHealthyStatus) { add("uptimeopts", t("Uptime monitor options"), "upstreams"); }
-        if (s.DisableLogging || s.DisableStatisticCollection) { add("logging", t("Logging and statistics"), "advanced"); }
-        if (s.Script || s.Sablier) { add("scripts", t("Scripts and scale to zero"), "advanced"); }
-        return out;
-    }
-
-    function applyForced(list) {
-        var keys = {};
-        list.forEach(function (x) { keys[x.key] = true; });
-        $m().find("[data-hrp-nd]").each(function () { $(this).toggleClass("is-forced", !!keys[$(this).attr("data-hrp-nd")]); });
-    }
-
-    function updateNote() {
-        var list = st.nd || [];
-        var show = st.mode === "easy" && list.length > 0;
-        var $note = $("#hrpAdvNote");
-        $note.prop("hidden", !show);
-        var $ul = $("#hrpAdvNoteList").empty();
-        if (!show) { return; }
-        $("#hrpAdvNoteText").text(" " + t("These settings are not at their defaults, so Easy mode shows them below:"));
-        list.forEach(function (x) {
-            var $li = $("<li>").append($("<span>").text(x.label + " "));
-            $li.append($("<button type=\"button\" class=\"hrp-linkbtn\">").attr("data-sec", x.sec).text(t("Open in Advanced")));
-            $ul.append($li);
-        });
-    }
-
-    /* ------------------------------------------------------------------ Protection (WAF source) */
-    // The global WAF state decides what "Follow the global policy" means right now (it used to say "off" whatever the state was)
-    var globalWaf = null;
-    function globalWafHelp() {
-        var base = t("Follows the global policy on the WAF page");
-        if (!globalWaf) { return base + "."; }
-        if (!globalWaf.Enabled) { return base + " " + t("(currently off, enable it on the WAF page)."); }
-        return base + " " + (globalWaf.DefaultMode === "block" ? t("(currently blocking).") : t("(currently detection only)."));
-    }
-    function loadGlobalWaf() {
-        $.getJSON("/api/waf/policy", function (p) {
-            if (p && !p.error) { globalWaf = p; if (hrpSel.val($m().find(".wafSource")) === "inherit") { syncProt(); } }
-        });
-    }
-
-    function syncProt() {
-        var $src = $m().find(".wafSource");
-        var v = hrpSel.val($src) || "inherit";
-        var $p = $("#hrpProt");
-        $p.find("option[data-temp]").remove();
-        if (!$p.find("option[value='" + v + "']").length) {
-            $("<option>").attr({ value: v, "data-temp": "1" }).text(v === "profile" ? t("Profile (change it in Advanced)") : t("Custom setup (change it in Advanced)")).appendTo($p);
-        }
-        $p.val(v);
-        var help = {
-            off: t("No firewall inspection for this site."),
-            detection_only: t("The firewall logs what it would block but lets everything through. A safe way to start."),
-            block: t("The firewall refuses requests that look like attacks."),
-            inherit: globalWafHelp(),
-            profile: t("Uses a firewall profile. Choosing another option here replaces it."),
-            custom: t("This site has its own complete firewall setup. Choosing another option here replaces it.")
-        };
-        $("#hrpProtHelp").text(help[v] || "");
-    }
-
-    /* ------------------------------------------------------------------ Easy: access rule picker, certificate status */
-    function loadAccess(subd) {
-        var seq = ++st.accessSeq, $sel = $("#hrpAccess");
-        $sel.prop("disabled", true);
-        $.get("/api/access/list", function (data) {
-            if (seq !== st.accessSeq || !$.isArray(data)) { return; }
-            $sel.empty();
-            data.forEach(function (r) { $sel.append($("<option>").val(r.ID).text(r.Name)); });
-            var cur = subd.AccessFilterUUID || "default";
-            if (!$sel.find("option").filter(function () { return this.value === cur; }).length) { $sel.append($("<option>").val(cur).text(cur)); }
-            $sel.val(cur).prop("disabled", false);
-            rebaseAccess();
-        });
-    }
-
+    /* ------------------------------------------------------------------ certificate status (shown by the Overview tab) */
     function loadCertStatus(subd) {
-        var seq = ++st.certSeq, $box = $("#hrpCertStatus");
-        $box.empty().text(t("Checking the certificate..."));
+        var seq = ++st.certSeq;
+        HrpOverview.certificate(null);
+        function failed() { if (seq === st.certSeq) { HrpOverview.certificate({ kind: "failed" }); } }
         function render(name, list) {
             if (seq !== st.certSeq) { return; }
-            var fallback = !name || /fallback/i.test(name);
             var hit = null;
             (list || []).forEach(function (c) {
                 if (c && ((c.Filename || "").replace(/\.[^.]+$/, "") === name || c.Domain === name)) { hit = c; }
             });
-            $box.empty();
-            var $b = $("<span class=\"zx-badge zx-badge--dot\">");
-            var msg;
-            if (fallback) {
-                $b.addClass("zx-badge--warn").text(t("Fallback certificate"));
-                msg = t("No certificate matches this name, so visitors get the fallback certificate and may see a browser warning.");
-            } else if (hit && typeof hit.RemainingDays === "number") {
-                var d = hit.RemainingDays;
-                $b.addClass(d < 14 ? "zx-badge--warn" : "zx-badge--ok").text(d < 0 ? t("Expired") : (d < 14 ? t("Expires soon") : t("Valid")));
-                msg = d < 0 ? tf("Certificate {0} has expired.", name) : tf("Certificate {0} expires in {1} days.", name, d);
-            } else {
-                $b.addClass("zx-badge--info").text(t("In use"));
-                msg = tf("Certificate {0} is served for this name.", name);
-            }
-            $box.append($b).append($("<span class=\"hrp-certstatus__text\">").text(" " + msg));
-            var $link = $("<button type=\"button\" class=\"hrp-linkbtn\">").text(t("Manage certificates"));
-            $link.on("click", function () { setMode("advanced", true); showSection("security"); });
-            $box.append($("<div>").append($link));
+            if (!name || /fallback/i.test(name)) { HrpOverview.certificate({ kind: "fallback" }); }
+            else if (hit && typeof hit.RemainingDays === "number") { HrpOverview.certificate({ kind: "days", name: name, days: hit.RemainingDays }); }
+            else { HrpOverview.certificate({ kind: "used", name: name }); }
         }
         $.get("/api/cert/resolve", { domain: subd.RootOrMatchingDomain }).done(function (r) {
             var name = r && r.domain_key_pair ? r.domain_key_pair[r.domain] : "";
             $.get("/api/cert/list", { date: true }).done(function (list) { render(name, $.isArray(list) ? list : []); })
                 .fail(function () { render(name, []); });
-        }).fail(function () {
-            if (seq === st.certSeq) { $box.empty().text(t("The certificate status could not be loaded.")); }
-        });
+        }).fail(failed);
     }
 
     /* ------------------------------------------------------------------ dirty state and saving */
     function isDirty() { return !!(st.bar && st.bar.isDirty()); }
     function rebase() { if (st.bar) { st.bar.reset(); } }
-    // only the access field was saved elsewhere (the picker saves at once): other unsaved edits stay pending
-    function rebaseAccess() { if (st.bar) { st.bar.tracker.commit(["hrpAccess"]); } }
 
     // A setting changed. Live switches (inside [data-hrp-live]) save at once when nothing else is pending.
     function edited(el) {
@@ -430,6 +258,9 @@
             groups[groupOf(c.el)] = true;
             if ($(c.el).is(".wafXChallenge, .wafXChallengeTTL")) { challengeTouched = true; }
         });
+        var val = function (id) { return $.trim($("#" + id).val()); };
+        var newName = groups.ovname ? val("hrpOvName") : "";
+        if (groups.ovname && !newName) { return Promise.reject({ error: t("The site name cannot be empty.") }); }
         var steps = [];
         if (groups.proxy) { steps.push(function () { return saveProxyInlineEdit(host, { silent: true }); }); }
         if (groups.tlsopts) { steps.push(function () { return saveTlsConfigs(host, { silent: true }); }); }
@@ -455,9 +286,31 @@
         if ((groups.wafcustom || (groups.wafsource && customSource)) && customSource) {
             steps.push(function () { return editor.data("wafSaveCustom")(); });
         }
-        if (groups.access) {
+        if (groups.appsignin) {
+            steps.push(function () { return $.cjax({ url: "/api/proxy/appSignIn", method: "POST", data: { rootname: host, own: $("#hrpOwnSignIn")[0].checked } }); });
+        }
+        if (groups.ovbackend) { steps.push(function () { return saveBackend(host, val("hrpOvBackend")); }); }
+        // after the settings save, which writes back the tags the list still knows
+        if (groups.ovgroup) {
+            var tags = val("hrpOvGroup").split(",").map($.trim).filter(Boolean);
             steps.push(function () {
-                return $.cjax({ url: "/api/access/attach", method: "POST", data: { id: $("#hrpAccess").val(), host: host } });
+                return $.cjax({ url: "/api/proxy/setTags", method: "POST", data: { rootname: host, tags: tags.join(",") } }).then(function (r) {
+                    if (!(r && r.error !== undefined) && typeof renderTagsPreview === "function") { renderTagsPreview(host, tags); }
+                    return r;
+                });
+            });
+        }
+        // last: the new name is the key every other call uses
+        if (groups.ovname) {
+            steps.push(function () {
+                return $.cjax({ url: "/api/proxy/setHostname", method: "POST", data: { oldHostname: host, newHostname: newName } }).then(function (r) {
+                    if (!(r && r.error !== undefined)) {
+                        $m().attr("editing-host", encodeURIComponent(newName));
+                        st.subd.RootOrMatchingDomain = newName;
+                        setTimeout(function () { if (typeof resyncProxyEditorConfig === "function") { resyncProxyEditorConfig(); } }, 0);
+                    }
+                    return r;
+                });
             });
         }
         return chain(steps).then(function () {
@@ -467,27 +320,58 @@
         });
     }
 
+    // the address of the only backend: the upstream keeps its other settings
+    function saveBackend(host, raw) {
+        var m = /^(https?):\/\/([^\s]+)$/i.exec(raw), tls = m ? m[1].toLowerCase() === "https" : null;
+        var addr = (m ? m[2] : raw).replace(/\/+$/, "");
+        var old = ((st.subd.ActiveOrigins || [])[0] || {});
+        if (!addr) { return { error: t("The backend address cannot be empty.") }; }
+        var config = $.extend({}, old, { OriginIpOrDomain: addr });
+        if (tls !== null) { config.RequireTLS = tls; }
+        return $.cjax({ url: "/api/proxy/upstream/update", method: "POST", data: { ep: host, origin: old.OriginIpOrDomain, payload: JSON.stringify(config), active: true } });
+    }
+
+    function toggleSite() {
+        var s = st.subd;
+        if (!s) { return; }
+        var host = s.RootOrMatchingDomain, enable = !!s.Disabled;
+        function go() {
+            $.cjax({ url: "/api/proxy/toggle", method: "POST", data: { ep: host, enable: enable } }).then(function (r) {
+                if (r && r.error !== undefined) { ZxUI.toast(r.error, { type: "error" }); return; }
+                s.Disabled = !enable;
+                showState(s);
+                if (window.ProxyTable) { ProxyTable.reload(); }
+                ZxUI.toast(tf(enable ? "{0} enabled" : "{0} disabled", host), { type: "success" });
+            });
+        }
+        if (enable) { go(); return; }
+        ZxUI.confirm({ title: tf("Turn off {0}?", host), message: t("Visitors can not reach it until you turn it on again."), confirmLabel: t("Turn off"), danger: true }).then(function (ok) { if (ok) { go(); } });
+    }
+
+    // the pill, the "Forwards to" line and the on/off button
+    function showState(subd) {
+        var org = (subd.ActiveOrigins || [])[0];
+        //the same judgement as the list, so a site the list shows as not answering is not "Running" here
+        var rs = window.ProxyTable && ProxyTable.ruleState ? ProxyTable.ruleState(subd) : (subd.Disabled ? "off" : "on"), bad = rs === "err";
+        $("#hrpState").text(rs === "off" ? t("Disabled") : !bad ? t("Running") : org && org.OriginIpOrDomain ? t("Not answering") : t("No upstream")).toggleClass("is-off", rs === "off").toggleClass("is-bad", bad);
+        $("#hrpAddr").text(org && org.OriginIpOrDomain ? tf("Forwards to {0}", HrpOverview.originURL(org)) : "");
+        $("#hrpToggle").text(subd.Disabled ? t("Turn on") : t("Turn off"));
+    }
+
     // refresh what depends on the saved values: the cached rule, the notes and the sub editors that show the same data
     function afterSave(groups) {
         var host = st.subd && st.subd.RootOrMatchingDomain;
         $.get("/api/proxy/list?type=host", function (list) {
             var s = (list || []).filter(function (x) { return x.RootOrMatchingDomain === host; })[0];
             if (!s) { return; }
-            st.subd = JSON.parse(JSON.stringify(s)); st.glanceHdr = undefined;
-            st.nd = nonDefaults(st.subd);
-            applyForced(st.nd);
-            updateNote();
+            st.subd = JSON.parse(JSON.stringify(s));
+            showState(st.subd);
+            HrpOverview.show(st.subd);
+            HrpOverview.fill(st.subd);
+            // the refilled fields are the saved values now (not a reset of the bar: it is still saying "Saved")
+            if (st.bar) { st.bar.tracker.commit(["hrpOvName", "hrpOvBackend", "hrpOvGroup"]); }
             if (groups && (groups.certs || groups.tlsopts)) { loadCertStatus(st.subd); }
-            if (groups && groups.access) {
-                var f = $m().find("[data-hrp-card='accessrule'] .wrapper_frame");
-                if (f.length && f.attr("src")) { f.attr("src", f.attr("src").replace(/t=\d+/, "t=" + Date.now())); }
-            }
         });
-    }
-
-    function afterDiscard() {
-        // discard puts the fields back through change events: keep the dependent bits of the form in step
-        syncProt();
     }
 
     /* ------------------------------------------------------------------ hooks called by httprp.html */
@@ -506,21 +390,12 @@
 
     function populated(subd) {
         init();
-        st.subd = JSON.parse(JSON.stringify(subd)); st.glanceHdr = undefined;
+        st.subd = JSON.parse(JSON.stringify(subd));
         $("#hrpTitleHost").text(subd.RootOrMatchingDomain);
-        $("#hrpTag").text(String(subd.RootOrMatchingDomain || "").replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase());
-        var org = (subd.ActiveOrigins || [])[0];
-        //the same judgement as the list, so a site the list shows as not answering is not "Running" here
-        var rs = window.ProxyTable && ProxyTable.ruleState ? ProxyTable.ruleState(subd) : (subd.Disabled ? "off" : "on"), bad = rs === "err";
-        $("#hrpState").text(rs === "off" ? t("Disabled") : !bad ? t("Running") : org && org.OriginIpOrDomain ? t("Not answering") : t("No upstream")).toggleClass("is-off", rs === "off").toggleClass("is-bad", bad);
-        $("#hrpAddr").text(org && org.OriginIpOrDomain ? org.OriginIpOrDomain : "");
-        st.nd = nonDefaults(st.subd);
-        applyForced(st.nd);
-        updateNote();
-        syncProt();
-        renderGlance();
-        loadAccess(st.subd);
-        loadGlobalWaf();
+        showState(st.subd);
+        HrpOverview.fill(st.subd);
+        $("#hrpOwnSignIn")[0].checked = !!st.subd.AppHasOwnSignIn;
+        HrpOverview.show(st.subd);
         loadCertStatus(st.subd);
         rebase();
         if (st.pending) {
@@ -608,116 +483,7 @@
     }
 
 
-    /* ------------------------------------------------------------------ Security tab: protections at a glance (the board's switch list) */
-    function glanceRule() {
-        var r = JSON.parse(JSON.stringify(st.subd || {}));
-        var $m_ = $m();
-        var rl = $m_.find(".RequireRateLimit")[0]; if (rl) { r.RequireRateLimit = rl.checked; }
-        var bp = $m_.find(".BypassGlobalTLS")[0]; if (bp) { r.BypassGlobalTLS = bp.checked; }
-        var ap = $m_.find(".authProviderPicker input[type='radio']:checked").val();
-        if (ap !== undefined) { r.AuthenticationProvider = Object.assign({}, r.AuthenticationProvider || {}, { AuthMethod: parseInt(ap, 10) || 0 }); }
-        if (st.glanceHdr !== undefined) {
-            r.HeaderRewriteRules = Object.assign({}, r.HeaderRewriteRules || {});
-            r.HeaderRewriteRules.HardenedHeaders = st.glanceHdr ? (r.HeaderRewriteRules.HardenedHeaders || { Enabled: true }) : null;
-        }
-        var w = $("#hrpProt").val(); if (w && w !== "profile" && w !== "custom") { r.WAFSource = w; }
-        return r;
-    }
-    function renderGlance() {
-        var $g = $("#hrpGlance");
-        if (!$g.length || !st.subd || !window.ProxyTable || !ProxyTable.protInfo) { return; }
-        var r = glanceRule(), pi = ProxyTable.protInfo(r), host = r.RootOrMatchingDomain || "";
-        var by = {}; pi.items.forEach(function (i) { by[i.key] = i; });
-        var seg = pi.items.map(function (i) { return "<span class=\"hrp-glance__seg" + (i.on ? " is-on" : (i.key === "waf" && /detect/i.test(i.label) ? " is-part" : "")) + "\"></span>"; }).join("");
-        function sw(key, name, desc, on, ctl, extra) {
-            return "<div class=\"hrp-glance__row\"><div><div class=\"hrp-glance__name\" id=\"hrpg-" + key + "\">" + ZxUI.esc(name) + "</div><div class=\"hrp-glance__desc\">" + ZxUI.esc(desc) + "</div>" + (extra || "") + "</div>" +
-                "<button type=\"button\" role=\"switch\" class=\"hrp-glance__sw" + (on ? " on" : "") + "\" aria-checked=\"" + !!on + "\" aria-labelledby=\"hrpg-" + key + "\" data-glance=\"" + key + "\"></button></div>";
-        }
-        var apv = $m().find(".authProviderPicker input[type='radio']:checked").val(), apSel = "";
-        if (by.auth && by.auth.on) {
-            apSel = "<select class=\"zx-select hrp-glance__sel\" data-glance-auth aria-label=\"" + ZxUI.esc(t("Sign-in method")) + "\">" +
-                [["2", t("Forward auth")], ["3", t("OAuth 2.0")], ["4", t("Dunree login")], ["1", t("Basic login")]].map(function (o) { return "<option value=\"" + o[0] + "\"" + (String(apv) === o[0] ? " selected" : "") + ">" + ZxUI.esc(o[1]) + "</option>"; }).join("") + "</select>";
-        }
-        var wafDet = !!(by.waf && by.waf.detect), wafOn = !!(by.waf && by.waf.on) || wafDet;
-        var wafBtn = "", wafDesc = wafDet ? t("Records attacks but lets them through.") : (wafOn ? t("Checks requests for attacks.") : t("Checks requests for attacks. This site is not inspected yet."));
-        if (!wafOn) { wafBtn = "<button type=\"button\" class=\"zx-btn zx-btn--secondary zx-btn--sm hrp-glance__turn\" data-glance-waf>" + ZxUI.esc(t("Turn on, detection only")) + "</button>"; }
-        $g.html(
-            "<div class=\"hrp-glance__count\" id=\"hrpGlanceTitle\"><b class=\"n\">" + pi.n + " " + ZxUI.esc(t("of")) + " " + pi.total + "</b> <span>" + ZxUI.esc(t("protections on for this site")) + "</span></div>" +
-            "<div class=\"hrp-glance__bar\" aria-hidden=\"true\">" + seg + "</div>" +
-            sw("tls", t("HTTPS only"), t("Visitors on plain HTTP are sent to HTTPS."), by.tls && by.tls.on) +
-            sw("waf", t("Web firewall (WAF)"), wafDesc, wafOn, 0, wafBtn) +
-            sw("auth", t("Login in front of the site"), t("Forward auth with your authorization server."), by.auth && by.auth.on, 0, apSel) +
-            sw("hdr", t("Security headers"), t("Adds HSTS and nosniff to responses."), by.hdr && by.hdr.on) +
-            sw("rate", t("Rate limit"), t("Slow down visitors who send too many requests. Set it under the Limits tab."), by.rate && by.rate.on));
-        var $d = $("#hrpDanger"); if (!$d.length) { $d = $("<section class=\"zx-card hrp-card hrp-danger\" id=\"hrpDanger\" data-hrp-card=\"danger\" data-easy data-hrp-easyonly></section>"); $("#hrpSec-security").append($d); }
-        $d.html(
-            "<div class=\"hrp-glance__danger\"><b>" + ZxUI.esc(t("Danger zone")) + "</b><p>" + ZxUI.esc(t("Remove this site. Visitors get your default site instead.")) + "</p>" +
-            "<button type=\"button\" class=\"zx-btn zx-btn--danger-outline zx-btn--sm\" data-glance-remove=\"1\">" + ZxUI.esc(t("Remove")) + " " + ZxUI.esc(host) + "</button></div>");
-    }
-    // The save bar listens for the browser's own events: jQuery's .trigger("change") never reaches it, so the switches here
-    // fire a real change (and input) event, which the bar and the page's own handlers both see.
-    function fireChange(el) {
-        if (!el) { return; }
-        el.dispatchEvent(new Event("pointerdown", { bubbles: true }));   // the save bar only counts a script's change right after a user action
-        st.touched = true;   // a person did this: late loaded fields must not take it as the saved value (see rebase on ajaxStop)
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-    $(document).on("click", "#hrpGlance [data-glance]", function () {
-        var k = $(this).attr("data-glance"), $m_ = $m(), on = $(this).attr("aria-checked") === "true";
-        if (k === "waf") { $("#hrpProt").val(on ? "off" : "detection_only"); fireChange($("#hrpProt")[0]); }
-        else if (k === "rate") { var rl = $m_.find(".RequireRateLimit")[0]; if (rl) { rl.checked = !on; fireChange(rl); } }
-        else if (k === "auth") {
-            var v = on ? "0" : "2", rd = $m_.find(".authProviderPicker input[type='radio'][value='" + v + "']")[0];
-            if (rd) { rd.checked = true; fireChange(rd); $(rd).trigger("click"); rd.checked = true; }
-        }
-        else if (k === "hdr") { setHdr(!on); return; }
-        else if (k === "tls") { var bp = $m_.find(".BypassGlobalTLS")[0]; if (bp) { bp.checked = on; fireChange(bp); } }
-        renderGlance();
-    });
-    document.addEventListener("zx:protstate", function () { if ($("#hrpGlance").length && $("#hrpSec-security").is(":visible")) { renderGlance(); } });
-    $(document).on("change", "#hrpGlance [data-glance-auth]", function () {
-        var rd = $m().find(".authProviderPicker input[type='radio'][value='" + $(this).val() + "']")[0];
-        if (rd) { rd.checked = true; fireChange(rd); }
-        renderGlance();
-    });
-    $(document).on("click", "#hrpGlance [data-glance-waf]", function () { $("#hrpProt").val("detection_only"); fireChange($("#hrpProt")[0]); renderGlance(); });
-    /* the hardened-headers card lives in a frame that saves by itself: the switch drives that frame, so it is saved the same way */
-    function setHdr(on) {
-        var fr = $m().find("[data-hrp-card='hardenedheaders'] iframe.wrapper_frame")[0], d = null;
-        try { d = fr && fr.contentDocument; } catch (e) { d = null; }
-        var cb = d && d.getElementById("hhEnabled"), sv = d && d.getElementById("hhSave");
-        if (!cb || !sv) { toastMsg(t("The security headers are still loading. Try again in a moment."), false); return; }
-        cb.checked = on; cb.dispatchEvent(new Event("change", { bubbles: true }));
-        sv.click();
-        st.glanceHdr = on; renderGlance();
-    }
-    function toastMsg(m, ok) { if (window.msgbox) { msgbox(m, ok !== false); } }
-    // The board's Security tab is the glance and the danger zone; the access rule and the certificate picker stay one tap away
-    $(document).on("click", "#httprpEditModal [data-sec-more]", function () {
-        var $s = $("#hrpSec-security"), on = !$s.hasClass("hrp-sec-more");
-        $s.toggleClass("hrp-sec-more", on); $(this).attr("aria-expanded", on ? "true" : "false").find("span").text(on ? t("Hide access rule and certificate") : t("Access rule and HTTPS certificate"));
-    });
-    function ensureSecMore() {
-        var $g = $("#httprpEditModal [data-hrp-card='protglance']");
-        if (!$g.length || $("#httprpEditModal [data-sec-more]").length) { return; }
-        ($("#hrpDanger").length ? $("#hrpDanger") : $g).after("<button type=\"button\" class=\"zx-btn zx-btn--ghost hrp-secmore\" data-sec-more aria-expanded=\"false\" aria-controls=\"hrpSec-security\"><span>" + ZxUI.esc(t("Access rule and HTTPS certificate")) + "</span></button>");
-    }
-    $(document).on("click", "#hrpGlance [data-glance-go]", function () {
-        var to = $(this).attr("data-glance-go");
-        setMode("advanced", true); showSection("security");
-        var c = $m().find("[data-hrp-card='" + to + "']")[0];
-        if (c) { c.scrollIntoView({ block: "start" }); }
-    });
-    $(document).on("click", "#httprpEditModal [data-glance-remove]", function () {
-        var r = st.subd || {};
-        if (window.ProxyTable && ProxyTable.deleteRule && r.RootOrMatchingDomain) { ProxyTable.deleteRule(r.RootOrMatchingDomain); }
-    });
-    $(document).on("change", "#httprpEditModal #hrpProt, #httprpEditModal .RequireRateLimit, #httprpEditModal .BypassGlobalTLS", function () { setTimeout(renderGlance, 0); });
-
     window.HrpEditor = {
-        mode: function () { return st.mode; },
-        setMode: function (m) { init(); setMode(m, true); },
         show: show,
         populating: populating,
         populated: populated,
@@ -727,7 +493,6 @@
         edited: edited,
         settled: function () { if (!st.touched && visible()) { rebase(); } },
         isDirty: isDirty,
-        nonDefaults: nonDefaults,
         current: function () { return st.subd; },
         bar: null
     };

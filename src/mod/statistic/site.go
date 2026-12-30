@@ -50,6 +50,10 @@ type SiteSummary struct {
 	Blocked int64
 	Hourly  [24]int64 //requests per hour of the (local) day
 	HourlyE [24]int64 //error requests per hour
+	HourlyB [24]int64 //requests Dunree refused, per hour
+	Hourly5 [24]int64 //responses with status 500 and above, per hour
+
+	noHourDetail bool //the day holds requests saved by a version that did not keep HourlyB and Hourly5
 
 	StatusCodes    *sync.Map
 	RequestOrigin  *sync.Map
@@ -70,6 +74,10 @@ type SiteSummaryExport struct {
 	BlockedRequest int64
 	Hourly         []int64 `json:",omitempty"`
 	HourlyErrors   []int64 `json:",omitempty"`
+	//nil in a day saved by an older version
+	HourlyBlocked      []int64 `json:",omitempty"`
+	HourlyServerErrors []int64 `json:",omitempty"`
+	NoHourDetail       bool    `json:",omitempty"`
 
 	StatusCodes     map[string]int
 	RequestOrigin   map[string]int
@@ -160,6 +168,10 @@ func (c *Collector) recordSite(ds *DailySummary, ri *RequestInfo, clientIP strin
 	}
 	if ri.Blocked {
 		atomic.AddInt64(&s.Blocked, 1)
+		atomic.AddInt64(&s.HourlyB[h], 1)
+	}
+	if ri.StatusCode >= 500 {
+		atomic.AddInt64(&s.Hourly5[h], 1)
 	}
 	capN := siteMapCap(c.Option.MaxEntriesPerStatMap)
 	inc := func(i int, m *sync.Map, key string) {
@@ -187,6 +199,11 @@ func (s *SiteSummary) export() *SiteSummaryExport {
 		BlockedRequest:  atomic.LoadInt64(&s.Blocked),
 		Hourly:          make([]int64, 24),
 		HourlyErrors:    make([]int64, 24),
+
+		HourlyBlocked:      make([]int64, 24),
+		HourlyServerErrors: make([]int64, 24),
+		NoHourDetail:       s.noHourDetail,
+
 		StatusCodes:     SyncMapToMapStringInt(s.StatusCodes),
 		RequestOrigin:   SyncMapToMapStringInt(s.RequestOrigin),
 		RequestClientIp: SyncMapToMapStringInt(s.RequestClient),
@@ -199,6 +216,8 @@ func (s *SiteSummary) export() *SiteSummaryExport {
 	for i := 0; i < 24; i++ {
 		e.Hourly[i] = atomic.LoadInt64(&s.Hourly[i])
 		e.HourlyErrors[i] = atomic.LoadInt64(&s.HourlyE[i])
+		e.HourlyBlocked[i] = atomic.LoadInt64(&s.HourlyB[i])
+		e.HourlyServerErrors[i] = atomic.LoadInt64(&s.Hourly5[i])
 	}
 	return e
 }
@@ -215,6 +234,13 @@ func siteSummaryFromExport(e *SiteSummaryExport) *SiteSummary {
 	for i := 0; i < 24 && i < len(e.HourlyErrors); i++ {
 		s.HourlyE[i] = e.HourlyErrors[i]
 	}
+	for i := 0; i < 24 && i < len(e.HourlyBlocked); i++ {
+		s.HourlyB[i] = e.HourlyBlocked[i]
+	}
+	for i := 0; i < 24 && i < len(e.HourlyServerErrors); i++ {
+		s.Hourly5[i] = e.HourlyServerErrors[i]
+	}
+	s.noHourDetail = e.NoHourDetail || (e.TotalRequest > 0 && e.HourlyServerErrors == nil)
 	src := [7]map[string]int{e.StatusCodes, e.RequestOrigin, e.RequestClientIp, e.Referer, e.UserAgent, e.RequestURL, e.RequestMethods}
 	dst := s.maps()
 	for i := range src {

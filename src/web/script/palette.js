@@ -77,7 +77,7 @@
         { label: N_("Rate limit for new sites"), page: "httprp", at: "#ptRateDefault", kw: "rate limit default global all sites burst 429 throttle slow down on by default" },
         { label: N_("Search proxy rules"), page: "httprp", at: "#searchInput", kw: "find host domain filter" },
         { label: N_("Default site"), page: "setroot", at: "#rootChoiceTitle", kw: "fallback unknown host root" },
-        { label: N_("Static web server"), page: "webserv", at: "#webserv_enable", kw: "files directory listing" },
+        { label: N_("Static web server"), page: "webserv", at: "#webserv_enable", kw: "files directory listing static sites" },
         { label: N_("WebDAV server"), page: "webserv", at: "#webdav_enable", kw: "webdav files share" },
         // System
         { label: N_("Check for updates"), page: "updater", at: "#upCheckBtn", kw: "upgrade version" },
@@ -297,7 +297,7 @@
     function allItems() {
         var items = [];
         (window.ZxNav ? ZxNav.pages() : []).forEach(function (p) {
-            items.push({ type: "page", key: "page:" + p.tag, label: p.label, sub: p.group, icon: p.icon, extra: p.kw + " " + p.group + " " + p.tag, run: function () { window.openTabById(p.tag); } });
+            items.push({ type: "page", key: "page:" + p.tag, label: p.label, sub: p.group, icon: p.icon, extra: p.kw + " " + p.group + " " + p.tag, run: function () { if (p.go) { goSetting(p.go); } else { window.openTabById(p.tag); } } });
         });
         hosts.forEach(function (h) {
             items.push({ type: "site", key: "site:" + h.host, label: h.host, sub: (h.upstreams[0] ? "→ " + h.upstreams[0] : "") + (h.disabled ? " (disabled)" : ""), icon: "sitemap", raw: true,
@@ -461,12 +461,6 @@
                 var id = a.getAttribute("pluginid");
                 return { type: "page", key: "plugin:" + id, label: a.textContent.trim(), sub: "", icon: "puzzle piece", run: function () { a.click(); } };
             })]);
-        } else if (!words.length && onlyGroup) {
-            // opened by "All tools" in the side menu: every page of that group
-            groups.push([N_("All tools"), (window.ZxNav ? ZxNav.tools(onlyGroup) : []).map(function (p) {
-                return { type: "page", key: "page:" + p.tag, label: p.label, sub: "", icon: p.icon,
-                    run: p.href ? function () { window.open(p.href, "_blank", "noopener"); } : function () { window.openTabById(p.tag); } };
-            })]);
         } else if (!words.length) {
             var all = allItems(), byKey = {};
             all.forEach(function (i) { byKey[i.key] = i; });
@@ -585,7 +579,7 @@
     });
 
     window.ZxPalette = {
-        open: open, close: close, search: search, settings: SETTINGS, actions: ACTIONS,
+        open: open, close: close, search: search, goSetting: goSetting, settings: SETTINGS, actions: ACTIONS,
         isOpen: function () { return !!root && !root.hidden; },
         hostCount: function () { return hosts.length; }
     };

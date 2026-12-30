@@ -407,6 +407,7 @@
             onSave:    function (ctx) -> Promise | jqXHR | value   ctx = {changes, tracker, bar}
                        Failure = rejected promise, a thrown error, a result of `false`, or a result object with `.error`.
             onDiscard: optional function, runs after the fields were put back to the saved values
+            review:    optional function(ctx) -> Promise<boolean>, shown before onSave; false keeps editing
             mount:     optional element; the bar is appended here (default: the page container of the form, so it
                        sticks to the bottom of the viewport while the page is scrolled)
             ignore:    optional selector of controls that are not part of the form state
@@ -437,7 +438,7 @@
         var saveBtn = barEl.querySelector("[data-zx-save]"), discardBtn = barEl.querySelector("[data-zx-discard]");
         saveBtn.textContent = o.saveLabel || tr(N_("Save changes"));
         discardBtn.textContent = o.discardLabel || tr(N_("Discard"));
-        var state = "idle", hideTimer = null, shown = false;
+        var state = "idle", hideTimer = null, shown = false, reviewing = false, reviewed = false;
 
         function summary() {
             var ch = tracker.changes();
@@ -485,6 +486,18 @@
         function save() {
             if (state === "saving" || !tracker.isDirty()) { return Promise.resolve(false); }
             var ctx = { changes: tracker.changes(), tracker: tracker, bar: api };
+            if (typeof o.review === "function" && !reviewed) {
+                if (reviewing) { return Promise.resolve(false); }
+                reviewing = true;
+                return Promise.resolve(o.review(ctx)).then(function (ok) {
+                    reviewing = false;
+                    if (!ok) { return false; }
+                    reviewed = true;
+                    var done = save();
+                    reviewed = false;
+                    return done;
+                });
+            }
             state = "saving";
             render();
             var r;
@@ -509,7 +522,7 @@
         }
         saveBtn.addEventListener("click", save);
         discardBtn.addEventListener("click", discard);
-        tracker.onChange(function () { if (state === "error" || state === "success") { state = "idle"; } render(); });
+        tracker.onChange(function () { if (state === "error" || (state === "success" && tracker.isDirty())) { state = "idle"; } render(); });
         // Ctrl/Cmd+S saves while the focus is inside the form
         function onKey(e) {
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && tracker.isDirty()) { e.preventDefault(); save(); }

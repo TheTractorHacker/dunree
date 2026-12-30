@@ -708,7 +708,6 @@ def _hardened(pg, js, get, post, shot, hit, wait_for):
     js("""h => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => { initHttpProxyRuleEditorModal(l.filter(x => x.RootOrMatchingDomain === h)[0]); })""", CS_HOST)
     pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=10000)
     pg.wait_for_timeout(1000)
-    js("HrpEditor.setMode('advanced')")
     pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=security]")
     pg.wait_for_timeout(500)
     js("""() => { const c = document.querySelector("#httprpEditModal [data-hrp-card='hardenedheaders']"); if (c) c.scrollIntoView({block: 'center'}); }""")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Side menu "Live status": attention badges, server block, "All tools", the collapsed menu's flyouts (mouse, keyboard, touch).
+"""Side menu "Live status": attention badges, server block, "More tools", the collapsed menu's flyouts (mouse, keyboard, touch).
 The data endpoints are mocked, so the checks do not depend on the machine. Run with navstatus_run.sh, or --url URL [--out DIR]
 against a throw-away -noauth instance. Exit 1 on a finding."""
 import argparse, json, os, sys
@@ -67,32 +67,33 @@ with sync_playwright() as p:
     check(all(x in block for x in ("gw.lan", "Online on :", "CPU", "7%", "RAM", "38%", "Disk", "54%", "Requests per minute", "64")), f"server block {block!r}")
     check(pg.evaluate("document.querySelector('.zx-srv__head #zxRailBtn') !== null"), "the collapse button sits in the block")
     shot(pg, "navstatus-1366")
-    for h in (768, 720):
-        pg.set_viewport_size({"width": 1366, "height": h})
-        for g in ("sites", "security", "certs", "traffic", "settings", "advanced"):
-            pg.evaluate("g => { if (getComputedStyle(document.getElementById('group-' + g)).display === 'none') toggleMenuGroup(g); }", g)
-            pg.wait_for_timeout(500)
-            over, nested = pg.evaluate(OVERFLOW), pg.evaluate(NESTED_JS)
-            check(over <= 1 and not nested, f"{h}px, {g} open: the column does not scroll (over {over}px, {len(nested)} nested)")
+    def open_each(groups, fits):
+        for h in (768, 720):
+            pg.set_viewport_size({"width": 1366, "height": h})
+            for g in groups:
+                pg.evaluate("g => { if (getComputedStyle(document.getElementById('group-' + g)).display === 'none') toggleMenuGroup(g); }", g)
+                pg.wait_for_timeout(500)
+                over, nested = pg.evaluate(OVERFLOW), pg.evaluate(NESTED_JS)
+                if fits: check(over <= 1 and not nested, f"{h}px, {g} open: the short menu does not scroll (over {over}px, {len(nested)} nested)")
+                else: check(not nested, f"{h}px, {g} open with More tools: the column is the only scroller ({len(nested)} nested)")
+
+    check(not pg.is_visible("#mainmenu .menugroup-header[data-group=network]") and pg.inner_text("#mainmenu .nav-moretools").strip() == "More tools", "the short menu leaves the extra groups out")
+    open_each(("sites", "security", "certs", "traffic", "settings", "help"), True)
+    pg.focus("#mainmenu .nav-moretools"); pg.keyboard.press("Enter"); pg.wait_for_timeout(300)
+    check(pg.is_visible("#mainmenu .menugroup-header[data-group=network]") and pg.inner_text("#mainmenu .nav-moretools").strip() == "Fewer tools", "More tools shows them")
+    open_each(("network", "ha", "access"), False)
+    pg.evaluate("document.querySelector('.toolbar').scrollTop = 1e6"); pg.wait_for_timeout(200)
+    check(pg.evaluate("document.querySelector('#mainmenu .nav-moretools').getBoundingClientRect().bottom <= innerHeight"), "the foot of the longer menu can be scrolled to")
+    pg.evaluate("document.querySelector('.toolbar').scrollTop = 0")
     pg.set_viewport_size({"width": 1366, "height": 900}); pg.wait_for_timeout(300)
 
-    # All tools
-    pg.evaluate("if (getComputedStyle(document.getElementById('group-advanced')).display === 'none') toggleMenuGroup('advanced')"); pg.wait_for_timeout(400)
-    shown = pg.evaluate("[...document.querySelectorAll('#group-advanced a.item')].filter(a => a.offsetParent !== null).map(a => a.getAttribute('tag'))")
-    check(shown == ["globalsettings", "trustproxy", "iface", "networktool", "fleet", "cluster", "plugins"], f"Advanced shows the main pages {shown}")
-    pg.focus("#mainmenu .nav-all"); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
-    listed = pg.eval_on_selector_all("#zxPalette [role=option] .zx-palette__label", "els => els.map(e => e.textContent)")
-    want = pg.evaluate("ZxNav.tools('advanced').map(p => p.label)")   # on a -dev instance this includes the UI kit link
-    check(listed == want and len(want) >= 16, f"All tools lists every advanced page ({len(listed)} of {len(want)})")
-    check(pg.get_attribute("#mainmenu .nav-all", "data-n") == str(len(want)), "the count matches")
-    pg.keyboard.press("Escape")
+    # every page is reachable from the column, and a deep link to a page of an extra group opens the short menu on it
     for tag in ("dnscleanup", "floatingip", "appstore", "apitokens", "help"):
         pg.evaluate("t => { location.hash = t; openTabById(t); }", tag); pg.wait_for_timeout(400)
         check(pg.is_visible(f"#mainmenu a.item[tag={tag}]") and pg.is_visible("#" + tag), f"#{tag} opens and is marked in the column")
+    pg.click("#mainmenu .nav-moretools")   # back to the short menu
     pg.goto(args.url + "/#ech"); pg.reload(wait_until="networkidle"); pg.wait_for_timeout(900)
-    check(pg.is_visible("#ech") and pg.is_visible("#mainmenu a.item[tag=ech]"), "a deep link to a page behind All tools works")
-    pg.keyboard.press("Control+k"); pg.wait_for_timeout(300)
-    check("All tools" not in pg.inner_text("#zxPaletteList"), "Ctrl K opens the ordinary search")
+    check(pg.is_visible("#ech") and pg.is_visible("#mainmenu a.item[tag=ech]"), "a deep link to a page behind More tools works")
     check(not pg.errors, f"no page errors {pg.errors[:3]}")
     ctx.close()
 
@@ -145,7 +146,7 @@ with sync_playwright() as p:
         pg.route("**/api/plugins/list", answer(plugins))
         pg.evaluate("initPluginSideMenu()"); pg.wait_for_timeout(900)
         over, shown = pg.evaluate(OVERFLOW), pg.locator("#pluginMenu a.item[pluginid]:visible").count()
-        check(over <= 1 and 0 < shown < 14, f"rail={rail}: 14 plugins at 768px do not make the column scroll (over {over}px, {shown} shown)")
+        check(over <= 1 and shown < 14 and pg.is_visible("#pluginMenu .nav-all"), f"rail={rail}: 14 plugins at 768px do not make the column scroll, the rest sit behind All plugins (over {over}px, {shown} shown)")
         check(pg.get_attribute("#pluginMenu a.item[pluginid=p0]", "title") == "Plugin 00", "a plugin tile names itself")
         pg.focus("#pluginMenu .nav-all"); pg.evaluate("ZxNavStatus.refresh()"); pg.wait_for_timeout(600)
         check(pg.evaluate("document.activeElement.classList.contains('nav-all--plugins')"), "All plugins keeps the focus across a refresh")
@@ -153,11 +154,6 @@ with sync_playwright() as p:
         listed = pg.eval_on_selector_all("#zxPalette [role=option] .zx-palette__label", "els => els.map(e => e.textContent)")
         check(len(listed) == 14 and listed[13] == evil and not pg.evaluate("!!window.__xss"), f"All plugins lists every one, names as text ({len(listed)})")
         pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
-        if rail:
-            pg.focus("#mainmenu .menugroup-header[data-group=advanced]"); pg.keyboard.press("Enter"); pg.wait_for_timeout(200)
-            pg.focus("#group-advanced .nav-all"); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
-            pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
-            check(pg.evaluate("document.activeElement.dataset.group") == "advanced", "closing All tools opened from a flyout returns to its tile")
         check(not pg.errors, f"no page errors {pg.errors[:3]}")
         ctx.close()
 
@@ -187,13 +183,13 @@ with sync_playwright() as p:
         pg.keyboard.press("ArrowDown")
     pg.keyboard.press("Enter"); pg.wait_for_timeout(600)
     check(pg.evaluate("location.hash") == "#setroot" and not pg.evaluate(FLY, "sites"), "a page is opened from the flyout by keyboard")
-    pg.hover(head % "advanced"); pg.wait_for_timeout(250)
-    check(pg.is_visible("#group-advanced .nav-all"), "the Advanced flyout has All tools")
-    box = pg.evaluate("(() => { const r = document.getElementById('group-advanced').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; })()")
+    pg.hover(head % "network"); pg.wait_for_timeout(250)
+    check(pg.is_visible("#group-network a.item[tag=dnscleanup]"), "the rail shows the extra groups and their pages")
+    box = pg.evaluate("(() => { const r = document.getElementById('group-network').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; })()")
     check(box[0] >= 52 and box[1] <= box[2], f"the flyout is inside the window {box}")
     # unsaved changes: a page picked in a flyout goes through the same guard
     pg.evaluate("() => { ZxUI.unsaved.register({id: 'navsmoke', isDirty: () => true, owner: document.querySelector('#setroot > *')}); }")   # not the unregister function: Playwright would call it
-    pg.click("#group-advanced a.item[tag=iface]"); pg.wait_for_timeout(500)
+    pg.click("#group-network a.item[tag=iface]"); pg.wait_for_timeout(500)
     got = [pg.evaluate("location.hash"), pg.locator("text=Leave without saving?").count()]
     check(got == ["#setroot", 1], f"unsaved work is asked about before leaving {got}")
     check(not pg.errors, f"no page errors {pg.errors[:3]}")

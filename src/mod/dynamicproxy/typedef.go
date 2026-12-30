@@ -429,6 +429,9 @@ type ProxyEndpoint struct {
 	//Client IP header handling
 	SanitiseClientIPHeaders bool //Drop client supplied X-Forwarded-For / X-Real-IP / CF-Connecting-IP... from peers that are not trusted proxies (default off)
 
+	//What the admin told us: the app behind this site asks visitors to sign in itself. Shown in the UI only
+	AppHasOwnSignIn bool `json:",omitempty"`
+
 	//Access Control
 	AccessFilterUUID string //Access filter ID
 

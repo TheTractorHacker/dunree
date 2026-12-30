@@ -5,7 +5,7 @@ Everything you can do in Dunree can be scripted. A script does not use your pass
 ## Where to find it
 <!-- topic: where -->
 
-Open **Advanced**, then **API Tokens**.
+Open **Access Management**, then **API Tokens** (press **More tools** in the menu if you do not see it).
 
 ![The API Tokens page](img/api-tokens.png)
 

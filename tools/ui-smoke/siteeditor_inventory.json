@@ -23,7 +23,7 @@
   "oldTab": "downstream",
   "label": "new.example.com",
   "count": 1,
-  "section": "general",
+  "section": "",
   "card": "host"
  },
  {
@@ -32,7 +32,7 @@
   "oldTab": "downstream",
   "label": "",
   "count": 1,
-  "section": "general",
+  "section": "",
   "card": "host"
  },
  {
@@ -41,7 +41,7 @@
   "oldTab": "downstream",
   "label": "",
   "count": 1,
-  "section": "general",
+  "section": "",
   "card": "host"
  },
  {
@@ -212,7 +212,7 @@
   "oldTab": "vdirs",
   "label": "",
   "count": 1,
-  "section": "upstreams",
+  "section": "routing",
   "card": "vdirs"
  },
  {
@@ -221,7 +221,7 @@
   "oldTab": "alias",
   "label": "",
   "count": 1,
-  "section": "general",
+  "section": "routing",
   "card": "alias"
  },
  {
@@ -410,7 +410,7 @@
   "oldTab": "security",
   "label": "",
   "count": 1,
-  "section": "advanced",
+  "section": "routing",
   "card": "pathrules"
  },
  {
@@ -428,7 +428,7 @@
   "oldTab": "security",
   "label": "",
   "count": 1,
-  "section": "advanced",
+  "section": "routing",
   "card": "pathrules"
  },
  {
@@ -1096,15 +1096,6 @@
   "count": 1,
   "section": "security",
   "card": "wafevents"
- },
- {
-  "selector": "[rpcfg=\"tags\"] iframe.wrapper_frame",
-  "tag": "iframe",
-  "oldTab": "tags",
-  "label": "",
-  "count": 1,
-  "section": "general",
-  "card": "tags"
  },
  {
   "selector": "button.editor_back_button",

@@ -283,40 +283,28 @@ def sites_ui(pg, ctx):
     js("""h => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => { initHttpProxyRuleEditorModal(l.filter(x => x.RootOrMatchingDomain === h)[0]); })""", SITES_HOSTS[0])
     pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=8000)
     pg.wait_for_timeout(800)
-    help_txt = js("document.getElementById('hrpProtHelp').innerText")
-    if "off until you enable it" in help_txt or "currently blocking" not in help_txt:
-        fail("text", f"the WAF help text does not reflect the global WAF state: {help_txt!r}")
+    fw = js("[...document.querySelectorAll('#hrpProtRows tr')].filter(r => r.cells[0].textContent === 'Firewall').map(r => r.cells[1].textContent + ' / ' + r.cells[2].textContent)[0]")
+    if fw != "On / All sites":
+        fail("text", f"the Overview does not reflect the global WAF state: {fw!r}")
     # renaming to an invalid hostname through the editor: a message, the old name stays, the rule stays
-    # the Hostname field is one control: input + Save name + Discard, same height, apart by the kit gap, off until the name differs
-    host_ctl = """() => { const q = s => document.querySelector('#httprpEditModalWrapper ' + s); const r = e => e.getBoundingClientRect();
-        const i = q('.downstream_primary_hostname_edit_input input'), s = q('.saveDownstreamHostnameBtn'), c = q('.cancelDownstreamHostnameBtn');
-        return {value: i.value, save: !s.disabled, discard: !c.disabled, h: [r(i).height, r(s).height, r(c).height].map(Math.round), top: [r(i).top, r(s).top, r(c).top].map(Math.round),
-                gap: [Math.round(r(s).left - r(i).right), Math.round(r(c).left - r(s).right)], text: [s.innerText.trim(), c.innerText.trim()]}; }"""
-    hc = js(host_ctl)
-    if hc["value"] != SITES_HOSTS[0] or hc["save"] or hc["discard"]:
-        fail("editor", f"the Hostname field must show the current name with Save name / Discard switched off, got {hc}")
-    if len(set(hc["h"])) != 1 or len(set(hc["top"])) != 1 or min(hc["gap"]) < 6 or hc["text"] != ["Save name", "Discard"]:
-        fail("editor", f"the Hostname input and its buttons are not one aligned control (same height and row, 8px apart, labelled): {hc}")
-    pg.fill("#httprpEditModalWrapper .downstream_primary_hostname_edit_input input", "bad host!!")
-    hc = js(host_ctl)
-    if not hc["save"] or not hc["discard"]:
-        fail("editor", f"Save name / Discard must switch on once the name differs, got {hc}")
-    pg.click("#httprpEditModalWrapper .saveDownstreamHostnameBtn")
-    pg.wait_for_timeout(700)
+    pg.fill("#hrpOvName", "bad host!!")
+    pg.click("#httprpEditModal .zx-savebar [data-zx-save]")
+    pg.click("#httprpEditModal [data-hrp-apply]")
+    pg.wait_for_timeout(1200)
     if SITES_HOSTS[0] not in host_names():
         fail("editor", "the rule vanished after an invalid rename in the editor")
     if SITES_HOSTS[0] not in js("document.getElementById('hrpTitleHost').innerText"):
         fail("editor", "the editor title shows the invalid hostname")
+    if "Not saved" not in js("document.querySelector('#httprpEditModal .zx-savebar').innerText"):
+        fail("editor", "a refused rename must say it was not saved")
     shot("sites-editor-rename-bad.png")
-    pg.click("#httprpEditModalWrapper .cancelDownstreamHostnameBtn")
-    hc = js(host_ctl)
-    if hc["value"] != SITES_HOSTS[0] or hc["save"] or hc["discard"]:
-        fail("editor", f"Discard must put the saved name back and switch both buttons off, got {hc}")
-    js("HrpEditor.setMode('advanced')")
+    pg.click("#httprpEditModal .zx-savebar [data-zx-discard]")
+    pg.wait_for_timeout(300)
+    if js("document.getElementById('hrpOvName').value") != SITES_HOSTS[0]:
+        fail("editor", "Discard must put the saved name back")
     pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=security]")
     pg.wait_for_timeout(500)
     shot("sites-editor-security.png")
-    js("HrpEditor.setMode('easy')")
     js("editUpstreams(document.getElementById('httprpEditModal').getAttribute('editing-host') ? decodeURIComponent(document.getElementById('httprpEditModal').getAttribute('editing-host')) : '')")
     pg.wait_for_timeout(1200)
     title = js("document.querySelector('#httprpEditModal .editor_side_title').innerText")
@@ -403,7 +391,6 @@ def sites_ui(pg, ctx):
     focus_at = """() => { let a = document.activeElement, p = ''; while (a && a.tagName === 'IFRAME') { p = 'frame:'; a = a.contentDocument.activeElement; }
         return p + (a ? a.tagName + '.' + [...a.classList].join('.') : 'none'); }"""
     if js("document.getElementById('httprpEditModalWrapper').offsetParent !== null") and not js(side_shown):
-        js("HrpEditor.setMode('advanced')")
         pg.click("#hrpTab-upstreams")
         pg.wait_for_timeout(300)
         pg.focus("#httprpEditModalWrapper .editUpstreamButton")
@@ -457,7 +444,6 @@ def sites_ui(pg, ctx):
         on_dialog = lambda d: (dialogs.append(d.message), d.dismiss())
         pg.on("dialog", on_dialog)
         post("/api/proxy/header/add", {"type": "add", "domain": SITES_HOSTS[0], "direction": "toOrigin", "name": "X-<img src=x onerror=alert(1)>'\"", "value": "<img src=x onerror=alert(2)>"})
-        js("HrpEditor.setMode('advanced')")
         js("document.getElementById('hrpTab-' + document.querySelector('#httprpEditModalWrapper [data-hrp-card=headers]').closest('.hrp-sec').getAttribute('data-hrp-sec')).click()")
         pg.wait_for_timeout(1500)
         hf = [f for f in pg.frames if "customHeaders.html" in f.url]
@@ -477,7 +463,6 @@ def sites_ui(pg, ctx):
         pg.remove_listener("dialog", on_dialog)
         if dialogs:
             fail("editor", f"a header name with markup ran as script in the Headers card: {dialogs}")
-        js("HrpEditor.setMode('easy')")
     pg.keyboard.press("Escape")
     pg.wait_for_timeout(600)
     if js("document.getElementById('httprpEditModalWrapper').offsetParent !== null"):

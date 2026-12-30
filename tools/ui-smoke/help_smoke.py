@@ -190,7 +190,6 @@ def help_ui(pg, ctx):
             js("""x => fetch('/api/proxy/list?type=host').then(r => r.json()).then(l => { initHttpProxyRuleEditorModal(l.filter(e => e.RootOrMatchingDomain === x)[0]); })""", host)
             pg.wait_for_selector("#httprpEditModalWrapper .hrp-main", state="visible", timeout=10000)
             pg.wait_for_timeout(900)
-            js("HrpEditor.setMode('advanced')")
             pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=limits]")
             pg.wait_for_timeout(700)
             js("""() => { const c = document.querySelector('#httprpEditModal [data-hrp-card="ratelimit"]'); if (c) c.scrollIntoView({block: 'start'}); }""")
@@ -394,11 +393,11 @@ def help_ui(pg, ctx):
         pg.set_viewport_size({"width": 1366, "height": 900})
         go("#status")
         pg.wait_for_timeout(500)
-        # Help sits inside the collapsed Advanced group, so its text is not visible: read the menu data and the DOM text
+        # Help is a group of its own and may be collapsed, so its text is not visible: read the menu data and the DOM text
         menu = js("document.getElementById('navTree').textContent").lower()
         pages = js("(window.ZxNav && ZxNav.find('help') && ZxNav.find('helpapi')) ? [ZxNav.find('help').group.label, ZxNav.find('help').item.label, ZxNav.find('helpapi').item.label] : []")
-        if "guides" not in menu or [str(x).lower() for x in pages] != ["advanced", "guides", "api"]:   # the boards draw one flat Advanced list
-            fail("help", f"the Advanced list needs Guides and API: {pages} {menu[:200]!r}")
+        if "guides" not in menu or [str(x).lower() for x in pages] != ["help", "guides", "api"]:
+            fail("help", f"the Help group needs Guides and API: {pages} {menu[:200]!r}")
     finally:
         for h in (HS_BUSY, HS_QUIET):
             post("/api/proxy/del", {"ep": h})

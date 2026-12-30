@@ -35,7 +35,7 @@
         <div class="zx-page-header__main">
             <div class="zx-page-header__crumbs" data-zx-crumbs></div>
             <h2 class="zx-page-header__title">Default Site</h2>
-            <p class="zx-page-header__sub">What answers when nobody asked for a known site. Your sites are on <a href="#httprp" data-nav-open="httprp">HTTP Proxy</a>, the welcome page files on <a href="#webserv" data-nav-open="webserv">Static Web Server</a>, and part of the default site can be sent elsewhere with <a href="#vdir" data-nav-open="vdir">Folders (paths)</a>.</p>
+            <p class="zx-page-header__sub">What answers when nobody asked for a known site. Your sites are on <a href="#httprp" data-nav-open="httprp">HTTP Proxy</a>, the welcome page files on <a href="#webserv" data-nav-open="webserv">Static Sites</a>, and part of the default site can be sent elsewhere with <a href="#vdir" data-nav-open="vdir">Path Routing</a>.</p>
         </div>
     </header>
 
@@ -191,7 +191,7 @@
                     $.cjax({url: "/api/webserv/start", method: "POST"}).done(function(data){
                         if (data && data.error != undefined){
                             //the reason stays in the strip (a toast would be gone before it is read); the button stays for another try
-                            $("#rootNowHint").text(t("The web server did not start: {0}").replace("{0}", data.error) + ". " + t("Change its port on the Static Web Server page.")).show();
+                            $("#rootNowHint").text(t("The web server did not start: {0}").replace("{0}", data.error) + ". " + t("Change its port on the Static Sites page.")).show();
                             return;
                         }
                         msgbox(t("Static web server started"));

@@ -7,7 +7,7 @@ A rate limit stops one visitor from sending too many requests to a site. It prot
 
 **One site**
 
-1. Open **Sites**, then **HTTP Proxy**, and press **Edit** next to the site.
+1. Open **Proxy**, then **HTTP Proxy**, and press **Edit** next to the site.
 2. Choose the **Limits** tab. The first box is **Rate limit**.
 3. Tick **Limit requests**, set the numbers and press **Save changes**.
 
@@ -140,7 +140,7 @@ See [NetBird and other streaming apps](netbird-and-streaming-apps.md) for apps t
 
 A rate limit is meant for strangers. But your own computers, phones and servers share one address range, and a busy page, a backup or a sync job on your network can use up a site's limit like anybody else. Then you see a 429 from your own desk.
 
-Turn on **My own network is never limited** in **Rate limit defaults** on the **HTTP Proxy** page. The same switch is under **Advanced**, then **Listeners**, then **Client IP and own network**. Computers with a home or office address (192.168.x.x, 10.x.x.x, 172.16 to 172.31.x.x, 127.0.0.1 and the matching IPv6 addresses) are then never limited by a site's rate limit, a path rule limit or a rules limit.
+Turn on **My own network is never limited** in **Rate limit defaults** on the **HTTP Proxy** page. The same switch is under **Network**, then **Listeners**, then **Client IP and own network** (press **More tools** in the menu if you do not see it). Computers with a home or office address (192.168.x.x, 10.x.x.x, 172.16 to 172.31.x.x, 127.0.0.1 and the matching IPv6 addresses) are then never limited by a site's rate limit, a path rule limit or a rules limit.
 
 - **VPN addresses.** NetBird and Tailscale use 100.64.x.x to 100.127.x.x. Tick **Also VPN addresses** only when everybody on that VPN is someone you trust.
 - **One site is different.** Under **Limit requests** a site can say **Never limit them on this site** or **Limit them like everybody else**, whatever the setting for all sites says.

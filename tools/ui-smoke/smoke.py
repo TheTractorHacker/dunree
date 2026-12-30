@@ -26,7 +26,7 @@ ap.add_argument("--no-page-sweep", action="store_true", help="skip the per-tab s
 ap.add_argument("--i18n-only", action="store_true", help="run only the multi-language scenario")
 ap.add_argument("--posture-only", action="store_true", help="run only the Security overview scenario")
 ap.add_argument("--ai-only", action="store_true", help="run only the AI assistant page scenario")
-ap.add_argument("--site-editor-only", action="store_true", help="run only the site editor scenario (Easy/Advanced, Save bar, presets, control inventory)")
+ap.add_argument("--site-editor-only", action="store_true", help="run only the site editor scenario (Overview, review before apply, presets, control inventory)")
 ap.add_argument("--rules-only", action="store_true", help="run only the Security rules (rules builder) scenario")
 ap.add_argument("--proxy-ux-only", action="store_true", help="run only the navigation / HTTP Proxy table scenario (proxy_ux: table, selection and selection bar, bulk preview, WAF Coverage selection, New proxy rule)")
 ap.add_argument("--waf-tuning-only", action="store_true", help="run only the WAF Tuning tab scenario")
@@ -95,18 +95,18 @@ current = {"page": "init"}
 # Every tab id of the menu before the navigation redesign: all of them must keep opening their page (deep links, openTabById calls
 # in the components, bookmarks). Value = the breadcrumb "Group > Page" the new menu shows for it.
 OLD_TABS = {
-    "qstart": ("Sites", "Quick Start"), "status": ("Traffic", "Status"),
-    "httprp": ("Sites", "HTTP Proxy"), "setroot": ("Sites", "Default Site"), "redirectset": ("Sites", "Redirection"),
-    "vdir": ("Sites", "Folders (paths)"), "streamproxy": ("Sites", "Stream Proxy"), "rules": ("Sites", "Advanced: new rule form"), "webserv": ("Sites", "Static Web Server"),
+    "qstart": ("Proxy", "Quick Start"), "status": ("Observability", "Status"),
+    "httprp": ("Proxy", "HTTP Proxy"), "setroot": ("Proxy", "Default Site"), "redirectset": ("Proxy", "Redirects"),
+    "vdir": ("Proxy", "Path Routing"), "streamproxy": ("Proxy", "Stream Proxy"), "rules": ("Proxy", "Advanced: new rule form"), "webserv": ("Proxy", "Static Sites"),
     "seccenter": ("Security", "Security Center"), "waf": ("Security", "WAF"), "access": ("Security", "Access Rules"),
     "sso": ("Security", "SSO / OAuth2"), "captcha": ("Security", "CAPTCHA"),
     "cert": ("Certificates", "TLS / SSL"), "acme": ("Certificates", "ACME Client"),
-    "stats": ("Traffic", "Statistics"), "visitors": ("Traffic", "Visitors"), "utm": ("Traffic", "Uptime Monitor"),
-    "globalsettings": ("Advanced", "Listeners"), "trustproxy": ("Advanced", "Trusted Proxies"), "zrok": ("Advanced", "Tunnels (zrok)"),
-    "ech": ("Advanced", "Encrypted Client Hello"), "iface": ("Advanced", "Network Interfaces"), "networktool": ("Advanced", "Network Tools"),
-    "fleet": ("Advanced", "Fleet"), "cluster": ("Advanced", "Cluster / HA"),
-    "updater": ("Settings", "Update"), "apitokens": ("Advanced", "API Tokens"), "plugins": ("Advanced", "Plugins"),
-    "appstore": ("Advanced", "Add-ons"), "utils": ("Settings", "Utilities"), "settings": ("Settings", "Settings"),
+    "stats": ("Observability", "Statistics"), "visitors": ("Observability", "Visitors"), "utm": ("Observability", "Uptime Monitor"),
+    "globalsettings": ("Network", "Listeners"), "trustproxy": ("Network", "Trusted Proxies"), "zrok": ("Network", "Tunnels (zrok)"),
+    "ech": ("Network", "Encrypted Client Hello"), "iface": ("Network", "Network Interfaces"), "networktool": ("Network", "Network Tools"),
+    "fleet": ("Servers", "Fleet"), "cluster": ("Servers", "Cluster / HA"),
+    "updater": ("System", "Update"), "apitokens": ("Access Management", "API Tokens"), "plugins": ("System", "Plugins"),
+    "appstore": ("System", "Add-ons"), "utils": ("System", "Utilities"), "settings": ("System", "Settings"),
 }
 
 
@@ -121,10 +121,9 @@ def fail(kind, msg):
 
 
 def editor_section(pg, name):
-    """Open a section of the proxy rule editor in Advanced mode (the old tabs became five sections, see docs/ux/site-editor.md)."""
+    """Open a tab of the proxy rule editor (see docs/ux/site-editor.md)."""
     sec = {"waf": "security", "security": "security", "ssl": "security", "tls": "security", "routing": "advanced", "downstream": "general", "upstream": "upstreams", "vdirs": "upstreams",
            "websocket": "advanced", "headers": "advanced", "alias": "general", "tags": "general", "accessrule": "security"}.get(name, name)
-    pg.evaluate("HrpEditor.setMode('advanced')")
     pg.click(f"#httprpEditModal .hrpedit_menu_item[cfgpage={sec}]")
 
 
@@ -227,10 +226,13 @@ def proxy_ux(pg, ctx):
 
     # ---- navigation: structure, icons, collapse, migration ----
     current["page"] = "nav-structure"
+    pg.evaluate("localStorage.removeItem('dunree_menu_more'); location.hash = '#status'")   # earlier scenarios may have opened More tools
+    pg.reload(wait_until="networkidle")
+    pg.wait_for_timeout(700)
     pg.evaluate("openTabById('status')")
     settle(pg, 400)
     groups = pg.eval_on_selector_all("#mainmenu .menugroup-items", "els => els.map(e => e.id.replace('group-', ''))")
-    if groups != ["sites", "security", "certs", "traffic", "settings", "advanced"]:
+    if groups != ["sites", "security", "certs", "traffic", "network", "ha", "settings", "access", "help"]:
         fail("nav", f"unexpected nav groups {groups}")
     missing = pg.evaluate("""() => [...document.querySelectorAll('#mainmenu a.item[tag]')].filter(a => {
         const i = a.querySelector(':scope > i.icon'); if (!i) return true;
@@ -250,31 +252,37 @@ def proxy_ux(pg, ctx):
         fail("a11y", f"menu group headers need role=button, aria-controls, aria-expanded and to be focusable: {heads}")
     if pg.locator("#mainmenu a.item[aria-current=page]").count() != 1:
         fail("a11y", "exactly one menu item must carry aria-current=page")
-    pg.evaluate("if ($('#group-advanced').is(':hidden')) toggleMenuGroup('advanced')")
+    if pg.is_visible("#group-network") or pg.is_visible("#mainmenu .menugroup-header[data-group=network]"):
+        fail("nav", "the short menu must leave the extra groups out")
+    pg.click("#mainmenu .nav-moretools")
+    pg.wait_for_timeout(300)
+    if not pg.is_visible("#mainmenu .menugroup-header[data-group=network]") or pg.evaluate("localStorage.getItem('dunree_menu_more')") != "1":
+        fail("nav", "More tools must show the extra groups and be remembered")
+    pg.evaluate("if ($('#group-network').is(':hidden')) toggleMenuGroup('network')")
     pg.wait_for_timeout(400)
-    pg.click("#mainmenu .menugroup-header[data-group=advanced]")
+    pg.click("#mainmenu .menugroup-header[data-group=network]")
     pg.wait_for_timeout(450)
-    if pg.is_visible("#group-advanced"):
+    if pg.is_visible("#group-network"):
         fail("nav", "clicking a group header did not collapse the group")
-    if pg.evaluate("JSON.parse(localStorage.getItem('dunree_menu_groups')).advanced") is not False:
+    if pg.evaluate("JSON.parse(localStorage.getItem('dunree_menu_groups')).network") is not False:
         fail("nav", "collapsed state not saved")
-    if pg.get_attribute("#mainmenu .menugroup-header[data-group=advanced]", "aria-expanded") != "false":
+    if pg.get_attribute("#mainmenu .menugroup-header[data-group=network]", "aria-expanded") != "false":
         fail("a11y", "aria-expanded not updated after collapsing")
-    pg.click("#mainmenu .menugroup-header[data-group=advanced]")
+    pg.click("#mainmenu .menugroup-header[data-group=network]")
     pg.wait_for_timeout(450)
-    if not pg.is_visible("#group-advanced"):
+    if not pg.is_visible("#group-network"):
         fail("nav", "clicking the header again did not expand the group")
     # keyboard: Enter on a focused header toggles it, ArrowDown moves to the next entry
-    pg.focus("#mainmenu .menugroup-header[data-group=advanced]")
+    pg.focus("#mainmenu .menugroup-header[data-group=network]")
     pg.keyboard.press("ArrowDown")
     if pg.evaluate("document.activeElement.getAttribute('tag')") != "globalsettings":
         fail("a11y", "ArrowDown from a group header should focus its first item")
     pg.keyboard.press("ArrowLeft")
-    if pg.evaluate("document.activeElement.dataset.group") != "advanced":
+    if pg.evaluate("document.activeElement.dataset.group") != "network":
         fail("a11y", "ArrowLeft on an item should focus its group header")
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(450)
-    if pg.is_visible("#group-advanced"):
+    if pg.is_visible("#group-network"):
         fail("a11y", "Enter on a group header did not collapse it")
     pg.keyboard.press("Enter")
     pg.wait_for_timeout(450)
@@ -284,11 +292,11 @@ def proxy_ux(pg, ctx):
     pg.wait_for_timeout(900)
     pg.evaluate("openTabById('cert')")
     pg.wait_for_timeout(500)
-    if not pg.is_visible("#group-certs") or pg.is_visible("#group-sites") or pg.is_visible("#group-advanced"):
+    if not pg.is_visible("#group-certs") or pg.is_visible("#group-sites") or pg.is_visible("#group-network"):
         fail("nav", "opening a page must expand its group and close the other groups (accordion)")
-    pg.evaluate("toggleMenuGroup('advanced')")
+    pg.evaluate("toggleMenuGroup('network')")
     pg.wait_for_timeout(450)
-    if not pg.is_visible("#group-advanced") or pg.is_visible("#group-certs"):
+    if not pg.is_visible("#group-network") or pg.is_visible("#group-certs"):
         fail("nav", "opening a group by its header must close the group that was open")
     if pg.evaluate("JSON.parse(localStorage.getItem('dunree_menu_groups')).certs") is not False:
         fail("nav", "the accordion must save the closed state of the other groups")
@@ -304,8 +312,8 @@ def proxy_ux(pg, ctx):
     pg.evaluate("localStorage.removeItem('dunree_menu_groups'); location.hash = '#status'")
     pg.reload(wait_until="networkidle")
     pg.wait_for_timeout(900)
-    if pg.is_visible("#group-advanced"):
-        fail("nav", "first visit: the Advanced group should start collapsed")
+    if pg.is_visible("#group-network"):
+        fail("nav", "first visit: the Network group should start hidden")
     pg.evaluate("openTabById('status')")
     pg.wait_for_timeout(300)
     pg.screenshot(path=out("nav-groups.png"))
@@ -2235,7 +2243,6 @@ def site_editor_ui(pg, ctx):
     posts = []
     pg.on("request", lambda r: posts.append((r.method, r.url, r.post_data or "")) if r.method == "POST" else None)
     pg.set_viewport_size({"width": 1366, "height": 900})
-    pg.evaluate("localStorage.removeItem('dunree_site_editor_mode')")
     pg.reload(wait_until="networkidle")
     pg.wait_for_timeout(600)
     for h in (host, evil):
@@ -2266,6 +2273,10 @@ def site_editor_ui(pg, ctx):
             fail("site-editor", f"{label}: the save bar never reported success ({bar!r}; POSTs {[p[1].split('/api/')[-1] for p in posts[-6:]]})")
             raise
 
+    def apply():
+        pg.click("#httprpEditModal .zx-savebar [data-zx-save]")
+        pg.click("#httprpEditModal [data-hrp-apply]")
+
     def shot(name):
         pg.screenshot(path=out(name))
 
@@ -2281,87 +2292,78 @@ def site_editor_ui(pg, ctx):
             fail("site-editor", f"{label}: the editor overflows (main {ov[0]}px, right {ov[1]}px, left {ov[2]}px)")
 
     try:
-        # ---------------------------------------------------------------- 1. control inventory
-        # The five switches of the Security tab drive hidden controls. They must raise the Save bar, Discard must put them back, and
-        # Save must persist them (checked through the API and again after a full reload). Before the fix the bar never showed and nothing saved.
-        current["page"] = "site-editor/glance-switches"
-        ghost = "se-glance.smoke.invalid"   # its own rule: the switches leave it with non-default settings
-        api("/api/proxy/del", {"ep": ghost})
+        # ---------------------------------------------------------------- 1. the Overview tab, review before apply
+        current["page"] = "site-editor/overview"
+        ghost, renamed = "se-over.smoke.invalid", "se-over2.smoke.invalid"
+        for h in (ghost, renamed):
+            api("/api/proxy/del", {"ep": h})
         api("/api/proxy/add", {"type": "host", "rootname": ghost, "ep": "127.0.0.1:9", "tls": "false", "tlsval": "false", "bypassGlobalTLS": "false"})
-
-        def gstate(d):
-            ap = d.get("AuthenticationProvider") or {}
-            hh = (d.get("HeaderRewriteRules") or {}).get("HardenedHeaders") or {}
-            return {"tls": not d.get("BypassGlobalTLS"), "waf": d.get("WAFSource") or "", "auth": ap.get("AuthMethod") or 0,
-                    "rate": bool(d.get("RequireRateLimit")), "hdr": bool(hh.get("Enabled"))}
-
-        def glance_open():
-            pg.reload(wait_until="networkidle")
-            pg.wait_for_timeout(500)
-            editor_open(ghost)
-            pg.click("#hrpTab-security")
-            pg.wait_for_selector("#hrpGlance [data-glance]", timeout=6000)
-            pg.wait_for_timeout(1200)
-
-        def gsw(k):
-            return pg.evaluate("k => document.querySelector('#hrpGlance [data-glance=\"' + k + '\"]').getAttribute('aria-checked') === 'true'", k)
-
-        def gbar():
-            return pg.evaluate("() => { const b = document.querySelector('#httprpEditModal .zx-savebar'); return !!b && !b.hidden; }")
-
-        for k in ("tls", "waf", "auth", "rate"):
-            for rnd in (1, 2):
-                glance_open()
-                before, st0 = gsw(k), gstate(detail(ghost))
-                pg.click(f'#hrpGlance [data-glance="{k}"]')
-                pg.wait_for_timeout(1500)   # longer than the settle timer that used to swallow the change
-                if gsw(k) == before:
-                    fail("site-editor", f"Security switch {k}: the switch did not move")
-                if not gbar():
-                    fail("site-editor", f"Security switch {k} (round {rnd}): no Save bar after the click, so the change cannot be saved")
-                    continue
-                if rnd == 1:   # Discard puts the switch back and hides the bar
-                    pg.click("#httprpEditModal .zx-savebar [data-zx-discard]")
-                    pg.wait_for_timeout(700)
-                    if gsw(k) != before or gbar():
-                        fail("site-editor", f"Security switch {k}: Discard did not restore the switch / hide the bar")
-                    pg.click(f'#hrpGlance [data-glance="{k}"]')
-                    pg.wait_for_timeout(900)
-                pg.click("#httprpEditModal .zx-savebar [data-zx-save]")
-                wait_saved(f"security switch {k}")
-                st1 = gstate(detail(ghost))
-                if st1 == st0:
-                    fail("site-editor", f"Security switch {k} (round {rnd}): saved, but the rule did not change ({st1})")
-                glance_open()
-                if gsw(k) != (not before):
-                    fail("site-editor", f"Security switch {k} (round {rnd}): after a reload the switch shows {gsw(k)}, expected {not before}")
-        # login method: the select under the switch
-        glance_open()
-        if not gsw("auth"):
-            pg.click('#hrpGlance [data-glance="auth"]'); pg.wait_for_timeout(1200)
-            pg.click("#httprpEditModal .zx-savebar [data-zx-save]"); wait_saved("login on")
-            glance_open()
-        pg.select_option("#hrpGlance [data-glance-auth]", "4")
+        pg.reload(wait_until="networkidle")
+        editor_open(ghost, 1500)
+        if pg.evaluate("document.querySelector('#httprpEditModal .hrp-sec.is-active').dataset.hrpSec") != "overview":
+            fail("site-editor", "the editor must open on the Overview tab")
+        cards = pg.evaluate("[...document.querySelectorAll('#httprpEditModal .hrp-stat')].map(c => [c.querySelector('.hrp-stat__label').textContent, c.querySelector('.hrp-stat__value').textContent])")
+        if len(cards) != 4 or any(v in ("", "...", "Checking...") for _, v in cards) or cards[0][1] != "Unreachable":
+            fail("site-editor", f"the four numbers of the Overview are wrong (nothing listens on port 9): {cards}")
+        rows = pg.evaluate("[...document.querySelectorAll('#hrpProtRows tr')].map(r => [...r.children].slice(0, 3).map(c => c.textContent))")
+        if [r[0] for r in rows] != ["HTTPS", "Firewall", "Sign-in", "Rate limit", "Security headers"] or rows[2][1] != "None":
+            fail("site-editor", f"the protection table is wrong: {rows}")
+        shot("site-editor-overview-light.png")
+        modal_overflow("overview")
+        # name of the check: an edit is shown for review, "Keep editing" changes nothing
+        pg.fill("#hrpOvBackend", "http://127.0.0.1:10")
+        pg.fill("#hrpOvGroup", "alpha, beta")
+        n0 = len(posts)
+        pg.click("#httprpEditModal .zx-savebar [data-zx-save]")
+        pg.wait_for_selector("#httprpEditModal .hrp-review", timeout=3000)
+        rev = pg.inner_text("#httprpEditModal .hrp-review")
+        for w in ("Before: http://127.0.0.1:9", "After: http://127.0.0.1:10", "Apply 2 changes", "Checks"):
+            if w not in rev:
+                fail("site-editor", f"the review lacks '{w}': {rev[:300]!r}")
+        shot("site-editor-review-light.png")
+        pg.click("#httprpEditModal .hrp-review button:has-text('Keep editing')")
+        pg.wait_for_timeout(500)
+        if len(posts) != n0 or pg.locator("#httprpEditModal .hrp-review").count() or not pg.is_visible("#httprpEditModal .zx-savebar"):
+            fail("site-editor", "'Keep editing' must change nothing and keep the edits")
+        apply()
+        wait_saved("backend and group")
+        d = detail(ghost)
+        if d["ActiveOrigins"][0]["OriginIpOrDomain"] != "127.0.0.1:10" or d.get("Tags") != ["alpha", "beta"]:
+            fail("site-editor", f"backend / group not saved: {d['ActiveOrigins'][0]['OriginIpOrDomain']} {d.get('Tags')}")
+        # "Change" leads to the setting; the declaration and the rate limit show in the table
+        pg.click("#hrpProtRows .hrp-prot__change >> nth=2")
+        if pg.evaluate("document.querySelector('#httprpEditModal .hrp-sec.is-active').dataset.hrpSec") != "security":
+            fail("site-editor", "'Change' next to Sign-in must open the Security tab")
+        pg.click("label[for=hrpOwnSignIn]")
+        pg.click("#hrpTab-limits")
+        pg.click("#httprpEditModal .RequireRateLimit + label")
+        apply()
+        wait_saved("sign-in note and rate limit")
+        pg.click("#hrpTab-overview")
         pg.wait_for_timeout(1200)
-        if not gbar():
-            fail("site-editor", "Security: changing the login method gives no Save bar")
-        else:
-            pg.click("#httprpEditModal .zx-savebar [data-zx-save]"); wait_saved("login method")
-            if gstate(detail(ghost))["auth"] != 4:
-                fail("site-editor", "Security: the login method was not saved")
-        # security headers: the frame saves by itself, so the API must change without a bar, and persist
-        glance_open()
-        h0 = gsw("hdr")
-        pg.click('#hrpGlance [data-glance="hdr"]')
-        try:
-            pg.wait_for_function("(a) => fetch('/api/proxy/detail?type=host&epname=' + a[0]).then(r => r.json()).then(d => !!(((d.HeaderRewriteRules || {}).HardenedHeaders || {}).Enabled) !== a[1])", arg=[ghost, h0], timeout=8000)
-        except Exception:
-            fail("site-editor", "Security switch hdr: the security headers setting did not change after the click")
-        glance_open()
-        if gsw("hdr") == h0:
-            fail("site-editor", "Security switch hdr: after a reload the switch shows the old value (the page reads the setting from the wrong place)")
+        d = detail(ghost)
+        rows = pg.evaluate("[...document.querySelectorAll('#hrpProtRows tr')].map(r => [...r.children].slice(0, 3).map(c => c.textContent))")
+        if not d.get("AppHasOwnSignIn") or d.get("RequireRateLimit") is not True or rows[2][1:] != ["App has its own", "You told us"] or rows[3][1] == "Off":
+            fail("site-editor", f"sign-in note / rate limit wrong: {d.get('AppHasOwnSignIn')} {d.get('RequireRateLimit')} {rows}")
+        if d.get("Tags") != ["alpha", "beta"]:
+            fail("site-editor", f"saving other settings must not drop the group: {d.get('Tags')}")
+        # turn off and on, then rename
+        pg.click("#hrpToggle")
+        pg.click(".zx-dialog button:has-text('Turn off')")
+        pg.wait_for_timeout(900)
+        if detail(ghost).get("Disabled") is not True or pg.inner_text("#hrpToggle") != "Turn on":
+            fail("site-editor", "'Turn off' must turn the site off and offer 'Turn on'")
+        pg.click("#hrpToggle")
+        pg.wait_for_timeout(900)
+        pg.fill("#hrpOvName", renamed)
+        apply()
+        pg.wait_for_timeout(2500)
+        if detail(renamed).get("RootOrMatchingDomain") != renamed or pg.inner_text("#hrpTitleHost") != renamed:
+            fail("site-editor", "renaming from the Overview did not work")
+        if pg.is_visible("#httprpEditModal .zx-savebar"):
+            fail("site-editor", "the editor must be clean after a rename")
         editor_close()
-        api("/api/proxy/del", {"ep": ghost})
+        api("/api/proxy/del", {"ep": renamed})
 
         current["page"] = "site-editor/inventory"
         inv = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "siteeditor_inventory.json"), encoding="utf-8"))
@@ -2372,8 +2374,7 @@ def site_editor_ui(pg, ctx):
             fail("site-editor", f"{len(bad)} control(s) of the old editor are missing or duplicated: {bad[:6]}")
         if len(inv) < 100:
             fail("site-editor", f"the control inventory has only {len(inv)} entries")
-        pg.evaluate("HrpEditor.setMode('advanced')")
-        for sec in ("general", "upstreams", "security", "limits", "advanced"):
+        for sec in ("overview", "upstreams", "routing", "security", "limits", "advanced"):
             pg.click(f"#httprpEditModal .hrpedit_menu_item[cfgpage={sec}]")
             pg.wait_for_timeout(120)
             unreachable = pg.evaluate("""([inv, sec, retired]) => inv.filter(e => e.section === sec && !retired.some(r => e.selector.includes(r.slice(1)))).filter(e => {
@@ -2382,16 +2383,16 @@ def site_editor_ui(pg, ctx):
             if unreachable:
                 fail("site-editor", f"section {sec}: controls whose card is not shown: {unreachable[:6]}")
         # the legacy names still work
-        for legacy, sec in (("waf", "security"), ("ssl", "security"), ("alias", "general"), ("vdirs", "upstreams"), ("routing", "advanced"), ("tls", "security")):
+        for legacy, sec in (("waf", "security"), ("ssl", "security"), ("alias", "routing"), ("vdirs", "routing"), ("general", "overview"), ("tls", "security")):
             pg.evaluate("n => HrpEditor.show(n)", legacy)
             if pg.evaluate("document.querySelector('#httprpEditModal .hrp-sec.is-active').dataset.hrpSec") != sec:
                 fail("site-editor", f"legacy tab name {legacy} does not open section {sec}")
-        # the sections of the concept board: General, Upstreams, Security, Limits, Advanced
+        # the tabs of the approved mock-up
         labels = pg.evaluate("[...document.querySelectorAll('#hrpNav [role=tab] .editorSideMenuText')].map(e => e.textContent.trim())")
-        if labels != ["General", "Upstreams", "Security", "Limits", "Advanced"]:
-            fail("site-editor", f"the section tabs must be General, Upstreams, Security, Limits, Advanced: {labels}")
-        homes = pg.evaluate("""() => Object.fromEntries(['upstream','ratelimit','limits','certs','waf','host'].map(c => [c, (document.querySelector('#httprpEditModal [data-hrp-card=' + c + ']') || {closest: () => null}).closest('[data-hrp-sec]')?.getAttribute('data-hrp-sec')]))""")
-        if homes != {"upstream": "upstreams", "ratelimit": "limits", "limits": "limits", "certs": "security", "waf": "security", "host": "general"}:
+        if labels != ["Overview", "Upstreams", "Routing", "Security", "Limits", "Advanced"]:
+            fail("site-editor", f"the section tabs must be Overview, Upstreams, Routing, Security, Limits, Advanced: {labels}")
+        homes = pg.evaluate("""() => Object.fromEntries(['upstream','ratelimit','limits','certs','waf','alias','ovgeneral'].map(c => [c, (document.querySelector('#httprpEditModal [data-hrp-card=' + c + ']') || {closest: () => null}).closest('[data-hrp-sec]')?.getAttribute('data-hrp-sec')]))""")
+        if homes != {"upstream": "upstreams", "ratelimit": "limits", "limits": "limits", "certs": "security", "waf": "security", "alias": "routing", "ovgeneral": "overview"}:
             fail("site-editor", f"cards are in the wrong section: {homes}")
         pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=upstreams]")
         pg.wait_for_timeout(1500)
@@ -2407,9 +2408,9 @@ def site_editor_ui(pg, ctx):
             return {role: nav.getAttribute('role'), n: tabs.length, selected: tabs.filter(t => t.getAttribute('aria-selected') === 'true').length,
                     panels: tabs.every(t => { const p = document.getElementById(t.getAttribute('aria-controls')); return p && p.getAttribute('role') === 'tabpanel' && p.getAttribute('aria-labelledby') === t.id; }),
                     dialog: document.querySelector('#httprpEditModal').getAttribute('role') + ' ' + document.querySelector('#httprpEditModal').getAttribute('aria-modal') } }""")
-        if aria["role"] != "tablist" or aria["n"] != 5 or aria["selected"] != 1 or not aria["panels"] or aria["dialog"] != "dialog true":
+        if aria["role"] != "tablist" or aria["n"] != 6 or aria["selected"] != 1 or not aria["panels"] or aria["dialog"] != "dialog true":
             fail("site-editor", f"section navigation aria is wrong: {aria}")
-        pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=general]")
+        pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=overview]")
         pg.keyboard.press("ArrowDown")
         if pg.evaluate("document.querySelector('#httprpEditModal .hrp-sec.is-active').dataset.hrpSec") != "upstreams" or \
                 pg.evaluate("document.activeElement.getAttribute('cfgpage')") != "upstreams":
@@ -2421,7 +2422,6 @@ def site_editor_ui(pg, ctx):
         editor_open(host, 500)
         if pg.evaluate("document.activeElement && document.activeElement.id") != "hrpTitle":
             fail("site-editor", "focus must move into the dialog (its title) when it opens")
-        pg.evaluate("HrpEditor.setMode('easy')")
         for _ in range(70):
             pg.keyboard.press("Tab")
             if not pg.evaluate("document.querySelector('#httprpEditModal').contains(document.activeElement)"):
@@ -2434,69 +2434,9 @@ def site_editor_ui(pg, ctx):
         except Exception:
             fail("site-editor", "focus must return to the proxy list after the dialog closes")
 
-        # ---------------------------------------------------------------- 3. Easy / Advanced and the non default note
-        def cards_shown():
-            # The editor has tabs now: a card counts as shown when the mode does not hide it (the tab it sits on may be closed), and the
-            # Access rule / HTTPS certificate cards sit behind one disclosure on the Security tab, which is opened for the count and put back.
-            return pg.evaluate("""() => { const sec = document.getElementById('hrpSec-security'), had = sec.classList.contains('hrp-sec-more'); sec.classList.add('hrp-sec-more');
-                const out = [...document.querySelectorAll('#httprpEditModal .hrp-card')].filter(c => { for (let e = c; e && !(e.classList && e.classList.contains('hrp-sec')); e = e.parentElement) if (getComputedStyle(e).display === 'none') return false; return true; }).map(c => c.dataset.hrpCard);
-                if (!had) sec.classList.remove('hrp-sec-more'); return out; }""")
-        current["page"] = "site-editor/modes"
-        pg.evaluate("localStorage.removeItem('dunree_site_editor_mode')")
-        pg.reload(wait_until="networkidle")
-        editor_open(host)
-        if pg.evaluate("document.querySelector('#httprpEditModal').dataset.mode") != "easy":
-            fail("site-editor", "the editor must open in Easy mode by default")
-        shown = cards_shown()
-        for need in ("host", "upstream", "websocket", "headers", "protglance", "protection", "accesseasy", "certeasy", "ratelimit"):  # the protection card of the old single page is the glance card now;  # headers: always in Easy (a rule without custom headers looked as if the section was missing)
-            if need not in shown:
-                fail("site-editor", f"Easy mode lacks the {need} card (shows {shown})")
-        for hidden_ in ("compat", "forwarding", "captcha", "waf", "certs"):
-            if hidden_ in shown:
-                fail("site-editor", f"Easy mode must not show the {hidden_} card of a rule with default settings")
-        if pg.is_visible("#hrpAdvNote"):
-            fail("site-editor", "the advanced-settings note must be hidden for a rule with only default settings")
-        if not pg.is_visible("#hrpShowAdv"):
-            fail("site-editor", "Easy mode needs the 'Show advanced settings' link")
-        shot("site-editor-easy-light.png")
-        modal_overflow("easy")
-        pg.click("#hrpShowAdv")
-        if pg.evaluate("document.querySelector('#httprpEditModal').dataset.mode") != "advanced" or pg.evaluate("localStorage.getItem('dunree_site_editor_mode')") != "advanced":
-            fail("site-editor", "'Show advanced settings' must switch to Advanced and remember it")
-        pg.reload(wait_until="networkidle")
-        editor_open(host)
-        if pg.evaluate("document.querySelector('#httprpEditModal').dataset.mode") != "advanced":
-            fail("site-editor", "the chosen mode must be remembered per browser")
-        if pg.locator("#httprpEditModal .hrp-sec.is-active .hrp-card:visible").count() < 3:
-            fail("site-editor", "Advanced mode must show the cards of the open section")
-        pg.click("#httprpEditModal #hrpTab-advanced")   # the Easy / Advanced switch lives in the tools of the Advanced tab
-        pg.click("#hrpMode [data-value=easy]")
-        editor_close()
-        # a rule with advanced settings: Easy shows their cards and lists them
-        api("/api/proxy/edit", {"type": "host", "rootname": host, "rate": "true", "ratenum": 30, "rateburst": 40, "forceHTTP11": "true", "blockCommonExploits": "true", "tags": "alpha,beta"})
-        editor_open(host)
-        pg.evaluate("HrpEditor.setMode('easy')")
-        if not pg.is_visible("#hrpAdvNote"):
-            fail("site-editor", "a rule with advanced settings must show the 'This rule has advanced settings' note in Easy mode")
-        note = pg.inner_text("#hrpAdvNote")
-        for w in ("Rate limit", "Compatibility", "Exploit", "Tags (2)"):
-            if w not in note:
-                fail("site-editor", f"the advanced-settings note does not list '{w}': {note!r}")
-        shown = cards_shown()
-        for need in ("ratelimit", "compat", "exploits", "tags"):
-            if need not in shown:
-                fail("site-editor", f"a non-default setting must never be hidden: the {need} card is not shown in Easy mode")
-        shot("site-editor-easy-nondefault-light.png")
-        pg.click("#hrpAdvNoteList button >> nth=0")
-        if pg.evaluate("document.querySelector('#httprpEditModal').dataset.mode") != "advanced":
-            fail("site-editor", "'Open in Advanced' of the note must switch to Advanced")
-        editor_close()
-        api("/api/proxy/edit", {"type": "host", "rootname": host, "rate": "false", "ratenum": 100, "forceHTTP11": "false", "blockCommonExploits": "false", "tags": ""})
-
         # ---------------------------------------------------------------- 4. the Save bar
         current["page"] = "site-editor/savebar"
         editor_open(host, 1200)
-        pg.evaluate("HrpEditor.setMode('easy')")
         if pg.evaluate("HrpEditor.isDirty()") or pg.is_visible("#httprpEditModal .zx-savebar"):
             fail("site-editor", "a freshly opened editor must be clean (no false unsaved changes)")
         n0 = len([p for p in posts if "/api/proxy/edit" in p[1]])
@@ -2505,7 +2445,7 @@ def site_editor_ui(pg, ctx):
         pg.wait_for_selector("#httprpEditModal .zx-savebar:visible", timeout=3000)
         if len([p for p in posts if "/api/proxy/edit" in p[1]]) != n0:
             fail("site-editor", "an edit must not be saved before the Save button is used")
-        if "1 change not saved" not in pg.inner_text("#httprpEditModal .zx-savebar"):
+        if "1 change not applied" not in pg.inner_text("#httprpEditModal .zx-savebar"):
             fail("site-editor", "the save bar must count the changed fields: " + pg.inner_text("#httprpEditModal .zx-savebar"))
         shot("site-editor-savebar-light.png")
         # closing with unsaved edits asks first
@@ -2521,27 +2461,25 @@ def site_editor_ui(pg, ctx):
         pg.wait_for_selector("#httprpEditModal .zx-savebar", state="hidden", timeout=3000)
         if not pg.is_checked("#httprpEditModal .EnableWebSocket"):
             fail("site-editor", "Discard must restore the WebSocket switch")
-        # edit, change Protection in Easy mode, save once
+        # edit, change the firewall, apply once
         pg.click("#httprpEditModal #hrpTab-advanced")   # WebSocket sits on the Advanced tab
         pg.click("#httprpEditModal .EnableWebSocket + label")
-        pg.click("#httprpEditModal #hrpTab-security")   # Easy shows the firewall as a switch (detection only); the Block choice is behind the disclosure under it
-        pg.click("#httprpEditModal [data-sec-more]")
-        pg.select_option("#hrpProt", "block")
+        pg.click("#httprpEditModal #hrpTab-security")
+        pg.evaluate("() => { const w = document.querySelector('#httprpEditModal select.wafSource') || document.querySelector('#httprpEditModal .wafSource select'); w.dispatchEvent(new Event('pointerdown', {bubbles: true})); hrpSel.set('#httprpEditModal .wafSource', 'block'); w.dispatchEvent(new Event('change', {bubbles: true})); }")
         pg.wait_for_function("document.querySelector('#httprpEditModal .zx-savebar__count').textContent.startsWith('2 ')", timeout=3000)
-        pg.click("#httprpEditModal [data-zx-save]")
-        wait_saved("protection and WebSocket")
+        apply()
+        wait_saved("firewall and WebSocket")
         d = detail(host)
         if d.get("DisableWebSocket") is not True:
             fail("site-editor", "the WebSocket switch was not saved")
         if d.get("WAFSource") != "block":
-            fail("site-editor", f"Protection 'Block' must set the WAF source of the rule to block, got {d.get('WAFSource')!r}")
+            fail("site-editor", f"the firewall choice must set the WAF source of the rule to block, got {d.get('WAFSource')!r}")
         if not any("/api/waf/endpoint/set" in p[1] and "source=block" in p[2] for p in posts):
-            fail("site-editor", "Protection must use the existing WAF source API")
+            fail("site-editor", "the firewall choice must use the existing WAF source API")
         pg.wait_for_timeout(2600)
         if pg.is_visible("#httprpEditModal .zx-savebar"):
             fail("site-editor", "the save bar must disappear after saving")
         # the live switch saves at once (and says so)
-        pg.evaluate("HrpEditor.setMode('advanced')")
         pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=advanced]")
         n1 = len([p for p in posts if "/api/proxy/edit" in p[1]])
         pg.click("#httprpEditModal .DisableLogging + label")
@@ -2556,25 +2494,13 @@ def site_editor_ui(pg, ctx):
         pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=security]")
         pg.click("#httprpEditModal .Tls_EnableLegacyCertificateMatching + label")
         pg.wait_for_selector("#httprpEditModal .zx-savebar:visible", timeout=3000)
-        pg.click("#httprpEditModal [data-zx-save]")
+        apply()
         wait_saved("TLS option")
         if ((detail(host).get("TlsOptions") or {}).get("DisableLegacyCertificateMatching")) is not True:
             fail("site-editor", "the TLS option was not saved through the bar")
         pg.click("#httprpEditModal .Tls_EnableLegacyCertificateMatching + label")
-        pg.click("#httprpEditModal [data-zx-save]")
+        apply()
         wait_saved("TLS option reset")
-        # the Advanced access picker saves at once: that must not drop other unsaved edits from the bar
-        pg.evaluate("HrpEditor.setMode('easy')")
-        pg.click("#httprpEditModal #hrpTab-advanced")   # WebSocket sits on the Advanced tab
-        pg.click("#httprpEditModal .EnableWebSocket + label")
-        pg.wait_for_selector("#httprpEditModal .zx-savebar:visible", timeout=3000)
-        pg.evaluate("updateAccessRuleNameUnderHost(%s, 'default')" % json.dumps(host))
-        pg.wait_for_timeout(300)
-        if not pg.evaluate("HrpEditor.isDirty()"):
-            fail("site-editor", "picking an access rule must not clear other unsaved edits from the Save bar")
-        pg.click("#httprpEditModal [data-zx-discard]")
-        pg.wait_for_selector("#httprpEditModal .zx-savebar", state="hidden", timeout=3000)
-        pg.evaluate("HrpEditor.setMode('advanced')")
         # no false prompt: browse around, then close
         pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=security]")
         pg.wait_for_timeout(800)
@@ -2636,7 +2562,6 @@ def site_editor_ui(pg, ctx):
         pg.click("#hrpPresetCancel")
         pg.wait_for_selector("#hrpPresetModal", state="hidden", timeout=4000)
         # with unsaved edits the preset must wait
-        pg.evaluate("HrpEditor.setMode('easy')")
         pg.click("#httprpEditModal #hrpTab-advanced")   # WebSocket sits on the Advanced tab
         pg.click("#httprpEditModal .EnableWebSocket + label")
         pg.click("#httprpEditModal #hrpTab-advanced")   # the presets button is in the tools of the Advanced tab
@@ -2692,11 +2617,9 @@ def site_editor_ui(pg, ctx):
             api("/api/proxy/edit", {"type": "host", "rootname": evil, "tags": evil_tag})
             pg.evaluate("window.__xss = undefined")
             editor_open(evil, 1500)
-            for mode in ("easy", "advanced"):
-                pg.evaluate("m => HrpEditor.setMode(m)", mode)
-                for sec in ("general", "upstreams", "security", "limits", "advanced"):
-                    pg.evaluate("s => HrpEditor.show(s)", sec)
-                    pg.wait_for_timeout(120)
+            for sec in ("overview", "upstreams", "routing", "security", "limits", "advanced"):
+                pg.evaluate("s => HrpEditor.show(s)", sec)
+                pg.wait_for_timeout(120)
             pg.click("#httprpEditModal #hrpTab-advanced")   # the presets button is in the tools of the Advanced tab
             pg.click("#hrpPresetBtn")
             pg.wait_for_selector("#hrpPresetModal .zxp-card", timeout=5000)
@@ -2720,10 +2643,7 @@ def site_editor_ui(pg, ctx):
         for dark in (False, True):
             theme(dark)
             tag = "dark" if dark else "light"
-            pg.evaluate("HrpEditor.setMode('easy')")
-            shot(f"site-editor-easy-{tag}.png")
-            pg.evaluate("HrpEditor.setMode('advanced')")
-            for sec in ("general", "security", "tls", "advanced"):
+            for sec in ("overview", "routing", "security", "advanced"):
                 pg.evaluate("s => HrpEditor.show(s)", sec)
                 pg.wait_for_timeout(250)
                 shot(f"site-editor-{sec}-{tag}.png")
@@ -2731,13 +2651,11 @@ def site_editor_ui(pg, ctx):
         theme(False)
         pg.set_viewport_size({"width": 390, "height": 800})
         pg.wait_for_timeout(500)
-        for mode in ("easy", "advanced"):
-            pg.evaluate("m => HrpEditor.setMode(m)", mode)
-            for sec in (("general", "security") if mode == "advanced" else ("general",)):
-                pg.evaluate("s => HrpEditor.show(s)", sec)
-                pg.wait_for_timeout(250)
-                shot(f"site-editor-{mode}-{sec}-mobile.png")
-                modal_overflow(f"{mode} {sec} 390px")
+        for sec in ("overview", "security"):
+            pg.evaluate("s => HrpEditor.show(s)", sec)
+            pg.wait_for_timeout(250)
+            shot(f"site-editor-{sec}-mobile.png")
+            modal_overflow(f"{sec} 390px")
         if pg.evaluate("document.querySelector('#httprpEditModal .httpProxyEditCloseMobile').offsetParent === null"):
             fail("site-editor", "the close button must be visible on a phone")
         pg.set_viewport_size({"width": 1366, "height": 900})
@@ -2748,7 +2666,6 @@ def site_editor_ui(pg, ctx):
     finally:
         for h in (host, evil, "se-new.smoke.invalid"):
             api("/api/proxy/del", {"ep": h})
-        pg.evaluate("localStorage.removeItem('dunree_site_editor_mode')")
         try:
             pg.evaluate("window.resetEditorDirty && window.resetEditorDirty()")
             pg.evaluate("$('#confirmBox').hide()")
@@ -3964,7 +3881,6 @@ def main():
             pg.click("#httpProxyList .editBtn")
             pg.wait_for_selector("#httprpEditModal", state="visible", timeout=5000)
             settle(pg, 800)
-            pg.evaluate("HrpEditor.setMode('advanced')")
             pg.click("#httprpEditModal .hrpedit_menu_item[cfgpage=upstreams]")   # the health check path sits on the Upstreams tab
             inp = pg.locator("#httprpEditModal .UptimeMonitorURI")
             inp.press("x")  # real keystroke = user edit
@@ -4468,7 +4384,7 @@ def main():
             pg.select_option(".oauth2ProviderSelect", "idpb")  # collected by the Save bar of the editor
             pg.fill(".oauth2RuleGroups", "staff")
             pg.press(".oauth2RuleGroups", "Tab")
-            pg.click("#httprpEditModal [data-zx-save]")  # one explicit Save for the whole editor
+            pg.click("#httprpEditModal [data-zx-save]"); pg.click("#httprpEditModal [data-hrp-apply]")  # one review and apply for the whole editor
             pg.wait_for_selector("#httprpEditModal .zx-savebar.is-success", timeout=8000)
             settle(pg, 600)
             pg.screenshot(path=os.path.join(args.out, "rule-oauth2-provider.png"))
