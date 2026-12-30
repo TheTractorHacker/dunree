@@ -51,7 +51,7 @@
     function parse(md) {
         var lines = String(md).replace(/\r/g, "").split("\n"), blocks = [], i = 0;
         function startsBlock(l) {
-            return /^(#{1,4}\s|\x60\x60\x60|>|\s*[-*]\s+|\s*\d+\.\s+|---+\s*$|<!--)/.test(l) || (/^\s*\|/.test(l));
+            return /^(#{1,4}\s|!\[|\x60\x60\x60|>|\s*[-*]\s+|\s*\d+\.\s+|---+\s*$|<!--)/.test(l) || (/^\s*\|/.test(l));
         }
         while (i < lines.length) {
             var l = lines[i], m;
@@ -69,6 +69,8 @@
             }
             if (/^<!--/.test(l)) { while (i < lines.length && lines[i].indexOf("-->") < 0) { i++; } i++; continue; }
             if ((m = /^(#{1,4})\s+(.*?)\s*#*\s*$/.exec(l))) { blocks.push({ t: "h", level: m[1].length, text: norm(m[2]) }); i++; continue; }
+            // a screenshot on its own line. Only pictures that ship with the guides (help/img/) are shown
+            if ((m = /^!\[([^\]]+)\]\((img\/[a-z0-9-]+\.png)\)\s*$/.exec(l))) { blocks.push({ t: "img", text: norm(m[1]), src: m[2] }); i++; continue; }
             if (/^---+\s*$/.test(l)) { blocks.push({ t: "hr" }); i++; continue; }
             if (/^\s*\|/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
                 var head = splitRow(l), rows = []; i += 2;
@@ -105,7 +107,7 @@
     function keys(md) {
         var out = [];
         parse(md).forEach(function (b) {
-            if (b.t === "h" || b.t === "p" || b.t === "quote") { out.push(b.text); }
+            if (b.t === "h" || b.t === "p" || b.t === "quote" || b.t === "img") { out.push(b.text); }
             else if (b.t === "ul" || b.t === "ol") { b.items.forEach(function (x) { out.push(x); }); }
             else if (b.t === "table") { b.head.concat.apply(b.head, b.rows).forEach(function (c) { out.push(c); }); }
         });
@@ -165,6 +167,14 @@
                 node = el(b.t);
                 b.items.forEach(function (x) { var li = el("li"); tin(li, x); node.appendChild(li); });
             } else if (b.t === "code") { node = el("pre"); node.appendChild(el("code", "", b.text)); node.setAttribute("data-i18n-skip", ""); node.tabIndex = 0; }
+            else if (b.t === "img") {
+                node = el("figure", "zx-help-shot");
+                var link = el("a"), img = el("img"), cap = el("figcaption");
+                link.href = "help/" + b.src; link.target = "_blank"; link.rel = "noopener";
+                img.src = "help/" + b.src; img.alt = t(b.text); img.loading = "lazy";
+                cap.textContent = t(b.text);
+                link.appendChild(img); node.appendChild(link); node.appendChild(cap);
+            }
             else if (b.t === "hr") { node = el("hr"); }
             else if (b.t === "table") {
                 var wrap = el("div", "zx-help-tablewrap"), tb = el("table", "zx-help-table"), th = el("thead"), tr = el("tr");

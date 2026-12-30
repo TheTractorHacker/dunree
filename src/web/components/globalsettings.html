@@ -421,6 +421,11 @@
                 <label>Also VPN addresses (NetBird, Tailscale)<br>
                 <small>These use the 100.64.x.x to 100.127.x.x range. Only tick this if everybody on your VPN is someone you trust.</small></label>
             </div>
+            <div id="lsLocalPublic" class="ui checkbox" style="margin-top:0.8em;">
+                <input type="checkbox">
+                <label>Also my own public address<br>
+                <small>Tick this if computers at home are limited when they open a site by its public name. Everyone who shares your internet connection, guests included, then skips the limits.</small></label>
+            </div>
             <p class="zx-muted" id="lsLocalStats" style="margin-top:0.8em;" hidden></p>
             <div id="lsLocalWarn" class="zx-callout zx-callout--info" role="note" style="margin-top:0.8em;" hidden>
                 <span class="zx-callout__icon" aria-hidden="true"><i class="info circle icon"></i></span>
@@ -877,6 +882,7 @@
         function paint(d){
             setToggleStateSilently("#lsLocalSkip", !!d.enabled);
             setToggleStateSilently("#lsLocalVpn", !!d.vpn);
+            setToggleStateSilently("#lsLocalPublic", !!d.publicip);
             $vpn.toggleClass("disabled", !d.enabled);
             var sug = d.suggest === "enable";
             $("#lsLocalSuggest").prop("hidden", !sug);
@@ -891,13 +897,14 @@
         function load(){ $.getJSON("/api/proxy/ratelimit/local", function(d){ paint(d); if (window.listenersBar){ window.listenersBar.reset(); } }); }
         function save(){
             var on = $skip.find("input")[0].checked, vpn = $vpn.find("input")[0].checked;
-            return lsCall({url: "/api/proxy/ratelimit/local", data: {enable: on ? "true" : "false", vpn: vpn ? "true" : "false"}}).then(function(){ load(); });
+            return lsCall({url: "/api/proxy/ratelimit/local", data: {enable: on ? "true" : "false", vpn: vpn ? "true" : "false", publicip: $("#lsLocalPublic input")[0].checked ? "true" : "false"}}).then(function(){ load(); });
         }
         var shared = false;
         function apply(){ if (shared){ return $.Deferred().resolve().promise(); } shared = true; setTimeout(function(){ shared = false; }, 0); return save(); }
         $skip.on("change", function(){ $vpn.toggleClass("disabled", !$skip.find("input")[0].checked); });
         lsStage("#lsLocalSkip", t("Own network skips rate limits"), apply);
         lsStage("#lsLocalVpn", t("Include VPN addresses"), apply);
+        lsStage("#lsLocalPublic", t("Include my own public address"), apply);
         $skip.on("change", function(){ $vpn.toggleClass("disabled", !$skip.find("input")[0].checked); });
         load();
         //the page stays in memory: read the option and its counters again every time it is opened

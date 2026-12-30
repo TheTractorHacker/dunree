@@ -2,6 +2,13 @@
 
 A game server, like a Minecraft world you run for friends, is not a web site. Players do not open it in a browser: their game connects straight to a port. Dunree can sit in front of the game server and pass those connections on, so you have one address for everything, can block bad visitors, and can see who is playing.
 
+## Where to find it
+<!-- topic: where -->
+
+Open **Sites**, then **Stream Proxy**, and press **Add a game server**.
+
+![The Stream Proxy page with the Add a game server button](img/game-servers.png)
+
 ## How does it work?
 <!-- topic: how -->
 

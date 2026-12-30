@@ -72,13 +72,14 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
         color: var(--zx-text-muted); background: transparent; font-weight: 400; text-transform: none; letter-spacing: 0;
     }
     #mainmenu a.item > i.icon, #mainmenu .menugroup-icon-i, #mainmenu .menugroup-chevron, #mainmenu .menugroup-header > img { display: none !important; }
-    #mainmenu a.item:hover { background: var(--zx-surface-2); color: var(--zx-text); }
+    /* hover is an outline, the current page is a filled block: side by side they never read as one shape */
+    #mainmenu a.item:not(.active):not([aria-current="page"]):hover { background: transparent; box-shadow: inset 0 0 0 1px var(--zx-border-strong); color: var(--zx-text); }
     #mainmenu .menugroup-header { display: block; font-weight: 600; font-size: 14px; color: var(--zx-text); cursor: pointer; }
     #mainmenu .menugroup-header span { display: inline; overflow-wrap: normal; }
     #mainmenu .menugroup-header:hover { background: var(--zx-surface-2); color: var(--zx-text); }
     #mainmenu .menugroup-container + .menugroup-container .menugroup-header { color: var(--zx-text-muted); }
     #mainmenu .menugroup-container .menugroup-header[aria-expanded="true"] { color: var(--zx-text); }
-    #mainmenu .menugroup-items { margin: 0 0 6px 14px; padding: 0; border: 0; display: flex; flex-direction: column; gap: 2px; }
+    #mainmenu .menugroup-items { margin: 0 0 6px 14px; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px; }
     #mainmenu .menugroup-items[style*="display: none"] { display: none !important; }
     #mainmenu .menugroup-items .item { padding: 7px 12px !important; color: var(--zx-text-muted); }
     #mainmenu .menugroup-items .item:hover { color: var(--zx-text); }
@@ -121,14 +122,15 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 }
 @media (max-width: 748px) { .zx-stat__value { font-size: 26px; } .zx-stat { padding: 12px 14px; } }
 
-/* ----------------------------------------------------------------------------- site editor as the board's right-hand drawer */
-#httprpEditDarkenLayer { background: rgba(15, 18, 25, 0.28); backdrop-filter: none; }
+/* ----------------------------------------------------------------------------- site editor as a full page under the top bar */
+#httprpEditDarkenLayer { background: var(--zx-surface); backdrop-filter: none; }
 #httprpEditModal {
-    left: auto; right: 0; top: var(--zx-topbar-h); transform: none; width: min(504px, 100vw);
-    height: calc(100vh - var(--zx-topbar-h)); height: calc(100dvh - var(--zx-topbar-h));
-    background: var(--zx-surface); border-width: 0 0 0 1px; border-radius: 12px 0 0 0; box-shadow: -8px 0 28px rgba(16, 24, 40, 0.14);
+    left: 0; right: 0; top: var(--zx-topbar-h); bottom: 0; transform: none; width: auto; height: auto; max-width: none;
+    background: var(--zx-surface); border: 0; border-radius: 0; box-shadow: none;
 }
-#httprpEditModal .hrp-head { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; padding: 16px 20px 0; border-bottom: 0; background: var(--zx-surface); align-items: center; }
+/* header, tabs and settings share one centred column, so wide screens do not stretch the fields from edge to edge */
+#httprpEditModal { --hrp-side: max(20px, calc((100% - 1080px) / 2)); }
+#httprpEditModal .hrp-head { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; padding: 16px var(--hrp-side) 0; border-bottom: 0; background: var(--zx-surface); align-items: center; }
 #httprpEditModal .hrp-head__main { display: flex; gap: 12px; align-items: center; min-width: 0; grid-column: 1; }
 #httprpEditModal .hrp-head__tools { display: contents; }
 #httprpEditModal .hrp-head__text { min-width: 0; }
@@ -142,7 +144,7 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 #httprpEditModal #hrpPresetBtn { grid-column: 2; grid-row: 2; }
 /* five tabs, always (Easy shows the easy cards of the open tab, Advanced all of them) */
 #httprpEditModal .hrp-body { flex-direction: column; }
-#httprpEditModal[data-mode="easy"] .hrp-nav, #httprpEditModal .hrp-nav { display: flex !important; flex: 0 0 auto; flex-direction: row; gap: 0; padding: 0 20px; background: var(--zx-surface); border-right: 0; border-bottom: 1px solid var(--zx-border); overflow-x: auto; overflow-y: hidden; }
+#httprpEditModal[data-mode="easy"] .hrp-nav, #httprpEditModal .hrp-nav { display: flex !important; flex: 0 0 auto; flex-direction: row; gap: 0; padding: 0 var(--hrp-side); background: var(--zx-surface); border-right: 0; border-bottom: 1px solid var(--zx-border); overflow-x: auto; overflow-y: hidden; }
 #httprpEditModal .hrp-nav__item { width: auto; min-height: 0; padding: 12px 14px; border-radius: 0; font-size: 14px; font-weight: 500; color: var(--zx-text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
 #httprpEditModal .hrp-nav__item i.icon { display: none; }
 #httprpEditModal .hrp-nav__item:hover { background: transparent; color: var(--zx-text); }
@@ -150,9 +152,9 @@ body.darkTheme .zx-top-logo .zx-brand--mark.zx-brand--dark { display: block !imp
 #httprpEditModal[data-mode="easy"] .hrp-sec { display: none; }
 #httprpEditModal[data-mode="easy"] .hrp-sec.is-active { display: block; }
 #httprpEditModal[data-mode="easy"] .hrp-sec__head { display: block; }
-#httprpEditModal .hrp-main { padding: 20px; background: var(--zx-surface); }
+#httprpEditModal .hrp-main { padding: 20px var(--hrp-side); background: var(--zx-surface); }
 #httprpEditModal .hrp-sec__title { font-size: 16px; font-weight: 600; }
-@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) { #httprpEditModal { border-radius: 0; left: 0; right: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; } }
+@media (max-width: 748px), (max-height: 500px) and (pointer: coarse) { #httprpEditModal { top: 0; } }
 /* Security tab: protections at a glance */
 #httprpEditModal .hrp-glance { border: 0; padding: 0; background: transparent; box-shadow: none; }
 .hrp-glance__count { font-size: 14px; color: var(--zx-text-muted); } .hrp-glance__count b { font-size: 20px; color: var(--zx-text); }

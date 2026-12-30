@@ -153,6 +153,7 @@
             #httprpPage .zx-page-header__sub:not(.ptSubShort){ display:none; }
             #httprpPage .ptSubShort{ display:block; }
             #httprpPage #ptTemplates{ display:none; }
+            #httprpPage #ptRateDefault{ display:none; }
             #httprpPage .ptHead .zx-page-header__actions{ position:fixed; left:0; right:0; bottom:calc(var(--zx-bottomnav-h, 56px) + var(--zx-safe-bottom, 0px)); z-index:40; padding:10px 16px; margin:0; background:var(--zx-bg, var(--zx-surface)); border-top:1px solid var(--zx-border); }
             #httprpPage #ptNewRule{ width:100%; justify-content:center; min-height:46px; }
             #httprpPage{ padding-bottom:72px; }
@@ -209,6 +210,7 @@
         </div>
         <div class="zx-page-header__actions">
             <button type="button" class="zx-btn zx-btn--secondary" id="ptTemplates" onclick="openRuleTemplateManager();" title="Create and edit reusable rule templates"><i class="clone outline icon" aria-hidden="true"></i> Templates</button>
+            <button type="button" class="zx-btn zx-btn--secondary" id="ptRateDefault" onclick="ZxRateDefault.open();" title="The rate limit that new sites start with"><i class="tachometer alternate icon" aria-hidden="true"></i> Rate limit defaults</button>
             <button type="button" class="zx-btn zx-btn--primary" id="ptNewRule" onclick="openNewRuleDialog();" title="Create a proxy rule (n)"><i class="plus icon" aria-hidden="true"></i> New proxy rule</button>
         </div>
     </header>
@@ -1063,7 +1065,7 @@
 </div>
 <div class="hrp-sec" id="hrpSec-limits" data-hrp-sec="limits" role="tabpanel" aria-labelledby="hrpTab-limits" tabindex="-1">
 <div class="hrp-sec__head"><h3 class="hrp-sec__title">Limits</h3><p class="hrp-sec__desc">How much each visitor may ask for, and how long requests may take.</p></div>
-<section class="zx-card hrp-card" data-hrp-card="ratelimit" rpcfg="security" data-hrp-nd="ratelimit" aria-labelledby="hrpc-ratelimit">
+<section class="zx-card hrp-card" data-hrp-card="ratelimit" rpcfg="security" data-hrp-nd="ratelimit" data-easy aria-labelledby="hrpc-ratelimit">
 <div class="zx-card__head"><h3 class="zx-card__title" id="hrpc-ratelimit">Rate limit <button type="button" class="zx-helpbtn" data-help="rate-limiting#rate-limit" aria-label="What is a rate limit?">?</button></h3></div>
 <p class="zx-card__desc">Slow down visitors that send too many requests.</p>
 <div class="zx-card__body">
@@ -1117,7 +1119,7 @@
                             <label>Visitors on my own network<br>
                             <small>Computers with a home or office address (192.168.x.x, 10.x.x.x and similar).</small></label>
                             <select class="RateLimitLocal hrp-select" aria-label="Rate limit for visitors on my own network">
-                                <option value="">Follow the setting in Settings</option>
+                                <option value="">Follow the setting for all sites</option>
                                 <option value="skip">Never limit them on this site</option>
                                 <option value="limit">Limit them like everybody else</option>
                             </select>
@@ -2136,7 +2138,7 @@
         // Fixing a bug in semantic ui that when an element fade in/out on top of checkbox
         // the checkbox suddently flash on top of the fading element
         $(".ui.toggle.tiny.fitted.checkbox").css("z-index", 0);
-        $("#httprpEditModalWrapper").fadeOut("fast", function(){
+        $("#httprpEditModalWrapper").fadeOut(90, function(){
             if (window.HrpEditor) { HrpEditor.closed(); }
             $(".ui.toggle.tiny.fitted.checkbox").css("z-index", "auto");
             $("body").css("overflow", "auto");
@@ -2232,7 +2234,7 @@
         $(".ui.toggle.tiny.fitted.checkbox").css("z-index", 0);
         // a freshly opened editor starts clean (populating fields is not a user edit)
         try { if (window.parent && window.parent.resetEditorDirty) { window.parent.resetEditorDirty(); } if (window.resetEditorDirty) { window.resetEditorDirty(); } } catch (e) {}
-        $("#httprpEditModalWrapper").fadeIn("fast", function(){
+        $("#httprpEditModalWrapper").fadeIn(90, function(){
             $(".ui.toggle.tiny.fitted.checkbox").css("z-index", "auto");
             if (window.HrpEditor) { HrpEditor.opened(subd); }
         });
@@ -3424,5 +3426,6 @@
         
 </script>
 <script src="script/proxybulk.js"></script>
+<script src="script/ratedefault.js"></script>
 <script src="script/proxyexport.js"></script>
 <script src="script/proxytable.js"></script>

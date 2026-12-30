@@ -1042,3 +1042,16 @@ a.zx-btn, a.zx-btn:hover, a.zx-btn:focus, a.zx-btn:active, a.zx-btn:visited, a.z
 }
 @media (forced-colors: active) { .zx-sectionnav__item[aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; } }
 @media (prefers-reduced-motion: reduce) { .zx-sectionnav__item { transition: none; } }
+
+/* The open list of a dropdown looks like the rest of the app (browsers that can style it; others keep their own list) */
+@supports (appearance: base-select) {
+    select.zx-select, select.hrp-select, #httprpEditModal select.hrp-select { appearance: base-select; display: inline-flex; align-items: center; justify-content: space-between; }
+    select.zx-select::picker-icon { display: none; }   /* the kit draws its own arrow */
+    select.zx-select::picker(select), select.hrp-select::picker(select) {
+        appearance: base-select; margin: 4px 0; padding: 4px; min-width: anchor-size(width); max-height: min(20rem, 60vh);
+        background: var(--zx-surface); color: var(--zx-text); border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-md); box-shadow: var(--zx-shadow-3);
+    }
+    select.zx-select option, select.hrp-select option { min-height: 36px; padding: 6px 10px; border-radius: 6px; gap: 8px; background: transparent; color: var(--zx-text); }
+    select.zx-select option:hover, select.hrp-select option:hover, select.zx-select option:focus, select.hrp-select option:focus { background: var(--zx-row-hover); }
+    select.zx-select option:checked, select.hrp-select option:checked { background: var(--zx-primary-soft); color: var(--zx-primary-soft-text); font-weight: 600; }
+}

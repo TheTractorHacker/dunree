@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -51,6 +52,22 @@ func TestHelpGuidesMatchDocsAndRegistry(t *testing.T) {
 		got, err := os.ReadFile(doc)
 		if err != nil || string(got) != text {
 			t.Errorf("docs/guides/%s.md differs from web/help/%s.md (run with UPDATE_HELP_DOCS=1)", id, id)
+		}
+		//every screenshot a guide shows ships with it, and GitHub readers get the same file
+		for _, m := range regexp.MustCompile(`!\[[^\]]+\]\((img/[^)]+)\)`).FindAllStringSubmatch(text, -1) {
+			pic, err := os.ReadFile(filepath.Join("web", "help", m[1]))
+			if err != nil {
+				t.Errorf("%s: missing picture %s (tools/docs/shots_run.sh makes them)", id, m[1])
+				continue
+			}
+			copyPath := filepath.Join("..", "docs", "guides", m[1])
+			if os.Getenv("UPDATE_HELP_DOCS") != "" {
+				os.MkdirAll(filepath.Dir(copyPath), 0o755)
+				os.WriteFile(copyPath, pic, 0o644)
+			}
+			if got, err := os.ReadFile(copyPath); err != nil || !bytes.Equal(got, pic) {
+				t.Errorf("docs/guides/%s differs from web/help/%s (run with UPDATE_HELP_DOCS=1)", m[1], m[1])
+			}
 		}
 		if !strings.HasPrefix(text, "# ") {
 			t.Errorf("%s: a guide starts with its title as a # heading", id)

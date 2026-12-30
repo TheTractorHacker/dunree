@@ -710,6 +710,12 @@
         }
     }
     $("#requireRateLimit").on('change', toggleRateLimit);
+    // the rate limit new sites start with (Sites > Rate limit defaults)
+    $.getJSON("./api/proxy/ratelimit/default").done(function (d) {
+        if (!d || !d.Enabled) { return; }
+        $("#proxyRateLimit").attr("max", 1000000).val(d.Rate);
+        if (!$("#requireRateLimit")[0].checked) { $("#requireRateLimit").prop("checked", true).trigger("change"); }
+    });
     toggleRateLimit();
 
     function toggleStatisticCollection() {

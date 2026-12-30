@@ -2,6 +2,35 @@
 
 A rate limit stops one visitor from sending too many requests to a site. It protects your site from floods and from scripts that hammer a login page. This guide explains the two numbers you set, and how to pick them so real visitors never notice.
 
+## Where to find it
+<!-- topic: where -->
+
+**One site**
+
+1. Open **Sites**, then **HTTP Proxy**, and press **Edit** next to the site.
+2. Choose the **Limits** tab. The first box is **Rate limit**.
+3. Tick **Limit requests**, set the numbers and press **Save changes**.
+
+![The HTTP Proxy page: Edit opens a site, Rate limit defaults is at the top](img/sites-list.png)
+
+![The Limits tab of a site with the Rate limit box](img/rate-limit.png)
+
+The quickest way there: press **Ctrl+K** (**Cmd+K** on a Mac), type **rate limit** and pick your site.
+
+![Ctrl+K: type rate limit and pick a site](img/search-rate-limit.png)
+
+**New sites**
+
+On **HTTP Proxy**, press **Rate limit defaults**. Switch on **Turn on for new sites** and every site you create from then on starts with these numbers. Sites you already have do not change.
+
+![The Rate limit defaults window](img/rate-defaults.png)
+
+**Many sites at once**
+
+Tick the sites in the list, press **Change**, then **Rate limit**. You see what would change before you apply it.
+
+On **Home**, on a computer, the small limit button next to a site sets it too.
+
 ## What is a rate limit?
 <!-- topic: rate-limit -->
 
@@ -111,13 +140,14 @@ See [NetBird and other streaming apps](netbird-and-streaming-apps.md) for apps t
 
 A rate limit is meant for strangers. But your own computers, phones and servers share one address range, and a busy page, a backup or a sync job on your network can use up a site's limit like anybody else. Then you see a 429 from your own desk.
 
-Turn on **Visitors on my own network skip rate limits** under **Settings, then Headers, then Your own network and rate limits**. Computers with a home or office address (192.168.x.x, 10.x.x.x, 172.16 to 172.31.x.x, 127.0.0.1 and the matching IPv6 addresses) are then never limited by a site's rate limit, a path rule limit or a rules limit.
+Turn on **My own network is never limited** in **Rate limit defaults** on the **HTTP Proxy** page. The same switch is under **Advanced**, then **Listeners**, then **Client IP and own network**. Computers with a home or office address (192.168.x.x, 10.x.x.x, 172.16 to 172.31.x.x, 127.0.0.1 and the matching IPv6 addresses) are then never limited by a site's rate limit, a path rule limit or a rules limit.
 
 - **VPN addresses.** NetBird and Tailscale use 100.64.x.x to 100.127.x.x. Tick **Also VPN addresses** only when everybody on that VPN is someone you trust.
-- **One site is different.** Under **Limit requests** a site can say **Never limit them on this site** or **Limit them like everybody else**, whatever the setting in Settings says.
+- **One site is different.** Under **Limit requests** a site can say **Never limit them on this site** or **Limit them like everybody else**, whatever the setting for all sites says.
 - **What still applies.** Logins keep their own protection against guessing passwords, and the web application firewall, access rules and blocks still apply to everybody. Dunree never bans an address on your own network (the 192.168.x.x, 10.x.x.x and 172.16 to 172.31.x.x ranges, or a VPN such as NetBird or Tailscale, 100.64.x.x to 100.127.x.x) by itself anyway.
+- **Your public name.** A computer at home that opens a site by its public name usually reaches Dunree with your public IP address, not a 192.168.x.x or 10.x.x.x one, so it is limited like a stranger. Switch on **Also my own public address**. Everyone who shares your internet connection, guests included, then skips the limits.
 - **New installs and updates.** A new Dunree starts with this switched on. After an update it stays as it was. If your own network was refused, Home shows a card that offers to turn it on.
-- **Behind another proxy or tunnel.** If your traffic arrives through a proxy on your network that Dunree does not trust, Dunree cannot tell who the visitor really is, so those visitors are limited like anybody else and Settings shows a note. Add the proxy under **Trusted Proxies** to fix it.
+- **Behind another proxy or tunnel.** If your traffic arrives through a proxy on your network that Dunree does not trust, Dunree cannot tell who the visitor really is, so those visitors are limited like anybody else and the Listeners page shows a note. Add the proxy under **Trusted Proxies** to fix it.
 
 ## A rate limit is not a ban (who is blocked where)
 <!-- topic: ban-scope -->
@@ -134,9 +164,3 @@ Two different things can refuse a visitor, and they are easy to mix up:
 **Which one blocked me?** Open the **Logs** (or the blocked requests list) and look at the detail of the request. A rate limit says "Rate limit, not a ban" and whether such answers count toward a ban. An automatic ban says "Auto-ban, this site only" or "Auto-ban, all sites". The list under **Banned right now** has a **Where** column showing **All sites** or the name of the site. If your phone and your VPN are both blocked, find their addresses in that list and press **Unban**.
 
 **Bans made before the update.** A ban made by an older Dunree applied to all sites. It keeps working until it ends, and it is labelled **All sites** in the list. New automatic bans are per site.
-
-## Where do I set it?
-
-- Open a site on **HTTP Proxy**, then **Security**, then **Rate limit**. This is the way on a phone too, and the Burst traffic panel is right there.
-- On **Home**, on a computer, the small limit button next to a site.
-- For many sites at once, use the bulk action **Set rate limit** on the sites list.

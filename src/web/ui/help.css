@@ -146,3 +146,8 @@
 .zx-ex__block > .zx-ex__h5 { margin-top: 0; }
 .zx-ex__count { margin-bottom: 0; }
 .zx-ex__form + .zx-ex__sub { margin-top: 10px; }
+
+/* screenshots in a guide */
+.zx-help-shot { margin: 0 0 1.1em; }
+.zx-help-shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--zx-border-strong); border-radius: var(--zx-radius-md, 8px); }
+.zx-help-shot figcaption { margin-top: 4px; font-size: var(--zx-fs-sm); color: var(--zx-text-muted); }

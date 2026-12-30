@@ -41,7 +41,7 @@ var (
 // currentExternalIP is the server's public address, "" when the public IP check is disabled or
 // has not answered yet
 func currentExternalIP() string {
-	if dynamicProxyRouter == nil || dynamicProxyRouter.Option.AccessController == nil {
+	if dynamicProxyRouter == nil || dynamicProxyRouter.Option == nil || dynamicProxyRouter.Option.AccessController == nil {
 		return ""
 	}
 	ip := dynamicProxyRouter.Option.AccessController.PublicIP()

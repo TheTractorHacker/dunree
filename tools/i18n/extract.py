@@ -257,7 +257,7 @@ def md_keys(src):
     out, i = [], 0
 
     def starts_block(l):
-        return bool(re.match(r"^(#{1,4}\s|```|>|\s*[-*]\s+|\s*\d+\.\s+|---+\s*$|<!--)", l) or re.match(r"^\s*\|", l))
+        return bool(re.match(r"^(#{1,4}\s|!\[|```|>|\s*[-*]\s+|\s*\d+\.\s+|---+\s*$|<!--)", l) or re.match(r"^\s*\|", l))
 
     def row(l):
         s_ = l.strip()
@@ -289,6 +289,11 @@ def md_keys(src):
         m = re.match(r"^(#{1,4})\s+(.*?)\s*#*\s*$", l)
         if m:
             out.append(norm(m.group(2)))
+            i += 1
+            continue
+        m = re.match(r"^!\[([^\]]+)\]\((img/[a-z0-9-]+\.png)\)\s*$", l)
+        if m:
+            out.append(norm(m.group(1)))
             i += 1
             continue
         if re.match(r"^---+\s*$", l):

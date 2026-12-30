@@ -45,6 +45,8 @@ type BulkParams struct {
 	RateLimitEnabled bool  `json:",omitempty"`
 	RateLimit        int64 `json:",omitempty"`
 	RateLimitBurst   int64 `json:",omitempty"`
+	//set_ratelimit: what happens over the limit, "refuse" or "slow"; empty leaves each site as it is
+	RateLimitMode string `json:",omitempty"`
 	//set_ratelimit: paths, streams and visitors to ADD to the exemption list (nothing is ever removed in bulk)
 	RateLimitExempt *RateLimitExempt `json:",omitempty"`
 
@@ -119,6 +121,9 @@ func (r *BulkRequest) Validate() error {
 		}
 		if p.RateLimit < 0 || p.RateLimitBurst < 0 || p.RateLimit > 1000000 || p.RateLimitBurst > 10000000 {
 			return errors.New("invalid rate limit values")
+		}
+		if p.RateLimitMode != "" && p.RateLimitMode != "refuse" && p.RateLimitMode != RateLimitModeSlow {
+			return errors.New("unknown rate limit mode")
 		}
 		if p.RateLimitExempt != nil {
 			if p.RateLimitExempt.Secret != "" {
@@ -291,6 +296,14 @@ func (router *Router) bulkOne(name string, req *BulkRequest, hooks BulkHooks) ([
 		updated.RequireRateLimit = p.RateLimitEnabled
 		if p.RateLimitEnabled {
 			updated.RateLimit, updated.RateLimitBurst = p.RateLimit, p.RateLimitBurst
+		}
+		if p.RateLimitEnabled && p.RateLimitMode != "" {
+			mode := p.RateLimitMode
+			if mode == "refuse" {
+				mode = ""
+			}
+			note("When over the limit", rateModeString(updated.RateLimitMode), rateModeString(mode))
+			updated.RateLimitMode = mode
 		}
 		if p.RateLimitExempt != nil {
 			merged, err := MergeRateLimitExempt(updated.RateLimitExempt, p.RateLimitExempt, time.Now())

@@ -13,7 +13,7 @@ import (
 
 	GET  /api/proxy/ratelimit/local   the option "Visitors on my own network skip rate limits", its counters and the plain
 	                                  warnings the owner needs to see (see mod/dynamicproxy/locallimit.go)
-	POST /api/proxy/ratelimit/local   form: enable (true/false), vpn (true/false, optional). Admin only (viewers are read only).
+	POST /api/proxy/ratelimit/local   form: enable (true/false), vpn and publicip (true/false, optional). Admin only (viewers are read only).
 	Also under /api/v1/proxy/ratelimit/local with a token (read scope for GET, read-write for POST).
 
 	Stored in settings/rateLocalSkip and settings/rateLocalSkipVPN. A new installation starts with the option ON (decided at the
@@ -24,12 +24,15 @@ import (
 const (
 	rateLocalSkipKey = "rateLocalSkip"
 	rateLocalVPNKey  = "rateLocalSkipVPN"
+	rateLocalPubKey  = "rateLocalSkipPublicIP"
 )
 
 type rateLocalView struct {
-	Enabled bool `json:"enabled"`
-	VPN     bool `json:"vpn"`
-	Decided bool `json:"decided"` //the owner (or the first start of a new install) has chosen
+	Enabled bool   `json:"enabled"`
+	VPN     bool   `json:"vpn"`
+	Public  bool   `json:"publicip"`
+	OwnIP   string `json:"ownip,omitempty"` //the public address that "publicip" stands for
+	Decided bool   `json:"decided"`         //the owner (or the first start of a new install) has chosen
 	dynamicproxy.LocalRateStats
 	Suggest string `json:"suggest,omitempty"` //"enable": the own network was refused and the option is off
 	Warning string `json:"warning,omitempty"` //plain words about forwarded headers from a local address
@@ -47,6 +50,7 @@ func initLocalRateSkip() {
 	if sysdb.KeyExists("settings", rateLocalSkipKey) {
 		sysdb.Read("settings", rateLocalSkipKey, &c.Enabled)
 		sysdb.Read("settings", rateLocalVPNKey, &c.VPN)
+		sysdb.Read("settings", rateLocalPubKey, &c.PublicIP)
 	} else if localRateFreshInstall() {
 		c.Enabled = true
 		sysdb.Write("settings", rateLocalSkipKey, true)
@@ -57,7 +61,7 @@ func initLocalRateSkip() {
 
 func rateLocalViewNow() rateLocalView {
 	c := dynamicProxyRouter.LocalRateSkipConfig()
-	v := rateLocalView{Enabled: c.Enabled, VPN: c.VPN, Decided: sysdb.KeyExists("settings", rateLocalSkipKey)}
+	v := rateLocalView{Enabled: c.Enabled, VPN: c.VPN, Public: c.PublicIP, OwnIP: currentExternalIP(), Decided: sysdb.KeyExists("settings", rateLocalSkipKey)}
 	v.LocalRateStats = dynamicProxyRouter.LocalRateStats()
 	if !c.Enabled && v.Refused > 0 {
 		v.Suggest = "enable"
@@ -89,11 +93,15 @@ func HandleRateLimitLocal(w http.ResponseWriter, r *http.Request) {
 		if vpn, err := utils.PostBool(r, "vpn"); err == nil {
 			cur.VPN = vpn
 		}
+		if pub, err := utils.PostBool(r, "publicip"); err == nil {
+			cur.PublicIP = pub
+		}
 		if err := sysdb.Write("settings", rateLocalSkipKey, cur.Enabled); err != nil {
 			utils.SendErrorResponse(w, "could not save the setting")
 			return
 		}
 		sysdb.Write("settings", rateLocalVPNKey, cur.VPN)
+		sysdb.Write("settings", rateLocalPubKey, cur.PublicIP)
 		dynamicProxyRouter.SetLocalRateSkip(cur)
 		utils.SendOK(w)
 	default:

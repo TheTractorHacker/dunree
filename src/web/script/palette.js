@@ -74,6 +74,7 @@
         { label: N_("Preferred certificate authority"), page: "acme", at: "#defaultCA", kw: "ca lets encrypt zerossl buypass" },
         { label: N_("Renew certificates now"), page: "acme", at: "#acmeRenewNowBtn", kw: "acme force renew" },
         // Sites
+        { label: N_("Rate limit for new sites"), page: "httprp", at: "#ptRateDefault", kw: "rate limit default global all sites burst 429 throttle slow down on by default" },
         { label: N_("Search proxy rules"), page: "httprp", at: "#searchInput", kw: "find host domain filter" },
         { label: N_("Default site"), page: "setroot", at: "#rootChoiceTitle", kw: "fallback unknown host root" },
         { label: N_("Static web server"), page: "webserv", at: "#webserv_enable", kw: "files directory listing" },
@@ -183,6 +184,40 @@
         }, 5000);
     }
 
+    // the site editor, opened at its Rate limit box
+    function goRateLimit(host) {
+        goPage("httprp");
+        whenVisible("#httpProxyList", function () {
+            if (!window.ProxyTable || typeof window.ProxyTable.openEditor !== "function") { return; }
+            window.ProxyTable.openEditor(host);
+            var t0 = Date.now();
+            (function poll() {
+                var card = document.getElementById("hrpc-ratelimit");
+                if (window.HrpEditor && window.HrpEditor.current() && card && card.offsetParent !== null) {
+                    setTimeout(function () { window.HrpEditor.show("limits"); reveal(card.closest(".hrp-card"), false); }, 400);
+                    return;
+                }
+                if (window.HrpEditor && window.HrpEditor.current()) { window.HrpEditor.show("limits"); }
+                if (Date.now() - t0 < 5000) { setTimeout(poll, 150); }
+            })();
+        }, 5000);
+    }
+
+    // guide sections that match the words (script/helpkit.js reads them on first use, so the answer comes a moment later)
+    var guideHits = { q: null, items: [] };
+    function searchGuides(q) {
+        if (guideHits.q === q || !window.ZxHelp || q.trim().length < 3) { return; }
+        guideHits = { q: q, items: [] };
+        window.ZxHelp.search(q).then(function (res) {
+            if (guideHits.q !== q) { return; }
+            guideHits.items = res.slice(0, 4).map(function (r, i) {
+                return { type: "guide", key: "guide:" + r.guide + "." + r.topic, raw: true, icon: "book", score: 30 - i,
+                    label: tr(r.heading), sub: tr(r.guideTitle), run: function () { window.ZxHelp.openGuide(r.guide, r.topic); } };
+            });
+            if (root && !root.hidden && input.value === q) { render(); }
+        }, function () { /* no guides, no results */ });
+    }
+
     /* ----------------------------------------------------------------- matching */
     function norm(s) {
         s = String(s === undefined || s === null ? "" : s).toLowerCase();
@@ -268,6 +303,10 @@
             items.push({ type: "site", key: "site:" + h.host, label: h.host, sub: (h.upstreams[0] ? "→ " + h.upstreams[0] : "") + (h.disabled ? " (disabled)" : ""), icon: "sitemap", raw: true,
                 extra: h.alias.join(" ") + " " + h.tags.join(" ") + " " + h.upstreams.join(" "), run: function () { goHost(h.host); } });
         });
+        hosts.forEach(function (h) {
+            items.push({ type: "sitelimit", key: "sitelimit:" + h.host, label: trf(N_("Rate limit: {0}"), h.host), sub: "", icon: "tachometer alternate", raw: true,
+                extra: "rate limit burst throttle 429 too many requests slow down " + h.alias.join(" "), run: function () { goRateLimit(h.host); } });
+        });
         SETTINGS.forEach(function (s, i) {
             var pg = window.ZxNav && ZxNav.find(s.page);
             items.push({ type: "setting", key: "setting:" + i + ":" + s.label, label: s.label, sub: pg ? pg.group.label + " › " + pg.item.label : s.page, icon: "sliders horizontal", extra: s.kw + " " + s.page, run: function () { goSetting(s); } });
@@ -282,9 +321,9 @@
         return items;
     }
 
-    var GROUPS = [["page", N_("Pages"), 8], ["site", N_("Sites"), 6], ["redirect", N_("Redirects"), 4], ["stream", N_("Stream proxies"), 4],
+    var GROUPS = [["page", N_("Pages"), 8], ["site", N_("Sites"), 6], ["sitelimit", N_("Set the rate limit of a site"), 6], ["redirect", N_("Redirects"), 4], ["stream", N_("Stream proxies"), 4],
         ["access", N_("Access rules"), 4], ["rule", N_("Rules"), 5], ["setting", N_("Settings"), 8], ["action", N_("Actions"), 5]];
-    var TYPE_BIAS = { page: 6, action: 4, setting: 0, site: 2, redirect: 2, stream: 2, access: 2, rule: 2 };
+    var TYPE_BIAS = { page: 6, action: 4, setting: 0, site: 2, sitelimit: 1, redirect: 2, stream: 2, access: 2, rule: 2 };
 
     function search(q) {
         var items = allItems();
@@ -446,6 +485,8 @@
                 var sel = res.filter(function (i) { return i.type === g[0]; }).slice(0, g[2]);
                 if (sel.length) { groups.push([g[1], sel]); }
             });
+            searchGuides(q);
+            if (guideHits.q === q && guideHits.items.length) { groups.push([N_("Guides"), guideHits.items]); }
             // best group first
             groups.sort(function (a, b) { return b[1][0].score - a[1][0].score; });
         }

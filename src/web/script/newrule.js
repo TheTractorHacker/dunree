@@ -687,6 +687,14 @@
         $f("nrCertList").prop("hidden", true); $f("nrCertBtn").attr("aria-expanded", "false");
         paintCertPicker();
         loadTemplates(); loadExisting(); loadAccessRules(); loadCerts();
+        // the rate limit new sites start with (Sites > Rate limit defaults)
+        if (!keep && window.ZxRateDefault) {
+            window.ZxRateDefault.load(function (d) {
+                if (!d.Enabled) { return; }
+                $f("nrRate").prop("checked", true);
+                $f("nrRateNum").val(d.Rate).prop("disabled", false);
+            });
+        }
         $m.find(".ui.checkbox").checkbox();
         $m.modal("show");
         setTimeout(function () { $f("nrDomain").trigger("focus"); }, 250);

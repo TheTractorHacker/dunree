@@ -40,6 +40,7 @@ const ruleTemplateDefaultKey = "ruleTemplateDefault"
 
 func RegisterBulkAPIs(authRouter *auth.RouterDef) {
 	authRouter.HandleFunc("/api/proxy/bulk", HandleProxyBulk)
+	authRouter.HandleFunc("/api/proxy/ratelimit/default", HandleRateLimitDefault)
 	authRouter.HandleFunc("/api/proxy/templates/list", HandleRuleTemplateList)
 	authRouter.HandleFunc("/api/proxy/templates/save", HandleRuleTemplateSave)
 	authRouter.HandleFunc("/api/proxy/templates/delete", HandleRuleTemplateDelete)

@@ -4,6 +4,29 @@ Dunree is a reverse proxy and web gateway published by Foley IT under AGPL-3.0. 
 
 This file has two parts. The first part is the Dunree version line, which starts at v1.0.0-beta.1. The second part is the change log of Zoraxy as its authors wrote it, kept unchanged as the history of the code Dunree is built on.
 
+# Dunree v1.0.0-beta.24 (2026-12-30)
+
+Rate limits that are easier to set and to find, a full-page site editor, and guides with screenshots.
+
+## Rate limits
+
+- **HTTP Proxy > Rate limit defaults** turns a rate limit on for every new site. It is off until you switch it on, and sites you already have do not change.
+- The same window holds **My own network is never limited** and the new **Also my own public address**, for computers at home that open a site by its public name.
+- Changing the rate limit of several sites at once can now set what happens over the limit: refuse, or slow down.
+- The rate limit box now shows under **Limits** in Easy mode. It was missing there.
+
+## Finding things
+
+- **Ctrl+K**: type "rate limit" to jump straight to the setting of one site, and type a word to find it in the guides.
+- All eight built-in guides have a **Where to find it** section with screenshots.
+
+## Interface
+
+- A site is now edited on a full page instead of a side panel, and it opens faster.
+- Dropdown lists match the rest of Dunree in current Chrome and Edge. Other browsers show their own list.
+- In the side menu, the highlighted page and the one under the mouse no longer run into each other.
+- Fixed: a window with a text box in it could fail to open.
+
 # Dunree v1.0.0-beta.23 (2026-12-29)
 
 Security fixes from a review of beta.21 and beta.22. Updating is recommended.

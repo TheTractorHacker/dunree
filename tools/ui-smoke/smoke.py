@@ -2448,10 +2448,10 @@ def site_editor_ui(pg, ctx):
         if pg.evaluate("document.querySelector('#httprpEditModal').dataset.mode") != "easy":
             fail("site-editor", "the editor must open in Easy mode by default")
         shown = cards_shown()
-        for need in ("host", "upstream", "websocket", "headers", "protglance", "protection", "accesseasy", "certeasy"):  # the protection card of the old single page is the glance card now;  # headers: always in Easy (a rule without custom headers looked as if the section was missing)
+        for need in ("host", "upstream", "websocket", "headers", "protglance", "protection", "accesseasy", "certeasy", "ratelimit"):  # the protection card of the old single page is the glance card now;  # headers: always in Easy (a rule without custom headers looked as if the section was missing)
             if need not in shown:
                 fail("site-editor", f"Easy mode lacks the {need} card (shows {shown})")
-        for hidden_ in ("compat", "forwarding", "ratelimit", "captcha", "waf", "certs"):
+        for hidden_ in ("compat", "forwarding", "captcha", "waf", "certs"):
             if hidden_ in shown:
                 fail("site-editor", f"Easy mode must not show the {hidden_} card of a rule with default settings")
         if pg.is_visible("#hrpAdvNote"):

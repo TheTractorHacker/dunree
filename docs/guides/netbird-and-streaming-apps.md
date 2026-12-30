@@ -2,6 +2,13 @@
 
 NetBird (an open-source WireGuard mesh VPN), and apps like it, keep a connection open for hours and reconnect in bursts. Behind a rate limit they get refused, and a phone on mobile data is the worst case. This guide shows how to keep the limit on for everyone and still let them in.
 
+## Where to find it
+<!-- topic: where -->
+
+Open **Sites**, then **HTTP Proxy**, press **Edit** next to the site and choose the **Limits** tab.
+
+![The Limits tab of a site with the Rate limit box](img/rate-limit.png)
+
 ## Why does my VPN or phone get refused?
 <!-- topic: why -->
 

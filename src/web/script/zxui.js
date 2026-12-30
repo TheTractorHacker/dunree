@@ -182,7 +182,7 @@
             var extraBtn = back.querySelector("[data-zx-extra]");
             if (extraBtn) { extraBtn.textContent = o.extra.label || ""; extraBtn.addEventListener("click", function () { close("extra"); }); }
             okBtn.textContent = o.confirmLabel || (o.danger ? tr(N_("Delete")) : tr(N_("Confirm")));
-            var input = back.querySelector("input");
+            var input = o.typed ? back.querySelector(".zx-dialog__typed input") : null;   // a body may hold inputs of its own
             if (input) {
                 back.querySelector("b").textContent = o.typed;
                 okBtn.disabled = true;

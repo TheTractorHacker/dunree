@@ -2,6 +2,14 @@
 
 The **Burst traffic** panel shows what your visitors really send to a site, so you can pick a burst that fits. You find it in the site's rate limit settings (open the site on **HTTP Proxy**, then **Limits**, then **Rate limit**), which also works on a phone. On a computer it is also on **Status**, under **Tune**.
 
+## Where to find it
+<!-- topic: where -->
+
+1. Open **Sites**, then **HTTP Proxy**, and press **Edit** next to the site.
+2. Choose the **Limits** tab. The panel is below the **Rate limit** numbers.
+
+![The Limits tab of a site with the Rate limit box](img/rate-limit.png)
+
 ## What is measured?
 <!-- topic: burst-panel -->
 

@@ -4,6 +4,13 @@ Dunree can be installed like an app on a phone, a tablet or a computer (it opens
 
 You need the Dunree page to run on HTTPS with `-webui_tls auto` (the default for a new installation; an upgraded one can switch it on under System > Utilities > Security). Everything here uses internal addresses only (for example `https://10.0.0.11:8000`). No public name, no Let's Encrypt, no DNS.
 
+## Where to find it
+<!-- topic: where -->
+
+Open **Settings**, then **Settings**.
+
+![The Settings page](img/install-app.png)
+
 ## The short version
 <!-- topic: short -->
 

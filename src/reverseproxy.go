@@ -830,6 +830,9 @@ func ReverseProxyHandleAddEndpoint(w http.ResponseWriter, r *http.Request) {
 			EnableTimeoutRefreshOnActivity: enableTimeoutRefreshOnActivity,
 		}
 
+		//The rate limit new sites start with (off unless the admin turned it on), before the template
+		applyNewSiteRateLimit(r.PostForm, &thisProxyEndpoint, storedNewSiteRateLimit())
+
 		if tplName, _ := utils.PostPara(r, "template"); strings.TrimSpace(tplName) != "" {
 			if err := applyRuleTemplateByName(&thisProxyEndpoint, strings.TrimSpace(tplName)); err != nil {
 				utils.SendErrorResponse(w, err.Error())

@@ -2,6 +2,15 @@
 
 Three words that come up together when you want your sites to stay online if one server stops.
 
+## Where to find it
+<!-- topic: where -->
+
+The cluster is under **Advanced**, then **Cluster / HA**. The floating IP is under **Advanced**, then **Floating IP**.
+
+![The Cluster / HA page](img/cluster.png)
+
+![The Floating IP page](img/floating-ip.png)
+
 ## Cluster
 <!-- topic: cluster -->
 

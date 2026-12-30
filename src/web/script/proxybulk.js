@@ -121,9 +121,11 @@
             openModal("Rate limit for " + n + " rule(s)",
                 '<div class="ui form"><div class="field"><div class="ui checkbox"><input type="checkbox" id="bulkRateOn" checked><label>Enable rate limit</label></div></div>' +
                 '<div class="two fields"><div class="field"><label>Requests per second <button type="button" class="zx-helpbtn" data-help="rate-limiting#rate" aria-label="What are requests per second?">?</button></label><input type="number" id="bulkRate" value="100" min="1"></div>' +
-                '<div class="field"><label>Burst (0 = same as rate) <button type="button" class="zx-helpbtn" data-help="rate-limiting#burst" aria-label="What does burst mean?">?</button></label><input type="number" id="bulkBurst" value="0" min="0"></div></div></div>',
+                '<div class="field"><label>Burst (0 = same as rate) <button type="button" class="zx-helpbtn" data-help="rate-limiting#burst" aria-label="What does burst mean?">?</button></label><input type="number" id="bulkBurst" value="0" min="0"></div></div>' +
+                '<div class="field"><label for="bulkRateMode">When a visitor goes over the limit</label><select id="bulkRateMode" class="hrp-select">' +
+                '<option value="">Keep what each site does now</option><option value="refuse">Refuse it (error 429)</option><option value="slow">Slow it down and let it through</option></select></div></div>',
                 [{ label: "Preview", cls: "primary", fn: function(){
-                    execute("set_ratelimit", { RateLimitEnabled: $("#bulkRateOn").is(":checked"), RateLimit: parseInt($("#bulkRate").val(), 10) || 0, RateLimitBurst: parseInt($("#bulkBurst").val(), 10) || 0 }, null, "Rate limit", true);
+                    execute("set_ratelimit", { RateLimitEnabled: $("#bulkRateOn").is(":checked"), RateLimit: parseInt($("#bulkRate").val(), 10) || 0, RateLimitBurst: parseInt($("#bulkBurst").val(), 10) || 0, RateLimitMode: $("#bulkRateMode").val() }, null, "Rate limit", true);
                 } }, { label: "Cancel", fn: closeModal }]);
         }
         else if (act === "auth") {

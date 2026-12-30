@@ -2,6 +2,13 @@
 
 Everything you can do in Dunree can be scripted. A script does not use your password. It uses an **API token**.
 
+## Where to find it
+<!-- topic: where -->
+
+Open **Advanced**, then **API Tokens**.
+
+![The API Tokens page](img/api-tokens.png)
+
 ## What is an API token?
 <!-- topic: api-token -->
 

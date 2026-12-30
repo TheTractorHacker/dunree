@@ -2,6 +2,13 @@
 
 Over the years a domain collects DNS records nobody needs any more: a test site, an old server address, a leftover from a certificate request. DNS Cleanup lists the records of your domains, helps you spot the ones that are probably unused, and removes the ones you mark. A removed record goes to a trash on this server first, so you can bring it back.
 
+## Where to find it
+<!-- topic: where -->
+
+Open **Advanced**, then **DNS Cleanup**. Press **Ctrl+K** and type **DNS** to jump there.
+
+![The DNS Cleanup page](img/dns-cleanup.png)
+
 ## What does it do?
 <!-- topic: what -->
 

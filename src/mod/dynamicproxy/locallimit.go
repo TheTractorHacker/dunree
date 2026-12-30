@@ -47,12 +47,16 @@ const (
 type LocalRateSkip struct {
 	Enabled bool `json:"enabled"` //visitors on the own network skip the rate limits
 	VPN     bool `json:"vpn"`     //100.64.0.0/10 (NetBird, Tailscale, carrier grade NAT) counts as the own network
+	//The server's own public address counts too: computers at home that use a site's public name usually arrive
+	//with it (the router turns them around), not with their 192.168.x.x address
+	PublicIP bool `json:"publicip"`
 }
 
 type localRateState struct {
 	cfg       atomic.Pointer[LocalRateSkip]
 	skipped   atomic.Uint64 //requests that skipped a limit as local visitors
 	refused   atomic.Uint64 //local visitors refused (429) while the option was off for the site
+	ownPublic func() string //test seam, nil = the address the access controller looked up
 	ambiguous atomic.Uint64 //requests from a local peer with ignored forwarded headers (an untrusted proxy in front?)
 }
 
@@ -117,6 +121,19 @@ func hasForwardedHeaders(r *http.Request) bool {
 	return false
 }
 
+// ownPublicAddress reports whether a is the public address of this server's connection
+func (router *Router) ownPublicAddress(a netip.Addr) bool {
+	lookup := router.localRate.ownPublic
+	if lookup == nil {
+		if router.Option == nil || router.Option.AccessController == nil {
+			return false
+		}
+		lookup = router.Option.AccessController.PublicIP
+	}
+	own, ok := parseLocalIP(lookup())
+	return ok && !own.IsLoopback() && own == a //"127.0.0.1" stands for "not looked up"
+}
+
 // markLocalPeer runs before anything can remove client address headers. When the direct peer is a local address and the
 // request carries forwarded headers, the real visitor may be somebody else (the peer is a proxy): remember it.
 func (router *Router) markLocalPeer(r *http.Request) *http.Request {
@@ -124,7 +141,7 @@ func (router *Router) markLocalPeer(r *http.Request) *http.Request {
 		return r
 	}
 	peer, ok := parseLocalIP(netutils.GetRequesterIPUntrusted(r))
-	if !ok || !IsLocalAddress(peer, true) || !hasForwardedHeaders(r) {
+	if !ok || !(IsLocalAddress(peer, true) || router.ownPublicAddress(peer)) || !hasForwardedHeaders(r) {
 		return r
 	}
 	return r.WithContext(context.WithValue(r.Context(), localAmbiguousKey{}, true))
@@ -145,7 +162,7 @@ func (router *Router) localVisitor(r *http.Request, ip string, pe *ProxyEndpoint
 		return false
 	}
 	a, ok := parseLocalIP(ip)
-	if !ok || !IsLocalAddress(a, cfg.VPN) {
+	if !ok || !(IsLocalAddress(a, cfg.VPN) || cfg.PublicIP && router.ownPublicAddress(a)) {
 		return false
 	}
 	if r.Context().Value(localAmbiguousKey{}) != nil {
@@ -170,7 +187,7 @@ func (router *Router) skipLocal(r *http.Request, ip string, pe *ProxyEndpoint) b
 
 // noteLocalRefused counts a refusal of a visitor on the own network (the suggestion "turn this on" is based on it)
 func (router *Router) noteLocalRefused(ip string) {
-	if a, ok := parseLocalIP(ip); ok && IsLocalAddress(a, true) {
+	if a, ok := parseLocalIP(ip); ok && (IsLocalAddress(a, true) || router.ownPublicAddress(a)) {
 		router.localRate.refused.Add(1)
 	}
 }
